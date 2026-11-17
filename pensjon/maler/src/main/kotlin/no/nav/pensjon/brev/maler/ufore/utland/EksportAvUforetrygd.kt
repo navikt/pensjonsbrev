@@ -4,9 +4,11 @@ import no.nav.pensjon.brev.api.model.Sakstype
 import no.nav.pensjon.brev.api.model.TemplateDescription
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.UT_EKSPORT_AV_UFORETRYGD
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
+import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.innvilgelseUfoeretrygdTrygdeavtaleDto.pesysData.avtaletype
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.EksportAvUforetrygdDto
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.selectors.eksportAvUforetrygdDto.pesysData
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.selectors.eksportAvUforetrygdDto.pesysData.*
+import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.legacy.inkluderopplysningerbruktiberegningen
 import no.nav.pensjon.brev.maler.legacy.vedlegg.vedleggOpplysningerBruktIBeregningUTLegacy
@@ -27,6 +29,9 @@ import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 
 @TemplateModelHelpers
 object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
+
+    override val featureToggle = FeatureToggles.eksportAvUfoeretrygd.toggle
+
     override val kode = UT_EKSPORT_AV_UFORETRYGD
     override val kategori = Brevkategori.VEDTAK_EKSPORT
     override val brevkontekst = TemplateDescription.Brevkontekst.VEDTAK
@@ -75,6 +80,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Vi har mottatt melding fra " + fritekst("kilde") + " den " + fritekst("dato") + " om at du har flyttet til " + fritekst("land") + " den " + fritekst("dato") + ". Ditt bosted og senter for livsinteresser er nå der. Ditt pliktige medlemskap i folketrygden er derfor opphørt fra denne datoen." })
                 }
             }
+            // TODO: Skal det varianter her dersom barnetillegg, gjenlevende, osv?
             paragraph {
                 text(bokmal { +"Du får " + ifElse(pesysData.fullEksport, "fortsatt ", "") + pesysData.sumUtOgTillegg.format() + " i uføretrygd per måned før skatt." })
             }
@@ -102,7 +108,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
             showIf(pesysData.fullEksport) {
                 showIf(tyveArNorgeFullEksport) {
                     paragraph {
-                        text(bokmal { +"Du har bodd i Norge i mer enn 20 år og er innvilget uføretrygd uten rettigheter til ung ufør og flyktning. Du vil beholde uføretrygden din uendret i beløp når du flytter til (land), eller et hvilket som helst annet land i verden." })
+                        text(bokmal { +"Du har bodd i Norge i mer enn 20 år og er innvilget uføretrygd uten rettigheter til ung ufør og flyktning. Du vil beholde uføretrygden din uendret i beløp når du flytter til " + fritekst("land") + ", eller et hvilket som helst annet land i verden." })
                     }
                 }
                 showIf(tyveArSammenleggingFullEksport) {
@@ -110,7 +116,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                         text(bokmal { +"Du er innvilget uføretrygd uten rettigheter til ung ufør og flyktning, men du har ikke mer enn 20 år botid i Norge. Imidlertid har du vært medlem i et land Norge har trygdeavtale med, disse medlemskapsperiodene er likestilte med norske perioder når vi skal ta stilling til om du har 20 års trygdetid." })
                     }
                     paragraph {
-                        text(bokmal { +"Du oppfyller vilkåret om 20 års trygdetid via sammenlegging av trygdetidsperioder fra LAND. Dette gjør at du får beholde uføretrygden din uendret når du flytter til (land), eller et hvilket som helst annet land i verden." })
+                        text(bokmal { +"Du oppfyller vilkåret om 20 års trygdetid via sammenlegging av trygdetidsperioder fra LAND. Dette gjør at du får beholde uføretrygden din uendret når du flytter til " + fritekst("land") + ", eller et hvilket som helst annet land i verden." })
                     }
                 }
             }
@@ -189,9 +195,31 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Hvis du flytter tilbake til Norge får du ikke automatisk tilbake den tidligere ytelsen, men du må søke på nytt." })
                 }
             }
-            paragraph {
-                text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, [ved ung ufør: art. 70 og vedlegg X til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen.]." })
+
+            showIf(pesysData.eosNordisk) {
+                paragraph {
+                    text(
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, [ved ung ufør: art. 70 og vedlegg X til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen.]." }
+                    )
+                }
+            }.orShowIf(pesysData.avtaletype.notNull()) {
+                paragraph {
+                    text(
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." },
+                    )
+                }
+            }.orShowIf(pesysData.ungUforFraUforepensjon) {
+                paragraph {
+                    text(bokmal { + "Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." }
+                    )
+                }
+            }.orShow {
+                paragraph {
+                    text(bokmal { + "Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6." }
+                    )
+                }
             }
+
             includePhrase(Felles.MeldeFraEndringer)
             includePhrase(Ufoeretrygd.RettTilAKlage)
             includePhrase(Felles.RettTilInnsyn(vedleggDineRettigheterOgPlikterUfoere))

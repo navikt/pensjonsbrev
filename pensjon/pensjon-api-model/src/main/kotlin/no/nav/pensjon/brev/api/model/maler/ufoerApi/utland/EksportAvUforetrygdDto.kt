@@ -32,5 +32,6 @@ data class EksportAvUforetrygdDto(
         val gjtUendret: Boolean,
         val gjtAvkortet: Int,
         val eosNordisk: Boolean,
+        val ungUforFraUforepensjon: Boolean,
     ) : FagsystemBrevdata
 }
