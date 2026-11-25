@@ -18,10 +18,12 @@ data class EndretUforetrygdPGAInntektNesteArDto(
     val virkningFom: LocalDate,
     val opphorDato: LocalDate?,
     val totalNetto: Kroner,
+    val endringTotalNetto: Kroner,
     val totalNettoAr: Kroner,
     val datoForNormertPensjonsalder: LocalDate,
     val sokerMottarApIlaAret: Boolean,
     val brukerBorINorge: Boolean,
+    val grunnbelop: Kroner,
     val pe: PEgruppe10,
     val orienteringOmRettigheterUfoere: OrienteringOmRettigheterUfoereDto
 
@@ -34,6 +36,7 @@ data class EndretUforetrygdPGAInntektNesteArDto(
         val inntektstak: Kroner,
         val inntektEtterUforhet: Kroner,
         val fribelop: Kroner,
+        val begrensningFribelop: Boolean,
         val bunnfradrag: Kroner,
         val okningUforegradVedArskjoring: Boolean?,
         val fribelopsperioder: List<Fribelopsperiode>,
