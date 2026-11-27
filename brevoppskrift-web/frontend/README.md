@@ -26,3 +26,12 @@ docker compose --profile skribenten up -d --build
 
 Start dev-serveren lokalt (`npm run dev`) og gå deretter til
 https://pensjon-brevoppskrift.intern.dev.nav.no/vite-on
+
+## Klientgrunnlag for malverkstedet
+
+`src/verksted` har en API-klient og lokal lagringstilstand, men ingen registrerte
+verkstedruter eller innganger fra lesesidene. Typene avledes fra genererte
+`api-types.ts`; normaliseringen fyller inn serverens standardverdier uten å
+kreve tekst på språk som mangler. Skriving bruker samme-origin JSON uten egen
+CSRF-tokenflyt. Lagring er eksplisitt og bevarer lokalt arbeid ved konflikt,
+sesjonsutløp og redigering mens en forespørsel pågår.
