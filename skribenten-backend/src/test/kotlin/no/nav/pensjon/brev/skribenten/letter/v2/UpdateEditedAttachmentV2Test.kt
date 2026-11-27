@@ -43,7 +43,7 @@ class UpdateEditedAttachmentV2Test {
     }
 
     @Test
-    fun `edited block missing from template is kept and marked missingFromTemplate`() {
+    fun `edited block missing from template is kept and marked with pending decision`() {
         val rendered = attachment(paragraph(2, literal(21, "Andre")))
         val edited = editedAttachment {
             paragraph(id = 1) { literal(id = 11, text = "Foerste", editedText = "Foerste redigert") }
@@ -53,7 +53,7 @@ class UpdateEditedAttachmentV2Test {
         val result = edited.merge(rendered)
 
         assertEquals(2, result.blocks.size)
-        assertTrue(result.blocks.first().missingFromTemplate)
+        assertEquals(EditV2.Block.DecisionRequest.missingFromRenderedPending, result.blocks.first().decision)
     }
 
     @Test

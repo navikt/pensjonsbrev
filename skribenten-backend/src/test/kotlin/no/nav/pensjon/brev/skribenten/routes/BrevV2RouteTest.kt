@@ -43,6 +43,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.db.databaseObjectMapper
 import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPI
 import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPIService
+import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalApiSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
@@ -286,7 +287,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             contentType(ContentType.Application.Json)
             setBody(mapper.writeValueAsString(ApiV2.OppdaterBrevRequest(SaksbehandlervalgMap(), edited)))
         }.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(client.delete("/brev/$brevId/reservasjon").status).isEqualTo(HttpStatusCode.OK)
+        assertThat(client.delete("/brev/$brevId/reservasjon").status).isEqualTo(HttpStatusCode.NoContent)
         val foer = mapper.readValue<ApiV2.BrevResponse>(client.get(v2Path).bodyAsText())
 
         val v1Kall: List<Pair<HttpMethod, String>> = listOf(
@@ -466,12 +467,16 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         assertThat(status.attestertAv?.id).isEqualTo(attestant1Principal.navIdent)
     }
 
+    private val externalApiSettings = object : ExternalApiSettings {
+        override val externalApi = ExternalApiConfig("https://skribenten.test")
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
     fun `ekstern oppretting lagrer valgt versjon som kan aapnes etter at toggle slaas av`(v2: Boolean) = routeTest { client ->
         Features.override(Features.markupV2, v2)
         val service = ExternalAPIService(
-            config = ExternalApiConfig("https://skribenten.test"),
+            config = externalApiSettings,
             hentBrevForAlleSaker = hentBrevForAlleSakerHandler,
             brevmalService = brevmalService,
             opprettBrevHandler = opprettBrev,
