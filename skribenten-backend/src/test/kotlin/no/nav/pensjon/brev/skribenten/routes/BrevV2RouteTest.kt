@@ -63,6 +63,7 @@ import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
@@ -332,54 +333,84 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         assertThat(client.get("/brev/$brevId/info").status).isEqualTo(HttpStatusCode.OK)
     }
 
-    @Test
-    fun `v2-vedlegg kan lagres gjenapnes flettes rendres og tilbakestilles med toggle av`() = routeTest { client ->
-        Features.override(Features.markupV2, true)
-        val brev = client.createV2()
-        Features.override(Features.markupV2, false)
-        val vedleggId = VedleggId("vedlegg")
-        val original = attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "before")))
-        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(vedleggId to original))
-        val path = "$basePath/v2/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}"
-        val get = client.get(path)
-        assertThat(get.status).isEqualTo(HttpStatusCode.OK)
-        val vedlegg = mapper.readValue<EditV2.Attachment>(get.bodyAsText())
-        val paragraph = vedlegg.blocks.single() as EditV2.Block.Paragraph
-        val edited = vedlegg.copy(blocks = listOf(paragraph.copy(content = listOf(
-            (paragraph.content.first() as EditV2.Text.Literal).copy(editedText = "edited"),
-            paragraph.content.last(),
-        ))))
-        assertThat(client.put(path) {
-            contentType(ContentType.Application.Json)
-            setBody(mapper.writeValueAsString(ApiV2.RedigertVedleggRequest(edited)))
-        }.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText())).isEqualTo(edited)
-        assertThat(client.get("$basePath/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}").status).isEqualTo(HttpStatusCode.Conflict)
+    @Nested
+    inner class Vedlegg {
+        private val vedleggId = VedleggId("vedlegg")
 
-        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(
-            vedleggId to attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "after"))),
-        ))
-        val merged = mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText()).blocks.single() as EditV2.Block.Paragraph
-        assertThat((merged.content.first() as EditV2.Text.Literal).editedText).isEqualTo("edited")
-        assertThat((merged.content.last() as EditV2.Text.Variable).text).isEqualTo("after")
-        assertThat(client.get("$basePath/v2/${brev.info.id}?reserver=true").status).isEqualTo(HttpStatusCode.OK)
-        assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
-        assertThat(brevbakerService.renderPdfV2VedleggKall.last().getValue(vedleggId).blocks)
-            .isEqualTo(attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "edited"), MarkupV2.variable(12, "after"))).blocks)
+        private fun vedleggRouteTest(block: suspend ApplicationTestBuilder.(HttpClient, ApiV2.BrevResponse, String) -> Unit) =
+            routeTest { client ->
+                Features.override(Features.markupV2, true)
+                val brev = client.createV2()
+                Features.override(Features.markupV2, false)
+                val original = attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "before")))
+                brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(vedleggId to original))
+                val path = "$basePath/v2/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}"
+                block(client, brev, path)
+            }
 
-        val selected = listOf(AlltidValgbartVedleggBrevkode("kode", "Valgt vedlegg", emptySet()))
-        assertThat(client.put("$basePath/v2/${brev.info.id}/valgteVedlegg") {
-            contentType(ContentType.Application.Json)
-            setBody(mapper.writeValueAsString(Api.ValgteVedleggRequest(selected)))
-        }.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get("$basePath/v2/${brev.info.id}").bodyAsText()).valgteVedlegg).isEqualTo(selected)
+        private suspend fun HttpClient.lagreRedigertVedlegg(path: String): EditV2.Attachment {
+            val get = get(path)
+            assertThat(get.status).isEqualTo(HttpStatusCode.OK)
+            val vedlegg = mapper.readValue<EditV2.Attachment>(get.bodyAsText())
+            val paragraph = vedlegg.blocks.single() as EditV2.Block.Paragraph
+            val edited = vedlegg.copy(blocks = listOf(paragraph.copy(content = listOf(
+                (paragraph.content.first() as EditV2.Text.Literal).copy(editedText = "edited"),
+                paragraph.content.last(),
+            ))))
+            assertThat(put(path) {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(ApiV2.RedigertVedleggRequest(edited)))
+            }.status).isEqualTo(HttpStatusCode.OK)
+            return edited
+        }
 
-        val reset = client.delete(path)
-        assertThat(reset.status).isEqualTo(HttpStatusCode.OK)
-        val resetParagraph = mapper.readValue<EditV2.Attachment>(reset.bodyAsText()).blocks.single() as EditV2.Block.Paragraph
-        assertThat((resetParagraph.content.first() as EditV2.Text.Literal).editedText).isNull()
-        assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
-        assertThat(brevbakerService.renderPdfV2VedleggKall.last()).isEmpty()
+        @Test
+        fun `kan lagres og gjenapnes med toggle av`() = vedleggRouteTest { client, brev, path ->
+            val edited = client.lagreRedigertVedlegg(path)
+
+            assertThat(mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText())).isEqualTo(edited)
+            assertThat(client.get("$basePath/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}").status).isEqualTo(HttpStatusCode.Conflict)
+        }
+
+        @Test
+        fun `flettes ved malendring og rendres til pdf med toggle av`() = vedleggRouteTest { client, brev, path ->
+            client.lagreRedigertVedlegg(path)
+            brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(
+                vedleggId to attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "after"))),
+            ))
+
+            val merged = mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText()).blocks.single() as EditV2.Block.Paragraph
+            assertThat((merged.content.first() as EditV2.Text.Literal).editedText).isEqualTo("edited")
+            assertThat((merged.content.last() as EditV2.Text.Variable).text).isEqualTo("after")
+            assertThat(client.get("$basePath/v2/${brev.info.id}?reserver=true").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(brevbakerService.renderPdfV2VedleggKall.last().getValue(vedleggId).blocks)
+                .isEqualTo(attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "edited"), MarkupV2.variable(12, "after"))).blocks)
+        }
+
+        @Test
+        fun `valgte vedlegg kan oppdateres med toggle av`() = vedleggRouteTest { client, brev, _ ->
+            val selected = listOf(AlltidValgbartVedleggBrevkode("kode", "Valgt vedlegg", emptySet()))
+
+            assertThat(client.put("$basePath/v2/${brev.info.id}/valgteVedlegg") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(Api.ValgteVedleggRequest(selected)))
+            }.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get("$basePath/v2/${brev.info.id}").bodyAsText()).valgteVedlegg)
+                .isEqualTo(selected)
+        }
+
+        @Test
+        fun `kan tilbakestilles med toggle av`() = vedleggRouteTest { client, brev, path ->
+            client.lagreRedigertVedlegg(path)
+
+            val reset = client.delete(path)
+            assertThat(reset.status).isEqualTo(HttpStatusCode.OK)
+            val resetParagraph = mapper.readValue<EditV2.Attachment>(reset.bodyAsText()).blocks.single() as EditV2.Block.Paragraph
+            assertThat((resetParagraph.content.first() as EditV2.Text.Literal).editedText).isNull()
+            assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(brevbakerService.renderPdfV2VedleggKall.last()).isEmpty()
+        }
     }
 
     @Test
