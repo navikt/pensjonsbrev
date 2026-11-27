@@ -3324,61 +3324,11 @@ export interface paths {
                         "application/json": components["schemas"]["DiffBrevHandlerResponseV2"];
                     };
                 };
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BrevExceptionDto"];
-                    };
-                };
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BrevExceptionDto"];
-                    };
-                };
-                423: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
+                    content?: never;
                 };
             };
         };
@@ -4105,12 +4055,6 @@ export interface paths {
                         "application/json": components["schemas"]["ApiBrevInfo"];
                     };
                 };
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4503,61 +4447,11 @@ export interface paths {
                         "application/json": components["schemas"]["DiffBrevHandlerResponse"];
                     };
                 };
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
                 404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BrevExceptionDto"];
-                    };
-                };
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BrevExceptionDto"];
-                    };
-                };
-                423: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
-                };
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": string;
-                    };
+                    content?: never;
                 };
             };
         };
@@ -5648,6 +5542,21 @@ export interface components {
         /** EditParagraphContent */
         EditParagraphContent: components["schemas"]["EditParagraphContentItemList"] | components["schemas"]["EditParagraphContentTable"] | components["schemas"]["EditParagraphContentTextLiteral"] | components["schemas"]["EditParagraphContentTextNewLine"] | components["schemas"]["EditParagraphContentTextVariable"];
         /**
+         * EditBlockDecisionRequestDecision
+         * @enum {string}
+         */
+        EditBlockDecisionRequestDecision: "ACCEPTED" | "PENDING";
+        /**
+         * EditBlockDecisionRequestType
+         * @enum {string}
+         */
+        EditBlockDecisionRequestType: "MISSING_FROM_RENDERED";
+        /** EditBlockDecisionRequest */
+        EditBlockDecisionRequest: {
+            status: components["schemas"]["EditBlockDecisionRequestDecision"];
+            type: components["schemas"]["EditBlockDecisionRequestType"];
+        };
+        /**
          * EditBlockType
          * @enum {string}
          */
@@ -5655,12 +5564,13 @@ export interface components {
         /** EditBlockParagraph */
         EditBlockParagraph: {
             content: components["schemas"]["EditParagraphContent"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
+            missingFromTemplate?: boolean | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5670,12 +5580,13 @@ export interface components {
         /** EditBlockTitle1 */
         EditBlockTitle1: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
+            missingFromTemplate?: boolean | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5685,12 +5596,13 @@ export interface components {
         /** EditBlockTitle2 */
         EditBlockTitle2: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
+            missingFromTemplate?: boolean | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5700,12 +5612,13 @@ export interface components {
         /** EditBlockTitle3 */
         EditBlockTitle3: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
+            missingFromTemplate?: boolean | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5920,6 +5833,21 @@ export interface components {
             leggVedFoersteside: boolean;
         };
         /**
+         * EditV2BlockDecisionRequestDecision
+         * @enum {string}
+         */
+        EditV2BlockDecisionRequestDecision: "ACCEPTED" | "PENDING";
+        /**
+         * EditV2BlockDecisionRequestType
+         * @enum {string}
+         */
+        EditV2BlockDecisionRequestType: "MISSING_FROM_RENDERED";
+        /** EditV2BlockDecisionRequest */
+        EditV2BlockDecisionRequest: {
+            status: components["schemas"]["EditV2BlockDecisionRequestDecision"];
+            type: components["schemas"]["EditV2BlockDecisionRequestType"];
+        };
+        /**
          * EditV2EditBehaviour
          * @enum {string}
          */
@@ -5990,10 +5918,10 @@ export interface components {
         EditV2BlockType: "TITLE2" | "TITLE3" | "TITLE4" | "PARAGRAPH" | "ITEM_LIST" | "NUMBERED_LIST" | "TABLE";
         /** EditV2BlockItemList */
         EditV2BlockItemList: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedItems: number[];
             id?: number | null;
             items: components["schemas"]["EditV2Item"][];
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6004,10 +5932,10 @@ export interface components {
         };
         /** EditV2BlockNumberedList */
         EditV2BlockNumberedList: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedItems: number[];
             id?: number | null;
             items: components["schemas"]["EditV2Item"][];
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6053,10 +5981,10 @@ export interface components {
         };
         /** EditV2BlockTable */
         EditV2BlockTable: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedRows: number[];
             header: components["schemas"]["EditV2BlockTableHeader"];
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             rows: components["schemas"]["EditV2BlockTableRow"][];
@@ -6069,9 +5997,9 @@ export interface components {
         /** EditV2BlockParagraph */
         EditV2BlockParagraph: {
             content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedContent: number[];
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6083,9 +6011,9 @@ export interface components {
         /** EditV2BlockTitle2 */
         EditV2BlockTitle2: {
             content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedContent: number[];
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6097,9 +6025,9 @@ export interface components {
         /** EditV2BlockTitle3 */
         EditV2BlockTitle3: {
             content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedContent: number[];
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6111,9 +6039,9 @@ export interface components {
         /** EditV2BlockTitle4 */
         EditV2BlockTitle4: {
             content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
             deletedContent: number[];
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditV2BlockType"] | null;
             parentId?: number | null;
             /**
@@ -6819,6 +6747,9 @@ export type EditParagraphContentTableHeader = components['schemas']['EditParagra
 export type EditParagraphContentTableRow = components['schemas']['EditParagraphContentTableRow'];
 export type EditParagraphContentTable = components['schemas']['EditParagraphContentTable'];
 export type EditParagraphContent = components['schemas']['EditParagraphContent'];
+export type EditBlockDecisionRequestDecision = components['schemas']['EditBlockDecisionRequestDecision'];
+export type EditBlockDecisionRequestType = components['schemas']['EditBlockDecisionRequestType'];
+export type EditBlockDecisionRequest = components['schemas']['EditBlockDecisionRequest'];
 export type EditBlockType = components['schemas']['EditBlockType'];
 export type EditBlockParagraph = components['schemas']['EditBlockParagraph'];
 export type EditBlockTitle1 = components['schemas']['EditBlockTitle1'];
@@ -6856,6 +6787,9 @@ export type P1RedigerbarDtoUtfyllendeInstitusjon = components['schemas']['P1Redi
 export type P1RedigerbarDto = components['schemas']['P1RedigerbarDto'];
 export type ValgbartVedlegg = components['schemas']['ValgbartVedlegg'];
 export type ApiOppdaterFoerstesideRequest = components['schemas']['ApiOppdaterFoerstesideRequest'];
+export type EditV2BlockDecisionRequestDecision = components['schemas']['EditV2BlockDecisionRequestDecision'];
+export type EditV2BlockDecisionRequestType = components['schemas']['EditV2BlockDecisionRequestType'];
+export type EditV2BlockDecisionRequest = components['schemas']['EditV2BlockDecisionRequest'];
 export type EditV2EditBehaviour = components['schemas']['EditV2EditBehaviour'];
 export type EditV2FontType = components['schemas']['EditV2FontType'];
 export type EditV2TextType = components['schemas']['EditV2TextType'];

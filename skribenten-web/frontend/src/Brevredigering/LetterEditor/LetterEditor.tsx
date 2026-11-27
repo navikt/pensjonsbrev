@@ -18,18 +18,21 @@ import { applyAction, type CallbackReceiver } from "~/Brevredigering/LetterEdito
 import { useDragSelectUnifier } from "~/hooks/useDragSelectUnifier";
 import { useSelectionDeleteHotkey } from "~/hooks/useSelectionDeleteHotKey";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
-import { type MissingFromTemplateEventName, trackMissingFromTemplateAction } from "~/utils/editorTracking";
+import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
-import { countMissingFromTemplateBlocks, getBlockClassName } from "./actions/common";
+import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
+import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
 import { EditorMenu } from "./components/EditorMenu";
 import { SakspartView } from "./components/SakspartView";
 import { SignaturView } from "./components/SignaturView";
+import { useAttestantDiff } from "./diff/AttestantDiffContext";
 import { DeletedBlocksAt } from "./diff/DeletedMarkup";
 import { isTekstValgHighlighted, useInsertedTekstValgHighlight } from "./InsertedTekstValgHighlight";
 import { type LetterEditorState } from "./model/state";
 import { useRedigeringsflate } from "./RedigeringsflateContext";
+import { copyAsSemanticHtml } from "./services/semanticCopy";
 import { useEditorKeyboardShortcuts } from "./utils";
 
 const DebugPanel = React.lazy(() => import("./components/DebugPanel"));
@@ -57,6 +60,8 @@ export const LetterEditor = ({
   const blocks = letter.blocks;
   const editorKeyboardShortcuts = useEditorKeyboardShortcuts(setEditorState);
   const highlightedIds = useInsertedTekstValgHighlight();
+  const { diff, diffHash, showDeletions, showInsertions } = useAttestantDiff();
+  const showingDiff = diff && diffHash && (showDeletions || showInsertions);
 
   const [editorRoot, setEditorRoot] = useState<HTMLDivElement | null>(null);
   const [showFocusRing, setShowFocusRing] = useState(false);
@@ -67,14 +72,14 @@ export const LetterEditor = ({
 
   useSelectionDeleteHotkey(editorRoot, (focus) => applyAction(Actions.deleteSelection, setEditorState, focus), !freeze);
 
-  const sporMissingFromTemplateHandling = useCallback(
-    (eventName: MissingFromTemplateEventName, blockIndex: number) =>
-      trackMissingFromTemplateAction(eventName, redigeringsflate, {
+  const sporMissingInRenderedHandling = useCallback(
+    (eventName: MissingInRenderedEventName, blockIndex: number) =>
+      trackMissingInRenderedAction(eventName, redigeringsflate, {
         brevId: editorState.info.id,
         brevkode: editorState.info.brevkode,
         brevtype: editorState.info.brevtype,
         spraak: editorState.info.spraak,
-        antallGjenstaaende: countMissingFromTemplateBlocks(letter) - 1,
+        antallGjenstaaende: countMissingInRenderedBlocks(letter) - 1,
         blockIndex,
       }),
     [redigeringsflate, editorState.info, letter],
@@ -82,7 +87,7 @@ export const LetterEditor = ({
 
   const [vilTilbakestilleMal, setVilTilbakestilleMal] = useState(false);
 
-  const showMissingFromTemplate = redigeringsflate !== "attestant-redigering";
+  const showMissingInRendered = redigeringsflate !== "attestant-redigering";
 
   const canUndo = !freeze && editorState.history.entryPointer >= 0;
   const canRedo = !freeze && editorState.history.entryPointer < editorState.history.entries.length - 1;
@@ -187,6 +192,7 @@ export const LetterEditor = ({
             <div
               className="editor-surface"
               data-editor-root
+              onCopy={showingDiff ? undefined : copyAsSemanticHtml}
               onDragOver={(e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "none";
@@ -203,16 +209,16 @@ export const LetterEditor = ({
                     className={getBlockClassName(
                       block,
                       isTekstValgHighlighted(highlightedIds, block),
-                      showMissingFromTemplate,
+                      showMissingInRendered,
                     )}
                   >
-                    {block.missingFromTemplate && showMissingFromTemplate && (
-                      <HStack className="missing-from-template-actions" gap="space-4" justify="end">
+                    {isMissingInRendered(block) && showMissingInRendered && (
+                      <HStack className="missing-in-rendered-actions" gap="space-4" justify="end">
                         <Button
                           icon={<CheckmarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk beholdt", blockIndex);
-                            applyAction(Actions.keepMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk beholdt", blockIndex);
+                            applyAction(Actions.keepMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -223,8 +229,8 @@ export const LetterEditor = ({
                         <Button
                           icon={<XMarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk slettet", blockIndex);
-                            applyAction(Actions.removeMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk slettet", blockIndex);
+                            applyAction(Actions.removeMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -234,7 +240,9 @@ export const LetterEditor = ({
                         </Button>
                       </HStack>
                     )}
-                    <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    <BlockHeading type={block.type}>
+                      <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    </BlockHeading>
                   </div>
                 </React.Fragment>
               ))}

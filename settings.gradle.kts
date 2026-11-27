@@ -1,5 +1,6 @@
 pluginManagement {
     includeBuild("gradle/settings")
+    includeBuild("gradle/build-logic")
 }
 
 plugins {
@@ -45,6 +46,7 @@ include("brevbaker:pdf-bygger")
 include("brevbaker:template-model-generator")
 
 include("skribenten-backend")
+include("brevoppskrift-backend")
 
 include("pensjon:brevbaker")
 include("pensjon:maler")

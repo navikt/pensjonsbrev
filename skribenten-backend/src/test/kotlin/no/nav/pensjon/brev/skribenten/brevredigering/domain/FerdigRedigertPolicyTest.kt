@@ -77,7 +77,13 @@ class FerdigRedigertPolicyTest {
         Features.override(Features.hindreDuplikateAvsnitt, true)
         val brev = RedigertBrevStub(
             editedLetter {
-                paragraph(id = 1, missingFromTemplate = true) { }
+                paragraph(
+                    id = 1,
+                    decision = Edit.Block.DecisionRequest(
+                        Edit.Block.DecisionRequest.Type.MISSING_FROM_RENDERED,
+                        Edit.Block.DecisionRequest.Decision.PENDING,
+                    ),
+                ) { }
                 paragraph(id = 2) { }
             }
         )
@@ -106,11 +112,45 @@ class FerdigRedigertPolicyTest {
     }
 
     @Test
+    suspend fun `v2-brev med ikke redigert fritekst i tittel er ikke klar til sending`() {
+        val brev = RedigertBrevStub(
+            editedLetterV2 {
+                paragraph { literal(text = "lit2") }
+            }.copy(
+                title = EditV2.Title(
+                    listOf(
+                        EditV2.Text.Literal(id = 1, text = "Klage - "),
+                        EditV2.Text.Literal(id = 2, text = "ytelse", editBehaviour = EditV2.EditBehaviour.FRITEKST),
+                    )
+                )
+            )
+        )
+        assertThat(policy.erFerdigRedigert(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.FritekstFelterUredigert, _, _>()
+    }
+
+    @Test
+    suspend fun `v2-brev med redigert fritekst i tittel er klar til sending`() {
+        val brev = RedigertBrevStub(
+            editedLetterV2 {
+                paragraph { literal(text = "lit2") }
+            }.copy(
+                title = EditV2.Title(
+                    listOf(
+                        EditV2.Text.Literal(id = 1, text = "Klage - "),
+                        EditV2.Text.Literal(id = 2, text = "ytelse", editedText = "alderspensjon", editBehaviour = EditV2.EditBehaviour.FRITEKST),
+                    )
+                )
+            )
+        )
+        assertThat(policy.erFerdigRedigert(brev)).isSuccess()
+    }
+
+    @Test
     suspend fun `v2-brev med duplikat avsnitt er ikke klar til sending`() {
         Features.override(Features.hindreDuplikateAvsnitt, true)
         val brev = RedigertBrevStub(
             editedLetterV2 {
-                paragraph(id = 1, missingFromTemplate = true) { }
+                paragraph(id = 1, decision = EditV2.Block.DecisionRequest.missingFromRenderedPending) { }
                 paragraph(id = 2) { }
             }
         )

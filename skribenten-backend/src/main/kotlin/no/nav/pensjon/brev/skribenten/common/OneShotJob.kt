@@ -3,7 +3,9 @@ package no.nav.pensjon.brev.skribenten.common
 import no.nav.pensjon.brev.skribenten.db.BrevredigeringTable
 import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.db.OneShotJobTable
+import no.nav.pensjon.brev.skribenten.db.RedigertVedleggTable
 import no.nav.pensjon.brev.skribenten.services.LeaderService
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
@@ -31,6 +33,7 @@ value class TekniskVersjon(val value: Int) : Comparable<TekniskVersjon> {
 
 @OneShotJobDsl
 class OneShotJobConfig {
+    private val prefix = "[OneShotJob]:"
 
     /**
      * The name should be unique across all one-shot jobs, and is used to verify if a job has already been executed.
@@ -49,7 +52,7 @@ class OneShotJobConfig {
                     }
             }
             if (existing[OneShotJobTable.completedAt] == null) {
-                logger.info("One-shot job started: '$uniqeName'")
+                logger.info("${prefix}One-shot job started: '$uniqeName'")
                 val job = JobConfig(uniqeName).apply { block(existing[OneShotJobTable.tekniskVersjon]) }
 
                 transaction {
@@ -57,16 +60,16 @@ class OneShotJobConfig {
                         OneShotJobTable.update({ OneShotJobTable.id eq uniqeName }) {
                             it[completedAt] = Instant.now()
                         }
-                        logger.info("One-shot job '$uniqeName' completed successfully.")
+                        logger.info("${prefix}One-shot job '$uniqeName' completed successfully.")
                     } else {
-                        logger.warn("One-shot job '$uniqeName' did not complete successfully. It may need to be re-run.")
+                        logger.warn("${prefix}One-shot job '$uniqeName' did not complete successfully. It may need to be re-run.")
                     }
                 }
             } else {
                 logger.info("One-shot job '$uniqeName' has already been executed. Skipping.")
             }
         } catch (e: Throwable) {
-            logger.error("Error executing one-shot job '$uniqeName': ${e.message}", e)
+            logger.error("${prefix}Error executing one-shot job '$uniqeName': ${e.message}", e)
             throw e // Re-throw to ensure the error is propagated
         }
     }
@@ -139,6 +142,52 @@ fun JobConfig.updateBrevredigeringJson(tekniskVersjon: TekniskVersjon) {
 
     if (alleBrevIder.size != antallOppdaterte) {
         logger.info("Oppdaterte $antallOppdaterte av ${alleBrevIder.size} brevredigeringer med ikke-aktive reservasjoner.")
+        completed = false
+    }
+}
+
+fun JobConfig.updateRedigertVedleggJson(tekniskVersjon: TekniskVersjon) {
+    val alleVedleggIder = transaction {
+        RedigertVedleggTable.select(RedigertVedleggTable.brevredigering, RedigertVedleggTable.vedleggId)
+            .where { RedigertVedleggTable.tekniskVersjon less tekniskVersjon }
+            .map { it[RedigertVedleggTable.brevredigering] to it[RedigertVedleggTable.vedleggId] }
+    }
+    val ikkeAktivtReservertTidspunkt = Instant.now().minus(15.minutes.toJavaDuration())
+    var antallOppdaterte = 0
+
+    alleVedleggIder.forEach { vedleggIder ->
+        val brevId = vedleggIder.first
+        val vedleggId = vedleggIder.second
+        val radFilter = (RedigertVedleggTable.brevredigering eq brevId) and (RedigertVedleggTable.vedleggId eq vedleggId)
+
+        transaction {
+            val rad = (RedigertVedleggTable innerJoin BrevredigeringTable)
+                .select(
+                    BrevredigeringTable.sistReservert,
+                    RedigertVedleggTable.redigertVedleggKryptert,
+                    RedigertVedleggTable.rendretVedlegg,
+                )
+                .where { radFilter }
+                .forUpdate(ForUpdateOption.ForUpdate)
+                .singleOrNull() ?: return@transaction
+
+            if (rad[BrevredigeringTable.sistReservert]?.isBefore(ikkeAktivtReservertTidspunkt) == false) {
+                return@transaction
+            }
+            logger.debug("Oppdaterer vedlegg {} for {}", vedleggId, brevId)
+            RedigertVedleggTable.update({ radFilter }) { update ->
+                val redigertVedlegg = rad[RedigertVedleggTable.redigertVedleggKryptert]
+                update[RedigertVedleggTable.redigertVedleggKryptert] = redigertVedlegg
+                update[RedigertVedleggTable.redigertVedleggKryptertHash] = Hash.read(redigertVedlegg)
+                update[RedigertVedleggTable.rendretVedlegg] = rad[RedigertVedleggTable.rendretVedlegg]
+                update[RedigertVedleggTable.tekniskVersjon] = tekniskVersjon
+            }
+            antallOppdaterte++
+        }
+    }
+
+    if (alleVedleggIder.size != antallOppdaterte) {
+        logger.info("Oppdaterte $antallOppdaterte av ${alleVedleggIder.size} redigerte vedlegg med ikke-aktive reservasjoner.")
         completed = false
     }
 }

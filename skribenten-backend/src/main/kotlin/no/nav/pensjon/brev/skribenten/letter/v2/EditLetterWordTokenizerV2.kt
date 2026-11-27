@@ -175,7 +175,7 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
             }
     }
 
-    private class Tokenizer(letter: EditV2.Letter) : EditLetterVisitorV2<Token>(letter) {
+    private class Tokenizer(letter: EditV2.Letter) : EditLetterVisitorV2<Token>(letter.blocks) {
 
         override fun visit(block: EditV2.Block) {
             emit(Token.Block(block.id, block.type))

@@ -2,9 +2,7 @@ package no.nav.pensjon.brev.maler.ufore.endring
 
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.EndretUforetrygdPGAInntektNesteArDto
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_04G_TIL_1G
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_04G_TIL_1G_TIL_04G
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_1G_FRA_JAN
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_1G_TIL_04G
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.selectors.endretUforetrygdPGAInntektNesteArDto.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.selectors.endretUforetrygdPGAInntektNesteArDto.barnetilleggFellesbarn.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.selectors.endretUforetrygdPGAInntektNesteArDto.barnetilleggSaerkullsbarn.*
@@ -19,12 +17,7 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.selectors
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.endretUtPgaInntekt.selectors.endretUforetrygdPGAInntektNesteArDto.virkningFom
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_04G
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.FribelopUtviklingKategori.FRIBELOP_1G_FRA_IFJOR
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.fribelopUtvikling.fribelopsokning
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.fribelopUtvikling.gradsokning
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.fribelopUtvikling.kategori
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.fribelopsokning._2arEtterGradsokning
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.fribelopsokning.dato
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.gradsokning.dato
 import no.nav.pensjon.brev.maler.fraser.common.Constants
 import no.nav.pensjon.brev.maler.fraser.common.Constants.DIN_UFOERETRYGD_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.INNTEKTSPLANLEGGEREN_URL
@@ -33,7 +26,9 @@ import no.nav.pensjon.brev.maler.fraser.common.Constants.MELDE_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.MINSIDE_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.UFOERE_JOBB_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
-import no.nav.pensjon.brev.maler.ufore.fraser.Fribelopsperioder
+import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.BegrensetFribelopForklarendeTekst
+import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.BegrensetFribelopScenarierOgForklarendeTekst
+import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.SlikBeregnerViFribelopOgBunnfradrag
 import no.nav.pensjon.brev.maler.ufore.vedlegg.vedleggDineRettigheterOgPlikterUfoere
 import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Table.ColumnAlignment.RIGHT
@@ -144,6 +139,33 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                             )
                         }
                     }
+                    showIf(data.endringTotalNetto.notEqualTo(0)) {
+                        row {
+                            cell {
+                                showIf(data.endringTotalNetto.greaterThanOrEqual(0)) {
+                                    text(
+                                        bokmal { +"Månedlig økning " },
+                                        nynorsk { +"Månadleg auke " },
+                                    )
+                                }.orShow {
+                                    text(
+                                        bokmal { +"Månedlig reduksjon " },
+                                        nynorsk { +"Månadleg reduksjon " },
+                                    )
+                                }
+                                text(
+                                    bokmal { +"i uføretrygd" + ifElse(data.barnetilleggFellesbarn.isNull() and data.barnetilleggSaerkullsbarn.isNull(), "", " og barnetillegg") + " *" },
+                                    nynorsk { +"i uføretrygd" + ifElse(data.barnetilleggFellesbarn.isNull() and data.barnetilleggSaerkullsbarn.isNull(), "", " og barnetillegg") + " *" },
+                                )
+                            }
+                            cell {
+                                text(
+                                    bokmal { +data.endringTotalNetto.format() },
+                                    nynorsk { +data.endringTotalNetto.format() },
+                                )
+                            }
+                        }
+                    }
                     row {
                         cell {
                             text(
@@ -173,11 +195,18 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         }
                     }
                 }
+                showIf(data.endringTotalNetto.notEqualTo(0)) {
+                    text(
+                        bokmal { +"* Sammenlignet med desember, med mindre du allerede har en endring i uføretrygd fra januar" },
+                        nynorsk { +"* Samanlikna med desember, med mindre du allereie har ei endring i uføretrygd frå januar" },
+                        FontType.ITALIC
+                    )
+                }
             }
             paragraph {
                 text(
-                    bokmal { +"Endringen av utbetalingen din i " + data.virkningFom.year.format() + " påvirker ikke utbetalingen din i " + data.virkningFom.year.minus(1).format() + "."},
-                    nynorsk { +"Endringa av utbetalinga di i " + data.virkningFom.year.format() + " påverkar ikkje utbetalinga di i " + data.virkningFom.year.minus(1).format() + "."}
+                    bokmal { +"Endringen av utbetalingen din i " + data.virkningFom.year.format() + " påvirker ikke utbetalingen din i " + data.virkningFom.year.minus(1).format() + "." },
+                    nynorsk { +"Endringa av utbetalinga di i " + data.virkningFom.year.format() + " påverkar ikkje utbetalinga di i " + data.virkningFom.year.minus(1).format() + "." }
                 )
             }
             paragraph {
@@ -308,12 +337,16 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                 paragraph {
                     text(
                         bokmal {
-                            +"Fordi du har fått økning av uføregraden i løpet av " + data.virkningFom.year.minus(1).format() + ", er det ekstra viktig at du kontrollerer at inntekten vi har brukt i beregningen av uføretrygden er korrekt. " +
-                                    "Får du lavere inntekt i " + data.virkningFom.year.format() + ", må du gå inn i Inntektsplanleggeren og sende oss ny forventet inntekt, slik at du får riktig utbetaling av uføretrygd neste år."
+                            +"Da uføregraden din ble økt i " + data.virkningFom.year.minus(1).format() + ", ble det også fastsatt en ny inntekt etter uførhet (IEU). Denne inntekten ble lagt til grunn da vi behandlet søknaden din. " +
+                                    "Ved årsskiftet fremskriver vi den fastsatt IEU. Det betyr at vi oppdaterer beløpet i tråd med gjeldende regler for det nye året. Det er derfor ekstra " +
+                                    "viktig at du kontrollerer at inntekten vi har brukt i beregningen av uføretrygden er korrekt. Får du lavere inntekt i " + data.virkningFom.year.format() +
+                                    ", må du gå inn i Inntektsplanleggeren og sende oss ny forventet inntekt, slik at du får riktig utbetaling av uføretrygd neste år."
                         },
                         nynorsk {
-                            +"Fordi du har fått auka uføregraden i løpet av " + data.virkningFom.year.minus(1).format() + ", er det ekstra viktig at du kontrollerer at inntekta vi har brukt i berekninga av uføretrygda er korrekt. " +
-                                    "Får du lågare inntekt i " + data.virkningFom.year.format() + ", må du gå inn i Inntektsplanleggaren og sende oss ny forventa inntekt, slik at du får rett utbetaling av uføretrygd neste år. "
+                            +"Då uføregraden din blei auka i " + data.virkningFom.year.minus(1).format() + ", blei det også fastsett ei ny inntekt etter uførleik (IEU). Denne inntekta blei lagd til grunn då vi behandla søknaden din. " +
+                                    "Ved årsskiftet framskriv vi den fastsette IEU-en. Det betyr at vi oppdaterer beløpet i tråd med gjeldande reglar for det nye året. Det er derfor ekstra " +
+                                    "viktig at du kontrollerer at inntekta vi har brukt i berekninga av uføretrygda, er korrekt. Får du lågare inntekt i " + data.virkningFom.year.format() +
+                                    ", må du gå inn i Inntektsplanleggaren og sende oss ny forventa inntekt, slik at du får rett utbetaling av uføretrygd neste år."
                         }
                     )
                 }
@@ -369,108 +402,32 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                     }
                 }
 
-                showIf(data.uforetrygd.fribelopUtvikling.kategori.equalTo(FRIBELOP_1G_FRA_JAN)) {
-                    paragraph {
-                        ifNotNull(data.uforetrygd.fribelopUtvikling.fribelopsokning) { fribelopsokning ->
-                            showIf(fribelopsokning._2arEtterGradsokning) {
-                                text(
-                                    bokmal { +"I januar " + data.virkningFom.year.format() + " er det to år siden din uføregrad økte. Derfor øker fribeløpet ditt til 1 G. " },
-                                    nynorsk { +"I januar " + data.virkningFom.year.format() + " er det to år sidan uføregraden din auka. Derfor aukar fribeløpet ditt til 1 G. " }
-                                )
-                            }.orShow {
-                                text(
-                                    bokmal { +"I januar " + data.virkningFom.year.format() + " har du hatt uføretrygd i to år. Derfor øker fribeløpet ditt til 1 G. " },
-                                    nynorsk { +"I januar " + data.virkningFom.year.format() + " har du hatt uføretrygd i to år. Derfor aukar fribeløpet ditt til 1 G. " }
-                                )
-                            }
-                        }
-                    }
-                }.orShowIf(data.uforetrygd.fribelopUtvikling.kategori.isOneOf(FRIBELOP_1G_TIL_04G, FRIBELOP_04G_TIL_1G_TIL_04G, FRIBELOP_04G_TIL_1G)) {
-                    title1 {
-                        text(
-                            bokmal { +"Periodisert fribeløp" },
-                            nynorsk { +"Periodisert fribeløp" }
+                showIf(data.uforetrygd.begrensningFribelop) {
+                    includePhrase(
+                        BegrensetFribelopScenarierOgForklarendeTekst(
+                            virkningFom = data.virkningFom,
+                            fribelop = data.uforetrygd.fribelop,
+                            fribelopUtvikling = data.uforetrygd.fribelopUtvikling,
+                            bunnfradrag = data.uforetrygd.bunnfradrag,
+                            sokerMottarApIlaAret = data.sokerMottarApIlaAret,
+                            opphorDato = data.opphorDato
                         )
-                    }
-                    paragraph {
-                        text(
-                            bokmal { +"Når fribeløpet endres i løpet av kalenderåret, beregnes det årlige bunnfradraget ut fra periodene du har med ulike fribeløp. Ditt fribeløp i " + data.virkningFom.year.format() + " blir " + data.uforetrygd.fribelop.format() + ". Se tabellen under. " },
-                            nynorsk { +"Når fribeløpet blir endra i løpet av kalenderåret, blir det årlege botnfrådraget berekna ut frå periodane du har med ulike fribeløp. Fribeløpet ditt i " + data.virkningFom.year.format() + " blir " + data.uforetrygd.fribelop.format() + ". Sjå tabellen under. " }
+                    )
+                }.orShow {
+                    includePhrase(
+                        SlikBeregnerViFribelopOgBunnfradrag(
+                            vedtakVirkFom = data.virkningFom,
+                            fribelop = data.uforetrygd.fribelop,
+                            grunnbelop = data.grunnbelop,
+                            fribelopUtvikling = data.uforetrygd.fribelopUtvikling,
+                            sokerMottarApIlaAret = data.sokerMottarApIlaAret,
+                            opphorsdato = data.opphorDato,
+                            fribelopsperioder = data.uforetrygd.fribelopsperioder
                         )
-                    }
-                    title2 {
-                        text(
-                            bokmal { +"Slik beregner vi periodisert fribeløp" },
-                            nynorsk { +"Slik berekner vi periodisert fribeløp" }
-                        )
-                    }
-                    paragraph {
-                        showIf(data.uforetrygd.fribelopUtvikling.kategori.equalTo(FRIBELOP_1G_TIL_04G)) {
-                            ifNotNull(data.uforetrygd.fribelopUtvikling.gradsokning) { gradsokning ->
-                                text(
-                                    bokmal { +"Fram til " + gradsokning.dato.format() + " er fribeløpet ditt 1 G. Da øker din uføregrad, og fribeløpet settes ned til 0,4 G. " },
-                                    nynorsk { +"Fram til " + gradsokning.dato.format() + " er fribeløpet ditt 1 G. Då aukar uføregraden din, og fribeløpet blir sett ned til 0,4 G. " }
-                                )
-                                showIf(not(data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
-                                    text(
-                                        bokmal { +"Etter to år vil fribeløpet bli satt opp igjen til 1 G. " },
-                                        nynorsk { +"Etter to år vil fribeløpet bli sett opp igjen til 1 G. " }
-                                    )
-                                }
-                            }
-                        }.orShowIf(data.uforetrygd.fribelopUtvikling.kategori.equalTo(FRIBELOP_04G_TIL_1G_TIL_04G)) {
-                            ifNotNull(data.uforetrygd.fribelopUtvikling.gradsokning, data.uforetrygd.fribelopUtvikling.fribelopsokning) { gradsokning, fribelopsokning ->
-                                showIf(fribelopsokning._2arEtterGradsokning) {
-                                    text(
-                                        bokmal { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " er det to år siden din uføregrad økte. Derfor øker fribeløpet ditt til 1 G. " + gradsokning.dato.format() + " øker din uføregrad, og fribeløpet settes ned igjen til 0,4 G. " },
-                                        nynorsk { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " er det to år sidan uføregraden din auka. Derfor aukar fribeløpet ditt til 1 G. " + gradsokning.dato.format() + " aukar uføregraden din, og fribeløpet blir sett ned igjen til 0,4 G. " }
-                                    )
-                                }.orShow {
-                                    text(
-                                        bokmal { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " har du hatt uføretrygd i to år. Derfor øker fribeløpet ditt til 1 G. " + gradsokning.dato.format() + " øker din uføregrad, og fribeløpet settes ned igjen til 0,4 G. " },
-                                        nynorsk { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " har du hatt uføretrygd i to år. Derfor aukar fribeløpet ditt til 1 G. " + gradsokning.dato.format() + " aukar uføregraden din, og fribeløpet blir sett ned igjen til 0,4 G. " }
-                                    )
-                                }
-                                showIf(not(data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
-                                    text(
-                                        bokmal { +"Etter to år vil fribeløpet bli satt opp igjen til 1 G. " },
-                                        nynorsk { +"Etter to år vil fribeløpet bli sett opp igjen til 1 G. " }
-                                    )
-                                }
-                            }
-                        }.orShowIf(data.uforetrygd.fribelopUtvikling.kategori.equalTo(FRIBELOP_04G_TIL_1G)) {
-                            ifNotNull(data.uforetrygd.fribelopUtvikling.fribelopsokning) { fribelopsokning ->
-                                showIf(fribelopsokning._2arEtterGradsokning) {
-                                    text(
-                                        bokmal { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " er det to år siden din uføregrad økte. Derfor øker fribeløpet ditt til 1 G. " },
-                                        nynorsk { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " er det to år sidan uføregraden din auka. Derfor aukar fribeløpet ditt til 1 G. " }
-                                    )
-                                }.orShow {
-                                    text(
-                                        bokmal { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " har du hatt uføretrygd i to år. Derfor øker fribeløpet ditt til 1 G. " },
-                                        nynorsk { +"Fram til " + fribelopsokning.dato.format() + " er fribeløpet ditt 0,4 G. " + fribelopsokning.dato.format() + " har du hatt uføretrygd i to år. Derfor aukar fribeløpet ditt til 1 G. " }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    includePhrase(Fribelopsperioder(data.uforetrygd.fribelopsperioder))
-
-                    showIf(data.uforetrygd.fribelopUtvikling.kategori.equalTo(FRIBELOP_04G_TIL_1G) and not(data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
-                        paragraph {
-                            text(
-                                bokmal { +"Neste år: " },
-                                nynorsk { +"Neste år: " },
-                                FontType.BOLD,
-                            )
-                            text(
-                                bokmal { +"Fra " + data.virkningFom.year.plus(1).format() + " vil du få nytt bunnfradrag med 1 G som fribeløp hele året. " },
-                                nynorsk { +"Frå " + data.virkningFom.year.plus(1).format() + " vil du få nytt botnfrådrag med 1 G som fribeløp heile året. " }
-                            )
-                        }
-                    }
+                    )
                 }
+            }.orShowIf(data.uforetrygd.begrensningFribelop) {
+                includePhrase(BegrensetFribelopForklarendeTekst(data.uforetrygd.bunnfradrag))
             }
 
             title1 {
@@ -492,17 +449,19 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                     }
                 )
             }
-            paragraph {
-                text(
-                    bokmal {
-                        +"Tjener du mer enn ditt bunnfradrag på " + data.uforetrygd.bunnfradrag.format() +
-                                " per år, reduserer vi utbetalingen av uføretrygd. Det er bare den delen av inntekten din som er høyere enn bunnfradraget, som gir lavere utbetaling av uføretrygd. "
-                    },
-                    nynorsk {
-                        +"Dersom du tener meir enn botnfrådraget ditt på " + data.uforetrygd.bunnfradrag.format() +
-                                " per år, reduserer vi utbetalinga av uføretrygd. Det er berre den delen av inntekta di som er høgare enn botnfrådraget, som gir lågare utbetaling av uføretrygd. "
-                    }
-                )
+            showIf(data.uforetrygd.bunnfradrag.lessThan(data.uforetrygd.inntektstak)) {
+                paragraph {
+                    text(
+                        bokmal {
+                            +"Tjener du mer enn ditt bunnfradrag på " + data.uforetrygd.bunnfradrag.format() +
+                                    " per år, reduserer vi utbetalingen av uføretrygd. Det er bare den delen av inntekten din som er høyere enn bunnfradraget, som gir lavere utbetaling av uføretrygd. "
+                        },
+                        nynorsk {
+                            +"Dersom du tener meir enn botnfrådraget ditt på " + data.uforetrygd.bunnfradrag.format() +
+                                    " per år, reduserer vi utbetalinga av uføretrygd. Det er berre den delen av inntekta di som er høgare enn botnfrådraget, som gir lågare utbetaling av uføretrygd. "
+                        }
+                    )
+                }
             }
             paragraph {
                 text(
@@ -688,38 +647,48 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                             and data.gjtEndret //UT, BT og GJT
                 ) {
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 til 12-16, 12-18 og 22-12." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 til 12-16, 12-18 og 22-12." }
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 til 12-16, 12-18 og 22-12" },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 til 12-16, 12-18 og 22-12" }
                     )
                 }.orShowIf(
                     data.uforetrygd.endringsbelop.notEqualTo(0)
                             and (data.btfbEndret or data.btsbEndret) //UT og BT
                 ) {
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 til 12-16 og 22-12." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 til 12-16 og 22-12." }
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 til 12-16 og 22-12" },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 til 12-16 og 22-12" }
                     )
                 }.orShowIf(
                     data.uforetrygd.endringsbelop.notEqualTo(0)
                             and data.gjtEndret //UT og GJT
                 ) {
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14, 12-18 og 22-12." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14, 12-18 og 22-12." }
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14, 12-18 og 22-12" },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14, 12-18 og 22-12" }
                     )
                 }.orShowIf(
                     data.uforetrygd.endringsbelop.notEqualTo(0) //UT
                 ) {
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 og 22-12." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 og 22-12." }
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-14 og 22-12" },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-14 og 22-12" }
                     )
                 }.orShow { //BT
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-15 til 12-16 og 22-12." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-15 til 12-16 og 22-12." }
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 12-15 til 12-16 og 22-12" },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-15 til 12-16 og 22-12" }
                     )
                 }
+                showIf(data.uforetrygd.begrensningFribelop) {
+                    text(
+                        bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
+                        nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                    )
+                }
+                text(
+                    bokmal { +"." },
+                    nynorsk { +"." }
+                )
 
             }
             title1 {
