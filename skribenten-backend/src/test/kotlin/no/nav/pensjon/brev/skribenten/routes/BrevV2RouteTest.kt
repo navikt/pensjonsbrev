@@ -260,10 +260,26 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             contentType(ContentType.Application.Json)
             setBody(mapper.writeValueAsString(createRequest()))
         }.bodyAsText())
-
-        assertThat(client.get("$basePath/v2/${v1.info.id}").status).isEqualTo(HttpStatusCode.Conflict)
-        assertThat(client.post("$basePath/v2/${v1.info.id}/tilbakestill").status).isEqualTo(HttpStatusCode.Conflict)
-        assertThat(hentBrev(v1.info.id).resultOrFail().redigertBrevHash).isEqualTo(v1.redigertBrevHash)
+        val brevId = v1.info.id
+        val v2Kall: List<Pair<HttpMethod, String>> = listOf(
+            HttpMethod.Get to "$basePath/v2/$brevId",
+            HttpMethod.Put to "$basePath/v2/$brevId",
+            HttpMethod.Put to "$basePath/v2/$brevId/redigertBrev",
+            HttpMethod.Post to "$basePath/v2/$brevId/tilbakestill",
+            HttpMethod.Put to "$basePath/v2/$brevId/valgteVedlegg",
+            HttpMethod.Get to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+            HttpMethod.Put to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+            HttpMethod.Delete to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+        )
+        v2Kall.forEach { (method, url) ->
+            val response = client.request(url) {
+                this.method = method
+                contentType(ContentType.Application.Json)
+                setBody("{}")
+            }
+            assertThat(response.status).describedAs("$method $url").isEqualTo(HttpStatusCode.Conflict)
+        }
+        assertThat(hentBrev(brevId).resultOrFail().redigertBrevHash).isEqualTo(v1.redigertBrevHash)
     }
 
     @Test
