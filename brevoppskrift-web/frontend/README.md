@@ -35,3 +35,7 @@ verkstedruter eller innganger fra lesesidene. Typene avledes fra genererte
 kreve tekst på språk som mangler. Skriving bruker samme-origin JSON uten egen
 CSRF-tokenflyt. Lagring er eksplisitt og bevarer lokalt arbeid ved konflikt,
 sesjonsutløp og redigering mens en forespørsel pågår.
+
+Editoroperasjoner, språk-/scopehjelpere, klientvalidering og diffberegning er
+rene funksjoner i samme mappe. Klientvalideringen erstatter ikke serverens
+kontroller. Lange tekster får en grovere, tapsfri diff med avgrenset minnebruk.
