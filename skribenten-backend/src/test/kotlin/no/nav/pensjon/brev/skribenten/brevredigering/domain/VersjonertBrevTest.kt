@@ -98,4 +98,27 @@ class VersjonertBrevTest {
         assertThatThrownBy { VersjonertVedlegg.V1(v1).merge(v2Markup) }.isInstanceOf(FeilMarkupVersjonException::class.java)
         assertThatThrownBy { VersjonertVedlegg.V2(v2).merge(v1Markup) }.isInstanceOf(FeilMarkupVersjonException::class.java)
     }
+
+    @Test
+    fun `vedlegg henter tittel og sjekker innholdsendring per versjon`() {
+        val v2Original = EditV2.Attachment(v2Brev.title, v2Brev.blocks, emptyList(), false)
+        val v2RedigertTittel = v2Original.copy(
+            title = EditV2.Title(listOf(EditV2.Text.Literal(1, "Tittel", editedText = "Redigert tittel"))),
+        )
+        val v1Markup = VersjonertVedleggMarkup.V1(Edit.Attachment(v1Brev.title, v1Brev.blocks, emptyList(), false).toMarkup())
+        val v2MarkupUendret = VersjonertVedleggMarkup.V2(v2Original.toMarkup())
+        val v2MarkupEndret = VersjonertVedleggMarkup.V2(
+            v2Original.copy(
+                blocks = v2Original.blocks + EditV2.Block.Paragraph(99, listOf(EditV2.Text.Literal(100, "ny", parentId = 99))),
+            ).toMarkup(),
+        )
+
+        assertThat(VersjonertVedlegg.V2(v2Original).tittel).isEqualTo("Tittel")
+        assertThat(VersjonertVedlegg.V2(v2RedigertTittel).tittel).isEqualTo("Redigert tittel")
+        assertThat(VersjonertVedlegg.V2(v2Original).innholdEndresAv(v2MarkupUendret)).isFalse()
+        assertThat(VersjonertVedlegg.V2(v2Original).innholdEndresAv(v2MarkupEndret)).isTrue()
+        assertThatThrownBy { VersjonertVedlegg.V2(v2Original).innholdEndresAv(v1Markup) }.isInstanceOf(FeilMarkupVersjonException::class.java)
+        assertThatThrownBy { VersjonertVedlegg.V2(v2Original).asV1() }.isInstanceOf(FeilMarkupVersjonException::class.java)
+        assertThatThrownBy { VersjonertVedlegg.V1(Edit.Attachment(v1Brev.title, v1Brev.blocks, emptyList(), false)).asV2() }.isInstanceOf(FeilMarkupVersjonException::class.java)
+    }
 }
