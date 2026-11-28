@@ -19,7 +19,11 @@ import {
   isLetterDocument,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { applyAction, type CallbackReceiver } from "~/Brevredigering/LetterEditor/lib/actions";
-import { getCleanTextLength, parseLiteralIndex } from "~/Brevredigering/LetterEditor/services/caretUtils";
+import {
+  focusEditingHost,
+  getCleanTextLength,
+  parseLiteralIndex,
+} from "~/Brevredigering/LetterEditor/services/caretUtils";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
 import { type MissingFromTemplateEventName, trackMissingFromTemplateAction } from "~/utils/editorTracking";
 
@@ -65,6 +69,7 @@ export const LetterEditor = ({
   const [showFocusRing, setShowFocusRing] = useState(false);
   const tabHandledByEditor = useRef(false);
   const editorRootRef = useCallback((el: HTMLDivElement | null) => setEditorRoot(el), []);
+  const focusEditor = useCallback(() => focusEditingHost(editorRoot), [editorRoot]);
 
   const sporMissingFromTemplateHandling = useCallback(
     (eventName: MissingFromTemplateEventName, blockIndex: number) =>
@@ -137,7 +142,7 @@ export const LetterEditor = ({
 
   return (
     <VStack height="100%" overflowY="hidden">
-      <EditorStateContext.Provider value={{ freeze, error, editorState, setEditorState, undo, redo }}>
+      <EditorStateContext.Provider value={{ freeze, error, editorState, setEditorState, undo, redo, focusEditor }}>
         <EditorMenu
           canRedo={canRedo}
           canUndo={canUndo}
@@ -253,6 +258,8 @@ export const EditorStateContext = createContext<{
   setEditorState: CallbackReceiver<LetterEditorState>;
   undo: () => void;
   redo: () => void;
+  /** Moves keyboard focus back to the letter, keeping its caret or selection. */
+  focusEditor?: () => void;
 }>({
   freeze: false,
   error: false,

@@ -107,6 +107,21 @@ test.describe("Tabell innsetting og redigering via kontekstmeny", () => {
     await expect(table.locator("tbody tr").first().locator("td")).toHaveCount(3);
   });
 
+  test("setter markøren i første kolonneoverskrift etter innsetting", async ({ page }) => {
+    await expect(page.locator(".editor-surface")).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selection = getSelection();
+          return selection?.isCollapsed ? selection.anchorNode?.parentElement?.closest("th")?.textContent : null;
+        }),
+      )
+      .toBe("Kolonne 1");
+
+    await page.keyboard.type("Ny ");
+    await expect(page.getByTestId("letter-table").locator("th")).toHaveText(["Ny Kolonne 1", "Kolonne 2", "Kolonne 3"]);
+  });
+
   test.describe("med en eksisterende 3x2-tabell", () => {
     test("legger til kolonne til høyre via kontekstmenyen", async ({ page }) => {
       await rightClickCell(page, 0, 1);
