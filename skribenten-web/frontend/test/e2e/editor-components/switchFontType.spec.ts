@@ -835,6 +835,17 @@ test.describe("Switch font type across differently formatted text", () => {
     await expect.poll(() => fontTypes(page)).toEqual(["PLAIN", "BOLD", "PLAIN", "ITALIC"]);
   });
 
+  test("a selection from the letter title into the body can be formatted", async ({ page }) => {
+    await page.getByRole("heading", { level: 1 }).click();
+    await expect(boldButton(page)).toBeDisabled();
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(boldButton(page)).toBeEnabled();
+    await expect(italicButton(page)).toBeEnabled();
+    await boldButton(page).click();
+    await expect.poll(() => fontTypes(page)).toEqual(["BOLD", "BOLD", "BOLD", "BOLD"]);
+  });
+
   test("the toolbar follows the word at the caret", async ({ page }) => {
     await page.locator(".editor").getByText("alderspensjon", { exact: true }).click();
     await expect(boldButton(page)).toHaveAttribute("aria-pressed", "true");

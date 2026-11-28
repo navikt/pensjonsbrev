@@ -11,12 +11,15 @@ import { tooltipText } from "../utils";
 
 const EditorFonts = () => {
   const { editorState, freeze, setEditorState } = useEditor();
+  // The letter title can't be formatted, but a selection from it into the body formats the body text.
+  const { focus, selection } = editorState;
+  const onlyInTitle = selection ? selection.start.blockIndex < 0 && selection.end.blockIndex < 0 : focus.blockIndex < 0;
 
   return (
     <>
       <FontButton
         data-testid="fonttype-bold-button"
-        disabled={freeze || editorState.focus.blockIndex < 0}
+        disabled={freeze || onlyInTitle}
         onClick={() => {
           applyAction(Actions.switchFontType, setEditorState, FontType.BOLD);
         }}
@@ -26,7 +29,7 @@ const EditorFonts = () => {
       />
       <FontButton
         data-testid="fonttype-italic-button"
-        disabled={freeze || editorState.focus.blockIndex < 0}
+        disabled={freeze || onlyInTitle}
         onClick={() => {
           applyAction(Actions.switchFontType, setEditorState, FontType.ITALIC);
         }}

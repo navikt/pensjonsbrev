@@ -799,6 +799,27 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await expect(lineElement).toHaveText(deleted);
     });
   }
+
+  test("typing over a selection that starts on a variable replaces the selection", async ({ page }) => {
+    const cellElement = page.locator("[data-testid=table-cell-0-1]");
+    await page.evaluate(() => {
+      const cellNode = document.querySelector("[data-testid=table-cell-0-1]")!;
+      const variable = cellNode.querySelector("[data-variable]")!;
+      const after = [...cellNode.querySelectorAll<HTMLElement>("[data-literal]")].find(
+        (el) => el.textContent === " etter",
+      )!;
+      variable.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+      const range = document.createRange();
+      range.setStartBefore(variable);
+      range.setEnd(after.firstChild!, " etter".length);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("2 000 kroner etter");
+
+    await page.keyboard.type("X");
+    await expect(cellElement).toHaveText("Før X");
+  });
 });
 
 test.describe("LetterEditor mouse selection in lists made with the toolbar", () => {

@@ -387,4 +387,24 @@ test.describe("native input reaches the letter model", () => {
     await expect(page.locator(".editor [data-font-type=BOLD]")).toHaveText("søknadenZ");
     expect(errors).toEqual([]);
   });
+
+  test("Backspace and Delete remove a whole flag or emoji, not half of it", async ({ page }) => {
+    const errors = await openEditor(page);
+    const paragraph = page.locator(".editor-surface > .PARAGRAPH").first();
+    await select(page, ["Vi drar til kaf i morgen.", 2]);
+    await page.keyboard.insertText("🇳🇴👍🏽🇸🇪");
+
+    await page.keyboard.press("Backspace");
+    await expect(paragraph).toHaveText("Vi🇳🇴👍🏽 drar til kaf i morgen.");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Delete");
+    await expect(paragraph).toHaveText("Vi👍🏽 drar til kaf i morgen.");
+    await page.keyboard.press("Delete");
+    await expect(paragraph).toHaveText("Vi drar til kaf i morgen.");
+
+    await page.keyboard.type("!");
+    await expect(paragraph).toHaveText("Vi! drar til kaf i morgen.");
+    expect(errors).toEqual([]);
+  });
 });

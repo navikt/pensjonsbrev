@@ -32,7 +32,7 @@ export function writeSemanticClipboard(event: React.ClipboardEvent<HTMLElement>,
   toSemanticHtml(clipboard);
 
   event.clipboardData.setData("text/html", clipboard.innerHTML);
-  event.clipboardData.setData("text/plain", toPlainText(clipboard).trim());
+  event.clipboardData.setData("text/plain", toPlainTextWithoutFinalBlockBreak(clipboard));
   return true;
 }
 
@@ -117,17 +117,36 @@ function splitIntoParagraphs(block: HTMLElement): Node[] {
   return pieces;
 }
 
-/** Plain text with a line per block, list item, table row and line break, and tabs between table cells. */
-function toPlainText(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
-  if (!(node instanceof Element)) return "";
-  if (node.tagName === "BR") return "\n";
+/**
+ * Plain text that keeps exactly the selected characters, including spaces and line breaks at either end. Only the line
+ * break that ends the last block is left out, since it was not selected.
+ */
+function toPlainTextWithoutFinalBlockBreak(clipboard: HTMLElement): string {
+  const output = { endsWithBlockBreak: false };
+  const text = toPlainText(clipboard, output);
+  return output.endsWithBlockBreak ? text.slice(0, -1) : text;
+}
 
-  const inner = Array.from(node.childNodes, toPlainText).join("");
+/** Plain text with a line per block, list item, table row and line break, and tabs between table cells. */
+function toPlainText(node: Node, output: { endsWithBlockBreak: boolean }): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent ?? "";
+    if (text) output.endsWithBlockBreak = false;
+    return text;
+  }
+  if (!(node instanceof Element)) return "";
+  if (node.tagName === "BR") {
+    output.endsWithBlockBreak = false;
+    return "\n";
+  }
+
+  const inner = Array.from(node.childNodes, (child) => toPlainText(child, output)).join("");
   switch (node.tagName) {
     case "TD":
     case "TH": {
-      return node.nextElementSibling ? `${inner}\t` : inner;
+      if (!node.nextElementSibling) return inner;
+      output.endsWithBlockBreak = false;
+      return `${inner}\t`;
     }
     case "P":
     case "H1":
@@ -138,7 +157,9 @@ function toPlainText(node: Node): string {
     case "UL":
     case "OL":
     case "TABLE": {
-      return inner.endsWith("\n") ? inner : `${inner}\n`;
+      if (inner.endsWith("\n")) return inner;
+      output.endsWithBlockBreak = true;
+      return `${inner}\n`;
     }
     default: {
       return inner;

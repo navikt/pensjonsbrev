@@ -1,3 +1,4 @@
+import { applyPatches } from "immer";
 import { describe, expect, it } from "vitest";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
@@ -187,5 +188,30 @@ describe("selection after an action", () => {
     const result = Actions.updateContentText(state, { blockIndex: 0, contentIndex: 0 }, "Tekst!", 6);
 
     expect(result.selection).toBeUndefined();
+  });
+
+  it.each([
+    ["typing over it", (state: LetterEditorState) => Actions.replaceSelectionWithText(state, state.selection!, "X")],
+    ["deleting it", (state: LetterEditorState) => Actions.deleteSelection(state, state.selection!)],
+    [
+      "Enter over it",
+      (state: LetterEditorState) => Actions.replaceSelectionWithBreak(state, state.selection!, "paragraph"),
+    ],
+  ])("is restored by undo after %s, and cleared again by redo", (_, act) => {
+    const selection = {
+      start: { blockIndex: 0, contentIndex: 0, cursorPosition: 5 },
+      end: { blockIndex: 0, contentIndex: 0, cursorPosition: 11 },
+    };
+    const state: LetterEditorState = { ...letter(paragraph([literal("Noen stoler knirker")])), selection };
+
+    const result = act(state);
+    const entry = result.history.entries.at(-1)!;
+    if (entry.type !== "PATCH") throw new Error("Expected a patch entry");
+    const undone = applyPatches(result, entry.inversePatches);
+
+    expect(result.selection).toBeUndefined();
+    expect(undone.redigertBrev).toEqual(state.redigertBrev);
+    expect(undone.selection).toEqual(selection);
+    expect(applyPatches(undone, entry.patches).selection).toBeUndefined();
   });
 });

@@ -142,28 +142,24 @@ function domSelectionMatchesModel(root: HTMLElement, focus: Focus, selection: Se
   );
 }
 
-function prevCodePointOffset(str: string, offset: number): number {
-  if (offset <= 0) return 0;
-  if (offset >= 2) {
-    const high = str.charCodeAt(offset - 2);
-    const low = str.charCodeAt(offset - 1);
-    if (high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff) {
-      return offset - 2;
-    }
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** The start of the user-perceived character before `offset`, so a flag or emoji with skin tone is one character. */
+function prevGraphemeOffset(str: string, offset: number): number {
+  let start = 0;
+  for (const { index } of graphemes.segment(str)) {
+    if (index >= offset) break;
+    start = index;
   }
-  return offset - 1;
+  return start;
 }
 
-function nextCodePointOffset(str: string, offset: number): number {
-  if (offset >= str.length) return str.length;
-  if (offset + 1 < str.length) {
-    const high = str.charCodeAt(offset);
-    const low = str.charCodeAt(offset + 1);
-    if (high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff) {
-      return offset + 2;
-    }
+/** The end of the user-perceived character at `offset`. */
+function nextGraphemeOffset(str: string, offset: number): number {
+  for (const { index, segment } of graphemes.segment(str)) {
+    if (index + segment.length > offset) return index + segment.length;
   }
-  return offset + 1;
+  return str.length;
 }
 
 function wordBoundaryBackward(str: string, offset: number): number {
@@ -500,6 +496,8 @@ export function EditableSurface({
       handleEditIntent(ctx.literalEl, ctx.literalIndex);
       return;
     }
+    // A selection that starts on a variable has no literal context, but must still be replaced.
+    const selection = ctx?.selection ?? getEffectiveModelSelection()?.selection;
 
     if (nativeEvent.isComposing || inputType === "insertCompositionText") {
       return;
@@ -530,12 +528,12 @@ export function EditableSurface({
     }
     if (inputType === "insertParagraph" || inputType === "insertLineBreak") {
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
-      if (!ctx) return;
-      if (ctx.selection) {
+      if (selection) {
         const breakType = inputType === "insertLineBreak" ? "lineBreak" : "paragraph";
-        applyAction(Actions.replaceSelectionWithBreak, setEditorState, ctx.selection, breakType);
+        applyAction(Actions.replaceSelectionWithBreak, setEditorState, selection, breakType);
         return;
       }
+      if (!ctx) return;
       if (inputType === "insertLineBreak") {
         applyAction(Actions.addNewLine, setEditorState, {
           ...ctx.literalIndex,
@@ -548,12 +546,10 @@ export function EditableSurface({
     }
     if (inputType === "insertFromPaste") {
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
-      if (nativeEvent.dataTransfer && ctx) {
-        if (ctx.selection) {
-          applyAction(Actions.pasteReplacingSelection, setEditorState, ctx.selection, nativeEvent.dataTransfer);
-        } else {
-          applyAction(Actions.paste, setEditorState, ctx.literalIndex, ctx.cursorPosition, nativeEvent.dataTransfer);
-        }
+      if (nativeEvent.dataTransfer && selection) {
+        applyAction(Actions.pasteReplacingSelection, setEditorState, selection, nativeEvent.dataTransfer);
+      } else if (nativeEvent.dataTransfer && ctx) {
+        applyAction(Actions.paste, setEditorState, ctx.literalIndex, ctx.cursorPosition, nativeEvent.dataTransfer);
       }
       return;
     }
@@ -567,7 +563,7 @@ export function EditableSurface({
 
       const targetStaticRange = nativeEvent.getTargetRanges?.()[0];
       const targetModel = targetStaticRange ? staticRangeToModelSelection(root, targetStaticRange) : undefined;
-      const effectiveSelection = targetModel?.selection ?? ctx?.selection;
+      const effectiveSelection = targetModel?.selection ?? selection;
       const effectiveFocus =
         targetModel?.focus ?? (ctx ? { ...ctx.literalIndex, cursorPosition: ctx.cursorPosition } : undefined);
 
@@ -594,8 +590,8 @@ export function EditableSurface({
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
       const inserted = (nativeEvent.data ?? "").replaceAll("\u00A0", " ");
 
-      if (ctx?.selection) {
-        applyAction(Actions.replaceSelectionWithText, setEditorState, ctx.selection, inserted);
+      if (selection) {
+        applyAction(Actions.replaceSelectionWithText, setEditorState, selection, inserted);
         return;
       }
       if (!ctx?.content) {
@@ -645,6 +641,22 @@ export function EditableSurface({
         inputType.startsWith("deleteHardLine") ||
         inputType === "deleteEntireSoftLine";
 
+      // The range the browser would delete, e.g. a whole word, or a whole 🇳🇴 or 👍🏽 for a single Backspace.
+      const targetStaticRange = nativeEvent.getTargetRanges?.()[0];
+      const targetModel = targetStaticRange ? staticRangeToModelSelection(root, targetStaticRange) : undefined;
+      const targetInLiteral =
+        targetModel?.selection &&
+        isSameLiteral(targetModel.selection.start, literalIndex) &&
+        isSameLiteral(targetModel.selection.end, literalIndex)
+          ? targetModel.selection
+          : undefined;
+      const deleteTargetRange = (range: SelectionIndex) => {
+        const delStart = Math.min(range.start.cursorPosition, curText.length);
+        const delEnd = Math.min(range.end.cursorPosition, curText.length);
+        const nextText = curText.slice(0, delStart) + curText.slice(delEnd);
+        applyAction(Actions.updateContentText, setEditorState, literalIndex, nextText, delStart);
+      };
+
       if (isGranularDelete) {
         if (!isForward && pos === 0) {
           if (isTableCellStartBlocked(editorStateRef.current, literalIndex, pos)) return;
@@ -656,17 +668,8 @@ export function EditableSurface({
           return;
         }
 
-        const targetStaticRange = nativeEvent.getTargetRanges?.()[0];
-        const targetModel = targetStaticRange ? staticRangeToModelSelection(root, targetStaticRange) : undefined;
-        if (
-          targetModel?.selection &&
-          isSameLiteral(targetModel.selection.start, literalIndex) &&
-          isSameLiteral(targetModel.selection.end, literalIndex)
-        ) {
-          const delStart = Math.min(targetModel.selection.start.cursorPosition, curText.length);
-          const delEnd = Math.min(targetModel.selection.end.cursorPosition, curText.length);
-          const nextText = curText.slice(0, delStart) + curText.slice(delEnd);
-          applyAction(Actions.updateContentText, setEditorState, literalIndex, nextText, delStart);
+        if (targetInLiteral) {
+          deleteTargetRange(targetInLiteral);
           return;
         }
 
@@ -688,8 +691,10 @@ export function EditableSurface({
       if (isForward) {
         if (pos >= curText.length) {
           applyAction(Actions.merge, setEditorState, literalIndex, MergeTarget.NEXT);
+        } else if (targetInLiteral) {
+          deleteTargetRange(targetInLiteral);
         } else {
-          const endPos = nextCodePointOffset(curText, pos);
+          const endPos = nextGraphemeOffset(curText, pos);
           const nextText = curText.slice(0, pos) + curText.slice(endPos);
           applyAction(Actions.updateContentText, setEditorState, literalIndex, nextText, pos);
         }
@@ -699,8 +704,10 @@ export function EditableSurface({
         }
         if (pos === 0) {
           applyAction(Actions.merge, setEditorState, literalIndex, MergeTarget.PREVIOUS);
+        } else if (targetInLiteral) {
+          deleteTargetRange(targetInLiteral);
         } else {
-          const startPos = prevCodePointOffset(curText, pos);
+          const startPos = prevGraphemeOffset(curText, pos);
           const nextText = curText.slice(0, startPos) + curText.slice(pos);
           applyAction(Actions.updateContentText, setEditorState, literalIndex, nextText, startPos);
         }

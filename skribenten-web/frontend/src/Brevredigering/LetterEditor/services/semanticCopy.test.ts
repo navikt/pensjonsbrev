@@ -55,6 +55,14 @@ describe("copy from the editor as semantic html", () => {
     expect(copy(root)).toEqual({ html: "<h1>Vedtak</h1><p>Din</p>", text: "Vedtak\nDin", written: true });
   });
 
+  test("plain text keeps the selected spaces and line breaks, and leaves out only the last block's line end", () => {
+    const root = renderEditor(block("PARAGRAPH", lit("Du får ")) + block("PARAGRAPH", lit(" pensjon")));
+    select(root, [0, 2], [0, 7]);
+    expect(copy(root).text).toBe(" får ");
+    select(root, [0, 0], [1, 8]);
+    expect(copy(root).text).toBe("Du får \n pensjon");
+  });
+
   test("headings, paragraphs, variables and bold/italic survive a copy and paste", () => {
     const root = renderEditor(
       block("TITLE2", lit("Knirkende stoler")) +
@@ -108,7 +116,8 @@ describe("copy from the editor as semantic html", () => {
     const { html, text } = copy(root);
 
     expect(html).toBe("<h1>Overskrift</h1><p>Innledning</p><ul><li>Første punkt</li><li></li></ul>");
-    expect(text).toBe("Overskrift\nInnledning\nFørste punkt");
+    // The selection ends in the empty second item, so its empty line is part of the plain text.
+    expect(text).toBe("Overskrift\nInnledning\nFørste punkt\n");
     expect(pasteIntoEmptyParagraph(html).slice(0, 3)).toEqual(["H1: Overskrift", "P: Innledning", "• Første punkt"]);
   });
 
