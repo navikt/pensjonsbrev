@@ -6,7 +6,7 @@ import { create, text } from "~/Brevredigering/LetterEditor/actions/common";
 import { type LetterEditorState } from "~/Brevredigering/LetterEditor/model/state";
 import { FontType, type LiteralValue, TITLE_INDEX } from "~/types/brevbakerTypes";
 import { brevResponse, editedLetter } from "~test/support/brevFixtures";
-import { cell, letter, literal, paragraph, row, table, variable } from "~test/support/letterEditorTestUtils";
+import { cell, letter, literal, paragraph, row, table, title1, variable } from "~test/support/letterEditorTestUtils";
 import { projectLetter } from "~test/support/pasteTestUtils";
 
 const bold = (value: string): LiteralValue => ({ ...literal(value), fontType: FontType.BOLD });
@@ -141,6 +141,45 @@ describe("typing over a selection", () => {
     expect(result.redigertBrev.blocks).toHaveLength(1);
     expect(result.redigertBrev.blocks[0].content.map((content) => content.type)).toContain("NEW_LINE");
   });
+
+  it.each([
+    [
+      "Enter in a table cell",
+      paragraph([table([cell(literal("Topp"))], [row(cell(literal("Celle med tekst")))])]),
+      {
+        start: { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 0, cursorPosition: 6 },
+        end: { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 0, cursorPosition: 10 },
+      },
+      "paragraph",
+    ],
+    [
+      "Shift+Enter in a table cell",
+      paragraph([table([cell(literal("Topp"))], [row(cell(literal("Celle med tekst")))])]),
+      {
+        start: { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 0, cursorPosition: 6 },
+        end: { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 0, cursorPosition: 10 },
+      },
+      "lineBreak",
+    ],
+    [
+      "Shift+Enter in a heading",
+      title1(literal("En overskrift")),
+      {
+        start: { blockIndex: 0, contentIndex: 0, cursorPosition: 3 },
+        end: { blockIndex: 0, contentIndex: 0, cursorPosition: 7 },
+      },
+      "lineBreak",
+    ],
+  ] as const)(
+    "%s over a selection keeps the selection when no break can be inserted there",
+    (_, block, selection, breakType) => {
+      const initial: LetterEditorState = { ...letter(block), focus: { ...selection.start }, selection };
+
+      const result = Actions.replaceSelectionWithBreak(initial, selection, breakType);
+
+      expect(result).toBe(initial);
+    },
+  );
 });
 
 describe("typing with the focus on a variable", () => {

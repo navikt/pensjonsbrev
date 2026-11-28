@@ -39,6 +39,7 @@ import {
   isItemList,
   isLiteral,
   isNewLine,
+  isParagraph,
   isTableCellIndex,
   isTextContent,
   isVariable,
@@ -61,6 +62,7 @@ export const replaceSelectionWithBreak: Action<
   LetterEditorState,
   [selection: SelectionIndex, breakType: "paragraph" | "lineBreak"]
 > = withPatches((draft, selection, breakType) => {
+  if (!canInsertBreakAt(draft.redigertBrev, selection.start, breakType)) return;
   if (!deleteSelectionRecipe(draft, selection)) return;
   const focus = { ...draft.focus, cursorPosition: draft.focus.cursorPosition ?? 0 };
   if (breakType === "paragraph") {
@@ -69,6 +71,17 @@ export const replaceSelectionWithBreak: Action<
     addNewLineRecipe(draft, focus);
   }
 });
+
+/**
+ * Enter splits the title, headings, paragraphs and list items, and Shift+Enter adds a line break in the title,
+ * paragraphs and list items. Table cells take neither, so the selection must then be kept rather than deleted.
+ */
+function canInsertBreakAt(document: EditedDocument, index: LiteralIndex, breakType: "paragraph" | "lineBreak") {
+  if (isTableCellIndex(index)) return false;
+  return (
+    breakType === "paragraph" || index.blockIndex === TITLE_INDEX || isParagraph(document.blocks[index.blockIndex])
+  );
+}
 
 /** A valid range collapses to its insertion point; an invalid range leaves the draft untouched. */
 export function deleteSelectionRecipe(draft: LetterEditorState, selection: SelectionIndex): boolean {
