@@ -2,7 +2,7 @@ import { applyPatches } from "immer";
 import { describe, expect, it } from "vitest";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
-import { fontTypeOf, text } from "~/Brevredigering/LetterEditor/actions/common";
+import { countUneditedFritekstPlaceholders, fontTypeOf, text } from "~/Brevredigering/LetterEditor/actions/common";
 import { formattingStateOf } from "~/Brevredigering/LetterEditor/actions/switchFontType";
 import { type Focus, type LetterEditorState, type SelectionIndex } from "~/Brevredigering/LetterEditor/model/state";
 import { ElementTags, FontType, type LiteralValue, type TextContent, TITLE_INDEX } from "~/types/brevbakerTypes";
@@ -291,6 +291,43 @@ describe("switchFontType decides once for the whole range", () => {
     expect(result.redigertBrev.blocks[0].content).toMatchObject([
       { id: fritekst.id, editedText: null, editedFontType: BOLD, tags: [ElementTags.FRITEKST] },
     ]);
+  });
+
+  it("formats a whole unedited fritekst when part of it is selected, so it stays unanswered", () => {
+    const fritekst = { ...styled("Skriv her"), tags: [ElementTags.FRITEKST] };
+    const state = select(letter(paragraph([fritekst])), {
+      start: { blockIndex: 0, contentIndex: 0, cursorPosition: 0 },
+      end: { blockIndex: 0, contentIndex: 0, cursorPosition: 5 },
+    });
+
+    for (const result of [
+      Actions.switchFontType(state, BOLD),
+      Actions.switchFontType({ ...state, selection: undefined }, BOLD),
+    ]) {
+      expect(result.redigertBrev.blocks[0].content).toMatchObject([
+        { id: fritekst.id, editedText: null, editedFontType: BOLD },
+      ]);
+      expect(countUneditedFritekstPlaceholders(result.redigertBrev)).toBe(1);
+    }
+  });
+
+  it("keeps the selection end in a list when text before the list is split", () => {
+    const state = select(
+      letter(paragraph([styled("Før listen"), itemList({ items: [item(styled("Første punkt"))] })])),
+      {
+        start: { blockIndex: 0, contentIndex: 0, cursorPosition: 4 },
+        end: { blockIndex: 0, contentIndex: 1, itemIndex: 0, itemContentIndex: 0, cursorPosition: 6 },
+      },
+    );
+
+    const bold = Actions.switchFontType(state, BOLD);
+    expect(bold.selection).toEqual({
+      start: { blockIndex: 0, contentIndex: 1, cursorPosition: 0 },
+      end: { blockIndex: 0, contentIndex: 2, itemIndex: 0, itemContentIndex: 0, cursorPosition: 6 },
+    });
+
+    const plain = Actions.switchFontType(bold, BOLD);
+    expect(projectLetter(plain)).toEqual(projectLetter(state));
   });
 
   it("keeps the caret at the end of the selection when the selection was made backwards", () => {

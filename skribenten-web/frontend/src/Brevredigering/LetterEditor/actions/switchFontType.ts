@@ -10,6 +10,7 @@ import {
   isIndexAfter,
   isItemContentIndex,
   isTable,
+  isUneditedFritekst,
   mergeLiteralsIfPossible,
   positionInText,
   splitLiteralAtOffset,
@@ -42,6 +43,8 @@ export const switchFontType: Action<LetterEditorState, [style: FontType]> = with
   const focusAtStart = selection !== undefined && isSamePosition(focus, selection.start);
   const startOffset = offsetInText(draft.redigertBrev, selection?.start ?? focus);
   const endOffset = selection && offsetInText(draft.redigertBrev, selection.end);
+  const startElement = enclosingListOrTable(draft.redigertBrev, selection?.start ?? focus);
+  const endElement = selection && enclosingListOrTable(draft.redigertBrev, selection.end);
 
   const touched = new Map<Content[], Set<Content>>();
   for (const segment of segments.toReversed()) {
@@ -53,16 +56,19 @@ export const switchFontType: Action<LetterEditorState, [style: FontType]> = with
   for (const [container, literals] of touched) mergeTouchedLiterals(container, literals);
   draft.saveStatus = "DIRTY";
 
-  const mapBack = (index: LiteralIndex, offset: number | undefined, side: "start" | "end") =>
+  const mapBack = <T extends LiteralIndex>(index: T, offset: number | undefined, side: "start" | "end") =>
     offset === undefined ? undefined : endpointAt(draft.redigertBrev, index, offset, side);
   if (selection) {
-    const start = mapBack(selection.start, startOffset, "start") ?? selection.start;
-    const end = mapBack(selection.end, endOffset, "end") ?? selection.end;
+    const startIndex = relocated(draft.redigertBrev, selection.start, startElement);
+    const endIndex = relocated(draft.redigertBrev, selection.end, endElement);
+    const start = mapBack(startIndex, startOffset, "start") ?? startIndex;
+    const end = mapBack(endIndex, endOffset, "end") ?? endIndex;
     draft.selection = { start, end };
     draft.focus = { ...(focusAtStart ? start : end) };
   } else {
+    const focusIndex = relocated(draft.redigertBrev, focus, startElement);
     // A caret after formatted text stays with it, so typing continues in the same formatting.
-    draft.focus = mapBack(focus, startOffset, focus.cursorPosition === 0 ? "start" : "end") ?? focus;
+    draft.focus = mapBack(focusIndex, startOffset, focus.cursorPosition === 0 ? "start" : "end") ?? focusIndex;
   }
 });
 
@@ -78,16 +84,24 @@ export function formattingStateOf(state: LetterEditorState, style: FontType): Fo
   return withStyle === segments.length ? "on" : withStyle === 0 ? "off" : "mixed";
 }
 
-/** The literal characters formatting acts on: the selection, or the word around a caret. */
+/**
+ * The literal characters formatting acts on: the selection, or the word around a caret. An unanswered fritekst is
+ * always formatted as a whole, because splitting it would edit its text and count it as answered.
+ */
 function formattingSegments(state: LetterEditorState): Segment[] {
   const { selection, focus, redigertBrev } = state;
+  let segments: Segment[];
   if (selection) {
     const [start, end] = isIndexAfter(selection.end, selection.start)
       ? [selection.end, selection.start]
       : [selection.start, selection.end];
-    return segmentsBetween(redigertBrev, start, end);
+    segments = segmentsBetween(redigertBrev, start, end);
+  } else {
+    segments = wordAround(redigertBrev, focus);
   }
-  return wordAround(redigertBrev, focus);
+  return segments.map((segment) =>
+    isUneditedFritekst(segment.literal) ? { ...segment, from: 0, to: text(segment.literal).length } : segment,
+  );
 }
 
 /** Literals in paragraphs, list items and table cells. Headings, the letter title and variables can't be formatted. */
@@ -227,6 +241,20 @@ function textOf(document: EditedDocument, index: LiteralIndex): Content[] | unde
     return isItemList(content) ? content.items[index.itemIndex]?.content : undefined;
   }
   return block.content;
+}
+
+/** The list or table an index into a list item or table cell is in. */
+function enclosingListOrTable(document: EditedDocument, index: LiteralIndex): Content | undefined {
+  if (!isItemContentIndex(index) && !isTableCellIndex(index)) return undefined;
+  return document.blocks[index.blockIndex]?.content[index.contentIndex];
+}
+
+/** The index with the list or table it is in found again, after literals before it in the paragraph were split. */
+function relocated<T extends LiteralIndex>(document: EditedDocument, index: T, element: Content | undefined): T {
+  if (!element) return index;
+  const content: Content[] | undefined = document.blocks[index.blockIndex]?.content;
+  const contentIndex = content?.indexOf(element) ?? -1;
+  return contentIndex === -1 ? index : { ...index, contentIndex };
 }
 
 // Lists and tables inside a paragraph count as one character, so offsets on either side of them stay apart.
