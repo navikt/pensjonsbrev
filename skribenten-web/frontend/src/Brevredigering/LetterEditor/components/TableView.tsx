@@ -38,6 +38,16 @@ const tableStyles = css`
     text-align: left;
   }
 
+  /* Only in the editor, not in the PDF: lines that show where one cell ends and the next begins, and frame the table. */
+  td,
+  th {
+    border-inline: 1px solid var(--ax-border-neutral);
+  }
+
+  th {
+    border-top: 1px solid var(--ax-border-neutral);
+  }
+
   tbody > tr:nth-of-type(even) {
     background: var(--ax-bg-neutral-moderate);
   }
