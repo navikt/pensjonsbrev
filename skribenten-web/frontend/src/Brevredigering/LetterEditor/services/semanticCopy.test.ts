@@ -12,7 +12,11 @@ const lit = (text: string, fontType?: string) =>
   `<span data-literal="" data-literal-index="{}"${fontType ? ` data-font-type="${fontType}"` : ""}>${text}</span>`;
 const vari = (text: string) => `<span contenteditable="false" data-variable="">${text}</span>`;
 const block = (type: string, content: string) => `<div class="${type}">${content}</div>`;
-const actions = `<div class="missing-from-template-actions" contenteditable="false"><button>Behold</button><button>Slett</button></div>`;
+// Heading blocks hold their text in an h2–h4, since the letter title is the page's h1.
+const DOM_HEADING_TAGS: Record<string, string> = { TITLE1: "h2", TITLE2: "h3", TITLE3: "h4" };
+const heading = (type: string, content: string) =>
+  block(type, `<${DOM_HEADING_TAGS[type]}>${content}</${DOM_HEADING_TAGS[type]}>`);
+const actions = `<div class="missing-in-rendered-actions" contenteditable="false"><button>Behold</button><button>Slett</button></div>`;
 
 function renderEditor(html: string) {
   document.body.innerHTML = `<div contenteditable="true" data-editor-root>${html}</div>`;
@@ -65,7 +69,7 @@ describe("copy from the editor as semantic html", () => {
 
   test("headings, paragraphs, variables and bold/italic survive a copy and paste", () => {
     const root = renderEditor(
-      block("TITLE2", lit("Knirkende stoler")) +
+      heading("TITLE2", lit("Knirkende stoler")) +
         block(
           "PARAGRAPH",
           lit("Noen ") + vari("4A") + lit(" stoler ") + lit("knirker", "BOLD") + lit(" og ") + lit("hvisker", "ITALIC"),
@@ -88,15 +92,15 @@ describe("copy from the editor as semantic html", () => {
     ["TITLE1", "h1"],
     ["TITLE2", "h2"],
     ["TITLE3", "h3"],
-  ])("a whole %s inside one literal is copied as <%s>", (type, tag) => {
-    const root = renderEditor(block(type, lit("Overskrift")) + block("PARAGRAPH", lit("Tekst")));
+  ])("a whole %s inside one literal is copied as <%s>, numbered like the editor's headings", (type, tag) => {
+    const root = renderEditor(heading(type, lit("Overskrift")) + block("PARAGRAPH", lit("Tekst")));
     select(root, [0, 0], [0, "Overskrift".length]);
 
     expect(copy(root).html).toBe(`<${tag}>Overskrift</${tag}>`);
   });
 
   test("part of a heading is copied as plain text, but bold within a literal is kept", () => {
-    const root = renderEditor(block("TITLE1", lit("Overskrift")) + block("PARAGRAPH", lit("Noe fet tekst", "BOLD")));
+    const root = renderEditor(heading("TITLE1", lit("Overskrift")) + block("PARAGRAPH", lit("Noe fet tekst", "BOLD")));
 
     select(root, [0, 0], [0, 4]);
     expect(copy(root).html).toBe("Over");
@@ -107,7 +111,7 @@ describe("copy from the editor as semantic html", () => {
 
   test("leaves out editor-only markup and splits lists out of paragraphs", () => {
     const root = renderEditor(
-      `<div class="TITLE1 missing-from-template-block">${actions}${lit("Over")}<span contenteditable="false" data-word-joiner="">\u2060</span>${lit("skrift")}</div>` +
+      `<div class="TITLE1 missing-in-rendered-block">${actions}<h2>${lit("Over")}<span contenteditable="false" data-word-joiner="">\u2060</span>${lit("skrift")}</h2></div>` +
         `<div class="PARAGRAPH" contenteditable="false" data-diff-deleted-block="">Slettet avsnitt</div>` +
         block("PARAGRAPH", `${lit("Innledning")}<ul><li>${lit("Første punkt")}</li><li>${lit("\u200B")}</li></ul>`),
     );
@@ -119,6 +123,27 @@ describe("copy from the editor as semantic html", () => {
     // The selection ends in the empty second item, so its empty line is part of the plain text.
     expect(text).toBe("Overskrift\nInnledning\nFørste punkt\n");
     expect(pasteIntoEmptyParagraph(html).slice(0, 3)).toEqual(["H1: Overskrift", "P: Innledning", "• Første punkt"]);
+  });
+
+  test("a selection across template actions has only letter content in both clipboard formats", () => {
+    const root = renderEditor(
+      block("PARAGRAPH", lit("Start")) + heading("TITLE1", lit("End")).replace(">", `>${actions}`),
+    );
+    select(root, [0, 0], [1, 3]);
+
+    expect(copy(root)).toMatchObject({ html: "<p>Start</p><h1>End</h1>", text: "Start\nEnd" });
+  });
+
+  test("text and list items in one paragraph block are copied as a paragraph and a list", () => {
+    const root = renderEditor(
+      block("PARAGRAPH", `${lit("Innledning")}<ol><li>${lit("Første")}</li><li>${lit("Andre")}</li></ol>`),
+    );
+    select(root, [0, 0], [1, 6]);
+
+    const { html } = copy(root);
+
+    expect(html).toBe("<p>Innledning</p><ol><li>Første</li></ol>");
+    expect(pasteIntoEmptyParagraph(html)).toEqual(["P: Innledning", "1. Første", "1. "]);
   });
 
   test("tables are copied with their cells, and as tab-separated plain text", () => {
@@ -138,11 +163,32 @@ describe("copy from the editor as semantic html", () => {
     expect(text).toBe("Land\tSvartid\nSpania\t10 uker");
   });
 
+  test("a table row keeps its table, without the table menu button", () => {
+    const root = renderEditor(
+      block(
+        "PARAGRAPH",
+        `<table><thead><tr><th>${lit("H1")}</th><th>${lit("H2")}</th></tr></thead>` +
+          `<tbody><tr><td>${lit("A1")}</td><td>${lit("B1", "ITALIC")}</td></tr></tbody></table>` +
+          `<button aria-label="Tabellmeny" type="button"></button>`,
+      ),
+    );
+
+    select(root, [2, 0], [3, 2]);
+    const { html } = copy(root);
+    expect(html).toBe("<table><tbody><tr><td>A1</td><td><i>B1</i></td></tr></tbody></table>");
+    expect(pasteIntoEmptyParagraph(html)).toEqual(["TABLE", "  th: A1 | _B1_"]);
+
+    select(root, [3, 0], [3, 2]);
+    expect(copy(root).html).toBe("<i>B1</i>");
+  });
+
   test("several list items keep their list, while text within one item is copied as text", () => {
     const root = renderEditor(block("PARAGRAPH", `<ol><li>${lit("Første")}</li><li>${lit("Andre")}</li></ol>`));
 
     select(root, [0, 2], [1, 3]);
-    expect(copy(root).html).toBe("<ol><li>rste</li><li>And</li></ol>");
+    const { html } = copy(root);
+    expect(html).toBe("<ol><li>rste</li><li>And</li></ol>");
+    expect(pasteIntoEmptyParagraph(html)).toEqual(["1. rste", "1. And", "1. "]);
 
     select(root, [1, 0], [1, 3]);
     expect(copy(root).html).toBe("And");

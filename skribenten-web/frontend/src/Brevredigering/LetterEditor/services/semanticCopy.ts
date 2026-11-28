@@ -8,7 +8,7 @@ const CELL_OR_ITEM_TAGS = new Set(["TD", "TH", "LI"]);
 const TABLE_AND_LIST_TAGS = new Set(["TABLE", "THEAD", "TBODY", "TR", "UL", "OL"]);
 const KEPT_ATTRIBUTES = new Set(["rowspan", "colspan"]);
 // Editor-only markup: action buttons, word joiners and attestant diff decorations. Variables stay, as plain text.
-const NOT_LETTER_CONTENT = '[contenteditable="false"]:not([data-variable]), [data-diff-deletion]';
+const NOT_LETTER_CONTENT = '[contenteditable="false"]:not([data-variable]), [data-diff-deletion], button';
 // Zero-width space (empty literals) and word joiner (between adjacent literals) are editor-only characters.
 const EDITOR_ONLY_CHARACTERS = /[\u200B\u2060]/g;
 
@@ -49,7 +49,12 @@ function wrapInSelectedAncestors(clipboard: HTMLElement, range: Range, root: HTM
     const isFormattedText = node.dataset.fontType !== undefined;
     const isWholeHeading = node.parentNode === root && headingTagOf(node) !== undefined && isFullySelected(range, node);
     const isTableOrListAroundSelection = !isWithinOneCellOrItem && TABLE_AND_LIST_TAGS.has(node.tagName);
-    if (isFormattedText || isWholeHeading || isTableOrListAroundSelection) {
+    // Text and a list or table in one paragraph block are split into a paragraph and the list or table.
+    const isMixedParagraph =
+      node.parentNode === root &&
+      node.classList.contains("PARAGRAPH") &&
+      clipboard.querySelector(":scope > :is(ul, ol, table)") !== null;
+    if (isFormattedText || isWholeHeading || isTableOrListAroundSelection || isMixedParagraph) {
       const wrapper = node.cloneNode(false) as HTMLElement;
       wrapper.append(...clipboard.childNodes);
       clipboard.append(wrapper);
@@ -75,7 +80,8 @@ function toSemanticHtml(clipboard: HTMLElement) {
     const headingTag = headingTagOf(block);
     if (headingTag) {
       const heading = document.createElement(headingTag);
-      heading.append(...block.childNodes);
+      // Heading blocks hold their text in an h2–h4, whose level follows the page's h1 title rather than the block type.
+      heading.append(...(block.querySelector(":scope > :is(h2, h3, h4)") ?? block).childNodes);
       block.replaceWith(heading);
     } else if (block.classList.contains("PARAGRAPH")) {
       block.replaceWith(...splitIntoParagraphs(block));

@@ -4,7 +4,7 @@ import { cursorPosition, updateFocus, updateSelection } from "./cursorPosition";
 import { deleteSelection, replaceSelectionWithBreak } from "./deleteSelection";
 import { deleteVariable } from "./deleteVariable";
 import { merge } from "./merge";
-import { keepMissingFromTemplateBlock, removeMissingFromTemplateBlock } from "./missingFromTemplate";
+import { keepMissingInRenderedBlock, removeMissingInRenderedBlock } from "./missingInRendered";
 import { insertText, paste, pasteReplacingSelection, replaceSelectionWithText } from "./paste";
 import { split } from "./split";
 import { switchFontType } from "./switchFontType";
@@ -39,13 +39,13 @@ const Actions = {
   insertTableColumnRight,
   insertTableRowAbove,
   insertTableRowBelow,
-  keepMissingFromTemplateBlock,
+  keepMissingInRenderedBlock,
   merge,
   moveTableRow,
   paste,
   pasteReplacingSelection,
   promoteRowToHeader,
-  removeMissingFromTemplateBlock,
+  removeMissingInRenderedBlock,
   removeTable,
   removeTableColumn,
   removeTableRow,

@@ -1,5 +1,8 @@
 package no.nav.pensjon.brev.skribenten
 
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.FeilMarkupVersjonException
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.*
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -23,8 +26,11 @@ import no.nav.brev.BrevExceptionDto
 import no.nav.pensjon.brev.skribenten.Metrics.configureMetrics
 import no.nav.pensjon.brev.skribenten.auth.*
 import no.nav.pensjon.brev.skribenten.common.oneShotJobs
+import no.nav.pensjon.brev.skribenten.common.updateBrevredigeringJson
+import no.nav.pensjon.brev.skribenten.common.updateRedigertVedleggJson
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.*
 import no.nav.pensjon.brev.skribenten.letter.Edit
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.services.*
 import org.apache.pdfbox.pdmodel.font.PDType1Font
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts
@@ -34,6 +40,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val logger = LoggerFactory.getLogger("no.nav.pensjon.brev.skribenten.SkribentenApp")
+
+interface CorsSettings {
+    val cors: CorsConfig
+}
 
 fun main(args: Array<String>) {
     Thread.setDefaultUncaughtExceptionHandler { thread, ex ->
@@ -84,6 +94,10 @@ fun Application.skribentenApp() {
                 call.respond(HttpStatusCode.BadRequest, cause.message ?: "Bad request exception")
             }
         }
+        exception<FeilMarkupVersjonException> { call, cause ->
+            logger.info(cause.message, cause)
+            call.respond(HttpStatusCode.Conflict, cause.message ?: "Feil markup-versjon")
+        }
         exception<Dto2ApiService.BrevmalFinnesIkke> { call, cause ->
             logger.info(cause.message, cause)
             call.respond(HttpStatusCode.InternalServerError, cause.message)
@@ -125,7 +139,8 @@ fun Application.skribentenApp() {
     skribentenContenNegotiation()
     configureDependencies()
 
-    val skribentenConfig: SkribentenConfig by dependencies
+    val corsSettings: CorsSettings by dependencies
+    val azureADSettings: AzureADSettings by dependencies
 
     install(CORS) {
         allowMethod(HttpMethod.Options)
@@ -135,13 +150,13 @@ fun Application.skribentenApp() {
         allowHeader(HttpHeaders.Authorization)
         allowHeader(HttpHeaders.ContentType)
         allowHeader("X-Request-ID")
-        skribentenConfig.cors.host.split(",").forEach { host ->
-            allowHost(host, schemes = skribentenConfig.cors.schemes)
+        corsSettings.cors.host.split(",").forEach { host ->
+            allowHost(host, schemes = corsSettings.cors.schemes)
         }
     }
 
     install(Authentication) {
-        skribentenJwt(skribentenConfig.azureAD)
+        skribentenJwt(azureADSettings.azureAD)
     }
 
     configureRouting()
@@ -154,6 +169,12 @@ fun Application.skribentenApp() {
             val leaderService: NaisLeaderService by dependencies
             oneShotJobs(leaderService) {
                 // Sett opp evt. jobber her
+                job("2026-11-24-oppdater-brevredigering-json") {
+                    updateBrevredigeringJson(it)
+                }
+                job("2026-11-24-oppdater-redigert-vedlegg-json") {
+                    updateRedigertVedleggJson(it)
+                }
             }
         }
         launch {
@@ -166,9 +187,10 @@ fun Application.skribentenApp() {
 // Vi må gjøre denne vaskingen fordi Exposed sin BasicBinaryColumnType::valueFromDB kaster en IllegalStateException med toString av Edit.Letter.
 // Meldt inn til exposed: https://youtrack.jetbrains.com/issue/EXPOSED-1012
 private fun cleanSensitiveDataAndLog(cause: Exception) {
-    if (cause is IllegalStateException && cause.messageHasEditedLetter()) {
+    val sensitiveType = (cause as? IllegalStateException)?.sensitiveEditedLetterType()
+    if (sensitiveType != null) {
         val cleansedException = IllegalStateException(
-            "Unexpected value ***stripped sensitive Edit.Letter value*** of type ${Edit.Letter::class.qualifiedName}",
+            "Unexpected value ***stripped sensitive edited letter value*** of type $sensitiveType",
             cause.cause
         ).apply {
             stackTrace = cause.stackTrace
@@ -184,9 +206,19 @@ private fun cleanSensitiveDataAndLog(cause: Exception) {
 private fun Throwable.isInfoLogLevel(): Boolean =
     this is HttpRequestTimeoutException
 
-private fun IllegalStateException.messageHasEditedLetter(): Boolean = message?.let { msg ->
-    msg.startsWith("Unexpected value") && msg.endsWith("of type ${Edit.Letter::class.qualifiedName}")
-} ?: false
+private val sensitiveEditedLetterTypes = listOf(
+    Edit.Letter::class,
+    EditV2.Letter::class,
+    EditV2.Attachment::class,
+    VersjonertBrev.V1::class,
+    VersjonertBrev.V2::class,
+    VersjonertVedlegg.V1::class,
+    VersjonertVedlegg.V2::class,
+).mapNotNull { it.qualifiedName }
+
+private fun IllegalStateException.sensitiveEditedLetterType(): String? = message?.let { msg ->
+    if (msg.startsWith("Unexpected value")) sensitiveEditedLetterTypes.firstOrNull { msg.endsWith("of type $it") } else null
+}
 
 fun Application.skribentenContenNegotiation() {
     install(ContentNegotiation) {

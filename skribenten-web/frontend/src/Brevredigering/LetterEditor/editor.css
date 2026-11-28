@@ -74,9 +74,7 @@
   min-height: 1.4rem;
 }
 
-.editor-surface
-  :where(.letter-title, .PARAGRAPH, .TITLE1, .TITLE2, .TITLE3, li)
-  > [data-literal][data-empty]:only-child {
+.editor-surface :where(.letter-title, .PARAGRAPH, h2, h3, h4, li) > [data-literal][data-empty]:only-child {
   display: block;
   line-height: inherit;
 }
@@ -119,6 +117,13 @@ display value for an empty item makes the browser lay the item out anew when it 
   text-decoration-style: solid;
   text-decoration-thickness: from-font;
   text-decoration-skip-ink: none;
+}
+
+/* Overskriftselementene gir bare semantikk, stilen kommer fra blokkens klasse (TITLE1–3). */
+.editor-surface :is(h2, h3, h4) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .TITLE1 {
@@ -213,7 +218,7 @@ Selectoren ´+´ betyr "neste direkte søsken"
   animation: none;
 }
 
-.missing-from-template-block {
+.missing-in-rendered-block {
   position: relative;
   border-radius: var(--ax-radius-8);
   border: 2px solid var(--ax-border-accent-strong);
@@ -221,7 +226,7 @@ Selectoren ´+´ betyr "neste direkte søsken"
   padding: var(--ax-space-16) var(--ax-space-8) var(--ax-space-8);
 }
 
-.missing-from-template-actions {
+.missing-in-rendered-actions {
   position: absolute;
   right: var(--ax-space-8);
   top: 0;
@@ -229,13 +234,13 @@ Selectoren ´+´ betyr "neste direkte søsken"
   z-index: 1;
 }
 
-.missing-from-template-actions button {
+.missing-in-rendered-actions button {
   background: var(--ax-bg-default);
 }
 
-.missing-from-template-actions button:hover,
-.missing-from-template-actions button:focus-visible,
-.missing-from-template-actions button:active {
+.missing-in-rendered-actions button:hover,
+.missing-in-rendered-actions button:focus-visible,
+.missing-in-rendered-actions button:active {
   background: var(--ax-bg-accent-moderate-hover);
 }
 

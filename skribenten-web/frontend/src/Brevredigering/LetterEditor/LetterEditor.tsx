@@ -13,11 +13,7 @@ import React, {
   useState,
 } from "react";
 
-import {
-  countMissingFromTemplateBlocks,
-  getBlockClassName,
-  isLetterDocument,
-} from "~/Brevredigering/LetterEditor/actions/common";
+import { isLetterDocument } from "~/Brevredigering/LetterEditor/actions/common";
 import { applyAction, type CallbackReceiver } from "~/Brevredigering/LetterEditor/lib/actions";
 import {
   focusEditingHost,
@@ -25,9 +21,11 @@ import {
   parseLiteralIndex,
 } from "~/Brevredigering/LetterEditor/services/caretUtils";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
-import { type MissingFromTemplateEventName, trackMissingFromTemplateAction } from "~/utils/editorTracking";
+import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
+import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
+import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
 import { EditableSurface } from "./components/EditableSurface";
 import { EditorMenu } from "./components/EditorMenu";
@@ -71,14 +69,14 @@ export const LetterEditor = ({
   const editorRootRef = useCallback((el: HTMLDivElement | null) => setEditorRoot(el), []);
   const focusEditor = useCallback(() => focusEditingHost(editorRoot), [editorRoot]);
 
-  const sporMissingFromTemplateHandling = useCallback(
-    (eventName: MissingFromTemplateEventName, blockIndex: number) =>
-      trackMissingFromTemplateAction(eventName, redigeringsflate, {
+  const sporMissingInRenderedHandling = useCallback(
+    (eventName: MissingInRenderedEventName, blockIndex: number) =>
+      trackMissingInRenderedAction(eventName, redigeringsflate, {
         brevId: editorState.info.id,
         brevkode: editorState.info.brevkode,
         brevtype: editorState.info.brevtype,
         spraak: editorState.info.spraak,
-        antallGjenstaaende: countMissingFromTemplateBlocks(letter) - 1,
+        antallGjenstaaende: countMissingInRenderedBlocks(letter) - 1,
         blockIndex,
       }),
     [redigeringsflate, editorState.info, letter],
@@ -86,7 +84,7 @@ export const LetterEditor = ({
 
   const [vilTilbakestilleMal, setVilTilbakestilleMal] = useState(false);
 
-  const showMissingFromTemplate = redigeringsflate !== "attestant-redigering";
+  const showMissingInRendered = redigeringsflate !== "attestant-redigering";
 
   const canUndo = !freeze && editorState.history.entryPointer >= 0;
   const canRedo = !freeze && editorState.history.entryPointer < editorState.history.entries.length - 1;
@@ -199,12 +197,12 @@ export const LetterEditor = ({
                     className={getBlockClassName(
                       block,
                       isTekstValgHighlighted(highlightedIds, block),
-                      showMissingFromTemplate,
+                      showMissingInRendered,
                     )}
                   >
-                    {block.missingFromTemplate && showMissingFromTemplate && (
+                    {isMissingInRendered(block) && showMissingInRendered && (
                       <HStack
-                        className="missing-from-template-actions"
+                        className="missing-in-rendered-actions"
                         contentEditable={false}
                         gap="space-4"
                         justify="end"
@@ -212,8 +210,8 @@ export const LetterEditor = ({
                         <Button
                           icon={<CheckmarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk beholdt", blockIndex);
-                            applyAction(Actions.keepMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk beholdt", blockIndex);
+                            applyAction(Actions.keepMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -224,8 +222,8 @@ export const LetterEditor = ({
                         <Button
                           icon={<XMarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk slettet", blockIndex);
-                            applyAction(Actions.removeMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk slettet", blockIndex);
+                            applyAction(Actions.removeMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -235,7 +233,9 @@ export const LetterEditor = ({
                         </Button>
                       </HStack>
                     )}
-                    <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    <BlockHeading type={block.type}>
+                      <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    </BlockHeading>
                   </div>
                 </React.Fragment>
               ))}

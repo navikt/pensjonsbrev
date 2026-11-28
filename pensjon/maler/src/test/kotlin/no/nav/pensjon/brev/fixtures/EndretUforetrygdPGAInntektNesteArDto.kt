@@ -33,6 +33,7 @@ fun createEndretUforetrygdPGAInntektNesteArRedigerbarDto() =
 fun createEndretUforetrygdPGAInntektNesteArData() =
     EndretUforetrygdPGAInntektNesteArDto(
         uforetrygd = Uforetrygd(
+            begrensningFribelop = false,
             netto = Kroner(1),
             endringsbelop = Kroner(1),
             inntektBruktIAvkortning = Kroner(0),
@@ -61,7 +62,7 @@ fun createEndretUforetrygdPGAInntektNesteArData() =
                 )
             ),
             fribelopUtvikling = FribelopUtvikling(
-                kategori = FribelopUtviklingKategori.FRIBELOP_1G_TIL_04G,
+                kategori = FribelopUtviklingKategori.FRIBELOP_1G_FRA_JAN,
                 gradsokning = Gradsokning(
                     dato = LocalDate.of(2027, Month.JULY, 1),
                     uforegradFoerOkning = 80
@@ -87,12 +88,14 @@ fun createEndretUforetrygdPGAInntektNesteArData() =
         virkningFom = LocalDate.of(2027, 1, 1),
         opphorDato = null,
         totalNetto = Kroner(1),
+        endringTotalNetto = Kroner(-15),
         totalNettoAr = Kroner(12),
         datoForNormertPensjonsalder = vilkaarligDato,
         sokerMottarApIlaAret = false,
         btfbEndret = false,
         btsbEndret = false,
         brukerBorINorge = true,
+        grunnbelop = Kroner(100002),
         pe = createPEgruppe10(),
         orienteringOmRettigheterUfoere = createOrienteringOmRettigheterUfoereDto(),
         gjtEndret = false
