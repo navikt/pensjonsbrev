@@ -448,9 +448,7 @@ export function EditableSurface({
     if (!el || !isEditableLiteralEl(el)) return null;
 
     const content = getLiteralFromState(editorStateRef.current.redigertBrev, literalIndex);
-    const hasDiffDecoration =
-      el.dataset.diffVersion !== undefined ||
-      (diffHash !== undefined && el.querySelector("[data-diff-deletion],[data-diff-insertion]") != null);
+    const hasDiffDecoration = hasDiffMarkup(el);
     return {
       literalEl: el,
       literalIndex,
@@ -459,6 +457,29 @@ export function EditableSurface({
       cursorPosition: effective.focus.cursorPosition,
       selection: effective.selection,
     };
+  };
+
+  const hasDiffMarkup = (literalEl: HTMLElement) =>
+    literalEl.dataset.diffVersion !== undefined ||
+    (diffHash !== undefined && literalEl.querySelector("[data-diff-deletion],[data-diff-insertion]") != null);
+
+  /**
+   * Attestant diff markup shows deleted text the model doesn't have, so an edit in it, or in a selection that covers
+   * part of it, leaves diff mode instead of changing the letter. Returns where to put the caret then.
+   */
+  const diffMarkedEditTarget = (
+    ctx: ReturnType<typeof getActiveLiteralContext>,
+  ): { literalEl: HTMLElement; literalIndex?: LiteralIndex } | undefined => {
+    if (ctx?.hasDiffDecoration) return ctx;
+    const root = hostRef.current;
+    const domSelection = globalThis.getSelection();
+    if (!root || !domSelection || domSelection.rangeCount === 0 || domSelection.isCollapsed) return undefined;
+    const range = domSelection.getRangeAt(0);
+    const marked = [...root.querySelectorAll<HTMLElement>("[data-literal-index]")].find(
+      (literalEl) => range.intersectsNode(literalEl) && hasDiffMarkup(literalEl),
+    );
+    if (!marked) return undefined;
+    return ctx ?? { literalEl: marked, literalIndex: parseLiteralIndex(marked) };
   };
 
   const handleEditIntent = (literalEl?: HTMLElement, literalIndex?: LiteralIndex) => {
@@ -492,9 +513,10 @@ export function EditableSurface({
     const inputType = nativeEvent.inputType ?? "";
 
     const ctx = getActiveLiteralContext();
-    if (ctx?.hasDiffDecoration) {
+    const diffTarget = diffMarkedEditTarget(ctx);
+    if (diffTarget) {
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
-      handleEditIntent(ctx.literalEl, ctx.literalIndex);
+      handleEditIntent(diffTarget.literalEl, diffTarget.literalIndex);
       return;
     }
     // A selection that starts on a variable has no literal context, but must still be replaced.
@@ -932,9 +954,9 @@ export function EditableSurface({
     const root = hostRef.current;
     if (!root || freeze) return;
 
-    const ctx = getActiveLiteralContext();
-    if (ctx?.hasDiffDecoration) {
-      handleEditIntent(ctx.literalEl, ctx.literalIndex);
+    const diffTarget = diffMarkedEditTarget(getActiveLiteralContext());
+    if (diffTarget) {
+      handleEditIntent(diffTarget.literalEl, diffTarget.literalIndex);
       return;
     }
 
@@ -993,10 +1015,10 @@ export function EditableSurface({
     const root = hostRef.current;
     if (!root || freeze) return;
 
-    const ctx = getActiveLiteralContext();
-    if (ctx?.hasDiffDecoration) {
+    const diffTarget = diffMarkedEditTarget(getActiveLiteralContext());
+    if (diffTarget) {
       event.preventDefault();
-      handleEditIntent(ctx.literalEl, ctx.literalIndex);
+      handleEditIntent(diffTarget.literalEl, diffTarget.literalIndex);
       return;
     }
 
@@ -1072,10 +1094,11 @@ export function EditableSurface({
     if (e.defaultPrevented || freeze) return;
 
     const ctx = getActiveLiteralContext();
-    if (ctx?.hasDiffDecoration && isTextMutatingKey(e)) {
+    const diffTarget = isTextMutatingKey(e) ? diffMarkedEditTarget(ctx) : undefined;
+    if (diffTarget) {
       e.preventDefault();
       e.stopPropagation();
-      handleEditIntent(ctx.literalEl, ctx.literalIndex);
+      handleEditIntent(diffTarget.literalEl, diffTarget.literalIndex);
       return;
     }
 
