@@ -11,6 +11,7 @@ import {
   text as textOf,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { updateFocus, updateSelection } from "~/Brevredigering/LetterEditor/actions/cursorPosition";
+import { variableNextToCaret } from "~/Brevredigering/LetterEditor/actions/deleteVariable";
 import { MergeTarget } from "~/Brevredigering/LetterEditor/actions/merge";
 import { logPastedClipboard } from "~/Brevredigering/LetterEditor/actions/paste";
 import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDiffContext";
@@ -127,6 +128,20 @@ function isSameSelection(a: SelectionIndex | undefined, b: SelectionIndex | unde
   );
 }
 
+/** Whether the DOM selection already shows the model's caret or selection, though maybe at other DOM points. */
+function isInTextNodes(selection: Selection | null): boolean {
+  return selection?.anchorNode?.nodeType === Node.TEXT_NODE && selection.focusNode?.nodeType === Node.TEXT_NODE;
+}
+
+function domSelectionMatchesModel(root: HTMLElement, focus: Focus, selection: SelectionIndex | undefined): boolean {
+  const mapped = resolveDomSelectionToModel(root);
+  if (!mapped) return false;
+  if (selection) return isSameSelection(selection, mapped.selection);
+  return (
+    !mapped.selection && isSameLiteral(focus, mapped.focus) && focus.cursorPosition === mapped.focus.cursorPosition
+  );
+}
+
 function prevCodePointOffset(str: string, offset: number): number {
   if (offset <= 0) return 0;
   if (offset >= 2) {
@@ -181,6 +196,8 @@ export function EditableSurface({
   const lastAppliedDomSelectionRef = useRef<DomSelectionSnapshot | null>(null);
   const hasCompletedInitialLayoutRef = useRef(false);
   const pointerDownInsideRef = useRef(false);
+  // A primary-button press, which may become a drag selection.
+  const dragPointerDownRef = useRef(false);
   const clickedVariableRef = useRef(false);
   const contextClickOverSelectionRef = useRef(false);
   const pasteViaKeyboardRef = useRef(false);
@@ -254,6 +271,15 @@ export function EditableSurface({
         const effectiveTabIndex = tabIndex ?? (freeze ? -1 : 0);
         if (isInitialRender && !selection && focus.cursorPosition === undefined && effectiveTabIndex >= 0) {
           lastAppliedDomSelectionRef.current = snapshotDomSelection(globalThis.getSelection());
+        } else if (
+          hostHasFocus &&
+          !applyFocusSetWhileFrozen &&
+          (dragPointerDownRef.current || isInTextNodes(globalThis.getSelection())) &&
+          domSelectionMatchesModel(root, focus, selection)
+        ) {
+          // Rewriting an equivalent selection, e.g. in an empty table cell, would reset the anchor of a mouse drag.
+          // A caret left at an element boundary, e.g. after its text node was removed, isn't drawn, so it is rewritten.
+          lastAppliedDomSelectionRef.current = snapshotDomSelection(globalThis.getSelection());
         } else if (isInitialRender || hostHasFocus || focusOrSelectionChanged || applyFocusSetWhileFrozen) {
           lastAppliedDomSelectionRef.current = applyModelSelectionToDom(root, focus, selection, true);
           if (applyFocusSetWhileFrozen) revealCaretInScrollContainer(root);
@@ -274,6 +300,18 @@ export function EditableSurface({
     };
     const clearPointer = () => {
       pointerDownInsideRef.current = false;
+      if (!dragPointerDownRef.current) return;
+      dragPointerDownRef.current = false;
+      // A click or drag that ends inside an empty literal can leave a range around its placeholder; show it as a caret.
+      const root = hostRef.current;
+      const domSelection = globalThis.getSelection();
+      if (!root || freezeRef.current || document.activeElement !== root || !domSelection || domSelection.isCollapsed) {
+        return;
+      }
+      const mapped = resolveDomSelectionToModel(root);
+      if (mapped && !mapped.selection) {
+        lastAppliedDomSelectionRef.current = applyModelSelectionToDom(root, mapped.focus, undefined, false);
+      }
     };
     const onSelectionChange = () => {
       const root = hostRef.current;
@@ -308,7 +346,8 @@ export function EditableSurface({
         }
         applyAction(updateSelection, setEditorState, mapped.selection, mapped.focus);
       } else {
-        if (!domSelection.isCollapsed) {
+        // Collapsing during a mouse drag would move the drag's anchor to the caret.
+        if (!domSelection.isCollapsed && !dragPointerDownRef.current) {
           lastAppliedDomSelectionRef.current = applyModelSelectionToDom(root, mapped.focus, undefined, false);
         }
         if (lastKeyWasArrowRef.current && !isSameLiteral(cur.focus, mapped.focus)) {
@@ -378,8 +417,10 @@ export function EditableSurface({
     if (findIndexElementInRoot(root, state.focus)) {
       const literal = getLiteralFromState(state.redigertBrev, state.focus);
       const fallbackLen = literal ? getLogicalLiteralText(literal).length : 0;
-      const cursorPosition =
-        state.focus.cursorPosition === undefined || state.focus.cursorPosition < 0
+      const cursorPosition = !literal
+        ? // A variable has no text to clamp to: 0 is before it, any other position after it.
+          Math.max(0, state.focus.cursorPosition ?? 1)
+        : state.focus.cursorPosition === undefined || state.focus.cursorPosition < 0
           ? fallbackLen
           : Math.min(state.focus.cursorPosition, fallbackLen);
       return {
@@ -580,13 +621,23 @@ export function EditableSurface({
         return;
       }
 
+      const isForward = inputType.includes("Forward");
+      const variable = variableNextToCaret(
+        editorStateRef.current.redigertBrev,
+        effective.focus,
+        isForward ? "forward" : "backward",
+      );
+      if (variable) {
+        applyAction(Actions.deleteVariable, setEditorState, variable);
+        return;
+      }
+
       const literalIndex = stripFocusMeta(effective.focus);
       const literal = getLiteralFromState(editorStateRef.current.redigertBrev, literalIndex);
       if (!literal) return;
 
       const curText = getLogicalLiteralText(literal);
       const pos = Math.min(Math.max(0, effective.focus.cursorPosition), curText.length);
-      const isForward = inputType.includes("Forward");
 
       const isGranularDelete =
         inputType.startsWith("deleteWord") ||
@@ -1105,6 +1156,7 @@ export function EditableSurface({
 
   const handleOnPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     pointerDownInsideRef.current = true;
+    dragPointerDownRef.current = e.button === 0 && !e.ctrlKey;
     if (e.button === 2 || e.ctrlKey) {
       contextClickOverSelectionRef.current = isPointOverCurrentSelection(e.clientX, e.clientY);
     }

@@ -1013,6 +1013,19 @@ export function isValidIndex(letter: EditedDocument, index: LiteralIndex) {
   return textContentAtIndex(letter, index) !== undefined;
 }
 
+/** The position of an index within its paragraph, list item or table cell. */
+export function positionInText(index: LiteralIndex): number {
+  if (isTableCellIndex(index)) return index.cellContentIndex;
+  if (isItemContentIndex(index)) return index.itemContentIndex;
+  return index.contentIndex;
+}
+
+export function withPositionInText<T extends LiteralIndex>(index: T, position: number): T {
+  if (isTableCellIndex(index)) return { ...index, cellContentIndex: position };
+  if (isItemContentIndex(index)) return { ...index, itemContentIndex: position };
+  return { ...index, contentIndex: position };
+}
+
 export function isValidTextOffset(content: TextContent, offset: number) {
   return Number.isInteger(offset) && offset >= 0 && offset <= text(content).length;
 }

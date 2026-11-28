@@ -11,9 +11,11 @@ import {
   isItemContentIndex,
   isTable,
   mergeLiteralsIfPossible,
+  positionInText,
   splitLiteralAtOffset,
   text,
   textContentAtIndex,
+  withPositionInText,
 } from "./common";
 
 /** Whether all, none or only some of the text a formatting button acts on has its style. */
@@ -225,18 +227,6 @@ function textOf(document: EditedDocument, index: LiteralIndex): Content[] | unde
     return isItemList(content) ? content.items[index.itemIndex]?.content : undefined;
   }
   return block.content;
-}
-
-function positionInText(index: LiteralIndex): number {
-  if (isTableCellIndex(index)) return index.cellContentIndex;
-  if (isItemContentIndex(index)) return index.itemContentIndex;
-  return index.contentIndex;
-}
-
-function withPositionInText(index: LiteralIndex, position: number): LiteralIndex {
-  if (isTableCellIndex(index)) return { ...index, cellContentIndex: position };
-  if (isItemContentIndex(index)) return { ...index, itemContentIndex: position };
-  return { ...index, contentIndex: position };
 }
 
 // Lists and tables inside a paragraph count as one character, so offsets on either side of them stay apart.

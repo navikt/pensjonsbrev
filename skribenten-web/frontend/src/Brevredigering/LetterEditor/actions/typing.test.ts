@@ -5,7 +5,7 @@ import { create, text } from "~/Brevredigering/LetterEditor/actions/common";
 import { type LetterEditorState } from "~/Brevredigering/LetterEditor/model/state";
 import { FontType, type LiteralValue, TITLE_INDEX } from "~/types/brevbakerTypes";
 import { brevResponse, editedLetter } from "~test/support/brevFixtures";
-import { letter, literal, paragraph, variable } from "~test/support/letterEditorTestUtils";
+import { cell, letter, literal, paragraph, row, table, variable } from "~test/support/letterEditorTestUtils";
 import { projectLetter } from "~test/support/pasteTestUtils";
 
 const bold = (value: string): LiteralValue => ({ ...literal(value), fontType: FontType.BOLD });
@@ -100,6 +100,23 @@ describe("typing over a selection", () => {
     });
   });
 
+  it.each([
+    ["header", -1, "  th: Periode", "  tr: Celle"],
+    ["body", 0, "  th: Kolonne", "  tr: Periode"],
+  ])("replaces the whole text of a table %s cell", (_, rowIndex, header, body) => {
+    const withTable = letter(paragraph([table([cell(literal("Kolonne"))], [row(cell(literal("Celle")))])]));
+    const index = { blockIndex: 0, contentIndex: 0, rowIndex, cellIndex: 0, cellContentIndex: 0 };
+    const length = rowIndex === -1 ? "Kolonne".length : "Celle".length;
+
+    const result = Actions.replaceSelectionWithText(
+      withTable,
+      { start: { ...index, cursorPosition: 0 }, end: { ...index, cursorPosition: length } },
+      "Periode",
+    );
+
+    expect(projectLetter(result)).toEqual(["TABLE", header, body]);
+  });
+
   it("does nothing for a selection that ends before it starts", () => {
     const result = Actions.replaceSelectionWithText(
       state,
@@ -141,6 +158,19 @@ describe("typing with the focus on a variable", () => {
       "LITERAL",
     ]);
     expect(result.focus).toMatchObject({ blockIndex: 0, contentIndex: 2, cursorPosition: 1 });
+  });
+
+  it("inserts the text after a variable in a table cell", () => {
+    const index = { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0 };
+    const state = {
+      ...letter(paragraph([table([cell(literal("Beløp"))], [row(cell(literal("Kr "), variable("100")))])])),
+      focus: { ...index, cellContentIndex: 1, cursorPosition: 1 },
+    };
+
+    const result = Actions.insertText(state, "!");
+
+    expect(projectLetter(result)).toEqual(["TABLE", "  th: Beløp", "  tr: Kr 100!"]);
+    expect(result.focus).toEqual({ ...index, cellContentIndex: 2, cursorPosition: 1 });
   });
 });
 

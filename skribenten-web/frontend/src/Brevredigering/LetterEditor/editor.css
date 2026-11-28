@@ -81,6 +81,15 @@
   line-height: inherit;
 }
 
+/*
+Chromium keeps a stale layout for a list item whose only literal turns from empty (display: block) to text, so clicks
+to the right of the text land at its start, and mouse selections lose the item. A different, but visually equal,
+display value for an empty item makes the browser lay the item out anew when it gets text.
+*/
+.editor-surface li:has(> [data-literal][data-empty]:only-child) {
+  display: flow-root list-item;
+}
+
 /* Begrens variabel-bokser (inline-block) til cellens bredde slik at lange verdier brytes. */
 .editor-surface td [data-variable],
 .editor-surface th [data-variable] {

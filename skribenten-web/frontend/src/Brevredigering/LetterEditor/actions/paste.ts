@@ -388,15 +388,18 @@ function getInsertTextContentContext(draft: Draft<LetterEditorState>): InsertTex
   const blockContent = currentBlock.content[focus.contentIndex];
 
   if (isTable(blockContent) && isTableCellIndex(focus)) {
-    const row = blockContent.rows[focus.rowIndex];
-    const cell = row?.cells[focus.cellIndex];
+    const cell =
+      focus.rowIndex === -1
+        ? blockContent.header.colSpec[focus.cellIndex]?.headerContent
+        : blockContent.rows[focus.rowIndex]?.cells[focus.cellIndex];
     if (!cell) return undefined;
 
-    // Make sure we have a literal to edit at the target slot
-    const literal = ensureLiteralAtIndex(cell.text, focus.cellContentIndex ?? 0);
+    // A variable or line break can't hold text, so insertTextInLetter puts the text in a new literal after it.
+    const index = focus.cellContentIndex ?? 0;
+    const content = cell.text[index] ?? ensureLiteralAtIndex(cell.text, index);
 
     return {
-      content: literal,
+      content,
       parent: {
         content: cell.text,
         deletedContent: [],

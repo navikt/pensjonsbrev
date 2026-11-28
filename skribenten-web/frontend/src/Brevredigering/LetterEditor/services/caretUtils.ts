@@ -445,9 +445,11 @@ function isEffectivelyCollapsedRangeInRoot(range: Range, root: HTMLElement): boo
   if (range.collapsed) return true;
   const startLit = closestEditableLiteralEl(range.startContainer);
   const endLit = closestEditableLiteralEl(range.endContainer);
+  // A drag from one empty table cell into another has no text, but is a real selection.
+  const spansTableCells = startLit !== endLit && startLit?.closest("td,th") !== (endLit?.closest("td,th") ?? null);
   if (
     startLit &&
-    (startLit === endLit || startLit.hasAttribute("data-empty")) &&
+    (startLit === endLit || (startLit.hasAttribute("data-empty") && !spansTableCells)) &&
     range.toString().replaceAll(ZERO_WIDTH_SPACE, "") === ""
   ) {
     return true;
@@ -483,11 +485,30 @@ export function resolveCollapsedRangeInRoot(
       ? range.startOffset
       : Array.from(containerEl.childNodes).indexOf(range.startContainer as ChildNode);
 
+  // After a variable with no text following it, the caret is on the variable, so typing goes after it.
+  const variable = variableEndingContainerAt(containerEl, offsetInEl);
+  const variableIndex = variable && parseLiteralIndex(variable);
+  if (variable && variableIndex) {
+    // A variable is atomic: any offset after its start means after it.
+    return { literalEl: variable, literalIndex: variableIndex, cursorPosition: 1 };
+  }
+
   const resolved = resolveElementBoundaryToLiteral(containerEl, Math.max(0, offsetInEl), root);
   if (!resolved) return undefined;
   const literalIndex = parseLiteralIndex(resolved.literalEl);
   if (!literalIndex) return undefined;
   return { literalEl: resolved.literalEl, literalIndex, cursorPosition: resolved.cursorPosition };
+}
+
+/** The variable right before `offset` in a paragraph, list item or table cell, when no literal follows it there. */
+function variableEndingContainerAt(container: Element, offset: number): HTMLElement | null {
+  if (offset <= 0 || !container.matches(INLINE_FLOW_CONTAINER_SELECTOR)) return null;
+  const previous = container.childNodes[offset - 1];
+  if (!(previous instanceof HTMLElement) || !previous.hasAttribute("data-variable")) return null;
+  for (let index = offset; index < container.childNodes.length; index++) {
+    if (firstLiteralIn(container.childNodes[index])) return null;
+  }
+  return previous;
 }
 
 function closestLiteralEl(n: Node | null): HTMLElement | null {

@@ -7,9 +7,12 @@ import { brevResponse, editedLetter } from "~test/support/brevFixtures";
 import {
   literal as _literal,
   variable as _variable,
+  cell,
   item,
   itemList,
   paragraph,
+  row,
+  table,
   title1,
   title2,
   title3,
@@ -715,6 +718,132 @@ test.describe("LetterEditor empty-line context menu", () => {
     await page.keyboard.type("!");
     await expect(editable).toHaveText("Copy me!");
   });
+});
+
+test.describe("LetterEditor variables: typing and deleting next to them", () => {
+  test.beforeEach(async ({ page }) => {
+    await setupBrevRoute(
+      page,
+      makeBrevResponse(
+        editedLetter({
+          blocks: [
+            paragraph([_literal("Beløp: "), _variable("500 kr")]),
+            paragraph([
+              table(
+                [cell(_literal("Beregning")), cell(_literal("Beregning"))],
+                [
+                  row(
+                    cell(_literal("Tekst før "), _variable("1 000 kroner")),
+                    cell(_literal("Før "), _variable("2 000 kroner"), _literal(" etter")),
+                  ),
+                ],
+              ),
+            ]),
+          ],
+        }),
+      ),
+    );
+    await navigateToEditor(page);
+  });
+
+  async function clickRightAfterVariable(page: Page, lineElement: Locator) {
+    const variable = (await lineElement.locator("[data-variable]").boundingBox())!;
+    await page.mouse.click(variable.x + variable.width + 1, variable.y + variable.height / 2);
+  }
+
+  const caretLiteralText = (page: Page) =>
+    page.evaluate(() => {
+      const selection = globalThis.getSelection();
+      return selection?.isCollapsed && selection.anchorNode?.nodeType === Node.TEXT_NODE
+        ? selection.anchorNode.parentElement?.closest("[data-literal]")?.textContent
+        : null;
+    });
+
+  for (const { name, line, typed, deleted } of [
+    {
+      name: "that ends a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=0",
+      typed: "Beløp: 500 krXY",
+      deleted: "Beløp: XY",
+    },
+    {
+      name: "that ends a table cell",
+      line: "[data-testid=table-cell-0-0]",
+      typed: "Tekst før 1 000 kronerXY",
+      deleted: "Tekst før XY",
+    },
+    {
+      name: "with text on both sides in a table cell",
+      line: "[data-testid=table-cell-0-1]",
+      typed: "Før 2 000 kronerXY etter",
+      deleted: "Før XY etter",
+    },
+  ]) {
+    test(`typing after a variable ${name} puts the text after it`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.type("XY");
+      await expect(lineElement).toHaveText(typed);
+    });
+
+    test(`Backspace after a variable ${name} deletes it and keeps the caret there`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.press("Backspace");
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect.poll(() => caretLiteralText(page)).not.toBeNull();
+
+      await page.keyboard.type("XY");
+      await expect(lineElement).toHaveText(deleted);
+    });
+  }
+});
+
+test.describe("LetterEditor mouse selection in lists made with the toolbar", () => {
+  const items = ["Første punkt", "Andre punkt", "Tredje punkt"];
+
+  for (const { name, button, list } of [
+    { name: "bullet list", button: "bullet-list-button", list: "ul" },
+    { name: "numbered list", button: "number-list-button", list: "ol" },
+  ]) {
+    test(`${name}: a drag up from the last item selects all items, and a click right of the text goes to its end`, async ({
+      page,
+    }) => {
+      await setupBrevRoute(page, makeBrevResponse(editedLetter({ blocks: [paragraph([_literal("Innledning")])] })));
+      await navigateToEditor(page);
+      await page.locator(".editor").getByText("Innledning", { exact: true }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.getByTestId(button).click();
+      for (const [index, text] of items.entries()) {
+        if (index > 0) await page.keyboard.press("Enter");
+        await page.keyboard.type(text);
+      }
+
+      const listItems = page.locator(`.editor-surface ${list} > li`);
+      await expect(listItems).toHaveText(items);
+      const last = (await listItems.last().boundingBox())!;
+      const first = (await listItems.first().locator("[data-literal]").boundingBox())!;
+      const from = { x: last.x + last.width / 2, y: last.y + last.height - 2 };
+      const to = { x: first.x + 1, y: first.y + first.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 10; step++) {
+        await page.mouse.move(from.x + ((to.x - from.x) * step) / 10, from.y + ((to.y - from.y) * step) / 10);
+      }
+      await page.mouse.up();
+      await expect
+        .poll(() => page.evaluate(() => globalThis.getSelection()?.toString().replaceAll(/\s+/g, " ").trim()))
+        .toBe(items.join(" "));
+
+      const second = (await listItems.nth(1).boundingBox())!;
+      await page.mouse.click(second.x + second.width * 0.8, second.y + second.height / 2);
+      await page.keyboard.type("!");
+      await expect(listItems.nth(1)).toHaveText("Andre punkt!");
+    });
+  }
 });
 
 test.describe("LetterEditor text fields", () => {

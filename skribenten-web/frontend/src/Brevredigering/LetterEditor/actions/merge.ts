@@ -31,6 +31,7 @@ import {
   isEmptyItem,
   isItemList,
   isLiteral,
+  isTableCellIndex,
   isTextContent,
 } from "../model/utils";
 
@@ -43,7 +44,8 @@ export const merge: Action<LetterEditorState, [literalIndex: LiteralIndex, targe
   withPatches(mergeRecipe);
 
 export function mergeRecipe(draft: Draft<LetterEditorState>, literalIndex: LiteralIndex, target: MergeTarget) {
-  if (literalIndex.blockIndex === TITLE_INDEX) {
+  // Merging works on paragraphs and list items. In a table cell it would merge the blocks around the table.
+  if (literalIndex.blockIndex === TITLE_INDEX || isTableCellIndex(literalIndex)) {
     return;
   }
   if (!isValidIndex(draft.redigertBrev, literalIndex)) {
