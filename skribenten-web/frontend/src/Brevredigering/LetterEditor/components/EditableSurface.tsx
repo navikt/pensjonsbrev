@@ -204,6 +204,7 @@ export function EditableSurface({
   const lastKeyWasArrowRef = useRef(false);
   // While the browser composes (dead key or IME), its caret counts text the model doesn't have yet, so it isn't synced.
   const isComposingRef = useRef(false);
+  const compositionDeletedSelectionRef = useRef(false);
 
   const { freeze, editorState, setEditorState, undo, redo } = useEditor();
   const { diffHash, disableDiffMode } = useAttestantDiff();
@@ -744,13 +745,21 @@ export function EditableSurface({
       const selection = effective.selection;
       flushSync(() => applyAction(Actions.deleteSelection, setEditorState, selection));
     }
+    compositionDeletedSelectionRef.current = !!effective?.selection;
     isComposingRef.current = true;
   };
 
-  const handleCompositionEnd = () => {
+  const handleCompositionEnd = (event: React.CompositionEvent<HTMLElement>) => {
     isComposingRef.current = false;
+    const deletedSelection = compositionDeletedSelectionRef.current;
+    compositionDeletedSelectionRef.current = false;
     const root = hostRef.current;
     if (!root || freezeRef.current) return;
+    if (deletedSelection && event.data === "") {
+      // A cancelled composition commits nothing, so bring back the selection deleted when it started.
+      undo();
+      return;
+    }
 
     const domSelection = globalThis.getSelection();
     const range = domSelection && domSelection.rangeCount > 0 ? domSelection.getRangeAt(0) : undefined;

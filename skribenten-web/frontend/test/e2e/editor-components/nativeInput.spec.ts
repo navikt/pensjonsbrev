@@ -222,6 +222,20 @@ test.describe("native input reaches the letter model", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a cancelled composition over a selection leaves the selection", async ({ page }) => {
+    const errors = await openEditor(page);
+    const cdp = await page.context().newCDPSession(page);
+
+    await select(page, ["Vi drar til kaf i morgen.", 3], ["Vi drar til kaf i morgen.", 7]);
+    await cdp.send("Input.imeSetComposition", { text: "¨", selectionStart: 1, selectionEnd: 1 });
+    await cdp.send("Input.imeSetComposition", { text: "", selectionStart: 0, selectionEnd: 0 });
+    await expect.poll(async () => (await blockTexts(page))[0]).toBe("Vi drar til kaf i morgen.");
+    await page.keyboard.type("Z");
+
+    expect((await blockTexts(page))[0]).toBe("Vi Z til kaf i morgen.");
+    expect(errors).toEqual([]);
+  });
+
   test("a dead key replacing a selection across literals", async ({ page }) => {
     const errors = await openEditor(page);
     const cdp = await page.context().newCDPSession(page);
