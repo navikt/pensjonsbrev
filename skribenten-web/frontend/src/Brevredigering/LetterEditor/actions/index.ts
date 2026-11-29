@@ -2,7 +2,6 @@ import { addNewLine } from "./addNewLine";
 import { create } from "./common";
 import { cursorPosition, updateFocus, updateSelection } from "./cursorPosition";
 import { deleteSelection, replaceSelectionWithBreak } from "./deleteSelection";
-import { deleteVariable } from "./deleteVariable";
 import { merge } from "./merge";
 import { keepMissingInRenderedBlock, removeMissingInRenderedBlock } from "./missingInRendered";
 import { insertText, paste, pasteReplacingSelection, replaceSelectionWithText } from "./paste";
@@ -31,7 +30,6 @@ const Actions = {
   create,
   cursorPosition,
   deleteSelection,
-  deleteVariable,
   demoteHeaderToRow,
   insertTable,
   insertText,

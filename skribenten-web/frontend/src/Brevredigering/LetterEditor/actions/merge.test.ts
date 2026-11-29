@@ -15,13 +15,16 @@ import {
 } from "~/types/brevbakerTypes";
 import {
   asNew,
+  cell,
   item,
   itemList,
   letter,
   literal,
   newLine,
   paragraph,
+  row,
   select,
+  table,
   variable,
   withDeleted,
 } from "~test/support/letterEditorTestUtils";
@@ -1047,6 +1050,19 @@ describe("LetterEditorActions.merge", () => {
       expect(select<ItemList>(result, { blockIndex: 0, contentIndex: 0 }).items).toHaveLength(1);
       const merged = select<Item>(result, { blockIndex: 0, contentIndex: 0, itemIndex: 0 });
       expect(merged.content).toHaveLength(it0.content.length + it1.content.length);
+    });
+  });
+  describe("in a table cell", () => {
+    test("leaves the letter unchanged instead of merging the blocks around the table", () => {
+      const state = letter(
+        paragraph([literal("Før tabellen")]),
+        paragraph([table([cell(literal("Beløp"))], [row(cell(literal("Kr "), variable("100"), literal(" i alt")))])]),
+      );
+      const focus = { blockIndex: 1, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 2 };
+
+      const result = Actions.merge(state, focus, MergeTarget.PREVIOUS);
+
+      expect(result.redigertBrev).toBe(state.redigertBrev);
     });
   });
 });

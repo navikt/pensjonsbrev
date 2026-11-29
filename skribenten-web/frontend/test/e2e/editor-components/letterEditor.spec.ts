@@ -972,38 +972,32 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
     await page.mouse.click(variable.x + variable.width + 1, variable.y + variable.height / 2);
   }
 
-  const caretLiteralText = (page: Page) =>
+  const caretPosition = (page: Page) =>
     page.evaluate(() => {
-      const selection = globalThis.getSelection();
-      return selection?.isCollapsed && selection.anchorNode?.nodeType === Node.TEXT_NODE
-        ? selection.anchorNode.parentElement?.closest("[data-literal]")?.textContent
-        : null;
+      const selection = globalThis.getSelection()!;
+      return { node: selection.anchorNode?.nodeName, offset: selection.anchorOffset, collapsed: selection.isCollapsed };
     });
 
-  for (const { name, line, typed, deleted } of [
+  for (const { name, line, typed } of [
     {
       name: "that ends a paragraph",
       line: ".editor-surface > .PARAGRAPH >> nth=0",
       typed: "Beløp: 500 krXY",
-      deleted: "Beløp: XY",
     },
     {
       name: "that ends a heading",
       line: ".editor-surface > .TITLE2",
       typed: "Om Ola NordmannXY",
-      deleted: "Om XY",
     },
     {
       name: "that ends a table cell",
       line: "[data-testid=table-cell-0-0]",
       typed: "Tekst før 1 000 kronerXY",
-      deleted: "Tekst før XY",
     },
     {
       name: "with text on both sides in a table cell",
       line: "[data-testid=table-cell-0-1]",
       typed: "Før 2 000 kronerXY etter",
-      deleted: "Før XY etter",
     },
   ]) {
     test(`typing after a variable ${name} puts the text after it`, async ({ page }) => {
@@ -1014,21 +1008,23 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await expect(lineElement).toHaveText(typed);
     });
 
-    test(`Backspace after a variable ${name} deletes it and keeps the caret there`, async ({ page }) => {
+    test(`Backspace after a variable ${name} keeps the variable and the caret`, async ({ page }) => {
       const lineElement = page.locator(line);
+      const before = await lineElement.textContent();
       await clickRightAfterVariable(page, lineElement);
+      const caret = await caretPosition(page);
 
       await page.keyboard.press("Backspace");
-      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
-      await expect.poll(() => caretLiteralText(page)).not.toBeNull();
+      await expect(lineElement).toHaveText(before ?? "");
+      expect(await caretPosition(page)).toEqual(caret);
 
       await page.keyboard.type("XY");
-      await expect(lineElement).toHaveText(deleted);
+      await expect(lineElement).toHaveText(typed);
     });
   }
 
   for (const key of ["Delete", "Backspace"]) {
-    test(`${key} after clicking a variable deletes it, and nothing else`, async ({ page }) => {
+    test(`${key} after clicking a variable changes nothing in the letter`, async ({ page }) => {
       const title = page.locator(".letter-title");
       const titleText = await title.textContent();
       const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
@@ -1036,8 +1032,7 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await lineElement.locator("[data-variable]").click();
       await page.keyboard.press(key);
 
-      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
-      await expect(lineElement).toHaveText("Beløp: ");
+      await expect(lineElement).toHaveText("Beløp: 500 kr");
       await expect(title).toHaveText(titleText ?? "");
     });
   }
