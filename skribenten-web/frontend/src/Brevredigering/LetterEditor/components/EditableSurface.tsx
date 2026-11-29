@@ -265,10 +265,7 @@ export function EditableSurface({
         }
 
         const hostHasFocus = document.activeElement === root;
-        const effectiveTabIndex = tabIndex ?? (freeze ? -1 : 0);
-        if (isInitialRender && !selection && focus.cursorPosition === undefined && effectiveTabIndex >= 0) {
-          lastAppliedDomSelectionRef.current = snapshotDomSelection(globalThis.getSelection());
-        } else if (
+        if (
           hostHasFocus &&
           !applyFocusSetWhileFrozen &&
           (dragPointerDownRef.current || isInTextNodes(globalThis.getSelection())) &&
@@ -1078,12 +1075,20 @@ export function EditableSurface({
     }
 
     // A clicked variable has no DOM caret, and the browser invents one at the start of the editor before this event.
-    // That caret must not reach the model, so type through the model, which puts the text right after the variable.
+    // That caret must not reach the model, so type through the model, which puts the text right after the variable,
+    // and let Backspace and Delete remove the variable.
     const isCharacterKey = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.nativeEvent.isComposing;
     const { focus, redigertBrev } = editorStateRef.current;
-    if (!freeze && isFirstKeyAfterVariableClick && isCharacterKey && !getLiteralFromState(redigertBrev, focus)) {
+    const isVariableFocused = !freeze && isFirstKeyAfterVariableClick && !getLiteralFromState(redigertBrev, focus);
+    if (isVariableFocused && isCharacterKey) {
       e.preventDefault();
       applyAction(Actions.insertText, setEditorState, e.key);
+      return;
+    }
+    if (isVariableFocused && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault();
+      const variable = variableNextToCaret(redigertBrev, focus, e.key === "Delete" ? "forward" : "backward");
+      if (variable) applyAction(Actions.deleteVariable, setEditorState, variable);
       return;
     }
 

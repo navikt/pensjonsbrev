@@ -388,7 +388,8 @@ function lastLiteralIn(node: Node | undefined | null): HTMLElement | null {
   return all.length > 0 ? all[all.length - 1] : null;
 }
 
-const INLINE_FLOW_CONTAINER_SELECTOR = "td, th, li, .PARAGRAPH, .TITLE1, .TITLE2, .TITLE3, .letter-title";
+// Headings hold their text in an h2–h4 inside the block.
+const INLINE_FLOW_CONTAINER_SELECTOR = "td, th, li, .PARAGRAPH, .TITLE1, .TITLE2, .TITLE3, h2, h3, h4, .letter-title";
 
 export function resolveElementBoundaryToLiteral(
   container: Element,

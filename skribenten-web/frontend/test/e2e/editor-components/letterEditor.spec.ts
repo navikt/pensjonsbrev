@@ -948,6 +948,7 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
         editedLetter({
           blocks: [
             paragraph([_literal("Beløp: "), _variable("500 kr")]),
+            title2(_literal("Om "), _variable("Ola Nordmann")),
             paragraph([
               table(
                 [cell(_literal("Beregning")), cell(_literal("Beregning"))],
@@ -987,6 +988,12 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       deleted: "Beløp: XY",
     },
     {
+      name: "that ends a heading",
+      line: ".editor-surface > .TITLE2",
+      typed: "Om Ola NordmannXY",
+      deleted: "Om XY",
+    },
+    {
       name: "that ends a table cell",
       line: "[data-testid=table-cell-0-0]",
       typed: "Tekst før 1 000 kronerXY",
@@ -1017,6 +1024,21 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
 
       await page.keyboard.type("XY");
       await expect(lineElement).toHaveText(deleted);
+    });
+  }
+
+  for (const key of ["Delete", "Backspace"]) {
+    test(`${key} after clicking a variable deletes it, and nothing else`, async ({ page }) => {
+      const title = page.locator(".letter-title");
+      const titleText = await title.textContent();
+      const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
+
+      await lineElement.locator("[data-variable]").click();
+      await page.keyboard.press(key);
+
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect(lineElement).toHaveText("Beløp: ");
+      await expect(title).toHaveText(titleText ?? "");
     });
   }
 
