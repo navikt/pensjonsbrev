@@ -2,6 +2,7 @@
 
 package no.nav.pensjon.brev.skribenten.routes
 
+import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
 import com.fasterxml.jackson.module.kotlin.readValue
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
@@ -40,6 +41,7 @@ import no.nav.pensjon.brev.skribenten.db.databaseObjectMapper
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
+import no.nav.pensjon.brev.skribenten.letter.v2.attachment
 import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.ApiV2
@@ -52,8 +54,11 @@ import no.nav.pensjon.brev.skribenten.services.NavEnhet
 import no.nav.pensjon.brev.skribenten.services.PenClientStub
 import no.nav.pensjon.brev.skribenten.skribentenContenNegotiation
 import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
+import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
+import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
@@ -244,10 +249,26 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             contentType(ContentType.Application.Json)
             setBody(mapper.writeValueAsString(createRequest()))
         }.bodyAsText())
-
-        assertThat(client.get("$basePath/v2/${v1.info.id}").status).isEqualTo(HttpStatusCode.Conflict)
-        assertThat(client.post("$basePath/v2/${v1.info.id}/tilbakestill").status).isEqualTo(HttpStatusCode.Conflict)
-        assertThat(hentBrev(v1.info.id).resultOrFail().redigertBrevHash).isEqualTo(v1.redigertBrevHash)
+        val brevId = v1.info.id
+        val v2Kall: List<Pair<HttpMethod, String>> = listOf(
+            HttpMethod.Get to "$basePath/v2/$brevId",
+            HttpMethod.Put to "$basePath/v2/$brevId",
+            HttpMethod.Put to "$basePath/v2/$brevId/redigertBrev",
+            HttpMethod.Post to "$basePath/v2/$brevId/tilbakestill",
+            HttpMethod.Put to "$basePath/v2/$brevId/valgteVedlegg",
+            HttpMethod.Get to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+            HttpMethod.Put to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+            HttpMethod.Delete to "$basePath/v2/$brevId/redigerbareVedlegg/P1",
+        )
+        v2Kall.forEach { (method, url) ->
+            val response = client.request(url) {
+                this.method = method
+                contentType(ContentType.Application.Json)
+                setBody("{}")
+            }
+            assertThat(response.status).describedAs("$method $url").isEqualTo(HttpStatusCode.Conflict)
+        }
+        assertThat(hentBrev(brevId).resultOrFail().redigertBrevHash).isEqualTo(v1.redigertBrevHash)
     }
 
     @Test
@@ -298,6 +319,86 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         assertThat(etter.redigertBrev).isEqualTo(edited)
         assertThat(etter.redigertBrevHash).isEqualTo(foer.redigertBrevHash)
         assertThat(client.get("/brev/$brevId/info").status).isEqualTo(HttpStatusCode.OK)
+    }
+
+    @Nested
+    inner class Vedlegg {
+        private val vedleggId = VedleggId("vedlegg")
+
+        private fun vedleggRouteTest(block: suspend ApplicationTestBuilder.(HttpClient, ApiV2.BrevResponse, String) -> Unit) =
+            routeTest { client ->
+                Features.override(Features.markupV2, true)
+                val brev = client.createV2()
+                Features.override(Features.markupV2, false)
+                val original = attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "before")))
+                brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(vedleggId to original))
+                val path = "$basePath/v2/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}"
+                block(client, brev, path)
+            }
+
+        private suspend fun HttpClient.lagreRedigertVedlegg(path: String): EditV2.Attachment {
+            val get = get(path)
+            assertThat(get.status).isEqualTo(HttpStatusCode.OK)
+            val vedlegg = mapper.readValue<EditV2.Attachment>(get.bodyAsText())
+            val paragraph = vedlegg.blocks.single() as EditV2.Block.Paragraph
+            val edited = vedlegg.copy(blocks = listOf(paragraph.copy(content = listOf(
+                (paragraph.content.first() as EditV2.Text.Literal).copy(editedText = "edited"),
+                paragraph.content.last(),
+            ))))
+            assertThat(put(path) {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(ApiV2.RedigertVedleggRequest(edited)))
+            }.status).isEqualTo(HttpStatusCode.OK)
+            return edited
+        }
+
+        @Test
+        fun `kan lagres og gjenapnes med toggle av`() = vedleggRouteTest { client, brev, path ->
+            val edited = client.lagreRedigertVedlegg(path)
+
+            assertThat(mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText())).isEqualTo(edited)
+            assertThat(client.get("$basePath/${brev.info.id}/redigerbareVedlegg/${vedleggId.id}").status).isEqualTo(HttpStatusCode.Conflict)
+        }
+
+        @Test
+        fun `flettes ved malendring og rendres til pdf med toggle av`() = vedleggRouteTest { client, brev, path ->
+            client.lagreRedigertVedlegg(path)
+            brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(
+                vedleggId to attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original"), MarkupV2.variable(12, "after"))),
+            ))
+
+            val merged = mapper.readValue<EditV2.Attachment>(client.get(path).bodyAsText()).blocks.single() as EditV2.Block.Paragraph
+            assertThat((merged.content.first() as EditV2.Text.Literal).editedText).isEqualTo("edited")
+            assertThat((merged.content.last() as EditV2.Text.Variable).text).isEqualTo("after")
+            assertThat(client.get("$basePath/v2/${brev.info.id}?reserver=true").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(brevbakerService.renderPdfV2VedleggKall.last().getValue(vedleggId).blocks)
+                .isEqualTo(attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "edited"), MarkupV2.variable(12, "after"))).blocks)
+        }
+
+        @Test
+        fun `valgte vedlegg kan oppdateres med toggle av`() = vedleggRouteTest { client, brev, _ ->
+            val selected = listOf(AlltidValgbartVedleggBrevkode("kode", "Valgt vedlegg", emptySet()))
+
+            assertThat(client.put("$basePath/v2/${brev.info.id}/valgteVedlegg") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(Api.ValgteVedleggRequest(selected)))
+            }.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get("$basePath/v2/${brev.info.id}").bodyAsText()).valgteVedlegg)
+                .isEqualTo(selected)
+        }
+
+        @Test
+        fun `kan tilbakestilles med toggle av`() = vedleggRouteTest { client, brev, path ->
+            client.lagreRedigertVedlegg(path)
+
+            val reset = client.delete(path)
+            assertThat(reset.status).isEqualTo(HttpStatusCode.OK)
+            val resetParagraph = mapper.readValue<EditV2.Attachment>(reset.bodyAsText()).blocks.single() as EditV2.Block.Paragraph
+            assertThat((resetParagraph.content.first() as EditV2.Text.Literal).editedText).isNull()
+            assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+            assertThat(brevbakerService.renderPdfV2VedleggKall.last()).isEmpty()
+        }
     }
 
     @Test
