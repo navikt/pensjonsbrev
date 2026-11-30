@@ -5,7 +5,10 @@ import { type ResolveInnblikkPath } from "./innblikkPath";
 
 /** API-et sporingsskriptet til Innblikk eksponerer som `globalThis.sporing`. */
 interface SporingApi {
-  track: (eventName: string, eventData?: Record<string, string | number | boolean>) => void | Promise<void>;
+  track: (
+    event: string | ((defaults: InnblikkPayload) => InnblikkPayload),
+    data?: Record<string, string | number | boolean>,
+  ) => void | Promise<void>;
   identify: (id: string, data?: Record<string, string | number | boolean>) => void | Promise<void>;
 }
 
@@ -50,10 +53,13 @@ type InnblikkPayload = {
   data?: Record<string, unknown>;
 };
 
+type Visit = Pick<InnblikkPayload, "url" | "referrer">;
+type RecordedEvent = Visit & Pick<InnblikkPayload, "name" | "data">;
+
 declare global {
   var sporing: SporingApi | undefined;
   var sanitizeSkribentenInnblikkPayload:
-    | ((type: string, payload: InnblikkPayload) => Promise<InnblikkPayload>)
+    | ((type: string, payload: InnblikkPayload) => false | Promise<InnblikkPayload | false>)
     | undefined;
 }
 
@@ -61,49 +67,15 @@ const USER_ID_COOKIE = "pensjon-psak-innblikk-uuid";
 const SCRIPT_ID = "skribenten-innblikk-sporing";
 const SHARED_DOMAINS = ["intern.nav.no", "dev.nav.no"];
 
-let trackerLoading = false;
+let recordNamedEvent: ((name: InnblikkEventName, data?: InnblikkEventData) => void) | undefined;
 let identifiedSporing: SporingApi | undefined;
 let identifiedId: string | undefined;
-const pendingEvents: { name: InnblikkEventName; data?: InnblikkEventData }[] = [];
 const MAX_PENDING_EVENTS = 100;
 
-function finishTrackerLoading(success: boolean): void {
-  trackerLoading = false;
-  const events = pendingEvents.splice(0);
-  if (success) {
-    for (const event of events) {
-      trackEvent(event.name, event.data);
-    }
-  }
-}
-
-const isSporingAvailable = (): boolean =>
-  typeof globalThis.window !== "undefined" && typeof globalThis.sporing?.track === "function";
-
 export const trackEvent = (eventName: InnblikkEventName, eventData?: InnblikkEventData): void => {
-  if (!isSporingAvailable()) {
-    if (trackerLoading && pendingEvents.length < MAX_PENDING_EVENTS) {
-      pendingEvents.push({ name: eventName, data: eventData ? { ...eventData } : undefined });
-    }
-    if (import.meta.env.DEV) {
-      console.info("[Innblikk]", eventName, eventData);
-    }
-    return;
-  }
-
-  try {
-    const cleanedData = eventData
-      ? (Object.fromEntries(Object.entries(eventData).filter(([, v]) => v !== undefined)) as Record<
-          string,
-          string | number | boolean
-        >)
-      : undefined;
-
-    void globalThis.sporing?.track(eventName, cleanedData);
-  } catch (error) {
-    if (import.meta.env.DEV) {
-      console.warn("[Innblikk] tracking failed:", error);
-    }
+  recordNamedEvent?.(eventName, eventData);
+  if (import.meta.env.DEV && !globalThis.sporing) {
+    console.info("[Innblikk]", eventName, eventData);
   }
 };
 
@@ -173,28 +145,93 @@ function identify(id: string): void {
   }
 }
 
-export function initInnblikk(resolvePath: ResolveInnblikkPath): void {
+function createEventRecorder(resolvePath: ResolveInnblikkPath) {
+  let visit: Visit | undefined;
+  let pending: RecordedEvent[] | undefined = [];
+  const owned = new WeakSet<InnblikkPayload>();
+  let previous: Promise<unknown> = Promise.resolve();
+
+  function contextAt(url = location.origin + location.pathname): Visit {
+    return visit?.url === url ? visit : { url, referrer: visit?.url ?? document.referrer };
+  }
+
+  function send(event: RecordedEvent) {
+    try {
+      void globalThis.sporing?.track((defaults) => {
+        const payload = { ...defaults, ...event };
+        owned.add(payload);
+        return payload;
+      });
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn("[Innblikk] tracking failed:", error);
+    }
+  }
+
+  function record(event: RecordedEvent) {
+    if (!pending) send(event);
+    else if (pending.length < MAX_PENDING_EVENTS) pending.push(event);
+  }
+
+  function preparePayload(type: string, payload: InnblikkPayload) {
+    // Keep the SDK's named click events, but discard its timer-based pageviews.
+    const recorded = owned.delete(payload);
+    if (type === "event" && !payload.name && !recorded) return false as const;
+    const captured = recorded ? payload : { ...payload, ...contextAt() };
+    const id = getOrCreateUserId();
+    if (type !== "identify" && id) {
+      identify(id);
+    }
+    // Start lookups immediately, but release payloads to the SDK in occurrence order.
+    const normalized = beforeSend(captured, resolvePath, { id }).catch(() => false as const);
+    const ready = Promise.all([previous, normalized]).then(([, result]) => {
+      if (import.meta.env.DEV && result && type === "event" && !result.name) {
+        console.info("[Innblikk] Sidevisning", { type, payload: result });
+      }
+      return result;
+    });
+    previous = ready;
+    return ready;
+  }
+
+  return {
+    preparePayload,
+    recordVisit(publicHref: string) {
+      // Use the encoded browser path; even a path starting with "//" stays on this origin.
+      const url = location.origin + publicHref.split(/[?#]/, 1)[0];
+      if (visit?.url === url) return;
+      visit = contextAt(url);
+      record(visit);
+    },
+    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData) {
+      record({
+        ...contextAt(),
+        name,
+        data: data && Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)),
+      });
+    },
+    flush() {
+      const events = pending ?? [];
+      pending = undefined;
+      events.forEach(send);
+    },
+  };
+}
+
+export function initInnblikk(
+  resolvePath: ResolveInnblikkPath,
+  subscribeToVisits: (onVisit: (href: string) => void) => () => void,
+): void {
   const websiteId = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content;
   const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="umami-host-url"]')?.content;
   if (!websiteId || !hostUrl || websiteId.includes("{{") || hostUrl.includes("{{")) {
     return;
   }
+  if (document.getElementById(SCRIPT_ID)) return;
 
-  if (document.getElementById(SCRIPT_ID)) {
-    return;
-  }
-
-  globalThis.sanitizeSkribentenInnblikkPayload = async (type, payload) => {
-    const id = getOrCreateUserId();
-    if (type !== "identify" && id) {
-      identify(id);
-    }
-    const result = await beforeSend(payload, resolvePath, { id });
-    if (import.meta.env.DEV && type === "event" && !result.name) {
-      console.info("[Innblikk] Sidevisning", { type, payload: result });
-    }
-    return result;
-  };
+  const recorder = createEventRecorder(resolvePath);
+  globalThis.sanitizeSkribentenInnblikkPayload = recorder.preparePayload;
+  recordNamedEvent = recorder.recordNamedEvent;
+  const unsubscribe = subscribeToVisits(recorder.recordVisit);
 
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
@@ -212,20 +249,21 @@ export function initInnblikk(resolvePath: ResolveInnblikkPath): void {
       if (id) {
         identify(id);
       }
-      finishTrackerLoading(true);
+      recorder.flush();
     },
     { once: true },
   );
   script.addEventListener(
     "error",
     () => {
-      finishTrackerLoading(false);
+      unsubscribe();
+      recordNamedEvent = undefined;
+      globalThis.sanitizeSkribentenInnblikkPayload = undefined;
       identifiedSporing = undefined;
       identifiedId = undefined;
       script.remove();
     },
     { once: true },
   );
-  trackerLoading = true;
   document.head.appendChild(script);
 }

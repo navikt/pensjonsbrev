@@ -1,59 +1,106 @@
-import { type BrowserContext, expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { setupSakStubs } from "~test/e2e/support/helpers";
+import { type AnalyticsEvent, interceptAnalytics, SCRIPT_URL, WEBSITE_ID } from "~test/e2e/support/innblikk";
+import { brevInfo } from "~test/support/brevFixtures";
 
 test.use({ timezoneId: "UTC" });
 
 const COOKIE_NAME = "pensjon-psak-innblikk-uuid";
-const WEBSITE_ID = "85abe8ab-e9d6-4179-b727-9c856715343f";
 const PENNY_ID = "ec458791-8536-41b6-bf86-a5fe83226946";
 const NEXT_ID = "f1b85a1a-86fe-4bcc-af02-a287defeb106";
-const SCRIPT_URL = /^https:\/\/cdn\.nav\.no\/team-researchops\/sporing\/sporing(?:-dev)?\.js$/;
 
-type AnalyticsEvent = {
-  type: string;
-  payload: {
-    id?: string;
-    website: string;
-    url: string;
-    referrer: string;
-    name?: string;
-    data?: Record<string, unknown>;
-  };
-};
-
-async function interceptAnalytics(context: BrowserContext, baseURL: string, origin: string, policy: string) {
-  const events: AnalyticsEvent[] = [];
-  // Pinned copy of sporing.js: both variants use the same hook and payload.
-  await context.route(SCRIPT_URL, (route) =>
-    route.fulfill({ path: "test/e2e/fixtures/sporing.js.txt", contentType: "application/javascript" }),
-  );
-  await context.route("**/api/send", (route) => {
-    if (route.request().method() !== "OPTIONS") {
-      events.push(route.request().postDataJSON() as AnalyticsEvent);
-    }
-    return route.fulfill({
-      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" },
-      json: { cache: "test-cache" },
-    });
-  });
-  await context.route(`${origin}/**`, async (route) => {
-    const url = new URL(route.request().url());
-    const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
-    if (route.request().isNavigationRequest()) {
-      const html = (await response.text())
-        .replace("{{UMAMI_WEBSITE_ID}}", WEBSITE_ID)
-        .replace("{{UMAMI_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no")
-        .replace(
-          /content="[^"]*" name="innblikk-referrer-policy"/,
-          `content="${policy}" name="innblikk-referrer-policy"`,
-        );
-      return route.fulfill({ response, body: html });
-    }
-    return route.fulfill({ response });
-  });
-  return events;
+function visits(events: AnalyticsEvent[]) {
+  return events
+    .filter(({ type, payload }) => type === "event" && !payload.name)
+    .map(({ payload: { url, referrer } }) => [url, referrer]);
 }
+
+function navigate(page: Page, href: string) {
+  return page.evaluate((href) => globalThis.window.__TSR_ROUTER__?.navigate({ href }), href);
+}
+
+test("teller fullførte navigasjoner i rekkefølge, også ved bytte av kladd og tilbake/frem", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const origin = "https://pensjon-skribenten.intern.nav.no";
+  const source = "https://pensjon-psak.intern.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "prod");
+  await setupSakStubs(page);
+  const mal = "/saksnummer/:saksId/brevvelger/mal/E001";
+  const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
+  await page.route("**/sak/123456/brev", (route) =>
+    route.fulfill({ json: [brevInfo({ id: 1 }), brevInfo({ id: 2 })] }),
+  );
+  await page.goto(`${origin}/saksnummer/123456/brevvelger?templateId=E001`, { referer: source });
+  await expect.poll(() => visits(events)).toEqual([[mal, source]]);
+
+  await page.clock.install();
+  await page.evaluate(async () => {
+    const router = globalThis.window.__TSR_ROUTER__;
+    if (!router) throw new Error("Ruteren mangler");
+    await router.preloadRoute({ to: "/personvern" });
+    await router.navigate({ href: `${location.pathname}?enhetsId=4815`, replace: true });
+    await router.navigate({ href: `${location.pathname}${location.search}#fragment`, replace: true });
+    await router.navigate({ href: "/saksnummer/123456/brevvelger/kladd/1" });
+    await router.navigate({ href: "/saksnummer/123456/brevvelger/kladd/2" });
+    await router.navigate({ to: "/personvern", replace: true });
+  });
+  const expected = [
+    [mal, source],
+    [kladd, mal],
+    [kladd, kladd],
+    ["/personvern", kladd],
+  ];
+  await expect.poll(() => visits(events)).toEqual(expected);
+  await page.goBack();
+  await expect.poll(() => visits(events)).toEqual([...expected, [kladd, "/personvern"]]);
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.dataset.sporingEvent = "innblikk e2e dom tracking";
+    button.dataset.sporingEventValg = "kladd";
+    document.body.append(button);
+    button.click();
+  });
+  await expect
+    .poll(() => events.find(({ payload }) => payload.name === "innblikk e2e dom tracking")?.payload)
+    .toMatchObject({ url: kladd, referrer: "/personvern", data: { valg: "kladd" } });
+  await page.goForward();
+  await expect(page).toHaveURL(`${origin}/personvern`);
+  // Let the pinned SDK's own history timers expire before checking the final count.
+  await page.clock.runFor(350);
+  await expect.poll(() => visits(events)).toEqual([...expected, [kladd, "/personvern"], ["/personvern", kladd]]);
+});
+
+test("utelater en navigasjon som avbrytes mens saken lastes", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten.intern.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "prod");
+  await setupSakStubs(page);
+  const release = Promise.withResolvers<void>();
+  await page.route("**/sak/123456", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
+  await page.goto(`${origin}/personvern`);
+  await expect.poll(() => visits(events)).toEqual([["/personvern", ""]]);
+  const started = page.waitForRequest("**/sak/123456");
+  const pending = navigate(page, "/saksnummer/123456/brevvelger");
+  try {
+    await started;
+    await navigate(page, "/saksnummer");
+  } finally {
+    release.resolve();
+  }
+  await pending;
+  await expect
+    .poll(() => visits(events))
+    .toEqual([
+      ["/personvern", ""],
+      ["/saksnummer/", "/personvern"],
+    ]);
+});
 
 test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere arbeidsflaten", async ({
   context,
@@ -71,9 +118,14 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
     await route.fallback();
   });
   await setupSakStubs(page);
+  await page.route("**/brev/42/info", (route) =>
+    route.fulfill({ json: { ...brevInfo(), saksId: 123456, status: { type: "Klar" } } }),
+  );
   await page.goto(`${origin}/aapne/brev/ugyldig`, { waitUntil: "domcontentloaded" });
   try {
     await expect(page.getByRole("heading", { name: "Ugyldig lenke fra Pesys" })).toBeVisible();
+    await navigate(page, "/aapne/brev/42");
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=42/);
     expect(events).toHaveLength(0);
   } finally {
     releaseScript();
@@ -92,6 +144,19 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
       data: { feiltype: "ugyldig brev-id", brevId: "ugyldig" },
     },
   });
+  await expect
+    .poll(() => events.find(({ payload }) => payload.name === "pesys omdirigering")?.payload)
+    .toMatchObject({
+      url: "/aapne/brev/:brevId",
+      referrer: "/aapne/brev/:brevId",
+      data: { destinasjon: "brevbehandler" },
+    });
+  await expect
+    .poll(() => visits(events))
+    .toEqual([
+      ["/aapne/brev/:brevId", ""],
+      ["/saksnummer/:saksId/brevbehandler", "/aapne/brev/:brevId"],
+    ]);
 });
 
 for (const environment of [
@@ -198,7 +263,7 @@ for (const environment of [
           "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
         ],
       ]) {
-        await page.evaluate((path) => history.pushState({}, "", path), path);
+        await navigate(page, path);
         await expect
           .poll(() =>
             events.find((event) => event.type === "event" && !event.payload.name && event.payload.url === url),
@@ -244,15 +309,6 @@ for (const environment of [
       expect(events[pageviewIndex].payload.id).toBe(cookie.value);
       expect(events[pageviewIndex].payload.website).toBe(WEBSITE_ID);
       expect(events[pageviewIndex].payload.referrer).toBe("");
-
-      await page.evaluate(() => {
-        history.pushState({}, "", `${location.pathname}?innblikk-e2e=navigation`);
-      });
-      await expect
-        .poll(() => events.filter((event) => event.type === "event" && !event.payload.name).length)
-        .toBeGreaterThan(1);
-      const navigationPageview = events.findLast((event) => event.type === "event" && !event.payload.name);
-      expect(navigationPageview?.payload.id).toBe(cookie.value);
 
       await context.route(`${environment.penny}/**`, (route) =>
         route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Penny cookie test</title>" }),
