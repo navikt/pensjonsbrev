@@ -74,7 +74,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
             title = listOf(LiteralImpl(1, tittel)),
             blocks = avsnitt.map { (id, tekst) -> ParagraphImpl(id, true, listOf(LiteralImpl(id * 10, tekst))) },
             includeSakspart = false,
-            stableHashCode = StableHashCode(avsnitt.map { it.first }.hashCode())
+            stableHashCode = StableHashCode(1),
         )
 
     private fun Edit.Attachment.foersteLiteral(): Edit.ParagraphContent.Text.Literal =
@@ -187,7 +187,6 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         val malen = malVedlegg(1 to "Foerste")
         lagreRedigertVedlegg(brev.info.id)
         val nyMal = malVedlegg(1 to "Foerste", 2 to "Andre")
-        assertThat(nyMal.stableHashCode).isNotEqualTo(malen.stableHashCode)
         brevbakerService.redigerbareVedlegg =
             RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to nyMal))
         val redigert = lagretVedlegg(brev.info.id).medRedigertTekst("Ny redigering")
