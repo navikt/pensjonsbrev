@@ -41,7 +41,7 @@ import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelge
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { queryFold } from "~/utils/tanstackUtils";
 
 const brevRedigeringSearchSchema = baseSearchSchema.extend({
@@ -397,6 +397,7 @@ function RedigerBrev({
     const alreadyPrepared = preparedSubmitRef.current;
     preparedSubmitRef.current = false;
     if (finalizingRef.current && !alreadyPrepared) return;
+    const submitVisit = captureInnblikkVisit();
     cancelPendingChange();
     if (!alreadyPrepared) {
       finalizingRef.current = true;
@@ -427,13 +428,17 @@ function RedigerBrev({
         onSuccess: () => {
           stopFinalizing();
           const varighetSekunder = Math.round((Date.now() - editorStartTime.current) / 1000);
-          trackEvent("tid brukt i editor", {
-            brevId: brev.info.id,
-            brevkode: brev.info.brevkode,
-            spraak: brev.info.spraak,
-            varighetSekunder,
-            varighetMinutter: Math.round(varighetSekunder / 60),
-          });
+          trackEvent(
+            "tid brukt i editor",
+            {
+              brevId: brev.info.id,
+              brevkode: brev.info.brevkode,
+              spraak: brev.info.spraak,
+              varighetSekunder,
+              varighetMinutter: Math.round(varighetSekunder / 60),
+            },
+            submitVisit,
+          );
           navigateDone?.();
         },
         onError: stopFinalizing,

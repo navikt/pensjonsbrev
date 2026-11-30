@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { beforeSend, getDomain, getOrCreateUserId, initInnblikk, trackEvent } from "~/utils/innblikk";
+import {
+  beforeSend,
+  captureInnblikkVisit,
+  getDomain,
+  getOrCreateUserId,
+  initInnblikk,
+  trackEvent,
+} from "~/utils/innblikk";
 import { type ResolveInnblikkPath } from "~/utils/innblikkPath";
 
 declare const jsdom: { reconfigure(options: { url: string }): void };
@@ -281,6 +288,26 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     init();
     return document.getElementById("skribenten-innblikk-sporing") as HTMLScriptElement;
   }
+
+  it("beholder vedleggets URL og henvisningsside etter ny navigasjon og forsinket skriptlasting", () => {
+    const script = startLoading();
+    const onVisit = subscribe.mock.calls[0][0];
+    const brev = "/saksnummer/123/brev/1";
+    const vedlegg = `${brev}/vedlegg/test`;
+    onVisit(brev);
+    onVisit(vedlegg);
+    const submitVisit = captureInnblikkVisit();
+    onVisit("/personvern");
+    trackEvent("tid brukt i editor", { varighetSekunder: 12 }, submitVisit);
+
+    const { received } = installSdk();
+    script.dispatchEvent(new Event("load"));
+    expect(received.mock.lastCall?.[0]).toMatchObject({
+      name: "tid brukt i editor",
+      url: location.origin + vedlegg,
+      referrer: location.origin + brev,
+    });
+  });
 
   it("sender køen i rekkefølge én gang, med opprinnelige data uten undefined", () => {
     const script = startLoading();

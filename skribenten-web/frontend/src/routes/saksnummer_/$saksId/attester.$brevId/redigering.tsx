@@ -43,7 +43,7 @@ import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOn
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 import { queryFold } from "~/utils/tanstackUtils";
 
@@ -369,13 +369,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     },
   });
 
-  const onSubmit = async (onSuccess?: () => void) => {
-    if (activeVedlegg !== undefined && !(await documentCoordinator.savePendingDocuments())) return;
-
-    attesterMutation.reset();
-    attesterMutation.mutate(undefined, { onSuccess });
-  };
-
   const freeze = attesterMutation.isPending;
   const error = attesterMutation.isError;
 
@@ -401,20 +394,19 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     });
   }, [redigertBrev.signatur.attesterendeSaksbehandlerNavn, form]);
 
-  const proceedToForhandsvisning = () => {
+  const proceedToForhandsvisning = (submitVisit: InnblikkVisit | undefined) => {
+    const brevData = {
+      brevId: props.brev.info.id,
+      brevkode: props.brev.info.brevkode,
+      spraak: props.brev.info.spraak,
+    };
     const varighetSekunder = Math.round((Date.now() - attesteringStartTime.current) / 1000);
-    trackEvent("tid brukt i attestering", {
-      brevId: props.brev.info.id,
-      brevkode: props.brev.info.brevkode,
-      spraak: props.brev.info.spraak,
-      varighetSekunder,
-      varighetMinutter: Math.round(varighetSekunder / 60),
-    });
-    trackEvent("brev attestert", {
-      brevId: props.brev.info.id,
-      brevkode: props.brev.info.brevkode,
-      spraak: props.brev.info.spraak,
-    });
+    trackEvent(
+      "tid brukt i attestering",
+      { ...brevData, varighetSekunder, varighetMinutter: Math.round(varighetSekunder / 60) },
+      submitVisit,
+    );
+    trackEvent("brev attestert", brevData, submitVisit);
     navigate({
       to: "/saksnummer/$saksId/attester/$brevId/forhandsvisning",
       params: {
@@ -428,7 +420,13 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     });
   };
 
-  const submitAttest = () => onSubmit(proceedToForhandsvisning);
+  const submitAttest = async () => {
+    const submitVisit = captureInnblikkVisit();
+    if (activeVedlegg !== undefined && !(await documentCoordinator.savePendingDocuments())) return;
+
+    attesterMutation.reset();
+    attesterMutation.mutate(undefined, { onSuccess: () => proceedToForhandsvisning(submitVisit) });
+  };
 
   const { guardedSubmit, warnModalProps } = useGuardedFormSubmit({
     form,

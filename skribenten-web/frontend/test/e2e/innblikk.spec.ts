@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { type AnalyticsEvent, interceptAnalytics, SCRIPT_URL, WEBSITE_ID } from "~test/e2e/support/innblikk";
-import { brevInfo } from "~test/support/brevFixtures";
+import { brevInfo, brevResponse } from "~test/support/brevFixtures";
 
 test.use({ timezoneId: "UTC" });
 
@@ -152,6 +152,88 @@ test("registrerer tiden i brevvelger og brevbehandler på siden brukeren forlate
       },
     ]);
 });
+
+for (const { name, editor, maskedEditor, attest } of [
+  { name: "tid brukt i editor", editor: "brev/1", maskedEditor: "brev/:brevId", attest: false },
+  {
+    name: "tid brukt i attestering",
+    editor: "attester/1/redigering",
+    maskedEditor: "attester/:brevId/redigering",
+    attest: true,
+  },
+]) {
+  test(`${name} beholder redigeringssiden når brukeren går tilbake under lagring`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const events = await interceptAnalytics(context, baseURL as string);
+    await setupSakStubs(page);
+    const brev = brevResponse({ info: brevInfo({ saksId: 123456 }) });
+    const api = `**/sak/123456/brev/1${attest ? "/attestering" : ""}`;
+    await page.route(`${api}?reserver=true`, (route) => route.fulfill({ json: brev }));
+    await page.route("**/redigertBrev?frigiReservasjon=false", (route) =>
+      route.fulfill({ json: { ...brev, redigertBrev: route.request().postDataJSON() } }),
+    );
+    const releaseSave = Promise.withResolvers<void>();
+    await page.route(`${api}?frigiReservasjon=true`, async (route) => {
+      await releaseSave.promise;
+      await route.fulfill({ json: { ...brev, ...route.request().postDataJSON() } });
+    });
+
+    // A failed lookup isn't cached, so Back starts a new loader while the editor is still mounted.
+    const lookup = "**/brev/2/info";
+    await page.route(lookup, (route) => route.fulfill({ status: 404, json: {} }));
+    await page.goto("/aapne/brev/2");
+    const referrer = "/aapne/brev/:brevId";
+    await expect.poll(() => visits(events).at(-1)).toEqual([referrer, ""]);
+
+    const start = Date.now();
+    await page.clock.setFixedTime(start);
+    await navigate(page, `/saksnummer/123456/${editor}`);
+    const url = `/saksnummer/:saksId/${maskedEditor}`;
+    await expect.poll(() => visits(events).at(-1)).toEqual([url, referrer]);
+    if (attest) await page.getByRole("textbox", { name: "Underskrift" }).fill("Test Attestant");
+
+    const releaseLookup = Promise.withResolvers<void>();
+    await page.route(lookup, async (route) => {
+      await releaseLookup.promise;
+      await route.fallback();
+    });
+    try {
+      const saving = page.waitForRequest(`${api}?frigiReservasjon=true`);
+      await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+      await saving;
+      const loading = page.waitForRequest(lookup);
+      await page.goBack();
+      await loading;
+      expect(events.some(({ payload }) => payload.name === name)).toBe(false);
+      await page.clock.setFixedTime(start + 95_000);
+      releaseSave.resolve();
+      await expect
+        .poll(() => events.find(({ payload }) => payload.name === name)?.payload)
+        .toMatchObject({
+          url,
+          referrer,
+          data: {
+            brevId: brev.info.id,
+            brevkode: brev.info.brevkode,
+            spraak: brev.info.spraak,
+            varighetSekunder: 95,
+            varighetMinutter: 2,
+          },
+        });
+      if (attest) {
+        await expect
+          .poll(() => events.find(({ payload }) => payload.name === "brev attestert")?.payload)
+          .toMatchObject({ url, referrer });
+      }
+    } finally {
+      releaseSave.resolve();
+      releaseLookup.resolve();
+    }
+  });
+}
 
 test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere arbeidsflaten", async ({
   context,

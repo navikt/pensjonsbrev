@@ -54,8 +54,8 @@ type InnblikkPayload = {
   data?: Record<string, unknown>;
 };
 
-type Visit = Pick<InnblikkPayload, "url" | "referrer">;
-type RecordedEvent = Visit & Pick<InnblikkPayload, "name" | "data">;
+export type InnblikkVisit = Readonly<Pick<InnblikkPayload, "url" | "referrer">>;
+type RecordedEvent = InnblikkVisit & Pick<InnblikkPayload, "name" | "data">;
 
 declare global {
   var sporing: SporingApi | undefined;
@@ -68,13 +68,21 @@ const USER_ID_COOKIE = "pensjon-psak-innblikk-uuid";
 const SCRIPT_ID = "skribenten-innblikk-sporing";
 const SHARED_DOMAINS = ["intern.nav.no", "dev.nav.no"];
 
-let recordNamedEvent: ((name: InnblikkEventName, data?: InnblikkEventData) => void) | undefined;
+let activeRecorder: ReturnType<typeof createEventRecorder> | undefined;
 let identifiedSporing: SporingApi | undefined;
 let identifiedId: string | undefined;
 const MAX_PENDING_EVENTS = 100;
 
-export const trackEvent = (eventName: InnblikkEventName, eventData?: InnblikkEventData): void => {
-  recordNamedEvent?.(eventName, eventData);
+export function captureInnblikkVisit(): InnblikkVisit | undefined {
+  return activeRecorder?.currentVisit();
+}
+
+export const trackEvent = (
+  eventName: InnblikkEventName,
+  eventData?: InnblikkEventData,
+  visit?: InnblikkVisit,
+): void => {
+  activeRecorder?.recordNamedEvent(eventName, eventData, visit);
   if (import.meta.env.DEV && !globalThis.sporing) {
     console.info("[Innblikk]", eventName, eventData);
   }
@@ -147,13 +155,13 @@ function identify(id: string): void {
 }
 
 function createEventRecorder(resolvePath: ResolveInnblikkPath) {
-  let visit: Visit | undefined;
+  let visit: InnblikkVisit | undefined;
   let timer: { name: RouteDurationEvent; startedAt: number } | undefined;
   let pending: RecordedEvent[] | undefined = [];
   const owned = new WeakSet<InnblikkPayload>();
   let previous: Promise<unknown> = Promise.resolve();
 
-  function contextAt(url = location.origin + location.pathname): Visit {
+  function contextAt(url = location.origin + location.pathname): InnblikkVisit {
     return visit?.url === url ? visit : { url, referrer: visit?.url ?? document.referrer };
   }
 
@@ -197,6 +205,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
 
   return {
     preparePayload,
+    currentVisit: () => visit ?? contextAt(),
     recordVisit(publicHref: string, durationEvent?: RouteDurationEvent) {
       // Child visits update the URL and referrer without restarting the parent route's timer.
       if (timer?.name !== durationEvent) {
@@ -217,9 +226,9 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
       visit = contextAt(url);
       record(visit);
     },
-    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData) {
+    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData, eventVisit = contextAt()) {
       record({
-        ...contextAt(),
+        ...eventVisit,
         name,
         data: data && Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)),
       });
@@ -245,7 +254,7 @@ export function initInnblikk(
 
   const recorder = createEventRecorder(resolvePath);
   globalThis.sanitizeSkribentenInnblikkPayload = recorder.preparePayload;
-  recordNamedEvent = recorder.recordNamedEvent;
+  activeRecorder = recorder;
   const unsubscribe = subscribeToVisits(recorder.recordVisit);
 
   const script = document.createElement("script");
@@ -272,7 +281,7 @@ export function initInnblikk(
     "error",
     () => {
       unsubscribe();
-      recordNamedEvent = undefined;
+      activeRecorder = undefined;
       globalThis.sanitizeSkribentenInnblikkPayload = undefined;
       identifiedSporing = undefined;
       identifiedId = undefined;
