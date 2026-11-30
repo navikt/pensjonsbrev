@@ -214,6 +214,7 @@ export function EditableSurface({
   const { diffHash, disableDiffMode } = useAttestantDiff();
   const prevFocusRef = useRef<Focus>(editorState.focus);
   const prevSelectionRef = useRef<SelectionIndex | undefined>(editorState.selection);
+  const prevHistoryRef = useRef(editorState.history);
   // A focus set while frozen (e.g. after a tekstvalg toggle inserts text) is applied once editing is enabled again.
   const focusChangedWhileFrozenRef = useRef(false);
   const editorStateRef = useRef(editorState);
@@ -246,6 +247,11 @@ export function EditableSurface({
       editorState.focus !== prevFocusRef.current || editorState.selection !== prevSelectionRef.current;
     prevFocusRef.current = editorState.focus;
     prevSelectionRef.current = editorState.selection;
+    // Undo and redo move the history pointer over the same entries; a new edit adds an entry.
+    const isUndoOrRedo =
+      editorState.history.entries === prevHistoryRef.current.entries &&
+      editorState.history.entryPointer !== prevHistoryRef.current.entryPointer;
+    prevHistoryRef.current = editorState.history;
     const applyFocusSetWhileFrozen = !freeze && focusChangedWhileFrozenRef.current;
     focusChangedWhileFrozenRef.current = freeze && (focusChangedWhileFrozenRef.current || focusOrSelectionChanged);
 
@@ -297,6 +303,8 @@ export function EditableSurface({
           // user's next key or click, every caret change comes from the tekstvalg the user clicked.
           if (applyFocusSetWhileFrozen || restoreFocusFromOutside?.current) revealCaretInScrollContainer(root);
         }
+        // Undo and redo can change text anywhere in the letter, so the caret they restore is scrolled into view.
+        if (isUndoOrRedo) revealCaretInScrollContainer(root);
       }
     }
   });

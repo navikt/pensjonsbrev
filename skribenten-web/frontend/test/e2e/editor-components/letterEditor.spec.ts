@@ -632,6 +632,50 @@ test.describe("LetterEditor", () => {
   });
 });
 
+test.describe("LetterEditor undo and redo scroll the caret into view", () => {
+  const caretIsVisible = (page: Page) =>
+    page.evaluate(() => {
+      let container = document.querySelector(".editor")?.parentElement ?? null;
+      while (container && !/auto|scroll/.test(getComputedStyle(container).overflowY)) {
+        container = container.parentElement;
+      }
+      const visible = container!.getBoundingClientRect();
+      const caret = getSelection()!.getRangeAt(0).getBoundingClientRect();
+      return caret.top >= visible.top && caret.bottom <= visible.bottom;
+    });
+  const scrollToTop = (page: Page) =>
+    page.evaluate(() => {
+      let container = document.querySelector(".editor")?.parentElement ?? null;
+      while (container && !/auto|scroll/.test(getComputedStyle(container).overflowY)) {
+        container = container.parentElement;
+      }
+      container!.scrollTop = 0;
+    });
+
+  for (const via of ["keyboard", "toolbar"] as const) {
+    test(`with the ${via}, after scrolling away from the edit`, async ({ page }) => {
+      const blocks = Array.from({ length: 60 }, (_, index) => paragraph([_literal(`Avsnitt ${index} med tekst.`)]));
+      await setupBrevRoute(page, makeBrevResponse(editedLetter({ blocks })));
+      await navigateToEditor(page);
+      const edited = page.getByText("Avsnitt 45 med tekst.", { exact: true });
+      await edited.click();
+      await page.keyboard.type("X");
+
+      await scrollToTop(page);
+      if (via === "keyboard") await page.keyboard.press("ControlOrMeta+z");
+      else await page.getByRole("button", { name: "Angre (Undo)" }).click();
+      await expect(edited).toHaveCount(1);
+      await expect.poll(() => caretIsVisible(page)).toBe(true);
+
+      await scrollToTop(page);
+      if (via === "keyboard") await page.keyboard.press("ControlOrMeta+Shift+z");
+      else await page.getByRole("button", { name: "Gjør om (Redo)" }).click();
+      await expect(edited).toHaveCount(0);
+      await expect.poll(() => caretIsVisible(page)).toBe(true);
+    });
+  }
+});
+
 test.describe("LetterEditor copy and paste within the editor", () => {
   test("a selection across a heading and a paragraph survives mouseup and right-click, and copies in full", async ({
     page,
