@@ -17,7 +17,7 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useMatch, useNavigate } from "@tanstack/react-router";
 import Fuse from "fuse.js";
 import { groupBy, partition, sortBy } from "lodash";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { getBrevmetadata } from "~/api/brev-queries";
@@ -45,6 +45,7 @@ const brevvelgerSearchSchema = baseSearchSchema.extend({
 type BrevvelgerSearch = z.infer<typeof brevvelgerSearchSchema>;
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
+  staticData: { durationEvent: "tid brukt i brevvelger" },
   validateSearch: (search): BrevvelgerSearch => brevvelgerSearchSchema.parse(search),
   beforeLoad: ({ search, params: { saksId }, location }) => {
     if (!/\/brevvelger\/?$/.test(location.pathname)) return;
@@ -85,18 +86,6 @@ export interface SubmitTemplateOptions {
 
 export function BrevvelgerPage() {
   const { saksId } = Route.useParams();
-  const startTime = useRef(0);
-
-  useEffect(() => {
-    startTime.current = Date.now();
-    return () => {
-      const varighetSekunder = Math.round((Date.now() - startTime.current) / 1000);
-      trackEvent("tid brukt i brevvelger", {
-        varighetSekunder,
-        varighetMinutter: Math.round(varighetSekunder / 60),
-      });
-    };
-  }, []);
   const { brevmalKoder } = Route.useLoaderData();
   const brevmetadata = useQuery({ ...getBrevmetadata, select: metadataMapFromList }).data ?? {};
 

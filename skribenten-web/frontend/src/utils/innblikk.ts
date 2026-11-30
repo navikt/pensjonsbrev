@@ -12,7 +12,10 @@ interface SporingApi {
   identify: (id: string, data?: Record<string, string | number | boolean>) => void | Promise<void>;
 }
 
+export type RouteDurationEvent = "tid brukt i brevbehandler" | "tid brukt i brevvelger";
+
 export type InnblikkEventName =
+  | RouteDurationEvent
   | "attestering blokkert"
   | "brev attestert"
   | "brev distribusjonstype endret"
@@ -28,8 +31,6 @@ export type InnblikkEventName =
   | "tekst limt inn"
   | "tekst erstattet"
   | "tid brukt i attestering"
-  | "tid brukt i brevbehandler"
-  | "tid brukt i brevvelger"
   | "tid brukt i editor"
   | "tilbakestill mottaker klikket"
   | "blokk beholdt"
@@ -147,6 +148,7 @@ function identify(id: string): void {
 
 function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   let visit: Visit | undefined;
+  let timer: { name: RouteDurationEvent; startedAt: number } | undefined;
   let pending: RecordedEvent[] | undefined = [];
   const owned = new WeakSet<InnblikkPayload>();
   let previous: Promise<unknown> = Promise.resolve();
@@ -195,7 +197,20 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
 
   return {
     preparePayload,
-    recordVisit(publicHref: string) {
+    recordVisit(publicHref: string, durationEvent?: RouteDurationEvent) {
+      // Child visits update the URL and referrer without restarting the parent route's timer.
+      if (timer?.name !== durationEvent) {
+        const now = Date.now();
+        if (timer && visit) {
+          const varighetSekunder = Math.round((now - timer.startedAt) / 1000);
+          record({
+            ...visit,
+            name: timer.name,
+            data: { varighetSekunder, varighetMinutter: Math.round(varighetSekunder / 60) },
+          });
+        }
+        timer = durationEvent ? { name: durationEvent, startedAt: now } : undefined;
+      }
       // Use the encoded browser path; even a path starting with "//" stays on this origin.
       const url = location.origin + publicHref.split(/[?#]/, 1)[0];
       if (visit?.url === url) return;
@@ -219,7 +234,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
 
 export function initInnblikk(
   resolvePath: ResolveInnblikkPath,
-  subscribeToVisits: (onVisit: (href: string) => void) => () => void,
+  subscribeToVisits: (onVisit: (href: string, durationEvent?: RouteDurationEvent) => void) => () => void,
 ): void {
   const websiteId = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content;
   const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="umami-host-url"]')?.content;

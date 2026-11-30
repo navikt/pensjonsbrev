@@ -102,6 +102,57 @@ test("utelater en navigasjon som avbrytes mens saken lastes", async ({ context, 
     ]);
 });
 
+test("registrerer tiden i brevvelger og brevbehandler på siden brukeren forlater", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const origin = "https://pensjon-skribenten.intern.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "prod");
+  await setupSakStubs(page);
+  const start = Date.now();
+  await page.clock.setFixedTime(start);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger/mal/E001`);
+  const mal = "/saksnummer/:saksId/brevvelger/mal/E001";
+  const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
+  const behandler = "/saksnummer/:saksId/brevbehandler";
+  await expect.poll(() => visits(events)).toEqual([[mal, ""]]);
+
+  await page.clock.setFixedTime(start + 60_000);
+  await navigate(page, "/saksnummer/123456/brevvelger/kladd/1");
+  await page.clock.setFixedTime(start + 95_000);
+  await navigate(page, "/saksnummer/123456/brevbehandler");
+  await page.clock.setFixedTime(start + 120_000);
+  await navigate(page, "/personvern");
+  await page.goBack();
+  await expect.poll(() => visits(events).at(-1)).toEqual([behandler, "/personvern"]);
+  await page.clock.setFixedTime(start + 160_000);
+  await page.goForward();
+
+  await expect
+    .poll(() => events.map(({ payload }) => payload).filter(({ name }) => name?.startsWith("tid brukt i ")))
+    .toMatchObject([
+      {
+        name: "tid brukt i brevvelger",
+        url: kladd,
+        referrer: mal,
+        data: { varighetSekunder: 95, varighetMinutter: 2 },
+      },
+      {
+        name: "tid brukt i brevbehandler",
+        url: behandler,
+        referrer: kladd,
+        data: { varighetSekunder: 25, varighetMinutter: 0 },
+      },
+      {
+        name: "tid brukt i brevbehandler",
+        url: behandler,
+        referrer: "/personvern",
+        data: { varighetSekunder: 40, varighetMinutter: 1 },
+      },
+    ]);
+});
+
 test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere arbeidsflaten", async ({
   context,
   page,
