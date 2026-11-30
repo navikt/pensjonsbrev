@@ -44,16 +44,16 @@ class OppdaterBrevHandler(
             val pesysdata = fase(Fase.BREVDATA) { brevdataService.hentBrevdata(brev) }
             val rendretBrev = fase(Fase.RENDER_BREV) { brevmalService.renderMarkup(brev, pesysdata) }
 
-            val forhindreOppdateringAvKladd = Features.forhindreOppdateringAvKladd.isEnabled()
+            val alltidOppdaterKladd = Features.alltidOppdaterKladd.isEnabled()
 
-            if (!forhindreOppdateringAvKladd || brev.harUendretBrevmal(rendretBrev.stableHashCode)) {
+            if (alltidOppdaterKladd || brev.harUendretBrevmal(rendretBrev.stableHashCode)) {
                 fase(Fase.FLETT_BREV) { brev.mergeRendretBrev(rendretBrev.markup) }
                 val vedlegg = fase(Fase.RENDER_VEDLEGG) { brevmalService.renderRedigerteVedlegg(brev, pesysdata) }
                 fase(Fase.FLETT_VEDLEGG) {
-                    if (forhindreOppdateringAvKladd) {
-                        brev.mergeRendredeVedleggMedUendretHash(vedlegg)
-                    } else {
+                    if (alltidOppdaterKladd) {
                         brev.mergeRendredeVedlegg(vedlegg)
+                    } else {
+                        brev.mergeRendredeVedleggMedUendretHash(vedlegg)
                     }
                 }
 

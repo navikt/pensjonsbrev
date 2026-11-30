@@ -1,7 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
 import no.nav.brev.brevbaker.StableHashCode
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigerbareVedleggHandler
@@ -17,7 +16,6 @@ import no.nav.pensjon.brev.skribenten.letter.toEdit
 import no.nav.pensjon.brev.skribenten.letter.updateEditedAttachment
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
-import no.nav.pensjon.brev.skribenten.override
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMarkup
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl
@@ -26,27 +24,13 @@ import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.VariableImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.parallel.Isolated
 
-@Isolated
 class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
 
     private val uendretVedlegg = VedleggId("uendret")
     private val endretVedlegg = VedleggId("endret")
     private val vedleggUtenHash = VedleggId("utenHash")
-
-    @BeforeEach
-    fun slaaPaaToggle() {
-        Features.override(Features.forhindreOppdateringAvKladd, true)
-    }
-
-    @AfterEach
-    fun slaaAvToggle() {
-        Features.override(Features.forhindreOppdateringAvKladd, false)
-    }
 
     private fun malVedlegg(tekst: String, hash: Int): LetterMarkup.Attachment =
         LetterMarkupImpl.AttachmentImpl(
