@@ -5596,6 +5596,7 @@ export interface components {
         /** ApiV2BrevResponse */
         ApiV2BrevResponse: {
             info: components["schemas"]["ApiBrevInfo"];
+            kanFletteEndringer: boolean;
             propertyUsage?: components["schemas"]["LetterMarkupWithDataUsageProperty"][] | null;
             redigertBrev: components["schemas"]["EditV2Letter"];
             redigertBrevHash: string;
