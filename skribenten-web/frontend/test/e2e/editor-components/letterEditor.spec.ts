@@ -991,7 +991,9 @@ test.describe("LetterEditor text fields", () => {
     await expect(value).toHaveCSS("background-color", "rgb(236, 237, 239)");
     await expect(value).toHaveCSS("color", "rgb(32, 39, 51)");
     await expect(value).toHaveCSS("font-weight", "400");
-    await expect(value).toHaveCSS("outline", "rgb(111, 119, 133) solid 1px");
+    await expect(value).toHaveCSS("outline-color", "rgb(111, 119, 133)");
+    await expect(value).toHaveCSS("outline-style", "solid");
+    await expect(value).toHaveCSS("outline-width", "1px");
     await expect(value).toHaveCSS("border-radius", "2px");
     await expect(value).toHaveCSS("padding-inline-start", "2px");
 
@@ -1005,7 +1007,9 @@ test.describe("LetterEditor text fields", () => {
     await expect(value).toHaveCSS("outline-width", "2px");
     expect(await value.boundingBox()).toEqual(baselineBounds);
     await page.locator(".editor").getByText("Tom variabel:", { exact: true }).click();
-    await expect(value).toHaveCSS("outline", "rgb(111, 119, 133) solid 1px");
+    await expect(value).toHaveCSS("outline-color", "rgb(111, 119, 133)");
+    await expect(value).toHaveCSS("outline-style", "solid");
+    await expect(value).toHaveCSS("outline-width", "1px");
     await testInfo.attach("fritekst-and-variable-fields", {
       body: await page.screenshot({ fullPage: true }),
       contentType: "image/png",
