@@ -632,6 +632,48 @@ test.describe("LetterEditor", () => {
   });
 });
 
+test("undo after pasting over a selection shows the selection, and the next undo moves on to the earlier edit", async ({
+  page,
+}) => {
+  await setupBrevRoute(
+    page,
+    makeBrevResponse(
+      editedLetter({ blocks: [paragraph([_literal("Andre avsnitt.")]), paragraph([_literal("Tredje avsnitt.")])] }),
+    ),
+  );
+  await navigateToEditor(page);
+  const editor = page.locator(".editor-surface");
+  await editor.getByText("Tredje avsnitt.", { exact: true }).click();
+  await page.keyboard.type("TIDLIGERE");
+
+  await page.evaluate(() => {
+    const literal = [...document.querySelectorAll<HTMLElement>("[data-literal]")].find(
+      (element) => element.textContent === "Andre avsnitt.",
+    )!;
+    literal.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+    const range = document.createRange();
+    range.setStart(literal.firstChild!, 0);
+    range.setEnd(literal.firstChild!, 5);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(range);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "Limt inn");
+    literal.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  });
+  await expect(editor.getByText("Limt inn avsnitt.", { exact: true })).toBeVisible();
+  const selected = () => page.evaluate(() => getSelection()?.toString());
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(selected).toBe("Andre");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor.getByText("Tredje avsnitt.", { exact: true })).toBeVisible();
+  await expect.poll(selected).toBe("");
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.anchorNode?.parentElement?.closest("[data-literal]")?.textContent))
+    .toBe("Tredje avsnitt.");
+});
+
 test.describe("LetterEditor undo and redo scroll the caret into view", () => {
   const caretIsVisible = (page: Page) =>
     page.evaluate(() => {

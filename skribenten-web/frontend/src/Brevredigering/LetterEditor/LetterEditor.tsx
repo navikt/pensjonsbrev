@@ -2,7 +2,6 @@ import "./editor.css";
 
 import { CheckmarkIcon, XMarkIcon } from "@navikt/aksel-icons";
 import { Box, Button, Heading, HStack, VStack } from "@navikt/ds-react";
-import { applyPatches } from "immer";
 import React, {
   createContext,
   type Dispatch,
@@ -33,6 +32,7 @@ import { EditorMenu } from "./components/EditorMenu";
 import { SakspartView } from "./components/SakspartView";
 import { SignaturView } from "./components/SignaturView";
 import { DeletedBlocksAt } from "./diff/DeletedMarkup";
+import { applyHistoryPatches } from "./history";
 import { isTekstValgHighlighted, useInsertedTekstValgHighlight } from "./InsertedTekstValgHighlight";
 import { remapFocus, tabEntryFocus } from "./model/remapFocus";
 import { type Focus, type LetterEditorState } from "./model/state";
@@ -113,6 +113,8 @@ export const LetterEditor = ({
         entry.type !== "PATCH"
           ? {
               ...current,
+              // The restored caret is in the changed letter; a selection made since doesn't belong to it.
+              selection: undefined,
               redigertBrev: structuredClone(entry.before.redigertBrev),
               redigertBrevHash: entry.before.redigertBrevHash,
               saksbehandlerValg: structuredClone(entry.before.saksbehandlerValg),
@@ -121,7 +123,7 @@ export const LetterEditor = ({
                   ? structuredClone(entry.beforeFocus)
                   : remapFocus(current.focus, current.redigertBrev, entry.before.redigertBrev, "reverse"),
             }
-          : applyPatches(current, entry.inversePatches);
+          : applyHistoryPatches(current, entry.inversePatches);
       return {
         ...previous,
         saveStatus: "DIRTY",
@@ -142,6 +144,7 @@ export const LetterEditor = ({
         entry.type !== "PATCH"
           ? {
               ...current,
+              selection: undefined,
               redigertBrev: structuredClone(entry.after.redigertBrev),
               redigertBrevHash: entry.after.redigertBrevHash,
               saksbehandlerValg: structuredClone(entry.after.saksbehandlerValg),
@@ -150,7 +153,7 @@ export const LetterEditor = ({
                   ? structuredClone(entry.afterFocus)
                   : remapFocus(current.focus, current.redigertBrev, entry.after.redigertBrev),
             }
-          : applyPatches(current, entry.patches);
+          : applyHistoryPatches(current, entry.patches);
       return {
         ...next,
         saveStatus: "DIRTY",
