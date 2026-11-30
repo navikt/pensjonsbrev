@@ -18,6 +18,7 @@ import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDi
 import { getEditableCharacterOffset } from "~/Brevredigering/LetterEditor/diff/DiffSegments";
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
+import { tabEntryFocus as findTabEntryFocus } from "~/Brevredigering/LetterEditor/model/remapFocus";
 import { type Focus, type LiteralIndex, type SelectionIndex } from "~/Brevredigering/LetterEditor/model/state";
 import { isTableCellIndex, ZERO_WIDTH_SPACE } from "~/Brevredigering/LetterEditor/model/utils";
 import {
@@ -184,6 +185,7 @@ export function EditableSurface({
   surfaceRef,
   onKeyDown: externalOnKeyDown,
   onFocus: externalOnFocus,
+  onBlur: externalOnBlur,
   children,
   tabIndex,
   ...rest
@@ -206,7 +208,9 @@ export function EditableSurface({
   const isComposingRef = useRef(false);
   const compositionDeletedSelectionRef = useRef(false);
 
-  const { freeze, editorState, setEditorState, undo, redo } = useEditor();
+  const { freeze, editorState, setEditorState, undo, redo, restoreFocusFromOutside, tabEntryFocus } = useEditor();
+  // Whether the user has placed the caret (by pointer or keyboard), so Tab back into the letter returns there.
+  const caretPlacedByUserRef = useRef(false);
   const { diffHash, disableDiffMode } = useAttestantDiff();
   const prevFocusRef = useRef<Focus>(editorState.focus);
   const prevSelectionRef = useRef<SelectionIndex | undefined>(editorState.selection);
@@ -245,7 +249,20 @@ export function EditableSurface({
     const applyFocusSetWhileFrozen = !freeze && focusChangedWhileFrozenRef.current;
     focusChangedWhileFrozenRef.current = freeze && (focusChangedWhileFrozenRef.current || focusOrSelectionChanged);
 
-    if (!freeze) {
+    // A caret change, e.g. from a tekstvalg response, must not take focus from a control outside the letter editor,
+    // unless that control asked for it (a tekstvalg clicked with the mouse).
+    const activeElement = document.activeElement;
+    const letterEditor = root.closest("[data-letter-editor]");
+    const focusIsOutsideEditor =
+      !!activeElement &&
+      activeElement !== document.body &&
+      !!letterEditor &&
+      !letterEditor.contains(activeElement) &&
+      !restoreFocusFromOutside?.current;
+
+    if (!freeze && focusIsOutsideEditor) {
+      focusChangedWhileFrozenRef.current = false;
+    } else if (!freeze) {
       const { focus, selection, redigertBrev } = editorState;
       const ownerTarget = selection ? selection.start : focus;
       const targetEl = findIndexElementInRoot(root, ownerTarget);
@@ -276,7 +293,9 @@ export function EditableSurface({
           lastAppliedDomSelectionRef.current = snapshotDomSelection(globalThis.getSelection());
         } else if (isInitialRender || hostHasFocus || focusOrSelectionChanged || applyFocusSetWhileFrozen) {
           lastAppliedDomSelectionRef.current = applyModelSelectionToDom(root, focus, selection, true);
-          if (applyFocusSetWhileFrozen) revealCaretInScrollContainer(root);
+          // A caret moved by a tekstvalg (e.g. to the end of inserted text) is shown, since it may be off-screen. Until the
+          // user's next key or click, every caret change comes from the tekstvalg the user clicked.
+          if (applyFocusSetWhileFrozen || restoreFocusFromOutside?.current) revealCaretInScrollContainer(root);
         }
       }
     }
@@ -966,6 +985,8 @@ export function EditableSurface({
 
     const effective = getEffectiveModelSelection();
     if (!effective) return;
+    // Undo restores the caret the model had before the paste, so it must be where the paste happens.
+    flushPendingDomSelectionToModel();
 
     if (!effective.selection) {
       const literalIndex = stripFocusMeta(effective.focus);
@@ -1058,6 +1079,7 @@ export function EditableSurface({
   };
 
   const handleOnKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") caretPlacedByUserRef.current = true;
     // Keys during a composition belong to the IME, e.g. Enter that commits it.
     if (e.nativeEvent.isComposing) return;
     pasteViaContextMenuRef.current = false;
@@ -1195,6 +1217,7 @@ export function EditableSurface({
 
   const handleOnPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     pointerDownInsideRef.current = true;
+    caretPlacedByUserRef.current = true;
     dragPointerDownRef.current = e.button === 0 && !e.ctrlKey;
     if (e.button === 2 || e.ctrlKey) {
       contextClickOverSelectionRef.current = isPointOverCurrentSelection(e.clientX, e.clientY);
@@ -1340,16 +1363,25 @@ export function EditableSurface({
 
     const fromOutside = !e.relatedTarget || !root.contains(e.relatedTarget as Node);
     if (fromOutside && lastKeyWasTabRef.current && !pointerDownInsideRef.current && !isProgrammaticFocus()) {
-      const fritekstEls = [...root.querySelectorAll<HTMLElement>("[data-fritekst]")];
-      if (fritekstEls.length > 0) {
-        const targetFritekst = shiftKeyDownRef.current ? fritekstEls[fritekstEls.length - 1] : fritekstEls[0];
-        selectFullLiteralInModel(targetFritekst);
+      // Tab stops in the letter are the unanswered fritekst fields and the entry caret: where the user last placed the
+      // caret, or else the title. Tab enters at the first of them in reading order, Shift+Tab at the last.
+      const { redigertBrev } = editorStateRef.current;
+      const entry = caretPlacedByUserRef.current
+        ? tabEntryFocus
+        : findTabEntryFocus(redigertBrev, { blockIndex: TITLE_INDEX, contentIndex: 0 });
+      const entryEl = entry ? findIndexElementInRoot(root, entry) : null;
+      const stops = [...root.querySelectorAll<HTMLElement>("[data-fritekst]")];
+      if (entryEl && !stops.includes(entryEl)) {
+        stops.push(entryEl);
+        stops.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      }
+      const target = shiftKeyDownRef.current ? stops.at(-1) : stops[0];
+      if (target?.hasAttribute("data-fritekst")) {
+        selectFullLiteralInModel(target);
         return;
       }
-
-      const mapped = resolveDomSelectionToModel(root);
-      if (mapped && !mapped.selection) {
-        applyAction(updateFocus, setEditorState, mapped.focus);
+      if (target && entry) {
+        applyAction(updateFocus, setEditorState, { ...entry, cursorPosition: entry.cursorPosition ?? 0 });
         return;
       }
 
@@ -1369,6 +1401,11 @@ export function EditableSurface({
       aria-multiline="true"
       aria-readonly={freeze}
       contentEditable={!freeze}
+      onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+        externalOnBlur?.(e);
+        // selectionchange arrives after the focus has moved on, and is then ignored; keep the last caret, for Tab back.
+        flushPendingDomSelectionToModel();
+      }}
       onClick={handleOnClick}
       onCompositionEnd={handleCompositionEnd}
       onCompositionStart={handleCompositionStart}

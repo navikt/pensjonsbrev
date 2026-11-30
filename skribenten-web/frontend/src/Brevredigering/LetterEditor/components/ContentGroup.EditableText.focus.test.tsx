@@ -15,9 +15,13 @@ const literalIndex = { blockIndex: 0, contentIndex: 0 };
 function StatefulSurface({
   onUpdate,
   stateRef,
+  freeze = false,
+  setStateRef,
 }: {
   onUpdate: CallbackReceiver<LetterEditorState>;
   stateRef: { current: LetterEditorState };
+  freeze?: boolean;
+  setStateRef?: { current: CallbackReceiver<LetterEditorState> | undefined };
 }) {
   const [editorState, setEditorState] = useState<LetterEditorState>(() => ({
     ...letter(paragraph([literal({ text: "Test tekst" })])),
@@ -28,12 +32,13 @@ function StatefulSurface({
     onUpdate(updater);
     setEditorState((prev) => updater(prev));
   };
+  if (setStateRef) setStateRef.current = wrapped;
   const content = editorState.redigertBrev.blocks[0].content[0] as LiteralValue;
 
   return (
     <EditorStateContext.Provider
       value={{
-        freeze: false,
+        freeze,
         error: false,
         editorState,
         setEditorState: wrapped,
@@ -41,9 +46,12 @@ function StatefulSurface({
         redo: vi.fn(),
       }}
     >
-      <EditableSurface data-testid="surface">
-        <EditableText content={content} literalIndex={literalIndex} />
-      </EditableSurface>
+      <button type="button">Tekstvalg</button>
+      <div data-letter-editor>
+        <EditableSurface data-testid="surface">
+          <EditableText content={content} literalIndex={literalIndex} />
+        </EditableSurface>
+      </div>
     </EditorStateContext.Provider>
   );
 }
@@ -107,5 +115,38 @@ describe("EditableSurface - selectionchange syncs DOM selection to model", () =>
     expect(selection?.getRangeAt(0).startOffset).toBe(4);
     expect(stateRef.current.focus).toEqual({ ...literalIndex, cursorPosition: 4 });
     expect(stateRef.current.selection).toBeUndefined();
+  });
+
+  test("keeps the caret position in the model when focus leaves the letter", () => {
+    const stateRef = { current: {} as LetterEditorState };
+    const { getByText, getByTestId, getByRole } = render(<StatefulSurface onUpdate={vi.fn()} stateRef={stateRef} />);
+
+    act(() => {
+      selectText(getByTestId("surface"), getByText("Test tekst"), 4, 4, true);
+    });
+    act(() => {
+      getByRole("button", { name: "Tekstvalg" }).focus();
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+
+    expect(stateRef.current.focus).toEqual({ ...literalIndex, cursorPosition: 4 });
+  });
+});
+
+describe("EditableSurface - keeps focus on controls outside the letter", () => {
+  test("does not take focus from a side-panel control when the caret changes or editing is enabled again", () => {
+    const stateRef = { current: {} as LetterEditorState };
+    const setStateRef: { current: CallbackReceiver<LetterEditorState> | undefined } = { current: undefined };
+    const { getByRole, rerender } = render(
+      <StatefulSurface onUpdate={vi.fn()} setStateRef={setStateRef} stateRef={stateRef} />,
+    );
+    const tekstvalg = getByRole("button", { name: "Tekstvalg" });
+    act(() => tekstvalg.focus());
+
+    rerender(<StatefulSurface freeze onUpdate={vi.fn()} setStateRef={setStateRef} stateRef={stateRef} />);
+    act(() => setStateRef.current?.((state) => ({ ...state, focus: { ...literalIndex, cursorPosition: 2 } })));
+    rerender(<StatefulSurface onUpdate={vi.fn()} setStateRef={setStateRef} stateRef={stateRef} />);
+
+    expect(document.activeElement).toBe(tekstvalg);
   });
 });
