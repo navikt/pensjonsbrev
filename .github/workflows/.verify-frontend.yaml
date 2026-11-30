@@ -49,6 +49,11 @@ jobs:
         working-directory: ${{ inputs.workingDir }}/bff
         run: npm run build
 
+      - name: Run BFF tests
+        if: ${{ inputs.runTests }}
+        working-directory: ${{ inputs.workingDir }}/bff
+        run: npm run test --if-present
+
   verify-frontend:
     name: Verify frontend tests, lint and typescript errors
     permissions:
