@@ -123,10 +123,6 @@ updates:
       gradle:
         patterns:
           - "gradle/actions/*"
-      trygge:
-        patterns:
-          - "dorny/paths-filter"
-          - "actions/labeler"
       nais-og-docker:
         patterns:
           - "docker/*"
