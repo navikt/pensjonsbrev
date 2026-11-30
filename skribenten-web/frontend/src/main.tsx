@@ -11,6 +11,7 @@ import ReactDOM from "react-dom/client";
 import { GlobalError } from "~/components/GlobalError";
 import { initInnblikk, type RouteDurationEvent } from "~/utils/innblikk";
 import { createInnblikkPathResolver } from "~/utils/innblikkPath";
+import { type VisibleTimePage } from "~/utils/visibleTime";
 
 import { routeTree } from "./routeTree.gen";
 
@@ -50,14 +51,15 @@ const referrerPolicy = document.querySelector<HTMLMetaElement>('meta[name="innbl
 initInnblikk(createInnblikkPathResolver(router, queryClient, referrerPolicy), (onVisit) =>
   router.subscribe("onResolved", ({ toLocation }) => {
     let durationEvent: RouteDurationEvent | undefined;
+    let visibleTimePage: VisibleTimePage | undefined;
     for (const match of router.state.matches) {
       if (match.status !== "success" || match._notFound) break;
-      if (match.staticData.durationEvent) {
+      if (!durationEvent && match.staticData.durationEvent) {
         durationEvent = match.staticData.durationEvent;
-        break;
       }
+      if (match.staticData.visibleTimePage) visibleTimePage = match.staticData.visibleTimePage;
     }
-    onVisit(toLocation.publicHref, durationEvent);
+    onVisit(toLocation.publicHref, durationEvent, visibleTimePage);
   }),
 );
 
@@ -69,6 +71,7 @@ declare module "@tanstack/react-router" {
 
   interface StaticDataRouteOption {
     durationEvent?: RouteDurationEvent;
+    visibleTimePage?: VisibleTimePage;
   }
 }
 

@@ -5,6 +5,7 @@ import { useActiveDocument } from "~/components/brevOgVedlegg/ActiveDocumentCont
 import { CenteredLoader } from "~/components/CenteredLoader";
 import { ManagedAttachmentEditor } from "~/components/vedlegg/ManagedAttachmentEditor";
 import { useRedigerbareVedlegg } from "~/components/vedlegg/useRedigerbareVedlegg";
+import { useVisibleTimeReady } from "~/hooks/useVisibleTimeReady";
 import { type BrevResponse } from "~/types/brev";
 
 /**
@@ -22,6 +23,7 @@ export const BrevOgVedleggEditor = (props: {
     brevId: props.brev.info.id,
     redigeringsflate,
   });
+  useVisibleTimeReady(activeDocument.type === "brev" ? true : undefined);
 
   if (activeDocument.type === "brev") {
     return props.renderBrev();

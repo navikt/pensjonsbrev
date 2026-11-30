@@ -22,6 +22,7 @@ import { ApiError } from "~/components/ApiError";
 import { useActiveDocument } from "~/components/brevOgVedlegg/ActiveDocumentContext";
 import { CenteredLoader } from "~/components/CenteredLoader";
 import TilbakestillVedleggModal from "~/components/vedlegg/TilbakestillVedleggModal";
+import { useVisibleTimeReady } from "~/hooks/useVisibleTimeReady";
 import { type BrevResponse, type EditAttachment, type RedigerbartVedleggInfo } from "~/types/brev";
 import { type EditedDocument } from "~/types/brevbakerTypes";
 
@@ -68,6 +69,7 @@ export const ManagedAttachmentEditor = (props: AttachmentEditorProps) => {
     // over from — or shared with — a previous activation.
     refetchOnMount: "always",
   });
+  useVisibleTimeReady(vedleggQuery.isSuccess && vedleggQuery.isFetchedAfterMount);
 
   // Require a fetch that completed *for this activation* before handing anything to the editor.
   // `isFetchedAfterMount` (rather than `isPending`/`isSuccess` alone) is what rules out an editable

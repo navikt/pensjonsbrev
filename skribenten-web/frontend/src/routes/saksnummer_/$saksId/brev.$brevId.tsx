@@ -37,6 +37,7 @@ import ThreeSectionLayout from "~/components/ThreeSectionLayout";
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { useVisibleTimeReady } from "~/hooks/useVisibleTimeReady";
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
@@ -49,6 +50,7 @@ const brevRedigeringSearchSchema = baseSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brev/$brevId")({
+  staticData: { visibleTimePage: "editor" },
   params: {
     parse: ({ brevId }) => ({ brevId: z.coerce.number().parse(brevId) }),
   },
@@ -88,6 +90,7 @@ function RedigerBrevPage() {
     },
     throwOnError: (error: AxiosError) => !shouldHandleLocally(error.response?.status),
   });
+  useVisibleTimeReady(brevQuery.isSuccess ? undefined : false);
 
   useEffect(() => {
     const brev = brevQuery.data;
