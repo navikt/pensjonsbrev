@@ -267,7 +267,10 @@ function offsetInText(document: EditedDocument, endpoint: Focus): number | undef
   return preceding + endpoint.cursorPosition;
 }
 
-/** The literal at `offset`: for a start, the literal that begins there; for an end, the literal that ends there. */
+/**
+ * The literal at `offset`: for a start, the literal that begins there; for an end, the literal that ends there. A
+ * variable or line break is used only where no literal is, e.g. for a selection that ends after a trailing variable.
+ */
 function endpointAt(
   document: EditedDocument,
   index: LiteralIndex,
@@ -278,16 +281,22 @@ function endpointAt(
   if (!content) return undefined;
 
   let fallback: SelectionEndpoint | undefined;
+  let notLiteral: SelectionEndpoint | undefined;
   let start = 0;
   for (const [position, item] of content.entries()) {
     const end = start + lengthOf(item);
-    if (isLiteral(item) && offset >= start && offset <= end) {
+    if (isTextContent(item) && offset >= start && offset <= end) {
       const endpoint = { ...withPositionInText(index, position), cursorPosition: offset - start };
       const isPreferred = side === "start" ? offset < end : offset > start;
-      if (isPreferred) return endpoint;
-      fallback ??= endpoint;
+      if (!isLiteral(item)) {
+        if (isPreferred) notLiteral ??= endpoint;
+      } else if (isPreferred) {
+        return endpoint;
+      } else {
+        fallback ??= endpoint;
+      }
     }
     start = end;
   }
-  return fallback;
+  return fallback ?? notLiteral;
 }

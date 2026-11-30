@@ -330,6 +330,20 @@ describe("switchFontType decides once for the whole range", () => {
     expect(projectLetter(plain)).toEqual(projectLetter(state));
   });
 
+  it("keeps the selection end on a variable that ends the paragraph when text before it is split", () => {
+    const state = select(letter(paragraph([styled("Du får "), variable("500 kr")])), {
+      start: { blockIndex: 0, contentIndex: 0, cursorPosition: 3 },
+      end: { blockIndex: 0, contentIndex: 1, cursorPosition: 1 },
+    });
+
+    const bold = Actions.switchFontType(state, BOLD);
+
+    expect(bold.selection).toEqual({
+      start: { blockIndex: 0, contentIndex: 1, cursorPosition: 0 },
+      end: { blockIndex: 0, contentIndex: 2, cursorPosition: 1 },
+    });
+  });
+
   it("keeps the caret at the end of the selection when the selection was made backwards", () => {
     const state = selectParagraph(letter(paragraph([styled("Noen stoler")])));
     const result = Actions.switchFontType({ ...state, focus: { ...state.selection!.end } }, BOLD);
