@@ -1,4 +1,3 @@
-import { type CSSObject } from "@emotion/react";
 import {
   Accordion,
   Alert,
@@ -142,7 +141,7 @@ const BrevvelgerMainContent = (props: {
     shouldThrow: false,
     select: (match) => match.params.templateId,
   });
-  const brevId = useMatch({
+  const kladdId = useMatch({
     from: "/saksnummer_/$saksId/brevvelger/kladd/$kladdId",
     shouldThrow: false,
     select: (match) => match.params.kladdId,
@@ -181,13 +180,14 @@ const BrevvelgerMainContent = (props: {
                   [categoryKey]: !prev[categoryKey],
                 }))
               }
+              kladdId={kladdId}
               openAccordions={openAccordions}
               templateId={templateId}
             />
           </VStack>
         </Box>
         <BrevmalPanel
-          brevId={brevId}
+          brevId={kladdId}
           brevmetadata={brevmetadata}
           enhetsId={enhetsId ?? ""}
           onAddFavorittSuccess={(templateId) => closeAccordionWhereTemplateWasAdded(templateId)}
@@ -206,6 +206,7 @@ function Brevmaler({
   alleSaksbrev,
   openAccordions,
   handleOpenAccordionChange,
+  kladdId,
   templateId,
 }: {
   brevmalKoder: string[];
@@ -213,6 +214,7 @@ function Brevmaler({
   alleSaksbrev: UseQueryResult<BrevInfo[], Error>;
   openAccordions: Record<string, boolean>;
   handleOpenAccordionChange: (categoryKey: string) => void;
+  kladdId: number | undefined;
   templateId: string | undefined;
 }) {
   const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger" });
@@ -320,7 +322,9 @@ function Brevmaler({
             indent={false}
             size="small"
           >
-            {alleSaksbrev.isSuccess && <Kladder alleBrevPåSaken={alleSaksbrev.data} brevmetadata={brevmetadata} />}
+            {alleSaksbrev.isSuccess && (
+              <Kladder alleBrevPåSaken={alleSaksbrev.data} brevmetadata={brevmetadata} kladdId={kladdId} />
+            )}
 
             {Object.keys(brevmalerGroupedByType).length === 0 && (
               <Alert data-testid="ingen-treff-alert" size="small" variant="info">
@@ -357,13 +361,6 @@ function Brevmaler({
                     <VStack gap="space-8" paddingBlock="space-8">
                       {brevmalerGroupedByType[type].map((template) => (
                         <BrevmalButton
-                          extraStyles={
-                            template.id === templateId
-                              ? {
-                                  backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
-                                }
-                              : undefined
-                          }
                           icon={<BrevSystemIcon brevsystem={template.brevsystem} />}
                           key={template.id}
                           onClick={() => {
@@ -384,6 +381,7 @@ function Brevmaler({
                               }),
                             });
                           }}
+                          selected={template.id === templateId}
                           title={template.name}
                         />
                       ))}
@@ -399,8 +397,11 @@ function Brevmaler({
   );
 }
 
-const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<string, LetterMetadata> }) => {
-  const { brevId } = Route.useSearch();
+const Kladder = (props: {
+  alleBrevPåSaken: BrevInfo[];
+  brevmetadata: Record<string, LetterMetadata>;
+  kladdId: number | undefined;
+}) => {
   const navigate = useNavigate({ from: Route.fullPath });
   const kladder = props.alleBrevPåSaken.filter(erBrevKladdEllerUnderRedigering);
 
@@ -421,13 +422,6 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
             {kladder.map((brev) => (
               <BrevmalButton
                 description={`Opprettet ${formatStringDate(brev.opprettet)}`}
-                extraStyles={
-                  brev.id === brevId
-                    ? {
-                        backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
-                      }
-                    : undefined
-                }
                 icon={<BrevSystemIcon brevsystem={props.brevmetadata[brev.brevkode]?.brevsystem} />}
                 key={brev.id}
                 onClick={() =>
@@ -443,6 +437,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
                     }),
                   })
                 }
+                selected={brev.id === props.kladdId}
                 title={brev.brevtittel}
               />
             ))}
@@ -472,19 +467,22 @@ const BrevSystemIcon = (props: { brevsystem?: BrevSystem }) => {
 const BrevmalButton = (props: {
   onClick: () => void;
   description?: string;
-  extraStyles?: CSSObject | undefined;
   icon: React.ReactNode;
+  selected: boolean;
   title: React.ReactNode;
 }) => {
   return (
     <Button
+      aria-current={props.selected ? "page" : undefined}
       css={{
         color: "var(--ax-text-neutral)",
         padding: "var(--ax-space-4) var(--ax-space-8)",
         "> :first-of-type": {
           width: "100%",
         },
-        ...props.extraStyles,
+        '&[aria-current="page"]': {
+          backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
+        },
       }}
       data-testid="brevmal-button"
       onClick={props.onClick}

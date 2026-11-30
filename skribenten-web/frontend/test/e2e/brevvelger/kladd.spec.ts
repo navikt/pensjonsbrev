@@ -8,6 +8,30 @@ test.describe("Kladd", () => {
     await setupSakStubs(page);
   });
 
+  test("markerer riktig kladd etter omdirigering, ved direkte innlasting og ved bytte", async ({ page }) => {
+    const brevvelger = "/saksnummer/123456/brevvelger";
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({
+        json: [brevInfo({ id: 1, brevtittel: "Første kladd" }), brevInfo({ id: 2, brevtittel: "Andre kladd" })],
+      }),
+    );
+    const første = page.getByRole("button", { name: /Første kladd/ });
+    const andre = page.getByRole("button", { name: /Andre kladd/ });
+
+    await page.goto(`${brevvelger}?brevId=2`);
+    await expect(page).toHaveURL(`${brevvelger}/kladd/2`);
+    await expect(andre).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Andre kladd" })).toBeVisible();
+
+    await page.goto(`${brevvelger}/kladd/1`);
+    await expect(første).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Første kladd" })).toBeVisible();
+    await andre.click();
+    await expect(andre).toHaveAttribute("aria-current", "page");
+    await expect(første).not.toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Andre kladd" })).toBeVisible();
+  });
+
   test("Viser kladder i brevvelgeren", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
