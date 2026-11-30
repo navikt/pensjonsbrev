@@ -1206,7 +1206,8 @@ export function EditableSurface({
     pointerDownInsideRef.current = true;
 
     const targetEl = e.target as HTMLElement | null;
-    clickedVariableRef.current = !!targetEl?.closest("[data-variable]");
+    // A shift-click on a variable extends the selection, which is synced like any other selection change.
+    clickedVariableRef.current = !e.shiftKey && !!targetEl?.closest("[data-variable]");
     if (!targetEl || targetEl.closest('[contenteditable="false"]')) {
       fritekstMouseDownRef.current = null;
       return;

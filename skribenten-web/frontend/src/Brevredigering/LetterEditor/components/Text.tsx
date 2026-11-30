@@ -59,6 +59,7 @@ export const Text = ({ content, literalIndex }: TextProperties) => {
           data-literal-index={JSON.stringify(literalIndex)}
           data-variable=""
           onClick={(e) => {
+            if (e.shiftKey && extendSelectionOver(e.currentTarget)) return;
             const host = e.currentTarget.closest<HTMLElement>('[contenteditable="true"]');
             focusEditingHost(host);
             globalThis.getSelection()?.removeAllRanges();
@@ -71,6 +72,21 @@ export const Text = ({ content, literalIndex }: TextProperties) => {
     }
   }
 };
+
+/**
+ * Shift-click extends the selection to include the whole variable, from where it started. The editor then syncs the
+ * selection into the model. Returns false when there is no selection to extend.
+ */
+function extendSelectionOver(variable: HTMLElement): boolean {
+  const selection = globalThis.getSelection();
+  const anchor = selection?.anchorNode;
+  const parent = variable.parentNode;
+  if (!selection || !anchor || !parent || variable.contains(anchor)) return false;
+  const index = Array.prototype.indexOf.call(parent.childNodes, variable);
+  const isAfterAnchor = (anchor.compareDocumentPosition(variable) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  selection.setBaseAndExtent(anchor, selection.anchorOffset, parent, isAfterAnchor ? index + 1 : index);
+  return true;
+}
 
 const hasFocus = (focus: Focus, index: LiteralIndex) => {
   const isBlockContentFocused = focus.blockIndex === index.blockIndex && focus.contentIndex === index.contentIndex;

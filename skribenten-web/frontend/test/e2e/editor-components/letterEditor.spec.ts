@@ -1037,6 +1037,24 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
     });
   }
 
+  for (const [direction, from, to, expected] of [
+    ["forwards", "Før ", "2 000 kroner", "Før 2 000 kroner"],
+    ["backwards", " etter", "2 000 kroner", "2 000 kroner etter"],
+  ] as const) {
+    test(`shift-clicking a variable extends the selection ${direction} to include it`, async ({ page }) => {
+      const cellElement = page.locator("[data-testid=table-cell-0-1]");
+      const start = cellElement.locator("[data-literal]", { hasText: from });
+      const box = (await start.boundingBox())!;
+      await page.mouse.click(direction === "forwards" ? box.x + 1 : box.x + box.width - 1, box.y + box.height / 2);
+
+      await cellElement.getByText(to, { exact: true }).click({ modifiers: ["Shift"] });
+      await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe(expected);
+
+      await page.keyboard.type("X");
+      await expect(cellElement).toHaveText(direction === "forwards" ? "X etter" : "Før X");
+    });
+  }
+
   test("typing over a selection that starts on a variable replaces the selection", async ({ page }) => {
     const cellElement = page.locator("[data-testid=table-cell-0-1]");
     await page.evaluate(() => {
