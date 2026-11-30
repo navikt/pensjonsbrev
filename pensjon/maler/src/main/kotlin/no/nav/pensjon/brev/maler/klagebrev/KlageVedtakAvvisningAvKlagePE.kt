@@ -96,7 +96,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 })
             }
 
-            showIf(forSentFramsattKlage.equalTo(true))
+            showIf(forSentFramsattKlage)
             {
                 paragraph {
                     text(bokmal {
@@ -133,7 +133,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(manglendeUnderskrift.equalTo(true))
+            showIf(manglendeUnderskrift)
             {
                 paragraph {
                     text(bokmal {
@@ -152,7 +152,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(manglendeRettsligKlageinteresse.equalTo(true))
+            showIf(manglendeRettsligKlageinteresse)
             {
                 paragraph {
                     text(bokmal {
@@ -171,7 +171,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(ikkePartISaken.equalTo(true))
+            showIf(ikkePartISaken)
             {
                 paragraph {
                     text(bokmal {
@@ -191,7 +191,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(manglendeFullmakt.equalTo(true))
+            showIf(manglendeFullmakt)
             {
                 paragraph {
                     text(bokmal {
