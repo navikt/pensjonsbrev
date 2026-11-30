@@ -83,7 +83,13 @@ function extendSelectionOver(variable: HTMLElement): boolean {
   const parent = variable.parentNode;
   if (!selection || !anchor || !parent || variable.contains(anchor)) return false;
   const index = Array.prototype.indexOf.call(parent.childNodes, variable);
-  const isAfterAnchor = (anchor.compareDocumentPosition(variable) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  // Compare boundary points, not nodes: a caret after a trailing variable is anchored on its parent, after the variable.
+  const anchorPosition = document.createRange();
+  anchorPosition.setStart(anchor, selection.anchorOffset);
+  anchorPosition.collapse(true);
+  const variablePosition = document.createRange();
+  variablePosition.selectNode(variable);
+  const isAfterAnchor = anchorPosition.compareBoundaryPoints(Range.START_TO_START, variablePosition) <= 0;
   selection.setBaseAndExtent(anchor, selection.anchorOffset, parent, isAfterAnchor ? index + 1 : index);
   return true;
 }

@@ -1055,6 +1055,21 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
     });
   }
 
+  test("shift-clicking a variable selects it from a caret right after it at the end of a paragraph", async ({
+    page,
+  }) => {
+    const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
+    await clickRightAfterVariable(page, lineElement);
+    // The browser anchors such a caret on the paragraph, after the variable, rather than in a text node.
+    expect(await page.evaluate(() => getSelection()?.anchorNode?.nodeType === Node.ELEMENT_NODE)).toBe(true);
+
+    await lineElement.locator("[data-variable]").click({ modifiers: ["Shift"] });
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("500 kr");
+
+    await page.keyboard.type("X");
+    await expect(lineElement).toHaveText("Beløp: X");
+  });
+
   test("typing over a selection that starts on a variable replaces the selection", async ({ page }) => {
     const cellElement = page.locator("[data-testid=table-cell-0-1]");
     await page.evaluate(() => {
