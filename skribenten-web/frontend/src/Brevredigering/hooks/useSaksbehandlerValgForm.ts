@@ -9,6 +9,10 @@ export interface SaksbehandlerValgFormData {
   saksbehandlerValg: SaksbehandlerValg;
 }
 
+// Unset form fields are `undefined` keys, which are dropped when sent; compare the choices as they are sent.
+const isSameValg = (a: SaksbehandlerValg, b: SaksbehandlerValg) =>
+  isEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
+
 /**
  * Keeps the form for tekstvalg and overstyringer in sync with the letter editor. Valid changes are handed to
  * the editor, which debounces and merges them into the letter. Choices applied by the editor (merge, undo/redo,
@@ -31,6 +35,13 @@ export function useSaksbehandlerValgForm({
   const validationRevision = useRef(0);
   const previousEditorValg = useRef(editorValg);
 
+  const applyValgChange = (updatedValg: SaksbehandlerValg) => {
+    if (isEqual(updatedValg, form.getValues().saksbehandlerValg) && !isSameValg(updatedValg, editorValg)) {
+      onBeforeChange(updatedValg);
+      updateSaksbehandlerValg(updatedValg);
+    }
+  };
+
   const onValgChange = () => {
     if (isLocked()) return;
     const revision = ++validationRevision.current;
@@ -40,13 +51,18 @@ export function useSaksbehandlerValgForm({
         !isLocked() &&
         isValid &&
         revision === validationRevision.current &&
-        isEqual(updatedValg, form.getValues().saksbehandlerValg) &&
-        !isEqual(updatedValg, editorValg)
+        isEqual(updatedValg, form.getValues().saksbehandlerValg)
       ) {
-        onBeforeChange(updatedValg);
-        updateSaksbehandlerValg(updatedValg);
+        applyValgChange(updatedValg);
       }
     });
+  };
+
+  const flushPendingChange = (valg: SaksbehandlerValg): boolean => {
+    validationRevision.current++;
+    if (!isEqual(valg, form.getValues().saksbehandlerValg)) return false;
+    applyValgChange(valg);
+    return true;
   };
 
   const cancelPendingChange = () => {
@@ -61,5 +77,5 @@ export function useSaksbehandlerValgForm({
     previousEditorValg.current = defaultValues.saksbehandlerValg;
   }, [defaultValues, form]);
 
-  return { form, onValgChange, cancelPendingChange };
+  return { form, onValgChange, flushPendingChange, cancelPendingChange };
 }

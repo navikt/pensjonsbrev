@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { formatISO } from "date-fns";
 
 import { AUTOSAVE_TIMER, SAKSBEHANDLERVALG_TIMER } from "~/components/ManagedLetterEditor/autosave_timer";
-import { type OppdaterBrevRequest } from "~/types/brev";
+import { type BrevResponse, type OppdaterBrevRequest } from "~/types/brev";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 
 const fixturesDir = path.resolve("test/e2e/fixtures");
@@ -651,7 +651,7 @@ test.describe("autolagring", () => {
     expect(requests[2].saksbehandlerValg.ytelse).toBe("Ny ytelse");
   });
 
-  test("Fortsett avbryter ventende valgdebounce før reservasjonen frigis", async ({ page }) => {
+  test("Fortsett lagrer ventende tekstvalg før reservasjonen frigis", async ({ page }) => {
     const requests: { frigiReservasjon: string | null; body: OppdaterBrevRequest }[] = [];
     await page.route(
       (url) => url.pathname.endsWith("/sak/123456/brev/1") && url.searchParams.has("frigiReservasjon"),
@@ -670,18 +670,63 @@ test.describe("autolagring", () => {
 
     await page.getByRole("radio", { name: "Rullekake", exact: true }).check();
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-    const confirmation = page.getByText("Fortsett til brevbehandler");
-    await confirmation
-      .waitFor({ state: "visible", timeout: 1000 })
-      .then(() => confirmation.click())
-      .catch(() => undefined);
-
     await expect(page).toHaveURL(/brevbehandler/, { timeout: 20_000 });
     await page.clock.runFor(AUTOSAVE_TIMER + SAKSBEHANDLERVALG_TIMER);
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0].frigiReservasjon).toBe("true");
+    expect(requests).toHaveLength(2);
+    expect(requests[0].frigiReservasjon).toBe("false");
     expect(requests[0].body.saksbehandlerValg.ettEllerIngenAvMangeAlternativer).toBe("RULLEKAKE");
+    expect(requests[1].frigiReservasjon).toBe("true");
+    expect(requests[1].body.saksbehandlerValg.ettEllerIngenAvMangeAlternativer).toBe("RULLEKAKE");
+  });
+
+  test("Fortsett varsler om fritekst som tekstvalget legger til før debouncen", async ({ page }) => {
+    const specification = JSON.parse(fs.readFileSync(path.join(fixturesDir, "modelSpecification.json"), "utf-8"));
+    specification.types[
+      "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg"
+    ].ekstraTekstvalg = { type: "scalar", nullable: false, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
+    await page.route(
+      "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
+      (route) => route.fulfill({ json: specification }),
+    );
+
+    const requests: { frigiReservasjon: string | null; body: OppdaterBrevRequest }[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith("/sak/123456/brev/1") && url.searchParams.has("frigiReservasjon"),
+      async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        const url = new URL(route.request().url());
+        const body: OppdaterBrevRequest = route.request().postDataJSON();
+        requests.push({ frigiReservasjon: url.searchParams.get("frigiReservasjon"), body });
+        const response: BrevResponse = { ...structuredClone(brev), ...body };
+        if (body.saksbehandlerValg.ekstraTekstvalg) {
+          const firstLiteral = response.redigertBrev.blocks[0].content.find((content) => content.type === "LITERAL");
+          if (firstLiteral?.type !== "LITERAL") throw new Error("Expected a literal in the fixture");
+          response.redigertBrev.blocks[0].content.push({
+            ...firstLiteral,
+            id: 987_654_321,
+            text: "Fritekst lagt til av tekstvalget",
+            editedText: null,
+            tags: ["FRITEKST"],
+          });
+        }
+        await route.fulfill({ json: response });
+      },
+    );
+
+    await page.goto("/saksnummer/123456/brev/1");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+
+    await page.getByRole("checkbox", { name: "Ekstra tekstvalg" }).check();
+    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Du må fylle ut 1 fritekstfelt" })).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].frigiReservasjon).toBe("false");
+    expect(requests[0].body.saksbehandlerValg.ekstraTekstvalg).toBe(true);
+    await expect(page.getByText("Fritekst lagt til av tekstvalget")).toBeVisible();
   });
 
   test("angrer hvert enumvalg selv om bare siste verdi ble sendt til backend", async ({ page }) => {

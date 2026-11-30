@@ -179,6 +179,11 @@ export function createEditorAutosave<Response>({ initialState, ...defaultSave }:
     if (hasUnsavedChanges()) return savePendingChanges();
   };
 
+  const savePendingChangesAndGetState = async (): Promise<LetterEditorState> => {
+    await savePendingChanges();
+    return snapshot.editorState;
+  };
+
   /* Waits for active saves/resets, then runs `customSave` with the latest state through the shared save loop. */
   const saveWith = async (customSave: SaveHandlers<Response>): Promise<Response> => {
     cancelScheduledSave();
@@ -234,6 +239,7 @@ export function createEditorAutosave<Response>({ initialState, ...defaultSave }:
     setEditorState,
     autosave,
     savePendingChanges,
+    savePendingChangesAndGetState,
     saveWith,
     reset,
     canAutosave,

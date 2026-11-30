@@ -263,8 +263,15 @@ function RedigerBrev({
     navigateToDocument,
   });
 
-  const { editorState, redigertBrev, setEditorState, savingValg, resetting, registerSaveErrorReset } =
-    useManagedLetterEditorContext();
+  const {
+    editorState,
+    redigertBrev,
+    setEditorState,
+    savingValg,
+    resetting,
+    registerSaveErrorReset,
+    savePendingChangesAndGetState,
+  } = useManagedLetterEditorContext();
 
   const { highlightedIds, beforeTekstvalgChange } = useTekstvalgInsertHighlight({
     lagretRedigertBrev: brev.redigertBrev,
@@ -303,7 +310,7 @@ function RedigerBrev({
   const [finalizing, setFinalizing] = useState(false);
   const finalizingRef = useRef(false);
 
-  const { form, onValgChange, cancelPendingChange } = useSaksbehandlerValgForm({
+  const { form, onValgChange, flushPendingChange, cancelPendingChange } = useSaksbehandlerValgForm({
     isLocked: () => finalizingRef.current,
     onBeforeChange: (valg) => {
       beforeTekstvalgChange(valg, redigertBrev);
@@ -311,7 +318,7 @@ function RedigerBrev({
     },
   });
 
-  const { getWarning } = useBrevEditorWarnings({
+  const { getWarning: getWarningForDocument } = useBrevEditorWarnings({
     getMissingInRenderedVedleggCount: documentCoordinator.getMissingInRenderedCount,
     brevkode: brev.info.brevkode,
     form,
@@ -324,11 +331,51 @@ function RedigerBrev({
     setFinalizing(false);
   };
 
-  const onSubmit = async (values: SaksbehandlerValgFormData, navigateDone?: () => void) => {
-    if (finalizingRef.current) return;
-    cancelPendingChange();
+  const preparedSubmitRef = useRef(false);
+  const warningDocumentRef = useRef(editorState.redigertBrev);
+  // The save response resets the form before unset fields re-register, so check the submitted choices instead.
+  const warningValgRef = useRef<SaksbehandlerValgFormData["saksbehandlerValg"] | undefined>(undefined);
+
+  const prepareForWarning = async (values: SaksbehandlerValgFormData) => {
+    if (finalizingRef.current || !flushPendingChange(values.saksbehandlerValg)) return false;
+
     finalizingRef.current = true;
     setFinalizing(true);
+    try {
+      const state = await savePendingChangesAndGetState();
+      warningDocumentRef.current = state.redigertBrev;
+      warningValgRef.current = values.saksbehandlerValg;
+      return true;
+    } catch (error) {
+      stopFinalizing();
+      throw error;
+    }
+  };
+
+  const getWarning = async () => {
+    try {
+      const warning = await getWarningForDocument(warningDocumentRef.current, warningValgRef.current);
+      if (warning) {
+        stopFinalizing();
+      } else {
+        preparedSubmitRef.current = true;
+      }
+      return warning;
+    } catch (error) {
+      stopFinalizing();
+      throw error;
+    }
+  };
+
+  const onSubmit = async (values: SaksbehandlerValgFormData, navigateDone?: () => void) => {
+    const alreadyPrepared = preparedSubmitRef.current;
+    preparedSubmitRef.current = false;
+    if (finalizingRef.current && !alreadyPrepared) return;
+    cancelPendingChange();
+    if (!alreadyPrepared) {
+      finalizingRef.current = true;
+      setFinalizing(true);
+    }
 
     // An attachment is saved through its own endpoint, so it must be persisted while the reservation is
     // still held. The final submit releases the reservation, so a failed attachment save must stop it.
@@ -371,6 +418,7 @@ function RedigerBrev({
   const { guardedSubmit, warnModalProps } = useGuardedFormSubmit({
     form,
     getWarning,
+    beforeGetWarning: prepareForWarning,
     onConfirmedSubmit: (values) => onSubmit(values, navigateToBrevbehandler),
     // Validation errors are rendered in the brevmal panel, which is hidden while the sidepanel shows
     // the vedlegg tab. Switch back to the letter so the user can see why the submit was rejected.

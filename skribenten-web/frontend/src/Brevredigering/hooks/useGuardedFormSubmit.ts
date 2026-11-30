@@ -15,12 +15,14 @@ type Warning = { kind: WarnModalKind; count?: number } | null;
 export function useGuardedFormSubmit<TFormData extends FieldValues>({
   form,
   getWarning,
+  beforeGetWarning,
   onConfirmedSubmit,
   onInvalidSubmit,
   onWarnModalClosed,
 }: {
   form: UseFormReturn<TFormData>;
   getWarning: () => Warning | Promise<Warning>;
+  beforeGetWarning?: (values: TFormData) => boolean | Promise<boolean>;
   onConfirmedSubmit: (values: TFormData) => void;
   onInvalidSubmit?: () => void;
   /** Called when the warn modal is dismissed without confirming (e.g. to restore focus to the first unedited fritekst). Receives the warning that was showing. */
@@ -32,6 +34,8 @@ export function useGuardedFormSubmit<TFormData extends FieldValues>({
 
   const guardedSubmit = form.handleSubmit(
     async (values) => {
+      const shouldCheckWarning = await beforeGetWarning?.(values);
+      if (shouldCheckWarning === false) return;
       const warning = await getWarning();
       if (warning) {
         pendingSubmitValuesRef.current = values;

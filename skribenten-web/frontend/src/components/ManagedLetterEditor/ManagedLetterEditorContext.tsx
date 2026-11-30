@@ -64,6 +64,7 @@ interface ManagedLetterEditorContextValue {
   saveFailed: boolean;
 
   savePendingChanges: () => Promise<void>;
+  savePendingChangesAndGetState: () => Promise<LetterEditorState>;
   resetLetter: () => Promise<void>;
   resetting: boolean;
 
@@ -157,6 +158,7 @@ export const ManagedLetterEditorContextProvider = (props: { brev: BrevResponse; 
     setEditorState: updateEditorState,
     saveFailed,
     savePendingChanges,
+    savePendingChangesAndGetState,
     saveWith,
     reset,
     resetting,
@@ -321,6 +323,7 @@ export const ManagedLetterEditorContextProvider = (props: { brev: BrevResponse; 
         saveLetterOperation,
         saveFailed: saveFailed,
         savePendingChanges,
+        savePendingChangesAndGetState,
         resetLetter,
         resetting,
         registerSaveErrorReset: registerSaveErrorReset,
