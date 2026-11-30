@@ -57,6 +57,10 @@ data class OpptjeningTidsbegrensetAFPTabell(
                     cell { text(bokmal { +"Poengår etter 1991 (42 %)" }) }
                     cell { text(bokmal { +afp.poengaarFom1992.format() + " år" }) }
                 }
+                row {
+                    cell { text(bokmal { +"Fremtidig pensjonspoeng" }) }
+                    cell { text(bokmal { +afp.fremtidigePensjonspoeng.format() }) }
+                }
             }
         }
     }
