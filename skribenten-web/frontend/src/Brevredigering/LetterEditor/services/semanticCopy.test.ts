@@ -67,6 +67,13 @@ describe("copy from the editor as semantic html", () => {
     expect(copy(root).text).toBe("Du får \n pensjon");
   });
 
+  test("a line break that ends a paragraph is kept as an empty line in plain text", () => {
+    const root = renderEditor(block("PARAGRAPH", `${lit("A")}<br>`) + block("PARAGRAPH", lit("B")));
+    select(root, [0, 0], [1, 1]);
+
+    expect(copy(root).text).toBe("A\n\nB");
+  });
+
   test("headings, paragraphs, variables and bold/italic survive a copy and paste", () => {
     const root = renderEditor(
       heading("TITLE2", lit("Knirkende stoler")) +

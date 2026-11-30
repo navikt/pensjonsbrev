@@ -163,7 +163,8 @@ function toPlainText(node: Node, output: { endsWithBlockBreak: boolean }): strin
     case "UL":
     case "OL":
     case "TABLE": {
-      if (inner.endsWith("\n")) return inner;
+      // A nested block already ended the line. A line break the user added is content, so the block still ends it.
+      if (inner.endsWith("\n") && output.endsWithBlockBreak) return inner;
       output.endsWithBlockBreak = true;
       return `${inner}\n`;
     }
