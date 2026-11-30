@@ -14,7 +14,7 @@ import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.text
 
 data class LivsvarigOffentligAfpSeksjon(
-    val afp: Expression<LivsvarigOffentligAfp?>,
+    val afp: Expression<LivsvarigOffentligAfp>,
     val beskrivelse: Expression<String?>,
     val uttaksinformasjon: Expression<Uttaksinformasjon>,
 ) : OutlinePhrase<LangBokmal>() {
@@ -22,27 +22,25 @@ data class LivsvarigOffentligAfpSeksjon(
         title2 {
             text(bokmal { +"Livsvarig AFP i offentlig sektor" })
         }
-        ifNotNull(afp) { beloep ->
-            title3 {
-                includePhrase(VedAlderPhrase(uttaksinformasjon))
-            }
-            paragraph {
-                table(header = {
-                    column(columnSpan = 3) {
-                        text(bokmal { +"AFP i offentlig sektor" })
-                    }
-                    column(alignment = RIGHT, columnSpan = 1) {
-                        text(bokmal { +"Kr per måned" })
-                    }
-                }) {
-                    row {
-                        cell { text(bokmal { +"Livsvarig AFP" }) }
-                        cell { text(bokmal { +beloep.maanedligBeloep.format(denominator = false) }) }
-                    }
-                    row {
-                        cell { text(bokmal { +"Sum AFP" }, fontType = BOLD) }
-                        cell { text(bokmal { +beloep.maanedligBeloep.format(denominator = false) }, fontType = BOLD) }
-                    }
+        title3 {
+            includePhrase(VedAlderPhrase(uttaksinformasjon))
+        }
+        paragraph {
+            table(header = {
+                column(columnSpan = 3) {
+                    text(bokmal { +"AFP i offentlig sektor" })
+                }
+                column(alignment = RIGHT, columnSpan = 1) {
+                    text(bokmal { +"Kr per måned" })
+                }
+            }) {
+                row {
+                    cell { text(bokmal { +"Livsvarig AFP" }) }
+                    cell { text(bokmal { +afp.maanedligBeloep.format(denominator = false) }) }
+                }
+                row {
+                    cell { text(bokmal { +"Sum AFP" }, fontType = BOLD) }
+                    cell { text(bokmal { +afp.maanedligBeloep.format(denominator = false) }, fontType = BOLD) }
                 }
             }
         }

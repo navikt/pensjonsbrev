@@ -63,23 +63,11 @@ class LivsvarigOffentligAfpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `viser bare tittel og avsnitt uten AFP-tabellgrunnlag`(medApTabeller: Boolean) {
-        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = beskrivelse), medApTabeller)
-
-        assertEquals(1, blocks.filterIsInstance<Block.Title2>().count { it.content.text() == tittel })
-        val tittelIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text() == tittel }
-        val avsnitt = assertInstanceOf(Block.Paragraph::class.java, blocks[tittelIndex + 1])
-        assertEquals(beskrivelse, avsnitt.content.filterIsInstance<ParagraphContent.Text>().text())
-        assertTrue(tables(blocks).none { it.header.colSpec.any { column -> "AFP" in column.headerContent.text.text() } })
-    }
-
-    @ParameterizedTest
     @ValueSource(ints = [0, 8347])
-    fun `viser tabell og frontendtekst ved helt uttak ogsaa med null kroner`(maanedligBeloep: Int) {
+    fun `viser tabell og frontendtekst ogsaa med null kroner`(maanedligBeloep: Int) {
         val blocks = render(
             AfpOffentligLivsvarigSimulering(
-                vedHeltUttak = LivsvarigOffentligAfp(65, Kroner(maanedligBeloep * 12), Kroner(maanedligBeloep)),
+                beloep = LivsvarigOffentligAfp(65, Kroner(maanedligBeloep * 12), Kroner(maanedligBeloep)),
                 beskrivelse = beskrivelse,
             ),
         )
@@ -103,7 +91,7 @@ class LivsvarigOffentligAfpTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `viser bare en AFP-tabell naar baade gradert og helt uttak finnes`(medApTabeller: Boolean) {
+    fun `viser en AFP-tabell med og uten AP-tabeller`(medApTabeller: Boolean) {
         val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
         val blocks = render(afp.copy(beskrivelse = beskrivelse), medApTabeller)
         val afpTabeller = tables(blocks).filter { it.header.colSpec.first().headerContent.text.text() == "AFP i offentlig sektor" }
@@ -119,20 +107,7 @@ class LivsvarigOffentligAfpTest {
     }
 
     @Test
-    fun `viser en AFP-tabell med gradert beloep naar helt uttak mangler`() {
-        val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
-        val blocks = render(afp.copy(vedHeltUttak = null, beskrivelse = beskrivelse))
-        val afpTabell = tables(blocks).single { it.header.colSpec.first().headerContent.text.text() == "AFP i offentlig sektor" }
-
-        assertEquals("3000", afpTabell.rows[0].cells[1].text.text().filter(Char::isDigit))
-        assertEquals(1, blocks.filterIsInstance<Block.Title2>().count { it.content.text() == tittel })
-        assertEquals(1, blocks.filterIsInstance<Block.Paragraph>().count {
-            it.content.filterIsInstance<ParagraphContent.Text>().text() == beskrivelse
-        })
-    }
-
-    @Test
-    fun `viser en AFP-tabell naar eksisterende klient ikke sender beskrivelse`() {
+    fun `viser AFP-tabell uten avsnitt naar beskrivelse mangler`() {
         val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
         val blocks = render(afp)
 
@@ -150,14 +125,10 @@ class LivsvarigOffentligAfpTest {
         assertTrue(tables(blocks).none { it.header.colSpec.any { column -> "AFP" in column.headerContent.text.text() } })
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `viser sivilstatus deretter utenlandsopphold og AFP utenfor maanedlige beloep`(medAfpTabell: Boolean) {
+    @Test
+    fun `viser sivilstatus deretter utenlandsopphold og AFP utenfor maanedlige beloep`() {
         val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
-        val blocks = render(
-            if (medAfpTabell) afp.copy(beskrivelse = beskrivelse)
-            else AfpOffentligLivsvarigSimulering(beskrivelse = beskrivelse),
-        )
+        val blocks = render(afp.copy(beskrivelse = beskrivelse))
         val maanedligeBeloepIndex = blocks.indexOfFirst { it is Block.Title1 && it.content.text() == "Månedlig pensjon før skatt" }
         val opplysningerIndex = blocks.indexOfFirst { it is Block.Title1 && it.content.text() == "Opplysninger brukt i pensjonsberegningen" }
         val utenlandsoppholdIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text() == "Opphold utenfor Norge" }
@@ -176,7 +147,8 @@ class LivsvarigOffentligAfpTest {
 
     @Test
     fun `viser fortsatt AFP naar utenlandsperioder mangler`() {
-        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = beskrivelse), medUtenlandsperioder = false)
+        val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
+        val blocks = render(afp.copy(beskrivelse = beskrivelse), medUtenlandsperioder = false)
         val opplysningerIndex = blocks.indexOfFirst { it is Block.Title1 && it.content.text() == "Opplysninger brukt i pensjonsberegningen" }
         val sivilstatusIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text().startsWith("Sivilstatus:") }
         val afpIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text() == tittel }

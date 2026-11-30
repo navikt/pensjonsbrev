@@ -4,9 +4,8 @@ import no.nav.pensjon.brev.planleggepensjon.simulering.ApSimuleringDtoData
 import no.nav.pensjon.brev.planleggepensjon.simulering.Kull
 import no.nav.pensjon.brev.planleggepensjon.simulering.NormertPensjonsalderPlassering
 import no.nav.pensjon.brev.planleggepensjon.simulering.Sivilstatus
+import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.beloep
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.beskrivelse
-import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.vedGradertUttak
-import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.vedHeltUttak
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedGradertUttak
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedHeltUttak
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedNormertPensjonsalder
@@ -247,19 +246,11 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
     }
 
     ifNotNull(simulering.afpOffentligLivsvarig) { afpLivsvarigSim ->
-        ifNotNull(afpLivsvarigSim.vedHeltUttak) { afp ->
-            includePhrase(LivsvarigOffentligAfpSeksjon(
-                afp,
-                afpLivsvarigSim.beskrivelse,
-                simuleringsinformasjon.gradertUttakInformasjon.ifNull(simuleringsinformasjon.heltUttakInformasjon),
-            ))
-        }.orShow {
-            includePhrase(LivsvarigOffentligAfpSeksjon(
-                afpLivsvarigSim.vedGradertUttak,
-                afpLivsvarigSim.beskrivelse,
-                simuleringsinformasjon.gradertUttakInformasjon.ifNull(simuleringsinformasjon.heltUttakInformasjon),
-            ))
-        }
+        includePhrase(LivsvarigOffentligAfpSeksjon(
+            afpLivsvarigSim.beloep,
+            afpLivsvarigSim.beskrivelse,
+            simuleringsinformasjon.gradertUttakInformasjon.ifNull(simuleringsinformasjon.heltUttakInformasjon),
+        ))
     }
 
     ifNotNull(simulering.maanedligAlderspensjonForKnekkpunkter) { knekkpunkter ->

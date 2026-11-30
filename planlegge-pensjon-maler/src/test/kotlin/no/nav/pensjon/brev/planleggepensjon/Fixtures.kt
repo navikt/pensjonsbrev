@@ -104,16 +104,12 @@ object Fixtures : LetterDataFactory {
             simulering = createSimulering().copy(
                 afpPrivat = null,
                 afpOffentligLivsvarig = AfpOffentligLivsvarigSimulering(
-                    vedGradertUttak = LivsvarigOffentligAfp(
-                        alderAar = 62,
-                        aarligBeloep = Kroner(36000),
-                        maanedligBeloep = Kroner(3000),
-                    ),
-                    vedHeltUttak = LivsvarigOffentligAfp(
+                    beloep = LivsvarigOffentligAfp(
                         alderAar = 67,
                         aarligBeloep = Kroner(48000),
                         maanedligBeloep = Kroner(4000),
                     ),
+                    beskrivelse = null,
                 ),
             ),
         ),
