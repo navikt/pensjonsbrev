@@ -48,7 +48,7 @@ type InnblikkPayload = {
   data?: Record<string, unknown>;
 };
 
-type MatchRoute = (pathname: string) => string | undefined | Promise<string | undefined>;
+type ResolveInnblikkPath = (value: string) => Promise<string>;
 
 declare global {
   var sporing: SporingApi | undefined;
@@ -60,7 +60,6 @@ declare global {
 const USER_ID_COOKIE = "pensjon-psak-innblikk-uuid";
 const SCRIPT_ID = "skribenten-innblikk-sporing";
 const SHARED_DOMAINS = ["intern.nav.no", "dev.nav.no"];
-const UNKNOWN_ROUTE = "<ukjent>";
 
 let trackerLoading = false;
 let identifiedSporing: SporingApi | undefined;
@@ -134,31 +133,15 @@ export function getOrCreateUserId(): string | undefined {
   }
 }
 
-async function sanitizeUrl(value: string, matchRoute: MatchRoute): Promise<string> {
-  if (!value) {
-    return "";
-  }
-  const origin = globalThis.location.origin;
-  if (!URL.canParse(value, origin)) {
-    return UNKNOWN_ROUTE;
-  }
-  const url = new URL(value, origin);
-  if (url.origin !== origin) {
-    return "<ekstern>";
-  }
-  return (await matchRoute(url.pathname))?.replace(/\/\$(\w+)/g, "/:$1") ?? UNKNOWN_ROUTE;
-}
-
 export async function beforeSend(
   payload: InnblikkPayload,
-  matchRoute: MatchRoute,
+  resolvePath: ResolveInnblikkPath,
   { id } = { id: getOrCreateUserId() },
 ): Promise<InnblikkPayload> {
-  const [trackedUrl, referrer] = await Promise.all([
-    sanitizeUrl(payload.url, matchRoute),
-    sanitizeUrl(payload.referrer, matchRoute),
+  const [url, referrer] = await Promise.all([
+    resolvePath(payload.url),
+    payload.referrer ? resolvePath(payload.referrer) : "",
   ]);
-  const url = trackedUrl || UNKNOWN_ROUTE;
   return {
     ...payload,
     id,
@@ -190,7 +173,7 @@ function identify(id: string): void {
   }
 }
 
-export function initInnblikk(matchRoute: MatchRoute): void {
+export function initInnblikk(resolvePath: ResolveInnblikkPath): void {
   const websiteId = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content;
   const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="umami-host-url"]')?.content;
   if (!websiteId || !hostUrl || websiteId.includes("{{") || hostUrl.includes("{{")) {
@@ -206,7 +189,7 @@ export function initInnblikk(matchRoute: MatchRoute): void {
     if (type !== "identify" && id) {
       identify(id);
     }
-    const result = await beforeSend(payload, matchRoute, { id });
+    const result = await beforeSend(payload, resolvePath, { id });
     if (import.meta.env.DEV && type === "event" && !result.name) {
       console.info("[Innblikk] Sidevisning", { type, payload: result });
     }
