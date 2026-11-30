@@ -18,11 +18,13 @@ import {
   newLiteral,
   newParagraph,
   newTitle,
+  positionInText,
   removeElements,
   splitLiteralAtOffset,
   splitMixedListBlock,
   text,
   textContentAtIndex,
+  textParentAt,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { deleteSelectionRecipe } from "~/Brevredigering/LetterEditor/actions/deleteSelection";
 import { getRtfClipboardData, parseRtfClipboard } from "~/Brevredigering/LetterEditor/actions/rtf/parseRtfClipboard";
@@ -57,6 +59,7 @@ import {
   type Cell,
   type ColumnSpec,
   type Content,
+  type EditedDocument,
   FontType,
   type ItemList,
   ListType,
@@ -115,23 +118,37 @@ export const pasteReplacingSelection: Action<LetterEditorState, [selection: Sele
     insertInLetter(draft, insertion);
   });
 
-/** Replaces the selection with typed text as one undo step, keeping the formatting of the text it lands in. */
+/** Replaces the selection with typed text as one undo step, in the format of the first selected character. */
 export const replaceSelectionWithText: Action<LetterEditorState, [selection: SelectionIndex, insertedText: string]> =
   withPatches((draft, selection, insertedText) => {
+    // Read before deleting: a selection that starts with a whole literal deletes it.
+    const fontType = fontOfFirstSelectedCharacter(draft.redigertBrev, selection);
     if (!deleteSelectionRecipe(draft, selection)) return;
-    if (insertedText.length > 0) insertTextAtFocus(draft, insertedText);
+    if (insertedText.length > 0) insertTextAtFocus(draft, insertedText, fontType);
   });
+
+/** The format of the character after the selection start, which may be in the next literal. Undefined for a variable. */
+function fontOfFirstSelectedCharacter(document: EditedDocument, selection: SelectionIndex): FontType | undefined {
+  const parent = textParentAt(document, selection.start);
+  const position = positionInText(selection.start);
+  const startContent = parent?.content[position];
+  const firstSelected =
+    isLiteral(startContent) && selection.start.cursorPosition >= text(startContent).length
+      ? parent?.content[position + 1]
+      : startContent;
+  return isLiteral(firstSelected) ? fontTypeOf(firstSelected) : undefined;
+}
 
 /** Inserts typed text at the focus, also when the focus is on a variable or line break rather than a literal. */
 export const insertText: Action<LetterEditorState, [insertedText: string]> = withPatches((draft, insertedText) => {
   if (insertedText.length > 0) insertTextAtFocus(draft, insertedText);
 });
 
-function insertTextAtFocus(draft: Draft<LetterEditorState>, insertString: string) {
+function insertTextAtFocus(draft: Draft<LetterEditorState>, insertString: string, fontType?: FontType) {
   const context = getInsertTextContentContext(draft);
   if (!context) return;
-  const fontType = isLiteral(context.content) ? fontTypeOf(context.content) : FontType.PLAIN;
-  insertTextInLetter(draft, insertString, fontType, false);
+  const contextFontType = isLiteral(context.content) ? fontTypeOf(context.content) : FontType.PLAIN;
+  insertTextInLetter(draft, insertString, fontType ?? contextFontType, false);
 }
 
 type ClipboardInsertion = { kind: "elements"; elements: TraversedElement[] } | { kind: "text"; text: string };

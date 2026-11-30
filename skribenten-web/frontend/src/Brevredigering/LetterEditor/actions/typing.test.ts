@@ -26,6 +26,19 @@ describe("typing over a selection", () => {
     expect(result.focus).toMatchObject({ blockIndex: 0, contentIndex: 1, cursorPosition: 2 });
   });
 
+  it.each([
+    ["at the start of bold text and ending in plain text", 1, 0, 2, 3, ["P: Før **X**ter"]],
+    ["at the end of plain text, right before bold text", 0, 4, 2, 3, ["P: Før **X**ter"]],
+    ["in plain text and ending in bold text", 0, 1, 1, 2, ["P: FX**t** etter"]],
+  ])("takes the format of the first selected character, for a selection starting %s", (_, sc, sp, ec, ep, expected) => {
+    const selection = {
+      start: { blockIndex: 0, contentIndex: sc, cursorPosition: sp },
+      end: { blockIndex: 0, contentIndex: ec, cursorPosition: ep },
+    };
+
+    expect(projectLetter(Actions.replaceSelectionWithText(state, selection, "X"))).toEqual(expected);
+  });
+
   it("replaces text across literals in the letter title", () => {
     const withTitle = create(
       brevResponse({
