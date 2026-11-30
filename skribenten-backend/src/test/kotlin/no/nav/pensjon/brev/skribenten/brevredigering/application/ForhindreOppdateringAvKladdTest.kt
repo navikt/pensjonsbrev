@@ -7,6 +7,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRe
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigerbareVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedleggMarkup
@@ -28,7 +29,9 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 
+@Isolated
 class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
 
     private val uendretVedlegg = VedleggId("uendret")
@@ -184,7 +187,7 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
         brevbakerService.renderMarkupResultat = { nyttRendretBrev }
 
         assertThat(hentBrev(opprettet.info.id, reserverForRedigering = true)).isSuccess {
-            assertThat(it.redigertBrev).isEqualTo(opprettet.redigertBrev.merge(VersjonertMarkup.V1(nyttRendretBrev)))
+            assertThat(it.redigertBrev).isEqualTo(opprettet.redigertBrev.merge(VersjonertMarkup.V1(nyttRendretBrev), previousRender = VersjonertBrev.V1(letter.toEdit())))
         }
     }
 
