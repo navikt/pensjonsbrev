@@ -48,7 +48,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@biomejs/biome": "2.6.8",
-    "@navikt/aksel-stylelint": "8.21.0",
+    "@navikt/aksel-stylelint": "8.23.2",
     "@playwright/test": "1.64.1",
     "@tanstack/react-query-devtools": "5.105.0",
     "@tanstack/react-router-devtools": "1.167.2",

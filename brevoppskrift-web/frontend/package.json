@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
-    "@navikt/aksel-stylelint": "8.20.0",
+    "@navikt/aksel-stylelint": "8.23.2",
     "@tanstack/react-query-devtools": "5.105.0",
     "@tanstack/router-devtools": "1.167.2",
     "@tanstack/router-plugin": "1.168.48",
