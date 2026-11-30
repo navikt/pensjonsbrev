@@ -216,8 +216,8 @@ data class TabellUfoereOpplysninger(
                     row {
                         cell {
                             text(
-                                bokmal { + "Inntekt som medfører at uføretrygden ikke blir utbetalt" },
-                                nynorsk { + "Inntekt som fører til at uføretrygda ikkje blir utbetalt" },
+                                bokmal { + "Inntekt som medfører at uføretrygden ikke blir utbetalt (inntektstak)" },
+                                nynorsk { + "Inntekt som fører til at uføretrygda ikkje blir utbetalt (inntektstak)" },
                                 english { + "Income that will lead to no payment of your disability benefit" }
                             )
                         }
@@ -229,8 +229,8 @@ data class TabellUfoereOpplysninger(
                     row {
                         cell {
                             text(
-                                bokmal { + "Inntekt som medfører at uføretrygden ikke blir utbetalt" },
-                                nynorsk { + "Inntekt som fører til at uføretrygda ikkje blir utbetalt" },
+                                bokmal { + "Inntekt som medfører at uføretrygden ikke blir utbetalt (inntektstak)" },
+                                nynorsk { + "Inntekt som fører til at uføretrygda ikkje blir utbetalt (inntektstak)" },
                                 english { + "Income that will lead to no payment of your disability benefit" }
                             )
                         }

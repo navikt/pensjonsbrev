@@ -18,6 +18,8 @@ import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegni
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.etteroppgjoer.EtteroppgjoerAvUforetrygdOgBarnetillegg
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.inntekt.*
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.inntektsgrense.InntektsgrenseOgAvkortning
+import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.inntektsgrense.InnvilgelseEllerOpphoerILoepetAvAaret
+import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.inntektsgrense.Inntektstak
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.inntektsgrense.NyInntektsgrense
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.kompensasjon.SlikBeregnerViReduksjonenAvUfoeretrygden
 import no.nav.pensjon.brev.maler.legacy.fraser.vedlegg.opplysningerbruktiberegningufoere.kompensasjon.SlikBeregnerViUtbetalingAvUforetrygdenNaarInntektenDinEndres
@@ -236,6 +238,10 @@ val vedleggOpplysningerBruktIBeregningUTLegacy =
             )
         }
 
+        showIf(pe.vedtaksdata_kravhode_kravarsaktype().notEqualTo("soknad_bt")) {
+            includePhrase(Inntektstak)
+        }
+
         // ============================================================
         // Reduksjonsprosent og utbetaling
         // ============================================================
@@ -322,6 +328,10 @@ val vedleggOpplysningerBruktIBeregningUTLegacy =
                 utelatVedDoedsfall = pe.pebrevkode().equalTo("PE_UT_04_102"),
             )
         )
+
+        showIf(pe.vedtaksdata_kravhode_kravarsaktype().notEqualTo("soknad_bt")) {
+            includePhrase(InnvilgelseEllerOpphoerILoepetAvAaret)
+        }
 
         // ============================================================
         // Etteroppgjør av uføretrygd og barnetillegg
