@@ -200,6 +200,22 @@ describe("typing with the focus on a variable", () => {
     expect(result.focus).toMatchObject({ blockIndex: 0, contentIndex: 2, cursorPosition: 1 });
   });
 
+  it.each([
+    ["after a clicked title variable", undefined, ["Hei ", "navn", "!"]],
+    ["before a title variable with the caret at its start", 0, ["Hei !", "navn"]],
+  ])("inserts the text %s", (_, cursorPosition, expected) => {
+    const state = letter(paragraph([literal("Brødtekst")]));
+    const withTitle: LetterEditorState = {
+      ...state,
+      redigertBrev: { ...state.redigertBrev, title: { text: [literal("Hei "), variable("navn")], deletedContent: [] } },
+      focus: { blockIndex: TITLE_INDEX, contentIndex: 1, cursorPosition },
+    };
+
+    const result = Actions.insertText(withTitle, "!");
+
+    expect(result.redigertBrev.title.text.map(text)).toEqual(expected);
+  });
+
   it("inserts the text after a variable in a table cell", () => {
     const index = { blockIndex: 0, contentIndex: 0, rowIndex: 0, cellIndex: 0 };
     const state = {
