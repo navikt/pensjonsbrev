@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.pdf
 
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.HentP1DataHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 
@@ -30,6 +31,7 @@ import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.OboClientConfig
 import no.nav.pensjon.brev.skribenten.auth.FakeAuthService
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.services.PenClientStub
 import no.nav.pensjon.brev.skribenten.vedlegg.PDFVedleggAppender
@@ -204,6 +206,26 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `hentPdf rendrer v2-brev med v2 og gjeldende dokumentdato`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        val renderPdfKall = brevbakerService.renderPdfKall.size
+        penService.pesysBrevdata = brevdataResponseData.copy(
+            felles = brevdataResponseData.felles.copy(
+                dokumentDato = brevdataResponseData.felles.dokumentDato.plusDays(2),
+                saksnummer = sak1.saksId.toString(),
+            )
+        )
+
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess {
+            assertThat(it.document.pdf).isEqualTo(stagetPDF)
+            assertThat(it.document.redigertBrevHash).isEqualTo(brev.redigertBrevHash)
+        }
+        assertThat(brevbakerService.renderPdfV2Kall.last().saksinformasjon.dokumentDato).isEqualTo(penService.pesysBrevdata!!.felles.dokumentDato)
+        assertThat(brevbakerService.renderPdfKall).hasSize(renderPdfKall)
+    }
+
+    @Test
     suspend fun `hentPdf rendrer ikke ny pdf om den er basert paa gjeldende redigertBrev`() {
         val brev = opprettBrev().resultOrFail()
 
@@ -290,7 +312,9 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
                 genererFoerstesideHandler = GenererFoerstesideHandler(
                     brevtilgang,
                     FoerstesidegeneratorClient(
-                        config = OboClientConfig(url = "http://localhost", scope = "test"),
+                        config = object : FoerstesidegeneratorSettings {
+                            override val foerstesidegenerator = OboClientConfig(url = "http://localhost", scope = "test")
+                        },
                         authService = FakeAuthService,
                         clientEngine = MockEngine { respond("", HttpStatusCode.OK) },
                     )

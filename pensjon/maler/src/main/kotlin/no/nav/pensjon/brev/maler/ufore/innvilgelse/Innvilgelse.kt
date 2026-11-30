@@ -2,29 +2,24 @@ package no.nav.pensjon.brev.maler.ufore.innvilgelse
 
 import no.nav.pensjon.brev.api.model.maler.legacy.pegruppe10.PEgruppe10
 import no.nav.pensjon.brev.api.model.maler.legacy.pegruppe10.selectors.pEgruppe10.personsak
+import no.nav.pensjon.brev.api.model.maler.legacy.personsak.selectors.personSak.foedselsdato
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.BarnetilleggMedSammeBegrunnelsePaSammeTidDto
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.BarnetilleggUTDto
-import no.nav.pensjon.brev.api.model.maler.legacy.personsak.selectors.personSak.*
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.PeriodisertInntektBarnetillegg
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.UFOERE_SOK_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.legacy.*
-import no.nav.pensjon.brev.maler.legacy.fraser.*
-import no.nav.pensjon.brev.maler.legacy.vedlegg.vedleggOpplysningerBruktIBeregningUTLegacy
+import no.nav.pensjon.brev.maler.legacy.vedlegg.OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL
+import no.nav.pensjon.brev.maler.legacy.vedlegg.OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK
+import no.nav.pensjon.brev.maler.ufore.fraser.Barnetillegg
 import no.nav.pensjon.brev.maler.ufore.fraser.Ufoeretrygd
 import no.nav.pensjon.brev.maler.ufore.fraser.erUforetidspunktMaanedEtterFoedsel
 import no.nav.pensjon.brev.model.format
-import no.nav.pensjon.brev.template.AttachmentTemplate
-import no.nav.pensjon.brev.template.Expression
-import no.nav.pensjon.brev.template.LangBokmalNynorsk
-import no.nav.pensjon.brev.template.OutlinePhrase
-import no.nav.pensjon.brev.template.RedigerbarOutlinePhrase
-import no.nav.pensjon.brev.template.RedigerbarPhraseBrevdata
+import no.nav.pensjon.brev.template.*
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.*
 import no.nav.pensjon.brev.template.dsl.text
-import no.nav.pensjon.brev.template.namedReference
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import java.time.LocalDate
 import java.time.Month
@@ -345,7 +340,6 @@ object Innvilgelse {
     data class RettighetSomUngUfoer(
         val ungUforResultat: Expression<String>,
         val pe: Expression<PEgruppe10>,
-        val vedleggOpplysningerBruktIBeregningUT: AttachmentTemplate<LangBokmalNynorsk, *>,
     ) : RedigerbarOutlinePhrase<LangBokmalNynorsk>() {
         override fun OutlineOnlyScope<LangBokmalNynorsk, RedigerbarPhraseBrevdata>.template() {
             showIf((ungUforResultat.equalTo("oppfylt") or ungUforResultat.equalTo("ikke_oppfylt"))) {
@@ -378,11 +372,9 @@ object Innvilgelse {
             showIf((ungUforResultat.equalTo("oppfylt"))) {
                 paragraph(uniqueness = "ung_ufør") {
                     text(
-                        bokmal { +"Du kan lese mer om dette i vedlegget " },
-                        nynorsk { +"Du kan lese meir om dette i vedlegget " },
+                        bokmal { +"Du kan lese mer om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                        nynorsk { +"Du kan lese meir om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                     )
-                    namedReference(vedleggOpplysningerBruktIBeregningUT)
-                    text(bokmal { +"." }, nynorsk { +"." })
                 }
             }
 
@@ -548,13 +540,8 @@ object Innvilgelse {
                     }
                     paragraph {
                         text(
-                            bokmal { +"Du er innvilget uføretrygd gjennom sammenlegging av tilsvarende perioder i EØS-land/land Norge har trygdeavtale med. Uføretrygden din er derfor beregnet etter egne regler i avtalen. Det at din uføretrygd ikke er beregnet utelukkende ut fra opptjeningen din i Norge, påvirker størrelsen på beløpet. Du kan lese mer om hvordan uføretrygden din er beregnet i vedlegget " },
-                            nynorsk { +"Du er innvilga uføretrygd gjennom samanslåing av tilsvarande periodar i EØS-land/land Noreg har trygdeavtale med. Uføretrygda di er derfor berekna etter eigne reglar i avtalen. Det at uføretrygda di ikkje er berekna utelukkande ut fra oppteninga di i Noreg, påverkar storleiken på beløpet. Du kan lese meir om korleis uføretrygda di er berekna i vedlegget " },
-                        )
-                        namedReference(vedleggOpplysningerBruktIBeregningUTLegacy)
-                        text(
-                            bokmal { +"." },
-                            nynorsk { +"." }
+                            bokmal { +"Du er innvilget uføretrygd gjennom sammenlegging av tilsvarende perioder i EØS-land/land Norge har trygdeavtale med. Uføretrygden din er derfor beregnet etter egne regler i avtalen. Det at din uføretrygd ikke er beregnet utelukkende ut fra opptjeningen din i Norge, påvirker størrelsen på beløpet. Du kan lese mer om hvordan uføretrygden din er beregnet i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                            nynorsk { +"Du er innvilga uføretrygd gjennom samanslåing av tilsvarande periodar i EØS-land/land Noreg har trygdeavtale med. Uføretrygda di er derfor berekna etter eigne reglar i avtalen. Det at uføretrygda di ikkje er berekna utelukkande ut fra oppteninga di i Noreg, påverkar storleiken på beløpet. Du kan lese meir om korleis uføretrygda di er berekna i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                         )
                     }
                 }.orShowIf(innvilgetEtter12_2_tredjeledd) {
@@ -578,13 +565,8 @@ object Innvilgelse {
                     }
                     paragraph {
                         text(
-                            bokmal { +"Du er innvilget uføretrygd gjennom sammenlegging av tilsvarende perioder i EØS-land/land Norge har trygdeavtale med. Uføretrygden din er derfor beregnet etter egne regler i avtalen. Det at din uføretrygd ikke er beregnet utelukkende ut fra opptjeningen din i Norge, påvirker størrelsen på beløpet. Du kan lese mer om hvordan uføretrygden din er beregnet i vedlegget " },
-                            nynorsk { +"Du er innvilga uføretrygd gjennom samanslåing av tilsvarande periodar i EØS-land/land Noreg har trygdeavtale med. Uføretrygda di er derfor berekna etter eigne reglar i avtalen. Det at uføretrygda di ikkje er berekna utelukkande ut fra oppteninga di i Noreg, påverkar storleiken på beløpet. Du kan lese meir om korleis uføretrygda di er berekna i vedlegget " },
-                        )
-                        namedReference(vedleggOpplysningerBruktIBeregningUTLegacy)
-                        text(
-                            bokmal { +"." },
-                            nynorsk { +"." }
+                            bokmal { +"Du er innvilget uføretrygd gjennom sammenlegging av tilsvarende perioder i EØS-land/land Norge har trygdeavtale med. Uføretrygden din er derfor beregnet etter egne regler i avtalen. Det at din uføretrygd ikke er beregnet utelukkende ut fra opptjeningen din i Norge, påvirker størrelsen på beløpet. Du kan lese mer om hvordan uføretrygden din er beregnet i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                            nynorsk { +"Du er innvilga uføretrygd gjennom samanslåing av tilsvarande periodar i EØS-land/land Noreg har trygdeavtale med. Uføretrygda di er derfor berekna etter eigne reglar i avtalen. Det at uføretrygda di ikkje er berekna utelukkande ut fra oppteninga di i Noreg, påverkar storleiken på beløpet. Du kan lese meir om korleis uføretrygda di er berekna i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                         )
                     }
                 }
@@ -826,7 +808,6 @@ object Innvilgelse {
         val oifuKroner: Expression<Kroner>,
         val uforegrad: Expression<Int>,
         val ungUforResultat: Expression<String>,
-        val vedleggOpplysningerBruktIBeregningUT: AttachmentTemplate<LangBokmalNynorsk, *>,
     ) : RedigerbarOutlinePhrase<LangBokmalNynorsk>() {
         override fun OutlineOnlyScope<LangBokmalNynorsk, RedigerbarPhraseBrevdata>.template() {
             title1 {
@@ -955,11 +936,9 @@ object Innvilgelse {
             }
             paragraph(uniqueness = "fastsatt-uføregrad") {
                 text(
-                    bokmal { +"Du kan lese mer om dette i vedlegget " },
-                    nynorsk { +"Du kan lese meir om dette i vedlegget " },
+                    bokmal { +"Du kan lese mer om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                    nynorsk { +"Du kan lese meir om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                 )
-                namedReference(vedleggOpplysningerBruktIBeregningUT)
-                text(bokmal { +"." }, nynorsk { +"." })
             }
         }
     }
@@ -1256,13 +1235,19 @@ object Innvilgelse {
 
             showIf((not(pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_reduksjonsgrunnlag_sumbruttoforreduksjonbt().greaterThan(0) and pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_reduksjonsgrunnlag_sumbruttoetterreduksjonbt().equalTo(0)))) {
 
-                showIf(((not(btFellesInnvilget) and btSerkullInnvilget))) {
-                    includePhrase(TBU2338_Generated(pe))
-                }
-
-                showIf(btFellesInnvilget) {
-                    includePhrase(TBU2339_Generated(pe))
-                }
+                includePhrase(
+                    Barnetillegg.InntektensBetydningForBarnetillegg(
+                        harSaerkullstillegg = btSerkullInnvilget,
+                        harFellesbarnstillegg = btFellesInnvilget,
+                        nettoSaerkullstillegg = pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggserkull_btsbnetto(),
+                        nettoFellesbarnstillegg = pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggfelles_btfbnetto(),
+                        visAtEpsInntektIkkePaavirkerTillegget = pe.vedtaksdata_beregningsdata_beregning_beregningsivilstandanvendt()
+                            .isNotAnyOf("enslig", "enslig separert"),
+                        fellesbarnOmtale = pe.ut_barnet_barna_felles(),
+                        epsBokmal = pe.sivilstand_ektefelle_partner_samboer_bormed_ut(),
+                        epsNynorsk = pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall(),
+                    )
+                )
 
                 showIf(btInnvilget) {
                     paragraph {
@@ -1506,19 +1491,53 @@ object Innvilgelse {
                 }
 
                 showIf((btSerkullInnvilget and btSerkullNetto0 and pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_justeringsbelopperar().equalTo(0) and (pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggfelles_btfbnetto().notEqualTo(0) or not(btFellesInnvilget)))) {
-                    includePhrase(TBU1286_1_Generated(pe))
+                    paragraph {
+                        showIf(pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggfelles_btfbinnvilget()) {
+                            text(
+                                bokmal { + "Barnetillegget for " + pe.ut_barnet_barna_serkull() + " som ikke bor sammen med begge foreldrene, blir ikke utbetalt fordi du alene har en samlet inntekt som er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntekten din er over grensen for å få utbetalt barnetillegg. "},
+                                nynorsk { + "Barnetillegget for " + pe.ut_barnet_barna_serkull() + " som ikkje bur saman med begge foreldra sine, blir ikkje utbetalt fordi du åleine har ei samla inntekt som er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntekta di er over grensa for å få utbetalt barnetillegg. "},
+                            )
+                        }.orShow {
+                            text(
+                                bokmal { +"Barnetillegget blir ikke utbetalt fordi du har en samlet inntekt som er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntekten din er over grensen for å få utbetalt barnetillegg. "},
+                                nynorsk { +"Barnetillegget blir ikkje utbetalt fordi du har ei samla inntekt som er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntekta di er over grensa for å få utbetalt barnetillegg. "},
+                            )
+                        }
+                    }
                 }
 
                 showIf((btFellesInnvilget and btFellesNetto0 and pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_justeringsbelopperar().equalTo(0) and (pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggserkull_btsbnetto().notEqualTo(0) or not(btSerkullInnvilget)))) {
-                    includePhrase(TBU1286_2_Generated(pe))
+                    paragraph {
+                        showIf(pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggserkull_btsbinnvilget()) {
+                            text(
+                                bokmal { + "Barnetillegget for " + pe.ut_barnet_barna_felles() + " som bor med begge sine foreldre, blir ikke utbetalt fordi dere har en samlet inntekt som er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". De samlede inntektene er over grensen for å få utbetalt barnetillegg. "},
+                                nynorsk { + "Barnetillegget for " + pe.ut_barnet_barna_felles() + " som bur saman med begge foreldra sine, blir ikkje utbetalt fordi dei har ei samla inntekt som er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". Dei samla inntektene er over grensa for å få utbetalt barnetillegg. "},
+                            )
+                        }.orShow {
+                            text(
+                                bokmal { + "Barnetillegget blir ikke utbetalt fordi dere har en samlet inntekt som er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". De samlede inntektene er over grensen for å få utbetalt barnetillegg."},
+                                nynorsk { + "Barnetillegget blir ikkje utbetalt fordi dei har ei samla inntekt som er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". Dei samla inntektene er over grensa for å få utbetalt barnetillegg."},
+                            )
+                        }
+                    }
                 }
 
                 showIf(((btSerkullInnvilget and btSerkullNetto0 and pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_justeringsbelopperar().equalTo(0)) and (btFellesInnvilget and btFellesNetto0 and pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_justeringsbelopperar().equalTo(0)))) {
-                    includePhrase(TBU2490_Generated(pe))
+                    paragraph {
+                        text (
+                            bokmal { + "Barnetillegget for " + pe.ut_barnet_barna_felles() + " som bor med begge sine foreldre, blir ikke utbetalt fordi de samlede inntektene er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". Barnetillegget for " + pe.ut_barnet_barna_serkull() + " som ikke bor sammen med begge foreldrene, blir heller ikke utbetalt fordi inntekten din alene er høyere enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntektene er over grensen for å få utbetalt barnetillegg." },
+                            nynorsk { + "Barnetillegget for " + pe.ut_barnet_barna_felles() + " som bur saman med begge foreldra sine, blir ikkje utbetalt fordi dei samla inntektene er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggfelles_avkortningsinformasjon_inntektstak().format() + ". Barnetillegget for " + pe.ut_barnet_barna_serkull() + " som ikkje bur saman med begge foreldra, blir heller ikkje utbetalt fordi inntekta di åleine er høgare enn " + pe.vedtaksbrev_vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_barnetilleggserkull_avkortningsinformasjon_inntektstak().format() + ". Inntektene er over grensa for å få utbetalt barnetillegg." },
+                        )
+                    }
                 }
 
                 showIf(btInnvilget) {
-                    includePhrase(TBU1288_Generated)
+                    paragraph {
+                        text(
+                            bokmal { +"Du kan lese mer om beregningen av barnetillegg i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                            nynorsk { +"Du kan lese meir om berekninga av barnetillegg i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
+                        )
+                    }
                 }
             }
         }
@@ -1531,13 +1550,7 @@ object Innvilgelse {
         override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
             showIf(btInnvilget) {
                 showIf((pe.ut_kravlinjekode_vedtakresultat_forekomst_bt_innv().greaterThan(0))) {
-                    includePhrase(TBU5005_Generated)
-                    paragraph {
-                        text(
-                            bokmal { +"Hvis du planlegger å flytte eller oppholde deg i et annet land, må du kontakte oss slik at vi kan ta stilling til om du fortsatt har rett til barnetillegg. Dette gjelder også hvis barnet du forsørger skal oppholde seg i et annet land." },
-                            nynorsk { +"Om du planlegg å flytte eller opphalde deg i eit anna land må du kontakte oss slik at vi kan ta stilling til om du fortsatt har rett til barnetillegg. Dette gjeld også om barnet du forsørgjer skal opphalde seg i eit anna land. " },
-                        )
-                    }
+                    includePhrase(Barnetillegg.BarnetilleggPavirkesAvUtlandsopphold)
                 }
             }
         }
@@ -1568,7 +1581,12 @@ object Innvilgelse {
                         )
                     }
                 }
-                includePhrase(TBU1133_Generated)
+                paragraph {
+                    text(
+                        bokmal { +"Du kan lese mer om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                        nynorsk { +"Du kan lese meir om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
+                    )
+                }
             }
         }
     }
@@ -1752,4 +1770,3 @@ object Innvilgelse {
         }
     }
 }
-

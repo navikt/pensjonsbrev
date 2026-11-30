@@ -12,6 +12,13 @@ on:
       - .github/workflows/codeql.yml
       - gradle/libs.versions.toml
       - gradle/settings/**
+  push:
+    branches:
+      - "main"
+    paths:
+      - .github/workflows/codeql.yml
+      - gradle/libs.versions.toml
+      - gradle/settings/**
 
 env:
   JavaDistribution: "temurin"
@@ -35,19 +42,19 @@ jobs:
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           languages: java
           queries: security-and-quality
 
       - name: Setup Java
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: ${{ env.JavaDistribution }}
           java-version: ${{ env.JavaVersion }}
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-disabled: 'true'
 
@@ -74,9 +81,23 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         run: ./gradlew assemble -Dorg.gradle.jvmargs="-Dkotlin.daemon.jvmargs=-Xmx16g"
 
+      - name: Stop build daemons
+        run: |
+          ./gradlew --stop
+          # Kotlin daemon shutdown after losing its Gradle clients is delayed.
+          for ((attempt=0; attempt<30; attempt++)); do
+            daemons=$(jps -l)
+            if ! grep -Eq ' (org.gradle.launcher.daemon.bootstrap.GradleDaemon|org.jetbrains.kotlin.daemon.KotlinCompileDaemon)$' <<< "$daemons"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::warning::Build daemons are still running after 30 seconds; continuing with CodeQL analysis"
+
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
+          ram: 8192
           upload: false # disable the upload here - we will upload in a different action
           output: sarif-results
 
@@ -89,7 +110,7 @@ jobs:
           output: sarif-results/java.sarif
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: sarif-results/java.sarif
           category: "/language:java"
@@ -112,13 +133,13 @@ jobs:
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           languages: javascript
           queries: security-and-quality
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           upload: false # disable the upload here - we will upload in a different action
           output: sarif-results
@@ -132,7 +153,7 @@ jobs:
           output: sarif-results/javascript.sarif
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: sarif-results/javascript.sarif
           category: "/language:javascript"

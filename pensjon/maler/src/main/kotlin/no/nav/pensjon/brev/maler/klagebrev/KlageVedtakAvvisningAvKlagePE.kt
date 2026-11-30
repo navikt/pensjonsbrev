@@ -11,7 +11,10 @@ import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
 import no.nav.pensjon.brev.template.Language.*
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
+import no.nav.pensjon.brev.template.dsl.expression.and
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
+import no.nav.pensjon.brev.template.dsl.expression.not
+import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
@@ -51,15 +54,29 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
             paragraph {
                 text(bokmal {
                     +"Klagen av "
-                    +fritekst("dato") + " over Nav familie- og pensjonsytelser sitt vedtak av " + fritekst("dato") + " avvises fordi "
-                    +fritekst("påpek manglene i begrunnelsen (f.eks. for sent fremsatt, manglende fullmakt)")
+                    +fritekst("dato") + " over Nav familie- og pensjonsytelser sitt vedtak av "
+                    +fritekst("dato") + " avvises fordi "
                 })
+
+                showIf(forSentFramsattKlage and not(manglendeRettsligKlageinteresse or manglendeUnderskrift or manglendeFullmakt or ikkePartISaken)) {
+                    text(bokmal { +"klagen er framsatt for sent." })
+                }.orShowIf(manglendeUnderskrift and not(forSentFramsattKlage or manglendeRettsligKlageinteresse or manglendeFullmakt or ikkePartISaken)) {
+                    text(bokmal { +"klagen ikke er underskrevet." })
+                }.orShowIf(manglendeRettsligKlageinteresse and not(manglendeUnderskrift or ikkePartISaken or manglendeFullmakt or forSentFramsattKlage)) {
+                    text(bokmal { +"klageren mangler rettslig klageinteresse." })
+                }.orShowIf(ikkePartISaken and not(forSentFramsattKlage or manglendeFullmakt or manglendeUnderskrift or manglendeRettsligKlageinteresse)) {
+                    text(bokmal { +"klageren ikke er part i saken." })
+                }.orShowIf(manglendeFullmakt and not(forSentFramsattKlage or manglendeUnderskrift or manglendeRettsligKlageinteresse or ikkePartISaken)) {
+                    text(bokmal { +"det ikke er lagt frem en skriftlig fullmakt." })
+                }.orShow {
+                    text(bokmal { +fritekst("påpek mangelen (f.eks. klagen er sent framsatt, vi ikke har mottatt nødvendig fullmakt)") })
+                }
             }
 
             title1 { text(bokmal { +"Rettslig grunnlag" }) }
             paragraph {
                 text(bokmal {
-                    +"Det organet som har fattet vedtaket som er påklaget skal avvise saken hvis vilkårene for å behandle den ikke foreligger. "
+                    +"Det organet som har fattet vedtaket som er påklaget, skal avvise saken hvis vilkårene for å behandle den ikke foreligger. "
                     +"Dette framgår av folketrygdloven § 21-1, jf. forvaltningsloven § 33 andre ledd."
                 })
             }
@@ -79,11 +96,12 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 })
             }
 
-            showIf(forSentFramsattKlage.equalTo(true)) {
+            showIf(forSentFramsattKlage)
+            {
                 paragraph {
                     text(bokmal {
-                        +"I vedtaket ble du orientert om klageadgang og klagefrist. Klagen din oversitter klagefristen med "
-                        +fritekst("antall dager/måneder") + " og er framsatt for sent."
+                        +"I vedtaket ble du orientert om klageadgangen og klagefristen. Klagen din er framsatt "
+                        +fritekst("antall dager/måneder") + " etter klagefristens utløp og er derfor framsatt for sent."
                     })
                 }
                 paragraph {
@@ -109,13 +127,14 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
                 paragraph {
                     text(bokmal {
-                        +"Du har ikke påberopt deg særlige grunner til at klagen er fremsatt for sent. "
+                        +"Du har ikke påberopt deg særlige grunner til at klagen er framsatt for sent. "
                         +"Etter en gjennomgang av saken kan vi heller ikke se at det foreligger forhold ved vedtakets innhold som kan utgjøre en særlig grunn til å behandle saken på nytt til tross for at klagefristen er oversittet."
                     })
                 }
             }
 
-            showIf(manglendeUnderskrift.equalTo(true)) {
+            showIf(manglendeUnderskrift)
+            {
                 paragraph {
                     text(bokmal {
                         +"Det følger av forvaltningsloven § 32 første ledd bokstav a og b at klagen må være skriftlig og undertegnet, "
@@ -127,14 +146,14 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 paragraph {
                     text(bokmal {
                         +"Den "
-                        +fritekst("dato") + " sendte vi deg et brev hvor vi opplyste om manglene ved klagen. "
-                        +"Fristen for å rette disse manglene ble satt til "
-                        +fritekst("dato") + ". Vi har ikke mottatt tilbakemelding på dette."
+                        +fritekst("dato") + " mottok vi klagen over dette vedtaket. "
+                        +"Klagen er ikke underskrevet av deg."
                     })
                 }
             }
 
-            showIf(manglendeRettsligKlageinteresse.equalTo(true)) {
+            showIf(manglendeRettsligKlageinteresse)
+            {
                 paragraph {
                     text(bokmal {
                         +"Etter forvaltningsloven § 28 første ledd må klageren ha rettslig klageinteresse. "
@@ -152,7 +171,8 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(ikkePartISaken.equalTo(true)) {
+            showIf(ikkePartISaken)
+            {
                 paragraph {
                     text(bokmal {
                         +"Etter forvaltningsloven § 28 første ledd kan et enkeltvedtak påklages av part i saken eller annen med rettslig klageinteresse. "
@@ -171,7 +191,8 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            showIf(manglendeFullmakt.equalTo(true)) {
+            showIf(manglendeFullmakt)
+            {
                 paragraph {
                     text(bokmal {
                         +"Det følger av forvaltningsloven § 12 siste ledd at en fullmektig som ikke er advokat må fremlegge skriftlig fullmakt."
@@ -182,26 +203,30 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
                         +fritekst("Oppgi relevant faktum som viser at fullmakten mangler")
                     })
                 }
-                paragraph {
-                    text(bokmal { +"Vilkårene for å behandle klagen er dermed ikke oppfylt og klagen avvises, jf. forvaltningsloven § 33 andre ledd." })
-                }
             }
 
-            title1 { text(bokmal { +"Informasjon om klageadgang " }) }
             paragraph {
-                text(bokmal {
-                    +"Du kan klage på vedtaket. "
-                    +"Fristen for å klage er seks uker fra du mottar dette brevet. Klagen skal sendes til:"
-                })
+                text(bokmal { +"Vilkårene for å behandle klagen er dermed ikke oppfylt og klagen avvises, jf. forvaltningsloven § 33 andre ledd." })
             }
-            paragraph {
-                text(bokmal {
-                    +"Nav familie- og pensjonsytelser"
-                })
-                newline()
-                text(bokmal {
-                    +"Postboks 6600 Etterstad, 0607 OSLO"
-                })
+
+            showIf(forSentFramsattKlage)
+            {
+                title1 { text(bokmal { +"Informasjon om klageadgang " }) }
+                paragraph {
+                    text(bokmal {
+                        +"Du kan klage på vedtaket. "
+                        +"Fristen for å klage er seks uker fra du mottar dette brevet. Klagen skal sendes til:"
+                    })
+                }
+                paragraph {
+                    text(bokmal {
+                        +"Nav familie- og pensjonsytelser"
+                    })
+                    newline()
+                    text(bokmal {
+                        +"Postboks 6600 Etterstad, 0607 OSLO"
+                    })
+                }
             }
 
             includePhrase(Felles.RettTilInnsynRedigerbarebrev)

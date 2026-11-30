@@ -1,4 +1,10 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
+
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
+import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 import no.nav.brev.BrevLandmodell.Landkode
 
@@ -36,6 +42,20 @@ import kotlin.time.toJavaDuration
 class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
     @Test
+    suspend fun `kan opprette brev med markup v2`() {
+        val markup = letterV2(MarkupV2.paragraph(1, MarkupV2.literal(1, "red pill")))
+        brevbakerService.renderMarkupV2Resultat = { markup }
+
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2)
+
+        assertThat(brev).isSuccess {
+            assertThat(it.info.markupVersjon).isEqualTo(MarkupVersjon.V2)
+            assertThat(it.redigertBrev).isEqualTo(VersjonertMarkup.V2(markup).toEdit())
+            assertThat(transaction { BrevredigeringEntity[it.info.id].markupVersjon }).isEqualTo(MarkupVersjon.V2)
+        }
+    }
+
+    @Test
     suspend fun `kan opprette brev`() {
         val saksbehandlerValg = SaksbehandlervalgMap().apply { put("valg1", SaksbehandlervalgVerdi.Boolean(true)) }
         val brev = opprettBrev(reserverForRedigering = true, saksbehandlerValg = saksbehandlerValg)
@@ -43,7 +63,7 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(brevbakerService.renderMarkupKall.first()).isEqualTo(Testbrevkoder.INFORMASJONSBREV to LanguageCode.ENGLISH)
         assertThat(brev).isSuccess {
             assertThat(it.info.brevkode.kode()).isEqualTo(Testbrevkoder.INFORMASJONSBREV.kode())
-            assertThat(it.redigertBrev).isEqualTo(letter.toEdit())
+            assertThat(it.redigertBrev.asV1()).isEqualTo(letter.toEdit())
         }
     }
 
@@ -52,8 +72,8 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev(reserverForRedigering = true)
 
         assertThat(brev).isSuccess {
-            assertThat(it.redigertBrev.signatur).isNotNull
-            assertThat(it.redigertBrev.signatur.saksbehandlerNavn).isEqualTo(saksbehandler1Principal.fullName)
+            assertThat(it.redigertBrev.asV1().signatur).isNotNull
+            assertThat(it.redigertBrev.asV1().signatur.saksbehandlerNavn).isEqualTo(saksbehandler1Principal.fullName)
             assertThat(it.info.opprettetAv).isEqualTo(saksbehandler1Principal.navIdent)
         }
     }
@@ -129,7 +149,7 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(brev).isSuccess {
             assertThat(it.info.mottaker).isEqualTo(mottaker)
-            assertThat(it.redigertBrev.sakspart.annenMottakerNavn).isEqualTo(mottaker.navn?.value)
+            assertThat(it.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(mottaker.navn?.value)
             assertThat(transaction { BrevredigeringEntity[it.info.id].mottaker }).isEqualTo(mottaker)
         }
     }
@@ -149,7 +169,7 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(opprettBrev(mottaker = mottaker)).isSuccess {
             assertThat(it.info.mottaker).isEqualTo(mottaker)
             assertThat(transaction { BrevredigeringEntity[it.info.id].mottaker }).isEqualTo(mottaker)
-            assertThat(it.redigertBrev.sakspart.annenMottakerNavn).isEqualTo(if (adressertTil == ANNEN) mottaker.navn?.value else null)
+            assertThat(it.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(if (adressertTil == ANNEN) mottaker.navn?.value else null)
         }
     }
 

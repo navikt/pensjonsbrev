@@ -2742,6 +2742,807 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sak/{saksId}/brev/v2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiOpprettBrevRequest"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{saksId}/brev/v2/{brevId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    reserver?: string;
+                };
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: {
+                    frigiReservasjon?: string;
+                };
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{saksId}/brev/v2/{brevId}/redigertBrev": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: {
+                    frigiReservasjon?: string;
+                };
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{saksId}/brev/v2/{brevId}/tilbakestill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{saksId}/brev/v2/{brevId}/valgteVedlegg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiV2BrevResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{saksId}/brev/v2/{brevId}/redigerbareVedlegg/{vedleggId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                    vedleggId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditV2Attachment"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                    vedleggId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditV2Attachment"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                    vedleggId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditV2Attachment"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brev/{brevId}/info": {
         parameters: {
             query?: never;
@@ -2767,12 +3568,6 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["ApiBrevInfo"];
                     };
-                };
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -3982,6 +4777,11 @@ export interface components {
          */
         Distribusjon: "SENTRALPRINT" | "LOKALPRINT";
         /**
+         * MarkupVersjon
+         * @enum {string}
+         */
+        MarkupVersjon: "V1" | "V2";
+        /**
          * DtoMottakerManueltAdressertTil
          * @enum {string}
          */
@@ -4086,6 +4886,7 @@ export interface components {
             id: number;
             journalpostId?: number | null;
             leggVedFoersteside?: boolean | null;
+            markupVersjon: components["schemas"]["MarkupVersjon"];
             mottaker?: components["schemas"]["ApiOverstyrtMottaker"] | null;
             /** Format: date-time */
             opprettet: string;
@@ -4255,6 +5056,21 @@ export interface components {
         /** EditParagraphContent */
         EditParagraphContent: components["schemas"]["EditParagraphContentItemList"] | components["schemas"]["EditParagraphContentTable"] | components["schemas"]["EditParagraphContentTextLiteral"] | components["schemas"]["EditParagraphContentTextNewLine"] | components["schemas"]["EditParagraphContentTextVariable"];
         /**
+         * EditBlockDecisionRequestDecision
+         * @enum {string}
+         */
+        EditBlockDecisionRequestDecision: "ACCEPTED" | "PENDING";
+        /**
+         * EditBlockDecisionRequestType
+         * @enum {string}
+         */
+        EditBlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED";
+        /** EditBlockDecisionRequest */
+        EditBlockDecisionRequest: {
+            status: components["schemas"]["EditBlockDecisionRequestDecision"];
+            type: components["schemas"]["EditBlockDecisionRequestType"];
+        };
+        /**
          * EditBlockType
          * @enum {string}
          */
@@ -4262,10 +5078,10 @@ export interface components {
         /** EditBlockParagraph */
         EditBlockParagraph: {
             content: components["schemas"]["EditParagraphContent"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
             /**
@@ -4277,10 +5093,10 @@ export interface components {
         /** EditBlockTitle1 */
         EditBlockTitle1: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
             /**
@@ -4292,10 +5108,10 @@ export interface components {
         /** EditBlockTitle2 */
         EditBlockTitle2: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
             /**
@@ -4307,10 +5123,10 @@ export interface components {
         /** EditBlockTitle3 */
         EditBlockTitle3: {
             content: components["schemas"]["EditParagraphContentText"][];
+            decision?: components["schemas"]["EditBlockDecisionRequest"] | null;
             deletedContent: number[];
             editable: boolean;
             id?: number | null;
-            missingFromTemplate: boolean;
             originalType?: components["schemas"]["EditBlockType"] | null;
             parentId?: number | null;
             /**
@@ -4525,6 +5341,274 @@ export interface components {
         /** ApiOppdaterFoerstesideRequest */
         ApiOppdaterFoerstesideRequest: {
             leggVedFoersteside: boolean;
+        };
+        /**
+         * EditV2BlockDecisionRequestDecision
+         * @enum {string}
+         */
+        EditV2BlockDecisionRequestDecision: "ACCEPTED" | "PENDING";
+        /**
+         * EditV2BlockDecisionRequestType
+         * @enum {string}
+         */
+        EditV2BlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED";
+        /** EditV2BlockDecisionRequest */
+        EditV2BlockDecisionRequest: {
+            status: components["schemas"]["EditV2BlockDecisionRequestDecision"];
+            type: components["schemas"]["EditV2BlockDecisionRequestType"];
+        };
+        /**
+         * EditV2EditBehaviour
+         * @enum {string}
+         */
+        EditV2EditBehaviour: "FRITEKST" | "REDIGERBAR_DATA";
+        /**
+         * EditV2FontType
+         * @enum {string}
+         */
+        EditV2FontType: "PLAIN" | "BOLD" | "ITALIC";
+        /**
+         * EditV2TextType
+         * @enum {string}
+         */
+        EditV2TextType: "LITERAL" | "VARIABLE" | "NEW_LINE";
+        /** EditV2TextLiteral */
+        EditV2TextLiteral: {
+            editBehaviour?: components["schemas"]["EditV2EditBehaviour"] | null;
+            editedFontType?: components["schemas"]["EditV2FontType"] | null;
+            editedText?: string | null;
+            fontType: components["schemas"]["EditV2FontType"];
+            id?: number | null;
+            parentId?: number | null;
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "LITERAL";
+        };
+        /** EditV2TextNewLine */
+        EditV2TextNewLine: {
+            fontType: components["schemas"]["EditV2FontType"];
+            id?: number | null;
+            parentId?: number | null;
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "NEW_LINE";
+        };
+        /** EditV2TextVariable */
+        EditV2TextVariable: {
+            editBehaviour?: components["schemas"]["EditV2EditBehaviour"] | null;
+            fontType: components["schemas"]["EditV2FontType"];
+            id?: number | null;
+            parentId?: number | null;
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "VARIABLE";
+        };
+        /** EditV2Text */
+        EditV2Text: components["schemas"]["EditV2TextLiteral"] | components["schemas"]["EditV2TextNewLine"] | components["schemas"]["EditV2TextVariable"];
+        /** EditV2Item */
+        EditV2Item: {
+            content: components["schemas"]["EditV2Text"][];
+            deletedContent: number[];
+            id?: number | null;
+            parentId?: number | null;
+        };
+        /**
+         * EditV2BlockType
+         * @enum {string}
+         */
+        EditV2BlockType: "TITLE2" | "TITLE3" | "TITLE4" | "PARAGRAPH" | "ITEM_LIST" | "NUMBERED_LIST" | "TABLE";
+        /** EditV2BlockItemList */
+        EditV2BlockItemList: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedItems: number[];
+            id?: number | null;
+            items: components["schemas"]["EditV2Item"][];
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ITEM_LIST";
+        };
+        /** EditV2BlockNumberedList */
+        EditV2BlockNumberedList: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedItems: number[];
+            id?: number | null;
+            items: components["schemas"]["EditV2Item"][];
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "NUMBERED_LIST";
+        };
+        /**
+         * EditV2BlockTableColumnAlignment
+         * @enum {string}
+         */
+        EditV2BlockTableColumnAlignment: "LEFT" | "RIGHT";
+        /** EditV2BlockTableColumnSpec */
+        EditV2BlockTableColumnSpec: {
+            alignment: components["schemas"]["EditV2BlockTableColumnAlignment"];
+            content: components["schemas"]["EditV2Text"][];
+            deletedContent: number[];
+            id?: number | null;
+            parentId?: number | null;
+            span: number;
+        };
+        /** EditV2BlockTableHeader */
+        EditV2BlockTableHeader: {
+            colSpec: components["schemas"]["EditV2BlockTableColumnSpec"][];
+            deletedColSpecs: number[];
+            id?: number | null;
+            parentId?: number | null;
+        };
+        /** EditV2BlockTableCell */
+        EditV2BlockTableCell: {
+            content: components["schemas"]["EditV2Text"][];
+            deletedContent: number[];
+            id?: number | null;
+            parentId?: number | null;
+        };
+        /** EditV2BlockTableRow */
+        EditV2BlockTableRow: {
+            cells: components["schemas"]["EditV2BlockTableCell"][];
+            deletedCells: number[];
+            id?: number | null;
+            parentId?: number | null;
+        };
+        /** EditV2BlockTable */
+        EditV2BlockTable: {
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedRows: number[];
+            header: components["schemas"]["EditV2BlockTableHeader"];
+            id?: number | null;
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            rows: components["schemas"]["EditV2BlockTableRow"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TABLE";
+        };
+        /** EditV2BlockParagraph */
+        EditV2BlockParagraph: {
+            content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedContent: number[];
+            id?: number | null;
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "PARAGRAPH";
+        };
+        /** EditV2BlockTitle2 */
+        EditV2BlockTitle2: {
+            content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedContent: number[];
+            id?: number | null;
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TITLE2";
+        };
+        /** EditV2BlockTitle3 */
+        EditV2BlockTitle3: {
+            content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedContent: number[];
+            id?: number | null;
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TITLE3";
+        };
+        /** EditV2BlockTitle4 */
+        EditV2BlockTitle4: {
+            content: components["schemas"]["EditV2Text"][];
+            decision?: components["schemas"]["EditV2BlockDecisionRequest"] | null;
+            deletedContent: number[];
+            id?: number | null;
+            originalType?: components["schemas"]["EditV2BlockType"] | null;
+            parentId?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "TITLE4";
+        };
+        /** EditV2Block */
+        EditV2Block: components["schemas"]["EditV2BlockItemList"] | components["schemas"]["EditV2BlockNumberedList"] | components["schemas"]["EditV2BlockTable"] | components["schemas"]["EditV2BlockParagraph"] | components["schemas"]["EditV2BlockTitle2"] | components["schemas"]["EditV2BlockTitle3"] | components["schemas"]["EditV2BlockTitle4"];
+        /** EditV2Saksinformasjon */
+        EditV2Saksinformasjon: {
+            annenMottakerNavn?: string | null;
+            /** Format: date */
+            dokumentDato: string;
+            gjelderNavn: string;
+            gjelderPersonidentifikator: string;
+            saksnummer: string;
+        };
+        /** EditV2Signatur */
+        EditV2Signatur: {
+            attesterendeSaksbehandlerNavn?: string | null;
+            navAvsenderEnhet: string;
+            saksbehandlerNavn?: string | null;
+        };
+        /** EditV2Title */
+        EditV2Title: {
+            deletedContent: number[];
+            text: components["schemas"]["EditV2Text"][];
+        };
+        /** EditV2Letter */
+        EditV2Letter: {
+            blocks: components["schemas"]["EditV2Block"][];
+            deletedBlocks: number[];
+            saksinformasjon: components["schemas"]["EditV2Saksinformasjon"];
+            signatur: components["schemas"]["EditV2Signatur"];
+            title: components["schemas"]["EditV2Title"];
+            version: number;
+        };
+        /** ApiV2BrevResponse */
+        ApiV2BrevResponse: {
+            info: components["schemas"]["ApiBrevInfo"];
+            propertyUsage?: components["schemas"]["LetterMarkupWithDataUsageProperty"][] | null;
+            redigertBrev: components["schemas"]["EditV2Letter"];
+            redigertBrevHash: string;
+            saksbehandlerValg: {
+                [key: string]: components["schemas"]["SaksbehandlervalgVerdi"];
+            };
+            valgteVedlegg?: components["schemas"]["AlltidValgbartVedleggBrevkode"][] | null;
+        };
+        /** EditV2Attachment */
+        EditV2Attachment: {
+            blocks: components["schemas"]["EditV2Block"][];
+            deletedBlocks: number[];
+            inkluderSaksinformasjon: boolean;
+            title: components["schemas"]["EditV2Title"];
+            version: number;
         };
         /** Duration */
         Duration: {
@@ -4915,6 +5999,7 @@ export type KrrServiceKontaktinfoResponseFailureType = components['schemas']['Kr
 export type KrrServiceKontaktinfoResponse = components['schemas']['KrrServiceKontaktinfoResponse'];
 export type NavEnhet = components['schemas']['NavEnhet'];
 export type Distribusjon = components['schemas']['Distribusjon'];
+export type MarkupVersjon = components['schemas']['MarkupVersjon'];
 export type DtoMottakerManueltAdressertTil = components['schemas']['DtoMottakerManueltAdressertTil'];
 export type ApiOverstyrtMottakerNorskAdresse = components['schemas']['ApiOverstyrtMottakerNorskAdresse'];
 export type ApiOverstyrtMottakerSamhandler = components['schemas']['ApiOverstyrtMottakerSamhandler'];
@@ -4949,6 +6034,9 @@ export type EditParagraphContentTableHeader = components['schemas']['EditParagra
 export type EditParagraphContentTableRow = components['schemas']['EditParagraphContentTableRow'];
 export type EditParagraphContentTable = components['schemas']['EditParagraphContentTable'];
 export type EditParagraphContent = components['schemas']['EditParagraphContent'];
+export type EditBlockDecisionRequestDecision = components['schemas']['EditBlockDecisionRequestDecision'];
+export type EditBlockDecisionRequestType = components['schemas']['EditBlockDecisionRequestType'];
+export type EditBlockDecisionRequest = components['schemas']['EditBlockDecisionRequest'];
 export type EditBlockType = components['schemas']['EditBlockType'];
 export type EditBlockParagraph = components['schemas']['EditBlockParagraph'];
 export type EditBlockTitle1 = components['schemas']['EditBlockTitle1'];
@@ -4986,6 +6074,37 @@ export type P1RedigerbarDtoUtfyllendeInstitusjon = components['schemas']['P1Redi
 export type P1RedigerbarDto = components['schemas']['P1RedigerbarDto'];
 export type ValgbartVedlegg = components['schemas']['ValgbartVedlegg'];
 export type ApiOppdaterFoerstesideRequest = components['schemas']['ApiOppdaterFoerstesideRequest'];
+export type EditV2BlockDecisionRequestDecision = components['schemas']['EditV2BlockDecisionRequestDecision'];
+export type EditV2BlockDecisionRequestType = components['schemas']['EditV2BlockDecisionRequestType'];
+export type EditV2BlockDecisionRequest = components['schemas']['EditV2BlockDecisionRequest'];
+export type EditV2EditBehaviour = components['schemas']['EditV2EditBehaviour'];
+export type EditV2FontType = components['schemas']['EditV2FontType'];
+export type EditV2TextType = components['schemas']['EditV2TextType'];
+export type EditV2TextLiteral = components['schemas']['EditV2TextLiteral'];
+export type EditV2TextNewLine = components['schemas']['EditV2TextNewLine'];
+export type EditV2TextVariable = components['schemas']['EditV2TextVariable'];
+export type EditV2Text = components['schemas']['EditV2Text'];
+export type EditV2Item = components['schemas']['EditV2Item'];
+export type EditV2BlockType = components['schemas']['EditV2BlockType'];
+export type EditV2BlockItemList = components['schemas']['EditV2BlockItemList'];
+export type EditV2BlockNumberedList = components['schemas']['EditV2BlockNumberedList'];
+export type EditV2BlockTableColumnAlignment = components['schemas']['EditV2BlockTableColumnAlignment'];
+export type EditV2BlockTableColumnSpec = components['schemas']['EditV2BlockTableColumnSpec'];
+export type EditV2BlockTableHeader = components['schemas']['EditV2BlockTableHeader'];
+export type EditV2BlockTableCell = components['schemas']['EditV2BlockTableCell'];
+export type EditV2BlockTableRow = components['schemas']['EditV2BlockTableRow'];
+export type EditV2BlockTable = components['schemas']['EditV2BlockTable'];
+export type EditV2BlockParagraph = components['schemas']['EditV2BlockParagraph'];
+export type EditV2BlockTitle2 = components['schemas']['EditV2BlockTitle2'];
+export type EditV2BlockTitle3 = components['schemas']['EditV2BlockTitle3'];
+export type EditV2BlockTitle4 = components['schemas']['EditV2BlockTitle4'];
+export type EditV2Block = components['schemas']['EditV2Block'];
+export type EditV2Saksinformasjon = components['schemas']['EditV2Saksinformasjon'];
+export type EditV2Signatur = components['schemas']['EditV2Signatur'];
+export type EditV2Title = components['schemas']['EditV2Title'];
+export type EditV2Letter = components['schemas']['EditV2Letter'];
+export type ApiV2BrevResponse = components['schemas']['ApiV2BrevResponse'];
+export type EditV2Attachment = components['schemas']['EditV2Attachment'];
 export type Duration = components['schemas']['Duration'];
 export type ApiReservasjonResponse = components['schemas']['ApiReservasjonResponse'];
 export type ContentIndexType = components['schemas']['ContentIndexType'];

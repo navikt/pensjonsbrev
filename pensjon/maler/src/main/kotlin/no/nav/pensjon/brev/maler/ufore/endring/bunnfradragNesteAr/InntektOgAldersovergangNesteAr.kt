@@ -8,6 +8,7 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.barnetilleggSerkullsbarn.erEndret
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.barnetilleggSerkullsbarn.inntektBruktIAvkortning
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.barnetilleggSerkullsbarn.netto
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.begrensningFribelop
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.btfb
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.btsb
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.inntektOgAldersovergangNesteArDto.datoForNormertPensjonsalder
@@ -42,11 +43,13 @@ import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.expression.greaterThan
 import no.nav.pensjon.brev.template.dsl.expression.ifElse
 import no.nav.pensjon.brev.template.dsl.expression.ifNull
+import no.nav.pensjon.brev.template.dsl.expression.month
 import no.nav.pensjon.brev.template.dsl.expression.notNull
 import no.nav.pensjon.brev.template.dsl.expression.plus
 import no.nav.pensjon.brev.template.dsl.expression.safe
 import no.nav.pensjon.brev.template.dsl.expression.year
 import no.nav.pensjon.brev.template.dsl.text
+import java.time.Period
 
 object InntektOgAldersovergangNesteAr {
 
@@ -58,8 +61,8 @@ object InntektOgAldersovergangNesteAr {
 
                 paragraph {
                     text(
-                        bokmal { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget justert ut fra antall måneder du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har kun betydning for deg dersom du skal ha inntekt ved siden av uføretrygden i " + vedtakVirkFom.year.format() + ". Du kan ha en inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygden din. Dette beløpet er bunnfradraget ditt." },
-                        nynorsk { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget justert ut frå talet på månader du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har berre betydning for deg dersom du skal ha inntekt ved sida av uføretrygda i " + vedtakVirkFom.year.format() + ". Du kan ha ei inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygda di. Dette beløpet er botnfrådraget ditt." },
+                        bokmal { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har kun betydning for deg dersom du skal ha inntekt ved siden av uføretrygden i " + vedtakVirkFom.year.format() + ". Du kan ha en inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygden din. Dette beløpet er bunnfradraget ditt. Inntekten vi bruker i beregningen for " + vedtakVirkFom.year.format() + " er den faktiske inntekten du har i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har berre betydning for deg dersom du skal ha inntekt ved sida av uføretrygda i " + vedtakVirkFom.year.format() + ". Du kan ha ei inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygda di. Dette beløpet er botnfrådraget ditt. Inntekta vi brukar i berekninga for " + vedtakVirkFom.year.format() + " er den faktiske inntekta du har i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
                     )
                 }
                 title1 {
@@ -151,6 +154,9 @@ object InntektOgAldersovergangNesteAr {
                             nynorsk { +ifElse(inntektEtterUforhet.equalTo(0), "Sidan du har 100 prosent uføretrygd, har du 0 kroner i inntekt etter uførleik.".expr(), "Du har 100 prosent uføretrygd, og inntekta di etter uførleik er ".expr() + inntektEtterUforhet.format() + ".") },
                         )
                     }
+                }
+                showIf(begrensningFribelop) {
+                    includePhrase(BegrensetFribelopForklarendeTekst(bunnfradrag))
                 }
                 includePhrase(Ufoeretrygd.MeldeFraOmEndringer(vedleggDineRettigheterOgPlikterUfoere))
 
@@ -251,10 +257,21 @@ object InntektOgAldersovergangNesteAr {
 
                 paragraph {
                     text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) + "." },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) + "." },
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
+                    )
+                    showIf(begrensningFribelop) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                        )
+                    }
+                    text(
+                        bokmal { +"." },
+                        nynorsk { +"." }
                     )
                 }
+
                 includePhrase(Ufoeretrygd.RettTilAKlage)
                 includePhrase(Ufoeretrygd.RettTilInnsyn)
                 includePhrase(Felles.HarDuSpoersmaal(UFOERETRYGD_URL, NAV_KONTAKTSENTER_TELEFON))

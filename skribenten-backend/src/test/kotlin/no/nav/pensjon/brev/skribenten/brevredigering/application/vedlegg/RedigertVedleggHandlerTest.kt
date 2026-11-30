@@ -1,7 +1,16 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg
 
+import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.FeilMarkupVersjonException
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
+
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV2
+
 import no.nav.brev.InternKonstruktoer
 import no.nav.brev.brevbaker.StableHashCode
+import no.nav.brev.brevbaker.markup.Attachment as AttachmentV2
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
 
@@ -22,6 +31,9 @@ import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.toEdit
 import no.nav.pensjon.brev.skribenten.letter.toMarkup
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
+import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
+import no.nav.pensjon.brev.skribenten.letter.v2.attachment as attachmentV2Markup
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
@@ -34,6 +46,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
 
@@ -91,8 +104,8 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     ): Outcome<Edit.Attachment, BrevredigeringError>? =
         withPrincipal(principal) {
             endreRedigertVedlegg(
-                EndreRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId), redigertVedlegg = vedlegg)
-            )
+                EndreRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId), redigertVedlegg = VersjonertVedlegg.V1(vedlegg))
+            )?.then { it.asV1() }
         }
 
     private suspend fun hentVedlegg(
@@ -103,7 +116,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         withPrincipal(principal) {
             hentRedigertVedlegg(
                 HentRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId))
-            )
+            )?.then { it.asV1() }
         }
 
     private suspend fun tilbakestillVedlegg(
@@ -114,21 +127,21 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         withPrincipal(principal) {
             tilbakestillRedigertVedlegg(
                 TilbakestillRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId))
-            )
+            )?.then { it.asV1() }
         }
 
     private suspend fun lagreRedigertVedlegg(brevId: BrevId, redigertTekst: String = "Redigert"): String {
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
         val redigert = hentVedlegg(brevId, "vedlegg1").resultOrFail().medRedigertTekst(redigertTekst)
         assertThat(endreVedlegg(brevId, "vedlegg1", redigert)).isSuccess()
         return redigertTekst
     }
 
     private fun lagretVedlegg(brevId: BrevId): Edit.Attachment =
-        transaction { BrevredigeringEntity[brevId].hentRedigertVedlegg(VedleggId("vedlegg1"))!! }
+        transaction { BrevredigeringEntity[brevId].hentRedigertVedlegg(VedleggId("vedlegg1"))!!.asV1() }
 
     private fun lagretMalVedlegg(brevId: BrevId): Edit.Attachment? =
-        transaction { RedigertVedlegg.find { RedigertVedleggTable.brevredigering eq brevId }.single().rendretVedlegg }
+        transaction { RedigertVedlegg.find { RedigertVedleggTable.brevredigering eq brevId }.single().rendretVedlegg?.asV1() }
 
     private fun lagretMalVedleggHash(brevId: BrevId): StableHashCode? =
         transaction {
@@ -139,9 +152,9 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         transaction { DocumentEntity.find { DocumentTable.brevredigering eq brevId }.count().toInt() }
 
     private fun answerWithEditedAttachmentResult(vararg vedlegg: Pair<String, Edit.Attachment>) {
-        brevbakerService.renderRedigerbareVedleggResultat = vedlegg.associate { (vedleggId, attachment) ->
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(vedlegg.associate { (vedleggId, attachment) ->
             VedleggId(vedleggId) to attachment.toMarkup()
-        }
+        })
     }
 
     @Test
@@ -158,7 +171,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `foerste lagring av redigert vedlegg lagrer malen uten redigeringer`() {
         val brev = opprettBrev().resultOrFail()
         val malen = malVedlegg(1 to "Mal-tekst")
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malen)
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malen))
         val redigert = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
 
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", redigert)).isSuccess()
@@ -175,8 +188,8 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         lagreRedigertVedlegg(brev.info.id)
         val nyMal = malVedlegg(1 to "Foerste", 2 to "Andre")
         assertThat(nyMal.stableHashCode).isNotEqualTo(malen.stableHashCode)
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to nyMal)
+        brevbakerService.redigerbareVedlegg =
+            RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to nyMal))
         val redigert = lagretVedlegg(brev.info.id).medRedigertTekst("Ny redigering")
 
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", redigert)).isSuccess()
@@ -199,7 +212,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `hent uten overstyring gir vedlegget slik det produseres fra mal`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold").toMarkup()))
 
         val hentet = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail()
         assertThat(hentet.toMarkup()).isEqualTo(attachment("Mal-innhold").toMarkup())
@@ -240,7 +253,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         answerWithEditedAttachmentResult("vedlegg1" to vedlegg)
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", vedlegg)).isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat = emptyMap()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(emptyMap())
 
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", vedlegg.medRedigertTekst("Ny tekst")))
             .isFailure<VedleggFinnesIkkeIMal, _, _>()
@@ -252,10 +265,10 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `lagring merger inn nye blokker fra malen og returnerer det sammenslaatte vedlegget`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
         val redigert = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail()
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         val sammenslaatt = endreVedlegg(brev.info.id, "vedlegg1", redigert).resultOrFail()
 
         assertThat(sammenslaatt.blocks.map { it.id }).containsExactly(1, 2)
@@ -265,10 +278,10 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `lagring beholder saksbehandlers redigerte tekst ved merging`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Mal-tekst"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Mal-tekst")))
         val redigert = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Saksbehandlers tekst")
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Mal-tekst", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Mal-tekst", 2 to "Andre")))
         val sammenslaatt = endreVedlegg(brev.info.id, "vedlegg1", redigert).resultOrFail()
 
         assertThat(sammenslaatt.blocks.map { it.id }).containsExactly(1, 2)
@@ -278,15 +291,15 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `henting merger inn endringer fra malen uten aa lagre dem`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
         val redigert = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", redigert)).isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         assertThat(hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().blocks.map { it.id }).containsExactly(1, 2)
 
         // Merging ved henting skal ikke persisteres
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
         assertThat(hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().blocks.map { it.id }).containsExactly(1)
     }
 
@@ -297,7 +310,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         answerWithEditedAttachmentResult("vedlegg1" to vedlegg)
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", vedlegg)).isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat = emptyMap()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(emptyMap())
 
         assertThat(hentVedlegg(brev.info.id, "vedlegg1")).isFailure<VedleggFinnesIkkeIMal, _, _>()
     }
@@ -317,11 +330,11 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `tilbakestilling returnerer vedlegget slik malen produserer det naa`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
         val redigert = hentVedlegg(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", redigert)).isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         val tilbakestilt = tilbakestillVedlegg(brev.info.id, "vedlegg1").resultOrFail()
 
         assertThat(tilbakestilt).isEqualTo(malVedlegg(1 to "Foerste", 2 to "Andre").toEdit())
@@ -431,7 +444,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev().resultOrFail()
         val redigert = lagreRedigertVedlegg(brev.info.id)
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         assertThat(hentBrev(brev.info.id, reserverForRedigering = true)).isSuccess()
 
         assertThat(lagretVedlegg(brev.info.id).blocks.map { it.id }).containsExactly(1, 2)
@@ -443,7 +456,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev().resultOrFail()
         lagreRedigertVedlegg(brev.info.id)
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         assertThat(oppdaterBrev(brev.info.id)).isSuccess()
 
         assertThat(lagretVedlegg(brev.info.id).blocks.map { it.id }).containsExactly(1, 2)
@@ -455,7 +468,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev().resultOrFail()
         lagreRedigertVedlegg(brev.info.id)
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         brevbakerService.modelSpecificationResultat = TemplateModelSpecification(types = emptyMap(), letterModelTypeName = "BrevData1")
         assertThat(
             withPrincipal(saksbehandler1Principal) {
@@ -472,7 +485,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         lagreRedigertVedlegg(brev.info.id)
         assertThat(hentEllerOpprettPdf(brev)).isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste", 2 to "Andre")))
         penService.pesysBrevdata = brevdataResponseData.copy(brevdata = Api.GeneriskBrevdata().also { it["a"] = "b" })
 
         assertThat(hentEllerOpprettPdf(brev).resultOrFail().rendretBrevErEndret).isTrue()
@@ -481,7 +494,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `brev uten overstyrte vedlegg rendrer ingen vedlegg fra malen`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
 
         brevbakerService.renderRedigerbartVedleggKall.clear()
         assertThat(hentBrev(brev.info.id, reserverForRedigering = true)).isSuccess()
@@ -495,10 +508,10 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `brev med overstyrt vedlegg rendrer kun det overstyrte vedlegget`() {
         val brev = opprettBrev().resultOrFail()
         lagreRedigertVedlegg(brev.info.id)
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(
             VedleggId("vedlegg1") to malVedlegg(1 to "Foerste"),
             VedleggId("vedlegg2") to malVedlegg(1 to "Et annet vedlegg"),
-        )
+        ))
 
         brevbakerService.renderRedigerbartVedleggKall.clear()
         assertThat(oppdaterBrev(brev.info.id)).isSuccess()
@@ -539,8 +552,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `hentRedigerbareVedlegg bruker maltittelen naar vedlegget ikke er overstyrt`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup()))
 
         val info = hentRedigerbareVedlegg(brev.info.id).resultOrFail()
 
@@ -552,8 +564,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `hentRedigerbareVedlegg returnerer den redigerte tittelen naar vedlegget er overstyrt`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup()))
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", attachment("Mal-innhold", tittel = "Mal tittel", editedTittel = "Redigert tittel")))
             .isSuccess()
 
@@ -567,13 +578,11 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `hentRedigerbareVedlegg bruker den ferske maltittelen naar det overstyrte vedlegget ikke har redigert tittel`() {
         val brev = opprettBrev().resultOrFail()
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Gammel maltittel").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Gammel maltittel").toMarkup()))
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", attachment("Mal-innhold", tittel = "Gammel maltittel", editedTekst = "Redigert innhold")))
             .isSuccess()
 
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Ny maltittel").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Ny maltittel").toMarkup()))
 
         val info = hentRedigerbareVedlegg(brev.info.id).resultOrFail()
 
@@ -597,13 +606,186 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `hentRedigerbareVedlegg henter brevdata naar malen har redigerbare vedlegg`() {
         val brev = opprettBrev().resultOrFail()
         brevbakerService.harRedigerbareVedleggResultat = true
-        brevbakerService.renderRedigerbareVedleggResultat =
-            mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup())
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Mal tittel").toMarkup()))
 
         penService.utfoerteHentPesysBrevdataKall.clear()
         val info = hentRedigerbareVedlegg(brev.info.id).resultOrFail()
 
         assertThat(info).hasSize(1)
         assertThat(penService.utfoerteHentPesysBrevdataKall).isNotEmpty()
+    }
+
+    private fun malVedleggV2(vararg avsnitt: Pair<Int, String>, tittel: String = "Mal tittel"): AttachmentV2 =
+        attachmentV2Markup(
+            *avsnitt.map { (id, tekst) -> MarkupV2.paragraph(id, MarkupV2.literal(id * 10, tekst)) }.toTypedArray(),
+            title = tittel,
+        )
+
+    private fun EditV2.Attachment.foersteLiteral(): EditV2.Text.Literal =
+        (blocks.first() as EditV2.Block.Paragraph).content.first() as EditV2.Text.Literal
+
+    private fun EditV2.Attachment.medRedigertTekst(tekst: String): EditV2.Attachment {
+        val foerste = blocks.first() as EditV2.Block.Paragraph
+        val literal = foerste.content.first() as EditV2.Text.Literal
+        return copy(blocks = listOf(foerste.copy(content = listOf(literal.copy(editedText = tekst)))) + blocks.drop(1))
+    }
+
+    private fun EditV2.Attachment.medRedigertTittel(tittel: String): EditV2.Attachment {
+        val literal = title.text.first() as EditV2.Text.Literal
+        return copy(title = EditV2.Title(listOf(literal.copy(editedText = tittel))))
+    }
+
+    private suspend fun hentVedleggV2(brevId: BrevId, vedleggId: String): Outcome<EditV2.Attachment, BrevredigeringError>? =
+        withPrincipal(saksbehandler1Principal) {
+            hentRedigertVedlegg(
+                HentRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId))
+            )?.then { it.asV2() }
+        }
+
+    private suspend fun endreVedleggV2(
+        brevId: BrevId,
+        vedleggId: String,
+        vedlegg: EditV2.Attachment,
+    ): Outcome<EditV2.Attachment, BrevredigeringError>? =
+        withPrincipal(saksbehandler1Principal) {
+            endreRedigertVedlegg(
+                EndreRedigertVedleggHandler.Request(
+                    brevId = brevId,
+                    saksId = sak1.saksId,
+                    vedleggId = VedleggId(vedleggId),
+                    redigertVedlegg = VersjonertVedlegg.V2(vedlegg),
+                )
+            )?.then { it.asV2() }
+        }
+
+    private suspend fun tilbakestillVedleggV2(brevId: BrevId, vedleggId: String): Outcome<EditV2.Attachment, BrevredigeringError>? =
+        withPrincipal(saksbehandler1Principal) {
+            tilbakestillRedigertVedlegg(
+                TilbakestillRedigertVedleggHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = VedleggId(vedleggId))
+            )?.then { it.asV2() }
+        }
+
+    private fun lagretVedleggV2(brevId: BrevId): EditV2.Attachment =
+        transaction { BrevredigeringEntity[brevId].hentRedigertVedlegg(VedleggId("vedlegg1"))!!.asV2() }
+
+    private fun lagretMalVedleggV2(brevId: BrevId): EditV2.Attachment? =
+        transaction { RedigertVedlegg.find { RedigertVedleggTable.brevredigering eq brevId }.single().rendretVedlegg?.asV2() }
+
+    @Test
+    suspend fun `kan ikke lagre v2-vedlegg paa v1-brev`() {
+        val brev = opprettBrev().resultOrFail()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to malVedlegg(1 to "Foerste")))
+        val v2Vedlegg = EditV2.Attachment.from(malVedleggV2(1 to "Foerste"))
+
+        assertThrows<FeilMarkupVersjonException> {
+            endreVedleggV2(brev.info.id, "vedlegg1", v2Vedlegg)
+        }
+        assertThat(transaction { BrevredigeringEntity[brev.info.id].hentRedigertVedlegg(VedleggId("vedlegg1")) }).isNull()
+    }
+
+    @Test
+    suspend fun `kan ikke lagre v1-vedlegg paa v2-brev`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste")))
+
+        assertThrows<FeilMarkupVersjonException> {
+            endreVedlegg(brev.info.id, "vedlegg1", attachment("Foerste"))
+        }
+        assertThat(transaction { BrevredigeringEntity[brev.info.id].hentRedigertVedlegg(VedleggId("vedlegg1")) }).isNull()
+    }
+
+    @Test
+    suspend fun `kan lagre hente og tilbakestille redigert v2-vedlegg og bevare opprinnelig mal med hash`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        val malen = malVedleggV2(1 to "Foerste")
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malen))
+        val redigert = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
+
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", redigert)).isSuccess()
+        assertThat(lagretMalVedleggV2(brev.info.id)).isEqualTo(EditV2.Attachment.from(malen))
+        assertThat(lagretMalVedleggHash(brev.info.id)).isEqualTo(malen.stableHashCode)
+        assertThat(lagretVedleggV2(brev.info.id).foersteLiteral().editedText).isEqualTo("Redigert")
+
+        val nyMal = malVedleggV2(1 to "Foerste", 2 to "Andre")
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to nyMal))
+        val nyRedigert = lagretVedleggV2(brev.info.id).medRedigertTekst("Ny redigering")
+
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", nyRedigert)).isSuccess()
+        assertThat(lagretMalVedleggV2(brev.info.id)).isEqualTo(EditV2.Attachment.from(malen))
+        assertThat(lagretMalVedleggHash(brev.info.id)).isEqualTo(malen.stableHashCode)
+        assertThat(lagretVedleggV2(brev.info.id).blocks.map { it.id }).containsExactly(1, 2)
+        assertThat(lagretVedleggV2(brev.info.id).foersteLiteral().editedText).isEqualTo("Ny redigering")
+
+        val tilbakestilt = tilbakestillVedleggV2(brev.info.id, "vedlegg1").resultOrFail()
+        assertThat(tilbakestilt).isEqualTo(EditV2.Attachment.from(nyMal))
+        assertThat(tilbakestilt.foersteLiteral().editedText).isNull()
+    }
+
+    @Test
+    suspend fun `hentRedigerbareVedlegg returnerer maltittel og redigert tittel for v2-brev`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Innhold", tittel = "Gammel maltittel")))
+
+        assertThat(hentRedigerbareVedlegg(brev.info.id).resultOrFail().single().tittel).isEqualTo("Gammel maltittel")
+
+        val utenRedigertTittel = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert innhold")
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", utenRedigertTittel)).isSuccess()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Innhold", tittel = "Ny maltittel")))
+
+        assertThat(hentRedigerbareVedlegg(brev.info.id).resultOrFail().single().tittel).isEqualTo("Ny maltittel")
+
+        val medRedigertTittel = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTittel("Redigert tittel")
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", medRedigertTittel)).isSuccess()
+
+        assertThat(hentRedigerbareVedlegg(brev.info.id).resultOrFail().single().tittel).isEqualTo("Redigert tittel")
+    }
+
+    @OptIn(InternKonstruktoer::class)
+    @Test
+    suspend fun `henting oppdatering og tilbakestilling av v2-brev merger inn malendringer i lagrede v2-vedlegg`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste")))
+        val redigert = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", redigert)).isSuccess()
+
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste", 2 to "Andre")))
+        assertThat(hentBrev(brev.info.id, reserverForRedigering = true)).isSuccess()
+        assertThat(lagretVedleggV2(brev.info.id).blocks.map { it.id }).containsExactly(1, 2)
+        assertThat(lagretVedleggV2(brev.info.id).foersteLiteral().editedText).isEqualTo("Redigert")
+
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste", 2 to "Andre", 3 to "Tredje")))
+        assertThat(oppdaterBrevV2(brev.info.id, nyttRedigertbrev = brev.redigertBrev.asV2())).isSuccess()
+        assertThat(lagretVedleggV2(brev.info.id).blocks.map { it.id }).containsExactly(1, 2, 3)
+
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste", 2 to "Andre", 3 to "Tredje", 4 to "Fjerde")))
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(types = emptyMap(), letterModelTypeName = "BrevData1")
+        assertThat(
+            withPrincipal(saksbehandler1Principal) {
+                tilbakestillBrev(TilbakestillBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId))
+            }
+        ).isSuccess()
+        assertThat(lagretVedleggV2(brev.info.id).blocks.map { it.id }).containsExactly(1, 2, 3, 4)
+    }
+
+    @Test
+    suspend fun `utdatert v2-vedlegg gir beskjed om at det rendrede brevet er endret og sender overstyrt vedlegg ved pdf-rendring`() {
+        stageMarkupV2()
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste")))
+        val redigert = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert")
+        assertThat(endreVedleggV2(brev.info.id, "vedlegg1", redigert)).isSuccess()
+
+        brevbakerService.renderPdfV2VedleggKall.clear()
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess()
+        assertThat(brevbakerService.renderPdfV2VedleggKall.last().getValue(VedleggId("vedlegg1"))).isEqualTo(redigert.toMarkup())
+
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Foerste", 2 to "Andre")))
+        penService.pesysBrevdata = brevdataResponseData.copy(brevdata = Api.GeneriskBrevdata().also { it["a"] = "b" })
+
+        assertThat(hentEllerOpprettPdf(brev).resultOrFail().rendretBrevErEndret).isTrue()
     }
 }

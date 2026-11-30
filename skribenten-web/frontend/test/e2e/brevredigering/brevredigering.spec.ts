@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { formatISO } from "date-fns";
 
 import { AUTOSAVE_TIMER } from "~/components/ManagedLetterEditor/autosave_timer";
+import { type OppdaterBrevRequest } from "~/types/brev";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 
 const fixturesDir = path.resolve("test/e2e/fixtures");
@@ -138,8 +139,11 @@ test.describe("Brevredigering", () => {
   }
 
   test("lagrer signatur og saksbehandlerValg ved fortsett klikk", async ({ page }) => {
-    let lagreBrevCount = 0;
-    let requestBody: Record<string, unknown> = {};
+    const brev = { ...brevResponse, info: { ...brevResponse.info, saksId: 123456 } };
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+      route.fulfill({ json: brev }),
+    );
+    const requests: OppdaterBrevRequest[] = [];
 
     await page.route(
       (url: URL) => url.pathname.includes("/sak/123456/brev/1") && !url.search.includes("reserver"),
@@ -147,9 +151,9 @@ test.describe("Brevredigering", () => {
         if (route.request().method() !== "PUT") {
           return route.fallback();
         }
-        lagreBrevCount++;
-        requestBody = route.request().postDataJSON();
-        await route.fulfill({ json: brevResponse });
+        const body: OppdaterBrevRequest = route.request().postDataJSON();
+        requests.push(body);
+        await route.fulfill({ json: { ...brev, ...body } });
       },
     );
 
@@ -161,33 +165,45 @@ test.describe("Brevredigering", () => {
     // Change "Underskrift" field
     await page.getByLabel("Underskrift").fill("Det nye saksbehandlernavnet");
 
-    // Click "Fortsett" and then "Fortsett til brevbehandler"
     await page.getByText("Fortsett", { exact: true }).click();
-
-    const responsePromise = page.waitForResponse(
-      (resp) =>
-        resp.url().includes("/sak/123456/brev/1") &&
-        !resp.url().includes("reserver") &&
-        resp.request().method() === "PUT",
-      { timeout: 20000 },
-    );
+    await expect(page.getByRole("heading", { name: "Du må velge tekst" })).toBeVisible();
     await page.getByText("Fortsett til brevbehandler").click();
-    const response = await responsePromise;
-
-    expect(response.status()).toBe(200);
-    expect((requestBody as Record<string, unknown>).saksbehandlerValg).toEqual({
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].saksbehandlerValg).toEqual({
       mottattSoeknad: "2024-07-24",
       ytelse: "alderspensjon",
       land: "Mars",
       svartidUker: "10",
     });
-    expect(
-      ((requestBody as Record<string, unknown>).redigertBrev as Record<string, Record<string, unknown>>).signatur
-        .saksbehandlerNavn,
-    ).toBe("Det nye saksbehandlernavnet");
+    expect(requests[1].redigertBrev?.signatur.saksbehandlerNavn).toBe("Det nye saksbehandlernavnet");
+  });
 
+  test("Fortsett uten endringer varsler om manglende tekstvalg uten ekstra lagring", async ({ page }) => {
+    const brev = { ...brevResponse, info: { ...brevResponse.info, saksId: 123456 } };
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+      route.fulfill({ json: brev }),
+    );
+    const frigiReservasjon: (string | null)[] = [];
+    await page.route(
+      (url: URL) => url.pathname.includes("/sak/123456/brev/1") && url.searchParams.has("frigiReservasjon"),
+      async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        frigiReservasjon.push(new URL(route.request().url()).searchParams.get("frigiReservasjon"));
+        await route.fulfill({ json: { ...brev, ...route.request().postDataJSON() } });
+      },
+    );
+
+    await page.goto("/saksnummer/123456/brev/1");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+
+    await page.getByText("Fortsett", { exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Du må velge tekst" })).toBeVisible();
+    expect(frigiReservasjon).toEqual([]);
+
+    await page.getByText("Fortsett til brevbehandler").click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
-    expect(lagreBrevCount).toBe(1);
+    expect(frigiReservasjon).toEqual(["true"]);
   });
 
   test("Blokkerer redigering om brev er reservert av noen andre", async ({ page }) => {

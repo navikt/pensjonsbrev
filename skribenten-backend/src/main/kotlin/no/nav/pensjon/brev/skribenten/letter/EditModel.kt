@@ -102,7 +102,17 @@ object Edit {
         abstract val content: List<ParagraphContent>
         abstract val deletedContent: List<Int>
         abstract val originalType: Type?
-        abstract val missingFromTemplate: Boolean
+        abstract val decision: DecisionRequest?
+
+        data class DecisionRequest(val type: Type, val status: Decision) {
+            enum class Type {
+                MISSING_FROM_RENDERED, NEW_IN_RENDERED
+            }
+
+            enum class Decision {
+                ACCEPTED, PENDING
+            }
+        }
 
         @JsonIgnore
         fun isChangedType() = type != (originalType ?: type)
@@ -116,7 +126,7 @@ object Edit {
             override val deletedContent: List<Int> = emptyList(),
             override val originalType: Type? = null,
             override val parentId: Int? = null,
-            override val missingFromTemplate: Boolean = false,
+            override val decision: DecisionRequest? = null,
         ) : Block(Type.TITLE1)
 
         data class Title2(
@@ -126,7 +136,7 @@ object Edit {
             override val deletedContent: List<Int> = emptyList(),
             override val originalType: Type? = null,
             override val parentId: Int? = null,
-            override val missingFromTemplate: Boolean = false,
+            override val decision: DecisionRequest? = null,
         ) : Block(Type.TITLE2)
 
         data class Title3(
@@ -136,7 +146,7 @@ object Edit {
             override val deletedContent: List<Int> = emptyList(),
             override val originalType: Type? = null,
             override val parentId: Int? = null,
-            override val missingFromTemplate: Boolean = false,
+            override val decision: DecisionRequest? = null,
         ) : Block(Type.TITLE3)
 
         data class Paragraph(
@@ -146,7 +156,7 @@ object Edit {
             override val deletedContent: List<Int> = emptyList(),
             override val originalType: Type? = null,
             override val parentId: Int? = null,
-            override val missingFromTemplate: Boolean = false,
+            override val decision: DecisionRequest? = null,
         ) : Block(Type.PARAGRAPH)
     }
 
@@ -406,6 +416,3 @@ fun Edit.ParagraphContent.Table.Row.toMarkup(): ParagraphContent.Table.Row =
 
 fun Edit.ParagraphContent.Table.Cell.toMarkup(): ParagraphContent.Table.Cell =
     ParagraphContentImpl.TableImpl.CellImpl(id = id ?: 0, text = text.toMarkup())
-
-
-

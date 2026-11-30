@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc",
     "check-types": "tsc --noemit",
+    "test": "npm run build && node --test test/*.test.mjs",
     "format": "biome format --write .",
     "lint": "biome check .",
     "lint:write": "biome check --write ."
@@ -14,14 +15,17 @@
   "author": "Nav",
   "license": "MIT",
   "dependencies": {
+    "@navikt/oasis": "4.2.3",
     "@navikt/vite-mode": "1.0.1",
     "express": "5.3.0",
-    "http-proxy-middleware": "4.2.1"
+    "http-proxy-middleware": "4.2.2",
+    "morgan": "1.12.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.3",
+    "@biomejs/biome": "2.6.8",
     "@types/express": "5.0.6",
-    "lint-staged": "17.6.0",
+    "@types/morgan": "1.9.10",
+    "lint-staged": "17.6.2",
     "typescript": "7.0.2"
   }
 }
