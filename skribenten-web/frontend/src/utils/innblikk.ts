@@ -1,6 +1,8 @@
 import { addMonths, startOfMonth } from "date-fns";
 import Cookies from "js-cookie";
 
+import { type ResolveInnblikkPath } from "./innblikkPath";
+
 /** API-et sporingsskriptet til Innblikk eksponerer som `globalThis.sporing`. */
 interface SporingApi {
   track: (eventName: string, eventData?: Record<string, string | number | boolean>) => void | Promise<void>;
@@ -47,8 +49,6 @@ type InnblikkPayload = {
   name?: string;
   data?: Record<string, unknown>;
 };
-
-type ResolveInnblikkPath = (value: string) => Promise<string>;
 
 declare global {
   var sporing: SporingApi | undefined;
@@ -139,8 +139,8 @@ export async function beforeSend(
   { id } = { id: getOrCreateUserId() },
 ): Promise<InnblikkPayload> {
   const [url, referrer] = await Promise.all([
-    resolvePath(payload.url),
-    payload.referrer ? resolvePath(payload.referrer) : "",
+    resolvePath(payload.url, "url"),
+    resolvePath(payload.referrer, "referrer"),
   ]);
   return {
     ...payload,

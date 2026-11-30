@@ -4,13 +4,14 @@ import path from "node:path";
 import { addServeSpaHandler, addViteModeHtmlToResponse, serveViteMode, ViteModeCspPolicy } from "@navikt/vite-mode";
 import express, { type Express } from "express";
 
-function injectInnblikkConfig(html: string): string {
+function injectInnblikkConfig(html: string, referrerPolicy: string): string {
   return html
     .replace("{{UMAMI_HOST_URL}}", process.env.UMAMI_HOST_URL ?? "")
-    .replace("{{UMAMI_WEBSITE_ID}}", process.env.UMAMI_WEBSITE_ID ?? "");
+    .replace("{{UMAMI_WEBSITE_ID}}", process.env.UMAMI_WEBSITE_ID ?? "")
+    .replace("{{INNBLIKK_REFERRER_POLICY}}", referrerPolicy);
 }
 
-function setupViteMode(server: Express, websiteId: string | undefined) {
+function setupViteMode(server: Express, websiteId: string | undefined, referrerPolicy: string) {
   if (!websiteId) {
     serveViteMode(server, {});
     return;
@@ -21,7 +22,9 @@ function setupViteMode(server: Express, websiteId: string | undefined) {
     templateTransform: (html) =>
       html.replace(
         "</head>",
-        `<meta name="umami-host-url" content="${devProxy}"><meta name="umami-website-id" content="${websiteId}"></head>`,
+        `<meta name="umami-host-url" content="${devProxy}">
+         <meta name="umami-website-id" content="${websiteId}">
+         <meta name="innblikk-referrer-policy" content="${referrerPolicy}"></head>`,
       ),
   });
   server.get("*splat", (_req, res, next) => {
@@ -41,12 +44,14 @@ function setupViteMode(server: Express, websiteId: string | undefined) {
 
 export function setupStaticRoutes(server: Express, publicDir = "./public") {
   server.use(express.static(publicDir, { index: false }));
-  setupViteMode(server, process.env.VITE_MODE_INNBLIKK_WEBSITE_ID);
+  const policy = process.env.INNBLIKK_REFERRER_POLICY;
+  const referrerPolicy = policy === "prod" || policy === "q2" ? policy : "";
+  setupViteMode(server, process.env.VITE_MODE_INNBLIKK_WEBSITE_ID, referrerPolicy);
 
   // When deployed, the built frontend is copied into the public directory. If running BFF locally the directory will not exist.
   const spaFilePath = path.resolve(publicDir, "index.html");
   try {
-    const injected = injectInnblikkConfig(fs.readFileSync(spaFilePath, "utf-8"));
+    const injected = injectInnblikkConfig(fs.readFileSync(spaFilePath, "utf-8"), referrerPolicy);
 
     server.get("*splat", (_req, res) => {
       res.type("html").send(injected);

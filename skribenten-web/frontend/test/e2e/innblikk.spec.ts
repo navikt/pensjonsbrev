@@ -12,10 +12,17 @@ const SCRIPT_URL = /^https:\/\/cdn\.nav\.no\/team-researchops\/sporing\/sporing(
 
 type AnalyticsEvent = {
   type: string;
-  payload: { id?: string; website: string; url: string; name?: string; data?: Record<string, unknown> };
+  payload: {
+    id?: string;
+    website: string;
+    url: string;
+    referrer: string;
+    name?: string;
+    data?: Record<string, unknown>;
+  };
 };
 
-async function interceptAnalytics(context: BrowserContext, baseURL: string, origin: string) {
+async function interceptAnalytics(context: BrowserContext, baseURL: string, origin: string, policy: string) {
   const events: AnalyticsEvent[] = [];
   // Pinned copy of sporing.js: both variants use the same hook and payload.
   await context.route(SCRIPT_URL, (route) =>
@@ -36,7 +43,11 @@ async function interceptAnalytics(context: BrowserContext, baseURL: string, orig
     if (route.request().isNavigationRequest()) {
       const html = (await response.text())
         .replace("{{UMAMI_WEBSITE_ID}}", WEBSITE_ID)
-        .replace("{{UMAMI_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no");
+        .replace("{{UMAMI_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no")
+        .replace(
+          /content="[^"]*" name="innblikk-referrer-policy"/,
+          `content="${policy}" name="innblikk-referrer-policy"`,
+        );
       return route.fulfill({ response, body: html });
     }
     return route.fulfill({ response });
@@ -50,7 +61,7 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
   baseURL,
 }) => {
   const origin = "https://pensjon-skribenten.intern.nav.no";
-  const events = await interceptAnalytics(context, baseURL as string, origin);
+  const events = await interceptAnalytics(context, baseURL as string, origin, "prod");
   let releaseScript: () => void = () => {};
   const scriptReleased = new Promise<void>((resolve) => {
     releaseScript = resolve;
@@ -85,23 +96,40 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
 
 for (const environment of [
   {
+    policy: "prod",
     domain: "intern.nav.no",
     skribenten: "https://pensjon-skribenten.intern.nav.no",
     penny: "https://pensjon-penny.intern.nav.no",
   },
   {
+    policy: "q2",
     domain: "dev.nav.no",
     skribenten: "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no",
     penny: "https://pensjon-penny-q2.intern.dev.nav.no",
   },
 ]) {
   test.describe(environment.domain, () => {
+    test("første sidevisning beholder bare domenet når brukeren kommer fra Penny", async ({
+      context,
+      page,
+      baseURL,
+    }) => {
+      const events = await interceptAnalytics(context, baseURL as string, environment.skribenten, environment.policy);
+      await setupSakStubs(page);
+      await page.goto(`${environment.skribenten}/personvern`, { referer: `${environment.penny}/sak/123?valg=42` });
+      await expect
+        .poll(() => events.find((event) => event.type === "event" && !event.payload.name))
+        .toMatchObject({
+          payload: { url: "/personvern", referrer: environment.penny },
+        });
+    });
+
     test("bruker Pennys cookie på sidevisninger og hendelser gjennom trackEvent", async ({
       context,
       page,
       baseURL,
     }) => {
-      const events = await interceptAnalytics(context, baseURL as string, environment.skribenten);
+      const events = await interceptAnalytics(context, baseURL as string, environment.skribenten, environment.policy);
       await setupSakStubs(page);
       await page.addInitScript(() => {
         window.open = () => null;
@@ -184,7 +212,7 @@ for (const environment of [
       page,
       baseURL,
     }) => {
-      const events = await interceptAnalytics(context, baseURL as string, environment.skribenten);
+      const events = await interceptAnalytics(context, baseURL as string, environment.skribenten, environment.policy);
       await setupSakStubs(page);
       const now = new Date();
       // Cookie expiry uses the real browser clock, so keep both simulated months in the future.
@@ -215,6 +243,7 @@ for (const environment of [
       expect(events[identifyIndex].payload.id).toBe(cookie.value);
       expect(events[pageviewIndex].payload.id).toBe(cookie.value);
       expect(events[pageviewIndex].payload.website).toBe(WEBSITE_ID);
+      expect(events[pageviewIndex].payload.referrer).toBe("");
 
       await page.evaluate(() => {
         history.pushState({}, "", `${location.pathname}?innblikk-e2e=navigation`);

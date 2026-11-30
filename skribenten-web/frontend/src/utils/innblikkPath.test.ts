@@ -25,7 +25,47 @@ it.each([
   ["/saksnummer/123/brevvelger/mal/e001", "/saksnummer/:saksId/brevvelger/mal/:templateId"],
   ["/saksnummer/123/brevvelger/mal/ugyldig%2Fverdi", "/saksnummer/:saksId/brevvelger/mal/:templateId"],
 ])("gjør %s om til %s", async (value, expected) => {
-  expect(await resolvePath(value)).toBe(expected);
+  expect(await resolvePath(value, "url")).toBe(expected);
+  expect(await resolvePath(value, "referrer")).toBe(value ? expected : "");
+});
+
+describe("eksterne henvisningskilder", () => {
+  it.each([
+    ["prod", "https://pensjon-psak.intern.nav.no"],
+    ["prod", "https://pensjon-psak.nais.adeo.no"],
+    ["prod", "https://pensjon-penny.intern.nav.no"],
+    ["q2", "https://pensjon-psak-q2.intern.dev.nav.no"],
+    ["q2", "https://pensjon-psak-q2.ansatt.dev.nav.no"],
+    ["q2", "https://pensjon-penny-q2.intern.dev.nav.no"],
+    ["q2", "https://pensjon-penny-q2.ansatt.dev.nav.no"],
+  ])("beholder bare opphavet til henvisningssiden %s: %s", async (policy, origin) => {
+    const referrer = `${origin}/bruker/123?valg=42#detaljer`;
+    const resolve = createInnblikkPathResolver(router, queryClient, policy);
+    expect(await resolve(referrer, "referrer")).toBe(origin);
+    expect(await resolve(referrer, "url")).toBe("<ekstern>");
+    const other = createInnblikkPathResolver(router, queryClient, policy === "q2" ? "prod" : "q2");
+    expect(await other(referrer, "referrer")).toBe("<ekstern>");
+  });
+
+  it.each([
+    [undefined, "https://pensjon-penny.intern.nav.no"],
+    ["ukjent", "https://pensjon-penny.intern.nav.no"],
+    ["prod", "https://pensjon-penny.intern.nav.no.example.org"],
+    ["prod", "https://pensjon-penny.intern.nav.no@andre.example.org"],
+    ["prod", "https://pensjon-penny.intern.nav.no:8443"],
+    ["prod", "http://pensjon-penny.intern.nav.no"],
+    ["prod", "blob:https://pensjon-penny.intern.nav.no/123"],
+  ])("holder andre henvisningssider skjult (%s, %s)", async (policy, referrer) => {
+    const resolve = createInnblikkPathResolver(router, queryClient, policy);
+    expect(await resolve(referrer, "referrer")).toBe("<ekstern>");
+  });
+
+  it("sender ikke brukernavn fra en godkjent henvisningsside", async () => {
+    const resolve = createInnblikkPathResolver(router, queryClient, "prod");
+    expect(await resolve("https://bruker@pensjon-penny.intern.nav.no/sak/123", "referrer")).toBe(
+      "https://pensjon-penny.intern.nav.no",
+    );
+  });
 });
 
 describe("verifisering mot brevkatalogen", () => {
@@ -48,16 +88,16 @@ describe("verifisering mot brevkatalogen", () => {
 
   it("henter ikke metadata for andre ruter eller når katalogen finnes i hurtigbufferen", async () => {
     const { client, get, resolve } = setup();
-    expect(await resolve("/personvern")).toBe("/personvern");
+    expect(await resolve("/personvern", "url")).toBe("/personvern");
     client.setQueryData(getBrevmetadata.queryKey, [{ id: "E001" }]);
-    expect(await resolve(mal)).toBe(verified);
+    expect(await resolve(mal, "url")).toBe(verified);
     expect(get).not.toHaveBeenCalled();
   });
 
   it("bruker svaret fra brevvelgerens pågående forespørsel", async () => {
     const { client, request, get, resolve } = setup();
     const chooserQuery = client.ensureQueryData(getBrevmetadata);
-    const path = resolve(mal);
+    const path = resolve(mal, "url");
     await vi.advanceTimersByTimeAsync(100);
     request.resolve({ data: [{ id: "E001" }] });
     expect(await path).toBe(verified);
@@ -67,21 +107,21 @@ describe("verifisering mot brevkatalogen", () => {
 
   it("beholder maskeringen hvis oppslaget feiler", async () => {
     const { request, resolve } = setup();
-    const path = resolve(mal);
+    const path = resolve(mal, "url");
     request.reject(new Error("Katalogen er utilgjengelig"));
     expect(await path).toBe(masked);
   });
 
   it("slutter å vente uten å avbryte oppslaget som brevvelgeren bruker", async () => {
     const { client, request, get, resolve } = setup();
-    const path = resolve(mal);
+    const path = resolve(mal, "referrer");
     const chooserQuery = client.ensureQueryData(getBrevmetadata);
     await vi.advanceTimersByTimeAsync(500);
     expect(await path).toBe(masked);
 
     request.resolve({ data: [{ id: "E001" }] });
     expect(await chooserQuery).toEqual([{ id: "E001" }]);
-    expect(await resolve(mal)).toBe(verified);
+    expect(await resolve(mal, "referrer")).toBe(verified);
     expect(get).toHaveBeenCalledTimes(1);
   });
 });

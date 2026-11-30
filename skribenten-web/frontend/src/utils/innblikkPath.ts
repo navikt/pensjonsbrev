@@ -6,6 +6,22 @@ import { type LetterMetadata } from "~/types/apiTypes";
 
 const CATALOGUE_WAIT_MS = 500;
 
+const referrerOrigins = {
+  prod: new Set([
+    "https://pensjon-psak.intern.nav.no",
+    "https://pensjon-psak.nais.adeo.no",
+    "https://pensjon-penny.intern.nav.no",
+  ]),
+  q2: new Set([
+    "https://pensjon-psak-q2.intern.dev.nav.no",
+    "https://pensjon-psak-q2.ansatt.dev.nav.no",
+    "https://pensjon-penny-q2.intern.dev.nav.no",
+    "https://pensjon-penny-q2.ansatt.dev.nav.no",
+  ]),
+};
+
+export type ResolveInnblikkPath = (value: string, field: "url" | "referrer") => Promise<string>;
+
 async function getTrackingCatalogue(queryClient: QueryClient) {
   const cached = queryClient.getQueryData<LetterMetadata[]>(getBrevmetadata.queryKey);
   if (cached) return cached;
@@ -24,12 +40,22 @@ async function getTrackingCatalogue(queryClient: QueryClient) {
   }
 }
 
-export function createInnblikkPathResolver(router: RegisteredRouter, queryClient: QueryClient) {
-  return async (value: string): Promise<string> => {
+export function createInnblikkPathResolver(
+  router: RegisteredRouter,
+  queryClient: QueryClient,
+  policy?: string,
+): ResolveInnblikkPath {
+  const allowedOrigins = policy === "prod" || policy === "q2" ? referrerOrigins[policy] : undefined;
+  return async (value, field) => {
+    if (!value) return field === "referrer" ? "" : "<ukjent>";
     const origin = globalThis.location.origin;
-    if (!value || !URL.canParse(value, origin)) return "<ukjent>";
+    if (!URL.canParse(value, origin)) return "<ukjent>";
     const url = new URL(value, origin);
-    if (url.origin !== origin) return "<ekstern>";
+    if (url.origin !== origin) {
+      return field === "referrer" && url.protocol === "https:" && allowedOrigins?.has(url.origin)
+        ? url.origin
+        : "<ekstern>";
+    }
 
     const [, params, route] = router.getMatchedRoutes(url.pathname);
     if (!route || params["**"]) return "<ukjent>";

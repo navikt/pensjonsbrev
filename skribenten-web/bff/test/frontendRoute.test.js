@@ -14,9 +14,11 @@ const prodProxy = "https://reops-event-proxy.nav.no";
 process.env.UMAMI_HOST_URL = prodProxy;
 process.env.UMAMI_WEBSITE_ID = "production-website";
 
-async function openShell(t, viteWebsiteId, viteMode) {
+async function openShell(t, viteWebsiteId, viteMode, policy) {
   if (viteWebsiteId === undefined) delete process.env.VITE_MODE_INNBLIKK_WEBSITE_ID;
   else process.env.VITE_MODE_INNBLIKK_WEBSITE_ID = viteWebsiteId;
+  if (policy === undefined) delete process.env.INNBLIKK_REFERRER_POLICY;
+  else process.env.INNBLIKK_REFERRER_POLICY = policy;
   const app = express();
   setupStaticRoutes(app, fileURLToPath(new URL("../../frontend", import.meta.url)));
   const request = new IncomingMessage(new Socket());
@@ -34,17 +36,18 @@ async function openShell(t, viteWebsiteId, viteMode) {
 
 for (const id of [undefined, ""]) {
   test(`Vite-modus uten sporing når sporingskoden er ${id === undefined ? "utelatt" : "tom"}`, async (t) => {
-    const { html, csp } = await openShell(t, id, true);
+    const { html, csp } = await openShell(t, id, true, "prod");
     assert.match(html, /\/@vite\/client/);
-    assert.doesNotMatch(html, /umami-website-id|umami-host-url|production-website/);
+    assert.doesNotMatch(html, /umami-website-id|umami-host-url|innblikk-referrer-policy|production-website/);
     assert.ok(!csp.includes(devScript) && !csp.includes(devProxy));
   });
 }
 
 test("Vite-modus bruker utviklingskoden og beholder Vites CSP", async (t) => {
-  const { html, csp } = await openShell(t, "development-website", true);
+  const { html, csp } = await openShell(t, "development-website", true, "q2");
   assert.ok(html.includes('name="umami-website-id" content="development-website"'));
   assert.ok(html.includes(`name="umami-host-url" content="${devProxy}"`));
+  assert.ok(html.includes('name="innblikk-referrer-policy" content="q2"'));
   assert.ok(!html.includes("production-website"));
   const directives = csp.split(";").map((directive) => directive.trim().split(/\s+/));
   for (const name of ["script-src", "script-src-elem"]) {
@@ -56,8 +59,18 @@ test("Vite-modus bruker utviklingskoden og beholder Vites CSP", async (t) => {
 });
 
 test("vanlig frontend beholder produksjonskoden uten Vite-konfigurasjon", async (t) => {
-  const { html, csp } = await openShell(t, undefined, false);
+  const { html, csp } = await openShell(t, undefined, false, "prod");
   assert.ok(html.includes('content="production-website" name="umami-website-id"'));
   assert.ok(html.includes(`content="${prodProxy}" name="umami-host-url"`));
+  assert.ok(html.includes('content="prod" name="innblikk-referrer-policy"'));
   assert.equal(csp, undefined);
+});
+
+test("utelatt eller ukjent miljø åpner ikke for eksterne henvisningskilder", async (t) => {
+  for (const policy of [undefined, "ukjent"]) {
+    const normal = await openShell(t, undefined, false, policy);
+    const vite = await openShell(t, "development-website", true, policy);
+    assert.ok(normal.html.includes('content="" name="innblikk-referrer-policy"'));
+    assert.ok(vite.html.includes('name="innblikk-referrer-policy" content=""'));
+  }
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { beforeSend, getDomain, getOrCreateUserId, initInnblikk, trackEvent } from "~/utils/innblikk";
+import { type ResolveInnblikkPath } from "~/utils/innblikkPath";
 
 declare const jsdom: { reconfigure(options: { url: string }): void };
 
@@ -18,10 +19,10 @@ const payload = {
   url: "/personvern",
   referrer: "",
 };
-const resolvePath = vi.fn<(value: string) => Promise<string>>();
+const resolvePath = vi.fn<ResolveInnblikkPath>();
 
 beforeEach(() => {
-  resolvePath.mockReset().mockResolvedValue("/personvern");
+  resolvePath.mockReset().mockImplementation(async (_value, field) => (field === "url" ? "/personvern" : ""));
   getCookie.mockReset();
   setCookie.mockReset();
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -137,7 +138,10 @@ describe("sanitering av sporingsdata", () => {
       title: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
       referrer: "/saksnummer/:saksId/brevvelger",
     });
-    expect(resolvePath.mock.calls).toEqual([[url], [referrer]]);
+    expect(resolvePath.mock.calls).toEqual([
+      [url, "url"],
+      [referrer, "referrer"],
+    ]);
   });
 });
 

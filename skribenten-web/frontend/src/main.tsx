@@ -46,7 +46,8 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 });
 
-initInnblikk(createInnblikkPathResolver(router, queryClient));
+const referrerPolicy = document.querySelector<HTMLMetaElement>('meta[name="innblikk-referrer-policy"]')?.content;
+initInnblikk(createInnblikkPathResolver(router, queryClient, referrerPolicy));
 
 // Register things for typesafety
 declare module "@tanstack/react-router" {
