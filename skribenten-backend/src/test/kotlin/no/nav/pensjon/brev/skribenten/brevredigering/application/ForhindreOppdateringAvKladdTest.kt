@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
+import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
 import no.nav.brev.brevbaker.StableHashCode
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRedigertVedleggHandler
@@ -62,7 +63,7 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
             endretVedlegg to malVedlegg("endret ny tekst", 22),
             vedleggUtenHash to malVedlegg("uten hash ny tekst", 3),
         )
-        brevbakerService.renderRedigerbareVedleggResultat = nyeMaler
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(nyeMaler)
         return brev to nyeMaler
     }
 
@@ -86,7 +87,7 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
     @Test
     suspend fun `vedlegg som er fjernet fra malen hindrer ikke fletting av andre vedlegg`() {
         val (brev, nyeMaler) = brevMedVedleggOgNyeMaler()
-        brevbakerService.renderRedigerbareVedleggResultat = nyeMaler - endretVedlegg
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(nyeMaler - endretVedlegg)
 
         assertThat(hentBrev(brev.info.id, reserverForRedigering = true)).isSuccess()
 
@@ -238,7 +239,7 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
     suspend fun `pdf gir ikke beskjed om endret vedlegg naar vedleggsmalen er endret`() {
         val brev = opprettBrev().resultOrFail()
         lagreVedlegg(brev.info.id, endretVedlegg, malVedlegg("endret", 2))
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(endretVedlegg to malVedlegg("endret ny tekst", 22))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(endretVedlegg to malVedlegg("endret ny tekst", 22)))
 
         assertThat(hentEllerOpprettPdf(brev).resultOrFail().rendretBrevErEndret).isFalse()
     }
