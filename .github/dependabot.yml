@@ -57,6 +57,8 @@ updates:
           - "io.getunleash*"
           - "io.ktor*"
           - "io.micrometer*"
+          - "io.netty*"
+          - "io.opentelemetry*"
           - "org.apache.logging.log4j*"
           - "no.nav*"
           - "org.apache.pdfbox*"
@@ -112,18 +114,18 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      actions:
+        patterns:
+          - "actions/*"
       codeql:
         patterns:
           - "github/codeql-action*"
       gradle:
         patterns:
           - "gradle/actions/*"
-      trygge:
+      nais-og-docker:
         patterns:
-          - "dorny/paths-filter"
-          - "actions/labeler"
-      nais:
-        patterns:
+          - "docker/*"
           - "nais/*"
 
   # ==============
