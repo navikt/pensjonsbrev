@@ -16,7 +16,7 @@ object InnvilgelseEllerOpphoerILoepetAvAaret : OutlinePhrase<LangBokmalNynorsk>(
         paragraph {
             text(
                 bokmal { +"Dersom du har uføretrygd i deler av året (ved opphør eller innvilgelse etter 1. januar), blir fribeløp, bunnfradrag og inntektstak lavere. Dette får bare betydning for deg som har inntekt ved siden av uføretrygden." },
-                nynorsk { +"Dersom du har uføretrygd i delar av året (ved opphør eller innvilging etter 1. januar), blir fribeløp, botnfrådrag og inntektstak lågare. Dette får berre betydning for deg som har inntekt ved sidan av uføretrygda." }
+                nynorsk { +"Dersom du har uføretrygd i delar av året (ved opphøyr eller innvilging etter 1. januar), blir fribeløp, botnfrådrag og inntektstak lågare. Dette får berre betydning for deg som har inntekt ved sidan av uføretrygda." }
             )
         }
         paragraph {
