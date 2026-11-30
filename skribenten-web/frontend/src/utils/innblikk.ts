@@ -2,6 +2,7 @@ import { addMonths, startOfMonth } from "date-fns";
 import Cookies from "js-cookie";
 
 import { type ResolveInnblikkPath } from "./innblikkPath";
+import { createVisibleTimeTracker, type VisibleTimePage } from "./visibleTime";
 
 /** API-et sporingsskriptet til Innblikk eksponerer som `globalThis.sporing`. */
 interface SporingApi {
@@ -32,6 +33,7 @@ export type InnblikkEventName =
   | "tekst erstattet"
   | "tid brukt i attestering"
   | "tid brukt i editor"
+  | "synlig tid på side"
   | "tilbakestill mottaker klikket"
   | "blokk beholdt"
   | "blokk slettet"
@@ -60,7 +62,7 @@ type RecordedEvent = InnblikkVisit & Pick<InnblikkPayload, "name" | "data">;
 declare global {
   var sporing: SporingApi | undefined;
   var sanitizeSkribentenInnblikkPayload:
-    | ((type: string, payload: InnblikkPayload) => false | Promise<InnblikkPayload | false>)
+    | ((type: string, payload: InnblikkPayload) => InnblikkPayload | false | Promise<InnblikkPayload | false>)
     | undefined;
 }
 
@@ -77,6 +79,10 @@ const MAX_PENDING_EVENTS = 100;
 
 export function captureInnblikkVisit(pathname?: string): InnblikkVisit | undefined {
   return activeRecorder?.currentVisit(pathname);
+}
+
+export function setVisibleTimeReady(path: string, ready: boolean): void {
+  activeRecorder?.visibleTime.ready(path, ready);
 }
 
 export const trackEvent = (
@@ -162,6 +168,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   let timer: { name: RouteDurationEvent; startedAt: number } | undefined;
   let pending: RecordedEvent[] | undefined = [];
   const owned = new WeakSet<InnblikkPayload>();
+  const prepared = new WeakSet<InnblikkPayload>();
   let previous: Promise<unknown> = Promise.resolve();
 
   function contextAt(url: string): InnblikkVisit {
@@ -171,6 +178,33 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   function currentVisit(pathname?: string): InnblikkVisit {
     return pathname === undefined ? (visit ?? initialVisit) : contextAt(location.origin + pathname);
   }
+
+  const visibleTime = createVisibleTimeTracker(
+    async (context) => {
+      const [url, referrer] = await Promise.all([
+        resolvePath(context.url, "url"),
+        resolvePath(context.referrer, "referrer"),
+      ]);
+      return { url, referrer };
+    },
+    (context, page, varighetMs) => {
+      if (!globalThis.sporing) return;
+      try {
+        void globalThis.sporing.track((defaults) => {
+          const payload = {
+            ...defaults,
+            ...context,
+            name: "synlig tid på side",
+            data: { side: page, varighetMs },
+          };
+          prepared.add(payload);
+          return payload;
+        });
+      } catch (error) {
+        if (import.meta.env.DEV) console.warn("[Innblikk] tracking failed:", error);
+      }
+    },
+  );
 
   function send(event: RecordedEvent) {
     try {
@@ -190,6 +224,11 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   }
 
   function preparePayload(type: string, payload: InnblikkPayload) {
+    if (prepared.delete(payload)) {
+      const id = getOrCreateUserId();
+      if (id) identify(id);
+      return { ...payload, id, title: payload.url };
+    }
     // Keep the SDK's named click events, but discard its timer-based pageviews.
     const recorded = owned.delete(payload);
     if (type === "event" && !payload.name && !recorded) return false as const;
@@ -213,7 +252,8 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   return {
     preparePayload,
     currentVisit,
-    recordVisit(publicHref: string, durationEvent?: RouteDurationEvent) {
+    visibleTime,
+    recordVisit(publicHref: string, durationEvent?: RouteDurationEvent, visibleTimePage?: VisibleTimePage) {
       // Child visits update the URL and referrer without restarting the parent route's timer.
       if (timer?.name !== durationEvent) {
         const now = Date.now();
@@ -231,6 +271,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
       const url = location.origin + publicHref.split(/[?#]/, 1)[0];
       if (visit?.url === url) return;
       visit = contextAt(url);
+      visibleTime.visit(new URL(url).pathname, visibleTimePage, visit);
       record(visit);
     },
     recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData, eventVisit = currentVisit()) {
@@ -263,7 +304,9 @@ function getInnblikkConfig() {
 
 export function initInnblikk(
   createPathResolver: (referrerPolicy?: string) => ResolveInnblikkPath,
-  subscribeToVisits: (onVisit: (href: string, durationEvent?: RouteDurationEvent) => void) => () => void,
+  subscribeToVisits: (
+    onVisit: (href: string, durationEvent?: RouteDurationEvent, visibleTimePage?: VisibleTimePage) => void,
+  ) => () => void,
 ): void {
   const config = getInnblikkConfig();
   if (!config || document.getElementById(SCRIPT_ID)) return;
@@ -272,6 +315,12 @@ export function initInnblikk(
   globalThis.sanitizeSkribentenInnblikkPayload = recorder.preparePayload;
   activeRecorder = recorder;
   const unsubscribe = subscribeToVisits(recorder.recordVisit);
+  const onVisibilityChange = () => recorder.visibleTime.visibilityChanged();
+  const onPageHide = () => recorder.visibleTime.pagehide();
+  const onPageShow = () => recorder.visibleTime.pageshow();
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  globalThis.addEventListener("pagehide", onPageHide);
+  globalThis.addEventListener("pageshow", onPageShow);
 
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
@@ -298,6 +347,9 @@ export function initInnblikk(
     "error",
     () => {
       unsubscribe();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      globalThis.removeEventListener("pagehide", onPageHide);
+      globalThis.removeEventListener("pageshow", onPageShow);
       activeRecorder = undefined;
       globalThis.sanitizeSkribentenInnblikkPayload = undefined;
       identifiedSporing = undefined;

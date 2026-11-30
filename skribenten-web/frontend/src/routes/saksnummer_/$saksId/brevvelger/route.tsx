@@ -46,7 +46,7 @@ const brevvelgerSearchSchema = baseSearchSchema.extend({
 type BrevvelgerSearch = z.infer<typeof brevvelgerSearchSchema>;
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
-  staticData: { durationEvent: "tid brukt i brevvelger" },
+  staticData: { durationEvent: "tid brukt i brevvelger", visibleTimePage: "brevvelger" },
   validateSearch: (search): BrevvelgerSearch => brevvelgerSearchSchema.parse(search),
   loaderDeps: ({ search: { vedtaksId } }) => ({ vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {

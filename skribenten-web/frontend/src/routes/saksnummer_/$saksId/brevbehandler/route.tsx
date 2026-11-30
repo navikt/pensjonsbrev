@@ -12,7 +12,7 @@ import BrevbehandlerMeny from "./-components/BrevbehandlerMeny";
 import { FerdigstillOgSendBrevButton, FerdigstillOgSendBrevModal } from "./-components/FerdigstillBrev";
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevbehandler")({
-  staticData: { durationEvent: "tid brukt i brevbehandler" },
+  staticData: { durationEvent: "tid brukt i brevbehandler", visibleTimePage: "brevbehandler" },
   loaderDeps: ({ search }) => ({ vedtaksId: search.vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
     const getSakContextQueryOptions = getSakContext(saksId, vedtaksId);

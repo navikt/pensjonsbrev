@@ -353,6 +353,42 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     });
   });
 
+  it("sender klargjort synlig tid uten å vente på en eldre normalisering", async () => {
+    const blocked = Promise.withResolvers<string>();
+    resolvePath.mockImplementation(async (value, field) => {
+      if (field === "url" && value.endsWith("/blocked")) return blocked.promise;
+      return field === "url" ? "/safe" : "/previous";
+    });
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    const script = startLoading();
+    const sent: unknown[] = [];
+    globalThis.sporing = {
+      identify: vi.fn(),
+      track: (event) => {
+        const eventPayload = typeof event === "string" ? { ...payload, name: event } : event(payload);
+        sent.push(globalThis.sanitizeSkribentenInnblikkPayload?.("event", eventPayload));
+      },
+    };
+    script.dispatchEvent(new Event("load"));
+    const onVisit = subscribe.mock.calls[0][0];
+    onVisit("/blocked");
+    onVisit("/safe", "tid brukt i brevvelger", "brevvelger");
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    clock.mockReturnValue(1000);
+    globalThis.dispatchEvent(new Event("pagehide"));
+
+    expect(sent.at(-1)).toMatchObject({
+      name: "synlig tid på side",
+      url: "/safe",
+      referrer: "/previous",
+      title: "/safe",
+      data: { side: "brevvelger", varighetMs: 1000 },
+    });
+    blocked.resolve("/blocked");
+  });
+
   it("beholder vedleggets URL og henvisningsside etter ny navigasjon og forsinket skriptlasting", () => {
     const script = startLoading();
     const onVisit = subscribe.mock.calls[0][0];

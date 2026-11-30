@@ -40,6 +40,7 @@ import { type DiffToggles, useAttestantLetterDiff } from "~/hooks/useAttestantLe
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { useVisibleTimeReady } from "~/hooks/useVisibleTimeReady";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
 import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
@@ -51,6 +52,7 @@ const attesteringSearchSchema = baseSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/saksnummer_/$saksId/attester/$brevId/redigering")({
+  staticData: { visibleTimePage: "attestering" },
   validateSearch: (search) => attesteringSearchSchema.parse(search),
   beforeLoad: ({ search: { vedlegg }, params, location }) => {
     if (vedlegg && /\/redigering\/?$/.test(location.pathname)) {
@@ -94,6 +96,7 @@ const VedtakWrapper = () => {
     retry: (failureCount: number, error: AxiosError) =>
       failureCount < queryRetries && !shouldSkipRetry(error.response?.status),
   });
+  useVisibleTimeReady(hentBrevQuery.isSuccess ? undefined : false);
 
   return queryFold({
     query: hentBrevQuery,
