@@ -1024,6 +1024,32 @@ export function withPositionInText<T extends LiteralIndex>(index: T, position: n
   return { ...index, contentIndex: position };
 }
 
+export type TextParent = { content: Draft<Content[]>; deletedContent: Draft<number[]>; id: number | null };
+
+/** The paragraph, heading, list item, table cell or letter title an index points into. */
+export function textParentAt(document: Draft<EditedDocument>, index: LiteralIndex): TextParent | undefined {
+  if (index.blockIndex === TITLE_INDEX) {
+    const { title } = document;
+    return { content: title.text, deletedContent: title.deletedContent, id: null };
+  }
+  const block = document.blocks[index.blockIndex];
+  if (!block) return undefined;
+  const content = block.content[index.contentIndex];
+  if (isTableCellIndex(index)) {
+    if (!isTable(content)) return undefined;
+    const cell =
+      index.rowIndex === -1
+        ? content.header.colSpec[index.cellIndex]?.headerContent
+        : content.rows[index.rowIndex]?.cells[index.cellIndex];
+    return cell && { content: cell.text, deletedContent: cell.deletedContent, id: cell.id ?? null };
+  }
+  if (isItemContentIndex(index)) {
+    const item = isItemList(content) ? content.items[index.itemIndex] : undefined;
+    return item && { content: item.content, deletedContent: item.deletedContent, id: item.id ?? null };
+  }
+  return { content: block.content, deletedContent: block.deletedContent, id: block.id ?? null };
+}
+
 export function isValidTextOffset(content: TextContent, offset: number) {
   return Number.isInteger(offset) && offset >= 0 && offset <= text(content).length;
 }

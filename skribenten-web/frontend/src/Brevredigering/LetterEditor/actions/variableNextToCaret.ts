@@ -1,12 +1,8 @@
-import { type Draft } from "immer";
-
-import { type Content, type EditedDocument, TITLE_INDEX } from "~/types/brevbakerTypes";
+import { type EditedDocument } from "~/types/brevbakerTypes";
 
 import { type Focus, type LiteralIndex } from "../model/state";
-import { isItemList, isLiteral, isTableCellIndex, isVariable } from "../model/utils";
-import { isItemContentIndex, isTable, positionInText, text, withPositionInText } from "./common";
-
-type TextParent = { content: Draft<Content[]>; deletedContent: Draft<number[]>; id: number | null };
+import { isLiteral, isVariable } from "../model/utils";
+import { positionInText, text, textParentAt, withPositionInText } from "./common";
 
 /**
  * The variable Backspace or Delete would reach at the caret: the one right before or after the caret, or the variable
@@ -34,28 +30,4 @@ export function variableNextToCaret(
   const neighbour = direction === "backward" ? position - 1 : position + 1;
   const isAtEdge = direction === "backward" ? cursorPosition === 0 : cursorPosition >= text(content).length;
   return isAtEdge && isVariable(parent.content[neighbour]) ? withPositionInText(index, neighbour) : undefined;
-}
-
-/** The paragraph, heading, list item, table cell or letter title an index points into. */
-function textParentAt(document: Draft<EditedDocument>, index: LiteralIndex): TextParent | undefined {
-  if (index.blockIndex === TITLE_INDEX) {
-    const { title } = document;
-    return { content: title.text, deletedContent: title.deletedContent, id: null };
-  }
-  const block = document.blocks[index.blockIndex];
-  if (!block) return undefined;
-  const content = block.content[index.contentIndex];
-  if (isTableCellIndex(index)) {
-    if (!isTable(content)) return undefined;
-    const cell =
-      index.rowIndex === -1
-        ? content.header.colSpec[index.cellIndex]?.headerContent
-        : content.rows[index.rowIndex]?.cells[index.cellIndex];
-    return cell && { content: cell.text, deletedContent: cell.deletedContent, id: cell.id ?? null };
-  }
-  if (isItemContentIndex(index)) {
-    const item = isItemList(content) ? content.items[index.itemIndex] : undefined;
-    return item && { content: item.content, deletedContent: item.deletedContent, id: item.id ?? null };
-  }
-  return { content: block.content, deletedContent: block.deletedContent, id: block.id ?? null };
 }

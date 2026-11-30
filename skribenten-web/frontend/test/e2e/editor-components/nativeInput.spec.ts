@@ -174,6 +174,20 @@ test.describe("native input reaches the letter model", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Backspace removes a line break added with Shift+Enter in the letter title", async ({ page }) => {
+    const errors = await openEditor(page);
+
+    await select(page, ["Vedtak om kafe", "Vedtak".length]);
+    await page.keyboard.press("Shift+Enter");
+    await expect(page.locator(".letter-title br")).toHaveCount(1);
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("Z");
+
+    await expect(page.locator(".letter-title br")).toHaveCount(0);
+    await expect(page.locator(".letter-title")).toHaveText("VedtakZ om kafe");
+    expect(errors).toEqual([]);
+  });
+
   test("a dead key in the middle of a word", async ({ page }) => {
     const errors = await openEditor(page);
     const cdp = await page.context().newCDPSession(page);
