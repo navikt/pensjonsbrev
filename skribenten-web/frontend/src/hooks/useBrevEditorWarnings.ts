@@ -39,55 +39,65 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
     [specification, propertyUsage, saksbehandlerValgType],
   );
 
-  const hasMissingRequiredSaksbehandlerValg = useCallback((): boolean => {
-    if (status !== "success" || !filteredSpecification) return false;
+  const hasMissingRequiredSaksbehandlerValg = useCallback(
+    (valg?: SaksbehandlerValg): boolean => {
+      if (status !== "success" || !filteredSpecification) return false;
 
-    const values = form.getValues()?.saksbehandlerValg ?? {};
+      const values = valg ?? form.getValues()?.saksbehandlerValg ?? {};
 
-    return Object.entries(filteredSpecification).some(([key, fieldType]) => {
-      if (fieldType.type !== "enum") return false;
+      return Object.entries(filteredSpecification).some(([key, fieldType]) => {
+        if (fieldType.type !== "enum") return false;
 
-      if (!(key in values)) return false;
+        if (!(key in values)) return false;
 
-      const value = values[key];
-      return value == null || (typeof value === "string" && value.trim().length === 0);
-    });
-  }, [form, filteredSpecification, status]);
+        const value = values[key];
+        return value == null || (typeof value === "string" && value.trim().length === 0);
+      });
+    },
+    [form, filteredSpecification, status],
+  );
 
   const numberOfUneditedFritekstPlaceholders = useCallback(
-    () => countUneditedFritekstPlaceholders(redigertBrev),
+    (document: EditedDocument = redigertBrev) => countUneditedFritekstPlaceholders(document),
     [redigertBrev],
   );
 
-  const numberOfMissingInRenderedBlocks = useCallback(() => countMissingInRenderedBlocks(redigertBrev), [redigertBrev]);
+  const numberOfMissingInRenderedBlocks = useCallback(
+    (document: EditedDocument = redigertBrev) => countMissingInRenderedBlocks(document),
+    [redigertBrev],
+  );
 
-  const getWarning = useCallback(async (): Promise<WarningResult> => {
-    const unedited = numberOfUneditedFritekstPlaceholders();
-    const missingRequired = hasMissingRequiredSaksbehandlerValg();
+  const getWarning = useCallback(
+    async (document: EditedDocument = redigertBrev, valg?: SaksbehandlerValg): Promise<WarningResult> => {
+      const unedited = numberOfUneditedFritekstPlaceholders(document);
+      const missingRequired = hasMissingRequiredSaksbehandlerValg(valg);
 
-    if (unedited > 0 && missingRequired) {
-      return { kind: "fritekstOgTekstValg", count: unedited };
-    }
-    if (unedited > 0) {
-      return { kind: "fritekst", count: unedited };
-    }
-    if (missingRequired) {
-      return { kind: "tekstValg" };
-    }
-    if (warnAboutMissingInRendered) {
-      const missingInRendered = numberOfMissingInRenderedBlocks() + ((await getMissingInRenderedVedleggCount?.()) ?? 0);
-      if (missingInRendered > 0) {
-        return { kind: "avsnittIkkeIMal", count: missingInRendered };
+      if (unedited > 0 && missingRequired) {
+        return { kind: "fritekstOgTekstValg", count: unedited };
       }
-    }
-    return null;
-  }, [
-    hasMissingRequiredSaksbehandlerValg,
-    numberOfUneditedFritekstPlaceholders,
-    numberOfMissingInRenderedBlocks,
-    warnAboutMissingInRendered,
-    getMissingInRenderedVedleggCount,
-  ]);
+      if (unedited > 0) {
+        return { kind: "fritekst", count: unedited };
+      }
+      if (missingRequired) {
+        return { kind: "tekstValg" };
+      }
+      if (warnAboutMissingInRendered) {
+        const missingInRendered =
+          numberOfMissingInRenderedBlocks(document) + ((await getMissingInRenderedVedleggCount?.()) ?? 0);
+        if (missingInRendered > 0) {
+          return { kind: "avsnittIkkeIMal", count: missingInRendered };
+        }
+      }
+      return null;
+    },
+    [
+      hasMissingRequiredSaksbehandlerValg,
+      numberOfUneditedFritekstPlaceholders,
+      numberOfMissingInRenderedBlocks,
+      warnAboutMissingInRendered,
+      getMissingInRenderedVedleggCount,
+    ],
+  );
 
   return { getWarning, hasMissingRequiredSaksbehandlerValg, numberOfUneditedFritekstPlaceholders };
 }

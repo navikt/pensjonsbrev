@@ -1,6 +1,7 @@
 # Backend for frontend (BFF) for skribenten-web
 
 I hovedsak gjør applikasjonen:
+
 - Servere frontend
 - Validere token fra wonderwall
 - Veksle til OBO-token for å proxye til andre api-er
@@ -10,6 +11,7 @@ I hovedsak gjør applikasjonen:
 ### Oppsett av secrets
 
 Dette vil populere secrets nødvendig for alle tjenestene i repoet.
+
 ```bash
 gcloud auth login
 ./fetch-secrets.sh
@@ -36,6 +38,7 @@ docker-compose up -d
 ```
 
 For påfølgende bygg kan du be docker-compose om å bare bygge BFF-appen
+
 ```bash
 npm run build
 docker-compose up -d --build frontend
