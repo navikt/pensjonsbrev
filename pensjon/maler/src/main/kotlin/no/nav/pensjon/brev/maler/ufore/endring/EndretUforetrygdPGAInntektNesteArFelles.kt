@@ -39,6 +39,7 @@ import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.*
 import no.nav.pensjon.brev.template.dsl.text
+import java.time.Period
 
 object EndretUforetrygdPGAInntektNesteArFelles {
 
@@ -218,15 +219,15 @@ object EndretUforetrygdPGAInntektNesteArFelles {
             showIf(data.sokerMottarApIlaAret) {
                 paragraph {
                     text(
-                        bokmal { +"Fordi du får alderspensjon fra " + data.datoForNormertPensjonsalder.format() + ", er inntekten og bunnfradraget justert ut fra antall måneder du får uføretrygd." },
-                        nynorsk { +"Fordi du får alderspensjon frå " + data.datoForNormertPensjonsalder.format() + ", er inntekta og botnfrådraget justert ut frå talet på månader du får uføretrygd." }
+                        bokmal { +"Fordi du får alderspensjon fra " + data.datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + data.virkningFom.year.format() + " er den faktiske inntekten du har i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Fordi du får alderspensjon frå " + data.datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + data.virkningFom.year.format() + " er den faktiske inntekta du har i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
                     )
                 }
             }.orIfNotNull(data.opphorDato) { dato ->
                 paragraph {
                     text(
-                        bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er inntekten og bunnfradraget justert ut fra antall måneder du får uføretrygd. " },
-                        nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er inntekta og botnfrådraget justert ut frå talet på månader du får uføretrygd." }
+                        bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + data.virkningFom.year.format() + " er den faktiske inntekten du har i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + data.virkningFom.year.format() + " er den faktiske inntekta du har i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
                     )
                 }
             }
@@ -283,16 +284,8 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                     }
                     paragraph {
                         text(
-                            bokmal {
-                                +"Vi oppjusterer din inntekt neste år, fordi du ikke har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tar utgangspunkt i årets inntekt og justerer den ut fra endringer i grunnbeløpet (G) i folketrygden per 1. mai " + data.virkningFom.year.minus(
-                                    1
-                                ).format() + "."
-                            },
-                            nynorsk {
-                                +"Vi oppjusterer inntekta di for neste år, fordi du ikkje har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tek utgangspunkt i årsinntekta og justerer ho ut frå endringar i grunnbeløpet (G) i folketrygda per 1. mai " + data.virkningFom.year.minus(
-                                    1
-                                ).format() + "."
-                            }
+                            bokmal { +"Vi oppjusterer din inntekt neste år, fordi du ikke har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tar utgangspunkt i årets inntekt og justerer den ut fra endringer i grunnbeløpet (G) i folketrygden per 1. mai " + data.virkningFom.year.minus(1).format() + "." },
+                            nynorsk { +"Vi oppjusterer inntekta di for neste år, fordi du ikkje har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tek utgangspunkt i årsinntekta og justerer ho ut frå endringar i grunnbeløpet (G) i folketrygda per 1. mai " + data.virkningFom.year.minus(1).format() + "." }
                         )
                     }
                 }
@@ -305,21 +298,24 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                 }
                 paragraph {
                     text(
-                        bokmal {
-                            +"Vi oppjusterer din inntekt neste år, fordi du ikke har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tar utgangspunkt i årets inntekt og justerer den ut fra endringer i grunnbeløpet (G) i folketrygden per 1. mai " + data.virkningFom.year.minus(
-                                1
-                            ).format() + "."
-                        },
-                        nynorsk {
-                            +"Vi oppjusterer inntekta di for neste år, fordi du ikkje har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tek utgangspunkt i årsinntekta og justerer ho ut frå endringar i grunnbeløpet (G) i folketrygda per 1. mai " + data.virkningFom.year.minus(
-                                1
-                            ).format() + "."
-                        }
+                        bokmal { +"Vi oppjusterer din inntekt neste år, fordi du ikke har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tar utgangspunkt i årets inntekt og justerer den ut fra endringer i grunnbeløpet (G) i folketrygden per 1. mai " + data.virkningFom.year.minus(1).format() + "." },
+                        nynorsk { +"Vi oppjusterer inntekta di for neste år, fordi du ikkje har meldt inn inntekt for " + data.virkningFom.year.format() + ". Vi tek utgangspunkt i årsinntekta og justerer ho ut frå endringar i grunnbeløpet (G) i folketrygda per 1. mai " + data.virkningFom.year.minus(1).format() + "." }
                     )
                 }
             }
 
-            showIf(not(okningUforegradVedArskjoring)) {
+            showIf(okningUforegradVedArskjoring) {
+                paragraph {
+                    text(
+                        bokmal {
+                            +"Da uføregraden din ble økt i " + data.virkningFom.year.minus(1).format() + ", fikk vi opplyst hvilken inntekt du skulle ha fremover. Denne inntekten blir regulert hvert år etter justeringer i grunnbeløpet. Det er derfor ekstra viktig at du kontrollerer at inntekten vi har brukt i beregningen av uføretrygden er korrekt. Forventer du en annen inntekt i " + data.virkningFom.year.format() + ", må du gå inn i inntektsplanleggeren og sende oss ny forventet inntekt, slik at du får riktig utbetaling av uføretrygd neste år."
+                        },
+                        nynorsk {
+                            +"Då uføregraden din blei auka i " + data.virkningFom.year.minus(1).format() + ", fekk vi opplyst kva inntekt du skulle ha framover. Denne inntekta blir regulert kvart år etter justeringar i grunnbeløpet. Det er derfor ekstra viktig at du kontrollerer at inntekta vi har brukt i berekninga av uføretrygda er korrekt. Forventar du ei anna inntekt i " + data.virkningFom.year.format() + ", må du gå inn i inntektsplanleggaren og sende oss ny forventa inntekt, slik at du får rett utbetaling av uføretrygd neste år."
+                        }
+                    )
+                }
+            }.orShow {
                 paragraph {
                     text(
                         bokmal {
@@ -329,24 +325,6 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         nynorsk {
                             +"Fekk du innvilga uføretrygd etter januar " + data.virkningFom.year.minus(1)
                                 .format() + ", er inntekta justert opp slik at ho gjeld for heile " + data.virkningFom.year.format() + ". "
-                        }
-                    )
-                }
-            }
-            showIf(okningUforegradVedArskjoring) {
-                paragraph {
-                    text(
-                        bokmal {
-                            +"Da uføregraden din ble økt i " + data.virkningFom.year.minus(1).format() + ", ble det også fastsatt en ny inntekt etter uførhet (IEU). Denne inntekten ble lagt til grunn da vi behandlet søknaden din. " +
-                                    "Ved årsskiftet fremskriver vi den fastsatt IEU. Det betyr at vi oppdaterer beløpet i tråd med gjeldende regler for det nye året. Det er derfor ekstra " +
-                                    "viktig at du kontrollerer at inntekten vi har brukt i beregningen av uføretrygden er korrekt. Får du lavere inntekt i " + data.virkningFom.year.format() +
-                                    ", må du gå inn i Inntektsplanleggeren og sende oss ny forventet inntekt, slik at du får riktig utbetaling av uføretrygd neste år."
-                        },
-                        nynorsk {
-                            +"Då uføregraden din blei auka i " + data.virkningFom.year.minus(1).format() + ", blei det også fastsett ei ny inntekt etter uførleik (IEU). Denne inntekta blei lagd til grunn då vi behandla søknaden din. " +
-                                    "Ved årsskiftet framskriv vi den fastsette IEU-en. Det betyr at vi oppdaterer beløpet i tråd med gjeldande reglar for det nye året. Det er derfor ekstra " +
-                                    "viktig at du kontrollerer at inntekta vi har brukt i berekninga av uføretrygda, er korrekt. Får du lågare inntekt i " + data.virkningFom.year.format() +
-                                    ", må du gå inn i Inntektsplanleggaren og sende oss ny forventa inntekt, slik at du får rett utbetaling av uføretrygd neste år."
                         }
                     )
                 }
@@ -846,17 +824,19 @@ object EndretUforetrygdPGAInntektNesteArFelles {
             includePhrase(Felles.RettTilInnsyn(vedleggDineRettigheterOgPlikterUfoere))
 
 
-            title1 {
-                text(
-                    bokmal { +"Sjekk utbetalingene dine" },
-                    nynorsk { +"Sjekk utbetalingane dine" }
-                )
-            }
-            paragraph {
-                text(
-                    bokmal { +"Du får uføretrygd utbetalt den 20. hver måned, eller senest siste virkedag før denne datoen. Du kan se alle utbetalingene du har mottatt på $MINSIDE_URL. Her kan du også endre kontonummeret ditt." },
-                    nynorsk { +"Du får uføretrygd utbetalt den 20. kvar månad, eller seinast siste yrkedag før denne datoen. Du kan sjå alle utbetalingane du har motteke på $MINSIDE_URL. Her kan du også endre kontonummeret ditt." }
-                )
+            showIf(data.totalNetto.greaterThan(0)) {
+                title1 {
+                    text(
+                        bokmal { +"Sjekk utbetalingene dine" },
+                        nynorsk { +"Sjekk utbetalingane dine" }
+                    )
+                }
+                paragraph {
+                    text(
+                        bokmal { +"Du får uføretrygd utbetalt den 20. hver måned, eller senest siste virkedag før denne datoen. Du kan se alle utbetalingene du har mottatt på $MINSIDE_URL. Her kan du også endre kontonummeret ditt." },
+                        nynorsk { +"Du får uføretrygd utbetalt den 20. kvar månad, eller seinast siste yrkedag før denne datoen. Du kan sjå alle utbetalingane du har motteke på $MINSIDE_URL. Her kan du også endre kontonummeret ditt." }
+                    )
+                }
             }
             title1 {
                 text(
