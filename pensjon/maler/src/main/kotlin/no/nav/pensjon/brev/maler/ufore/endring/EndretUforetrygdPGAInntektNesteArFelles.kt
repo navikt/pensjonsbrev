@@ -219,15 +219,15 @@ object EndretUforetrygdPGAInntektNesteArFelles {
             showIf(data.sokerMottarApIlaAret) {
                 paragraph {
                     text(
-                        bokmal { +"Fordi du får alderspensjon fra " + data.datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + data.virkningFom.year.format() + " er den faktiske inntekten du har i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
-                        nynorsk { +"Fordi du får alderspensjon frå " + data.datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + data.virkningFom.year.format() + " er den faktiske inntekta du har i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
+                        bokmal { +"Fordi du får alderspensjon fra " + data.datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Fordi du får alderspensjon frå " + data.datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventede inntekta di i " + data.virkningFom.year.format() + " til og med " + data.datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
                     )
                 }
             }.orIfNotNull(data.opphorDato) { dato ->
                 paragraph {
                     text(
-                        bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + data.virkningFom.year.format() + " er den faktiske inntekten du har i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
-                        nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + data.virkningFom.year.format() + " er den faktiske inntekta du har i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
+                        bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventede inntekta di i " + data.virkningFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
                     )
                 }
             }
