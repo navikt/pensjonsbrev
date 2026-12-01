@@ -2,8 +2,6 @@ name: "verify: brevoppskrift-web"
 
 on:
   pull_request:
-    branches:
-      - 'main'
     paths:
       - .github/workflows/.build-frontend.yaml
       - .github/workflows/.verify-frontend.yaml
@@ -21,6 +19,7 @@ jobs:
     with:
       workingDir: brevoppskrift-web
       runTests: false
+      runBffTests: true
 
   "klarTilMerge":
     name: "Klar til merge"

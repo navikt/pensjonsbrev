@@ -17,12 +17,12 @@ interface FeatureToggleService : Closeable {
     suspend fun isEnabled(toggle: UnleashToggle): Boolean
 }
 
-class UnleashService(config: UnleashCfg) : FeatureToggleService {
-    private val unleash: Unleash = initUnleash(config)
+interface UnleashSettings {
+    val unleash: UnleashCfg
+}
 
-
-    @Suppress("unused") // Brukes av ktor-di
-    constructor(config: SkribentenConfig): this(config.unleash)
+class UnleashService(config: UnleashSettings) : FeatureToggleService {
+    private val unleash: Unleash = initUnleash(config.unleash)
 
     override suspend fun isEnabled(toggle: UnleashToggle): Boolean =
         unleash.isEnabled(unleashTogglePrefix + toggle.name, context())
@@ -55,6 +55,7 @@ object Features {
     val foersteside = UnleashToggle("foersteside")
     val eblanketter = UnleashToggle("eblanketter")
     val visAutobrev = UnleashToggle("visAutobrev")
+    val markupV2 = UnleashToggle("markupV2")
     val nyhetsvarsling = UnleashToggle("nyhetsvarsling")
 
     var toggleService: FeatureToggleService? = null

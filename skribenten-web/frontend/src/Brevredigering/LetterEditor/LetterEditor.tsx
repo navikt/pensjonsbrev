@@ -9,6 +9,7 @@ import React, {
   type SetStateAction,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -18,18 +19,22 @@ import { applyAction, type CallbackReceiver } from "~/Brevredigering/LetterEdito
 import { useDragSelectUnifier } from "~/hooks/useDragSelectUnifier";
 import { useSelectionDeleteHotkey } from "~/hooks/useSelectionDeleteHotKey";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
-import { type MissingFromTemplateEventName, trackMissingFromTemplateAction } from "~/utils/editorTracking";
+import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
-import { countMissingFromTemplateBlocks, getBlockClassName } from "./actions/common";
+import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
+import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
 import { EditorMenu } from "./components/EditorMenu";
 import { SakspartView } from "./components/SakspartView";
 import { SignaturView } from "./components/SignaturView";
+import { useAttestantDiff } from "./diff/AttestantDiffContext";
 import { DeletedBlocksAt } from "./diff/DeletedMarkup";
 import { isTekstValgHighlighted, useInsertedTekstValgHighlight } from "./InsertedTekstValgHighlight";
-import { type LetterEditorState } from "./model/state";
+import { remapFocus, tabEntryFocus } from "./model/remapFocus";
+import { type Focus, type LetterEditorState } from "./model/state";
 import { useRedigeringsflate } from "./RedigeringsflateContext";
+import { copyAsSemanticHtml } from "./services/semanticCopy";
 import { useEditorKeyboardShortcuts } from "./utils";
 
 const DebugPanel = React.lazy(() => import("./components/DebugPanel"));
@@ -42,6 +47,7 @@ export const LetterEditor = ({
   showDebug,
   renderTilbakestillModal,
   diffToggleMenu,
+  restoreFocusFromOutside,
 }: {
   freeze: boolean;
   error: boolean;
@@ -51,12 +57,27 @@ export const LetterEditor = ({
   /** Owned by the caller because what "tilbakestill" resets depends on the document being edited. */
   renderTilbakestillModal?: (args: { open: boolean; onClose: () => void }) => React.ReactNode;
   diffToggleMenu?: React.ReactNode;
+  restoreFocusFromOutside?: React.RefObject<boolean>;
 }) => {
   const redigeringsflate = useRedigeringsflate();
   const letter = editorState.redigertBrev;
+  // Signature focus must not replace the text caret used when tabbing back into the letter.
+  const lastTextFocus = useRef({ document: letter, focus: editorState.focus });
+  if (editorState.focus.contentIndex >= 0) {
+    lastTextFocus.current = { document: letter, focus: editorState.focus };
+  } else if (lastTextFocus.current.document !== letter) {
+    lastTextFocus.current = {
+      document: letter,
+      focus: remapFocus(lastTextFocus.current.focus, lastTextFocus.current.document, letter),
+    };
+  }
+  const savedTextFocus = lastTextFocus.current.focus;
+  const tabEntry = useMemo(() => tabEntryFocus(letter, savedTextFocus), [letter, savedTextFocus]);
   const blocks = letter.blocks;
   const editorKeyboardShortcuts = useEditorKeyboardShortcuts(setEditorState);
   const highlightedIds = useInsertedTekstValgHighlight();
+  const { diff, diffHash, showDeletions, showInsertions } = useAttestantDiff();
+  const showingDiff = diff && diffHash && (showDeletions || showInsertions);
 
   const [editorRoot, setEditorRoot] = useState<HTMLDivElement | null>(null);
   const [showFocusRing, setShowFocusRing] = useState(false);
@@ -67,14 +88,14 @@ export const LetterEditor = ({
 
   useSelectionDeleteHotkey(editorRoot, (focus) => applyAction(Actions.deleteSelection, setEditorState, focus), !freeze);
 
-  const sporMissingFromTemplateHandling = useCallback(
-    (eventName: MissingFromTemplateEventName, blockIndex: number) =>
-      trackMissingFromTemplateAction(eventName, redigeringsflate, {
+  const sporMissingInRenderedHandling = useCallback(
+    (eventName: MissingInRenderedEventName, blockIndex: number) =>
+      trackMissingInRenderedAction(eventName, redigeringsflate, {
         brevId: editorState.info.id,
         brevkode: editorState.info.brevkode,
         brevtype: editorState.info.brevtype,
         spraak: editorState.info.spraak,
-        antallGjenstaaende: countMissingFromTemplateBlocks(letter) - 1,
+        antallGjenstaaende: countMissingInRenderedBlocks(letter) - 1,
         blockIndex,
       }),
     [redigeringsflate, editorState.info, letter],
@@ -82,7 +103,7 @@ export const LetterEditor = ({
 
   const [vilTilbakestilleMal, setVilTilbakestilleMal] = useState(false);
 
-  const showMissingFromTemplate = redigeringsflate !== "attestant-redigering";
+  const showMissingInRendered = redigeringsflate !== "attestant-redigering";
 
   const canUndo = !freeze && editorState.history.entryPointer >= 0;
   const canRedo = !freeze && editorState.history.entryPointer < editorState.history.entries.length - 1;
@@ -92,12 +113,16 @@ export const LetterEditor = ({
       if (freeze || current.history.entryPointer < 0) return current;
       const entry = current.history.entries[current.history.entryPointer];
       const previous =
-        entry.type === "SAKSBEHANDLERVALG_ENDRET"
+        entry.type !== "PATCH"
           ? {
               ...current,
               redigertBrev: structuredClone(entry.before.redigertBrev),
               redigertBrevHash: entry.before.redigertBrevHash,
               saksbehandlerValg: structuredClone(entry.before.saksbehandlerValg),
+              focus:
+                entry.type === "DOCUMENT_SNAPSHOT"
+                  ? structuredClone(entry.beforeFocus)
+                  : remapFocus(current.focus, current.redigertBrev, entry.before.redigertBrev, "reverse"),
             }
           : applyPatches(current, entry.inversePatches);
       return {
@@ -117,12 +142,16 @@ export const LetterEditor = ({
       const nextPointer = current.history.entryPointer + 1;
       const entry = current.history.entries[nextPointer];
       const next =
-        entry.type === "SAKSBEHANDLERVALG_ENDRET"
+        entry.type !== "PATCH"
           ? {
               ...current,
               redigertBrev: structuredClone(entry.after.redigertBrev),
               redigertBrevHash: entry.after.redigertBrevHash,
               saksbehandlerValg: structuredClone(entry.after.saksbehandlerValg),
+              focus:
+                entry.type === "DOCUMENT_SNAPSHOT"
+                  ? structuredClone(entry.afterFocus)
+                  : remapFocus(current.focus, current.redigertBrev, entry.after.redigertBrev),
             }
           : applyPatches(current, entry.patches);
       return {
@@ -137,8 +166,19 @@ export const LetterEditor = ({
   }, [freeze, setEditorState]);
 
   return (
-    <VStack height="100%" overflowY="hidden">
-      <EditorStateContext.Provider value={{ freeze, error, editorState, setEditorState, undo, redo }}>
+    <VStack data-letter-editor height="100%" overflowY="hidden">
+      <EditorStateContext.Provider
+        value={{
+          freeze,
+          error,
+          editorState,
+          setEditorState,
+          undo,
+          redo,
+          restoreFocusFromOutside,
+          tabEntryFocus: tabEntry,
+        }}
+      >
         <EditorMenu
           canRedo={canRedo}
           canUndo={canUndo}
@@ -187,6 +227,7 @@ export const LetterEditor = ({
             <div
               className="editor-surface"
               data-editor-root
+              onCopy={showingDiff ? undefined : copyAsSemanticHtml}
               onDragOver={(e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "none";
@@ -203,16 +244,17 @@ export const LetterEditor = ({
                     className={getBlockClassName(
                       block,
                       isTekstValgHighlighted(highlightedIds, block),
-                      showMissingFromTemplate,
+                      showMissingInRendered,
                     )}
                   >
-                    {block.missingFromTemplate && showMissingFromTemplate && (
-                      <HStack className="missing-from-template-actions" gap="space-4" justify="end">
+                    {isMissingInRendered(block) && showMissingInRendered && (
+                      <HStack className="missing-in-rendered-actions" gap="space-4" justify="end">
                         <Button
+                          disabled={freeze}
                           icon={<CheckmarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk beholdt", blockIndex);
-                            applyAction(Actions.keepMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk beholdt", blockIndex);
+                            applyAction(Actions.keepMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -221,10 +263,11 @@ export const LetterEditor = ({
                           Behold
                         </Button>
                         <Button
+                          disabled={freeze}
                           icon={<XMarkIcon aria-hidden />}
                           onClick={() => {
-                            sporMissingFromTemplateHandling("blokk slettet", blockIndex);
-                            applyAction(Actions.removeMissingFromTemplateBlock, setEditorState, blockIndex);
+                            sporMissingInRenderedHandling("blokk slettet", blockIndex);
+                            applyAction(Actions.removeMissingInRenderedBlock, setEditorState, blockIndex);
                           }}
                           size="xsmall"
                           type="button"
@@ -234,7 +277,9 @@ export const LetterEditor = ({
                         </Button>
                       </HStack>
                     )}
-                    <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    <BlockHeading type={block.type}>
+                      <ContentGroup literalIndex={{ blockIndex, contentIndex: 0 }} />
+                    </BlockHeading>
                   </div>
                 </React.Fragment>
               ))}
@@ -257,6 +302,9 @@ export const EditorStateContext = createContext<{
   setEditorState: CallbackReceiver<LetterEditorState>;
   undo: () => void;
   redo: () => void;
+  restoreFocusFromOutside?: React.RefObject<boolean>;
+  /** The literal Tab enters the letter at; null when no literal should be a tab stop besides fritekst. */
+  tabEntryFocus?: Focus | null;
 }>({
   freeze: false,
   error: false,

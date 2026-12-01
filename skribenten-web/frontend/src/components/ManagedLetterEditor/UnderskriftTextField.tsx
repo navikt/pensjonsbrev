@@ -3,16 +3,19 @@ import { type ChangeEvent, useCallback } from "react";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
+import { SIGNATURE_FOCUS } from "~/Brevredigering/LetterEditor/model/state";
 import { useManagedLetterEditorContext } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 
 export const UnderskriftTextField = ({
   of,
   error: externalError,
   controlled = false,
+  readOnly = false,
 }: {
   of: "Saksbehandler" | "Attestant";
   error?: string;
   controlled?: boolean;
+  readOnly?: boolean;
 }) => {
   const { redigertBrev, setEditorState } = useManagedLetterEditorContext();
 
@@ -24,11 +27,7 @@ export const UnderskriftTextField = ({
   );
 
   const onFocus = useCallback(
-    () =>
-      applyAction(Actions.updateFocus, setEditorState, {
-        blockIndex: -1,
-        contentIndex: -1,
-      }),
+    () => applyAction(Actions.updateFocus, setEditorState, SIGNATURE_FOCUS),
     [setEditorState],
   );
 
@@ -41,6 +40,7 @@ export const UnderskriftTextField = ({
       label="Underskrift"
       onChange={update}
       onFocus={onFocus}
+      readOnly={readOnly}
       size="small"
       value={value ?? ""}
     />
