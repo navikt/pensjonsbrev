@@ -7,12 +7,10 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRe
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigerbareVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.SaksbehandlervalgKreverOppdatertMal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedleggMarkup
-import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.editedLetter
@@ -206,16 +204,23 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `oppdater brev avviser endrede saksbehandlervalg naar brevmalen er endret`() {
+    suspend fun `oppdater brev beholder lagrede saksbehandlervalg og lagrer tekst naar brevmalen er endret`() {
         val opprettet = opprettBrev().resultOrFail()
         brevbakerService.renderMarkupStableHashCode = StableHashCode(456)
         val nyeValg = SaksbehandlervalgMap().apply { put("valg", SaksbehandlervalgVerdi.Boolean(false)) }
+        val nyTekst = editedLetter { paragraph { literal(text = "ny tekst") } }
 
-        assertThat(oppdaterBrev(opprettet.info.id, nyeSaksbehandlerValg = nyeValg))
-            .isFailure<SaksbehandlervalgKreverOppdatertMal, _, _>()
+        assertThat(oppdaterBrev(opprettet.info.id, nyeSaksbehandlerValg = nyeValg, nyttRedigertbrev = nyTekst)).isSuccess {
+            assertThat(it.saksbehandlerValg).isEqualTo(opprettet.saksbehandlerValg)
+            assertThat(it.redigertBrev).isEqualTo(VersjonertBrev.V1(nyTekst))
+            assertThat(it.kanFletteEndringer).isFalse()
+        }
 
-        assertThat(transaction { BrevredigeringEntity[opprettet.info.id].saksbehandlerValg })
-            .isEqualTo(opprettet.saksbehandlerValg)
+        transaction {
+            val lagret = BrevredigeringEntity[opprettet.info.id]
+            assertThat(lagret.saksbehandlerValg).isEqualTo(opprettet.saksbehandlerValg)
+            assertThat(lagret.redigertBrev).isEqualTo(VersjonertBrev.V1(nyTekst))
+        }
     }
 
     @Test
