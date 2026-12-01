@@ -80,7 +80,7 @@ object OpphorUforetrygd : RedigerbarTemplate<OpphorUforetrygdDto> {
                 paragraph {
                     text(
                         bokmal { +"Fordi uføretrygden din opphører, er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
-                        nynorsk { +"Fordi uføretrygda di opphøyrer, er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi din forventede inntekt i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
+                        nynorsk { +"Fordi uføretrygda di opphøyrer, er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
                     )
                 }
                 paragraph {

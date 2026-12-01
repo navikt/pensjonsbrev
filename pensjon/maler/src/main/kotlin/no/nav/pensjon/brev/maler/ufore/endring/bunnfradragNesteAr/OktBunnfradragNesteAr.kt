@@ -105,15 +105,15 @@ object OktBunnfradragNesteAr {
                 showIf(sokerMottarApIlaAret) {
                     paragraph {
                         text(
-                            bokmal { +"Fordi du får alderspensjon fra " + data.datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
-                            nynorsk { +"Fordi du får alderspensjon frå " + data.datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventede inntekta di i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
+                            bokmal { +"Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                            nynorsk { +"Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
                         )
                     }
                 }.orIfNotNull(opphorsdato) { dato ->
                     paragraph {
                         text(
                             bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
-                            nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventede inntekta di i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
+                            nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
                         )
                     }
                 }
@@ -311,17 +311,17 @@ object OktBunnfradragNesteAr {
                     paragraph {
                         text(
                             bokmal { +"Inntekten din har betydning for hvor mye du får utbetalt i barnetillegg. Uføretrygden din regnes med som inntekt. " },
-                            nynorsk { +"Inntekten din har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. " }
+                            nynorsk { +"Inntekta di har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. " }
                         )
                         showIf(harBarnetilleggFellesbarn) {
                             text(
-                                bokmal { +"For fellesbarn, bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. " },
-                                nynorsk { +"For fellesbarn, brukar vi i tillegg den andre forelderen sin inntekt når vi bereknar storleiken på barnetillegget. " }
+                                bokmal { +"For fellesbarn bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. " },
+                                nynorsk { +"For fellesbarn brukar vi i tillegg inntekta til den andre forelderen når vi bereknar storleiken på barnetillegget. " }
                             )
                         }
                         text(
-                            bokmal { +"Inntektene for beregning av barnetillegg er justert slik at det kun gjelder for den perioden du mottar barnetillegg." },
-                            nynorsk { +"Inntektene for berekning av barnetillegg er justert slik at det berre gjeld for den perioden du mottar barnetillegg." }
+                            bokmal { +"Inntektene for beregning av barnetillegg er justert slik at de bare gjelder for perioden du får barnetillegg." },
+                            nynorsk { +"Inntektene for berekning av barnetillegg er justert slik at dei berre gjeld for perioden du får barnetillegg." }
                         )
                     }
                 }
