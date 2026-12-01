@@ -4,8 +4,10 @@ import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.SaksbehandlervalgKreverOppdatertMal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.common.Outcome
+import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
@@ -32,6 +34,7 @@ class OppdaterBrevHandler(
 
     suspend operator fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError>? =
         brevtilgang.forRedigering(request.brevId, request.saksId, frigiReservasjon = request.frigiReservasjon) {
+            val forrigeSaksbehandlerValg = brev.saksbehandlerValg
             fase(Fase.VERDIER) {
                 if (request.nyeSaksbehandlerValg != null) {
                     brev.saksbehandlerValg = request.nyeSaksbehandlerValg
@@ -58,6 +61,8 @@ class OppdaterBrevHandler(
                 }
 
                 success(fase(Fase.DTO) { brev.tilDto(rendretBrev.letterDataUsage) })
+            } else if (request.nyeSaksbehandlerValg != null && request.nyeSaksbehandlerValg != forrigeSaksbehandlerValg) {
+                failure(SaksbehandlervalgKreverOppdatertMal(brev.id.value))
             } else {
                 success(fase(Fase.DTO) { brev.tilDto(kanFletteEndringer = false) })
             }

@@ -203,6 +203,14 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                         melding = "Vedlegget du redigerer er ikke lenger en del av brevet. Last inn siden på nytt."
                     )
                 )
+
+                is SaksbehandlervalgKreverOppdatertMal -> call.respond(
+                    status = HttpStatusCode.Conflict,
+                    message = BrevExceptionDto(
+                        tittel = "Brevmalen er endret",
+                        melding = "Valgene kan ikke endres fordi brevmalen er endret etter at brevet ble opprettet. Tilbakestill brevet for å bruke den nye malen."
+                    )
+                )
             }
         }
 
