@@ -125,12 +125,19 @@ export function diffDrafts(base: Draft, current: Draft): DraftDiff {
 
   const baseFlat = new Map<string, FlatBlock>(flattenBlocks(base.outline).map((f) => [f.block.id, f]));
   const currentFlat = new Map<string, FlatBlock>(flattenBlocks(current.outline).map((f) => [f.block.id, f]));
-  const shared = new Set([...currentFlat.keys()].filter((id) => baseFlat.has(id)));
+  const sameContainer = new Set(
+    [...currentFlat]
+      .filter(([id, now]) => {
+        const before = baseFlat.get(id);
+        return before && before.parentId === now.parentId && before.branch === now.branch;
+      })
+      .map(([id]) => id),
+  );
   const positions = (flat: Map<string, FlatBlock>) => {
     const counts = new Map<string, number>();
     const indices = new Map<string, number>();
     for (const entry of flat.values()) {
-      if (!shared.has(entry.block.id)) continue;
+      if (!sameContainer.has(entry.block.id)) continue;
       const container = JSON.stringify([entry.parentId, entry.branch]);
       const index = counts.get(container) ?? 0;
       indices.set(entry.block.id, index);
@@ -267,7 +274,11 @@ export function diffDrafts(base: Draft, current: Draft): DraftDiff {
     const label = `${attachment.draft.metadata.name} (revisjon ${attachment.revision})`;
     if (!before) {
       items.push({ key: `attachment:${attachment.id}`, area: "Vedlegg", change: "added", label });
-    } else if (before.revision !== attachment.revision || before.fieldId !== attachment.fieldId) {
+    } else if (
+      before.revision !== attachment.revision ||
+      before.fieldId !== attachment.fieldId ||
+      diffDrafts(before.draft, attachment.draft).items.length > 0
+    ) {
       items.push({ key: `attachment:${attachment.id}`, area: "Vedlegg", change: "changed", label });
     }
   }

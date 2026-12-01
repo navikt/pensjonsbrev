@@ -39,9 +39,9 @@ export function validateDraft(draft: Draft): ValidationIssue[] {
     add({ severity: "error", message: "Malen må ha minst ett språk." });
   }
 
-  for (const { where, blockId, choiceId, t } of collectTranslations(draft)) {
+  for (const { where, blockId, choiceId, t, requireText } of collectTranslations(draft)) {
     for (const language of languages) {
-      if ((t[language] ?? "").trim() === "") {
+      if (t[language] === undefined || (requireText && t[language].trim() === "")) {
         add({
           severity: "error",
           message: `${where} mangler tekst på ${language}.`,
@@ -50,6 +50,15 @@ export function validateDraft(draft: Draft): ValidationIssue[] {
           language,
         });
       }
+    }
+    for (const language of Object.keys(t).filter((language) => !languages.some((selected) => selected === language))) {
+      add({
+        severity: "error",
+        message: `${where} har tekst på et språk som ikke er valgt: ${language}.`,
+        blockId,
+        choiceId,
+        language,
+      });
     }
   }
 
@@ -132,7 +141,8 @@ export function validateDraft(draft: Draft): ValidationIssue[] {
         checkFieldRef(block.fieldId, block.id, repeatLists, "Gjentakelse");
         const info = index.get(block.fieldId);
         if (info?.field.kind === "LIST") {
-          walk(block.body, [...repeatLists, block.fieldId]);
+          const descendants = new Set(allFields(info.field.children).map((field) => field.id));
+          walk(block.body, [...repeatLists.filter((id) => !descendants.has(id)), block.fieldId]);
         } else {
           add({ severity: "error", message: "Gjentakelsen må peke på et listefelt.", blockId: block.id });
           walk(block.body, repeatLists);

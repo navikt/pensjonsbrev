@@ -22,7 +22,12 @@ const field = (id: string): Field => ({
 
 describe("validateDraft", () => {
   it("finds missing translations at their block while accepting complete drafts", () => {
-    const issues = validateDraft(base([paragraph("p", "Hei", "", "Hi")]));
+    const missing: Block = {
+      type: "PARAGRAPH",
+      id: "p",
+      text: [{ type: "TEXT", text: { NB: "Hei", EN: "Hi" }, fontType: "PLAIN" }],
+    };
+    const issues = validateDraft(base([missing]));
     expect(hasBlockingIssues(issues)).toBe(true);
     expect(issues.find((issue) => issue.blockId === "p")?.language).toBe("NN");
     expect(validateDraft(base([paragraph("p")]))).toEqual([]);
@@ -105,6 +110,66 @@ describe("validateDraft", () => {
         .filter((issue) => issue.blockId === "p")
         .map((issue) => issue.language),
     ).toEqual(["NN", "EN"]);
+  });
+
+  it("allows blank text and fallback values but requires nonblank titles, prompts and headers", () => {
+    const value = {
+      ...base([
+        {
+          type: "PARAGRAPH",
+          id: "p",
+          text: [
+            { type: "TEXT", text: { NB: " ", NN: "", EN: "\n" }, fontType: "PLAIN" },
+            { type: "FIELD", fieldId: "name", formatter: "DEFAULT", fallback: { NB: "", NN: "", EN: "" } },
+          ],
+        },
+      ]),
+      fields: [field("name")],
+    };
+    expect(validateDraft(value)).toEqual([]);
+    value.title.NB = " ";
+    expect(validateDraft(value)).toEqual([expect.objectContaining({ language: "NB", severity: "error" })]);
+    expect(
+      validateDraft({ ...base([]), choices: [{ id: "c", name: "choice", prompt: { NB: "", NN: "T", EN: "T" } }] }),
+    ).toEqual([expect.objectContaining({ choiceId: "c", severity: "error" })]);
+    expect(validateDraft(base([{ type: "TABLE", id: "t", header: [{ NB: "", NN: "T", EN: "T" }], rows: [] }]))).toEqual(
+      [expect.objectContaining({ blockId: "t", severity: "error" })],
+    );
+  });
+
+  it("resets descendant bindings when repeating a parent list again", () => {
+    const fields: Field[] = [
+      {
+        ...field("rows"),
+        kind: "LIST",
+        children: [{ ...field("children"), kind: "LIST", children: [field("value")] }],
+      },
+    ];
+    const read: Block = {
+      type: "PARAGRAPH",
+      id: "p",
+      text: [{ type: "FIELD", fieldId: "value", formatter: "DEFAULT" }],
+    };
+    const outerAgain: Block = { type: "REPEAT", id: "again", fieldId: "rows", body: [read] };
+    const outline: Block[] = [
+      {
+        type: "REPEAT",
+        id: "outer",
+        fieldId: "rows",
+        body: [{ type: "REPEAT", id: "inner", fieldId: "children", body: [outerAgain] }],
+      },
+    ];
+    expect(validateDraft({ ...base(outline), fields })).toEqual([
+      expect.objectContaining({ blockId: "p", fieldId: "value" }),
+    ]);
+    outerAgain.body = [{ type: "REPEAT", id: "fresh", fieldId: "children", body: [read] }];
+    expect(validateDraft({ ...base(outline), fields })).toEqual([]);
+  });
+
+  it("reports each unselected translation key once", () => {
+    const value = base([]);
+    value.metadata.languages = ["NB", "NN"];
+    expect(validateDraft(value)).toEqual([expect.objectContaining({ language: "EN" })]);
   });
 
   it("detects duplicate block IDs and ragged tables", () => {

@@ -496,27 +496,28 @@ export function predicateRefs(predicate: Predicate): { fieldIds: string[]; choic
 /** Alle oversettelsesobjekter i et utkast, med en lesbar sti. Brukes til språkvalidering. */
 export function collectTranslations(
   draft: Draft,
-): { where: string; blockId?: string; choiceId?: string; t: Translations }[] {
-  const out: { where: string; blockId?: string; choiceId?: string; t: Translations }[] = [];
-  out.push({ where: "Tittel", t: draft.title });
+): { where: string; blockId?: string; choiceId?: string; t: Translations; requireText: boolean }[] {
+  const out: { where: string; blockId?: string; choiceId?: string; t: Translations; requireText: boolean }[] = [];
+  out.push({ where: "Tittel", t: draft.title, requireText: true });
   for (const choice of draft.choices) {
-    out.push({ where: `Valg «${choice.name}»`, choiceId: choice.id, t: choice.prompt });
+    out.push({ where: `Valg «${choice.name}»`, choiceId: choice.id, t: choice.prompt, requireText: true });
   }
   for (const { block } of flattenBlocks(draft.outline)) {
-    const push = (where: string, t: Translations) => out.push({ where, blockId: block.id, t });
+    const push = (where: string, t: Translations, requireText: boolean) =>
+      out.push({ where, blockId: block.id, t, requireText });
     if (block.type === "TABLE") {
       for (const [i, t] of block.header.entries()) {
-        push(`Tabelloverskrift ${i + 1}`, t);
+        push(`Tabelloverskrift ${i + 1}`, t, true);
       }
     }
     for (const sequence of inlineSequences(block)) {
       walkInlines(sequence, (inline) => {
         if (inline.type === "TEXT") {
-          push("Tekst", inline.text);
+          push("Tekst", inline.text, false);
         } else if (inline.type === "FREE_TEXT") {
-          push("Fritekst-veiledning", inline.prompt);
+          push("Fritekst-veiledning", inline.prompt, true);
         } else if (inline.type === "FIELD" && inline.fallback) {
-          push("Reservetekst", inline.fallback);
+          push("Reservetekst", inline.fallback, false);
         }
       });
     }
@@ -567,6 +568,30 @@ export function inlinesToText(inlines: readonly Inline[], language: string, fiel
 
 export function countFieldReferences(draft: Draft, fieldId: string): number {
   let count = 0;
+  const inValue = (field: Field, value: unknown): number => {
+    if (field.id === fieldId) return 1;
+    const inObject = (entry: unknown): number => {
+      if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return 0;
+      const values = entry as Record<string, unknown>;
+      return field.children.reduce(
+        (sum, child) => sum + (Object.hasOwn(values, child.name) ? inValue(child, values[child.name]) : 0),
+        0,
+      );
+    };
+    return field.kind === "LIST" && Array.isArray(value)
+      ? value.reduce((sum, entry) => sum + inObject(entry), 0)
+      : inObject(value);
+  };
+  for (const scenario of draft.scenarios) {
+    for (const field of draft.fields) {
+      if (Object.hasOwn(scenario.values, field.id)) count += inValue(field, scenario.values[field.id]);
+    }
+  }
+  const fields = indexFields(draft.fields);
+  for (const attachment of draft.attachments) {
+    const binding = attachment.fieldId ? fields.get(attachment.fieldId)?.field : undefined;
+    if (binding && allFields([binding]).some((field) => field.id === fieldId)) count += 1;
+  }
   const inPredicate = (p: Predicate) => {
     count += predicateRefs(p).fieldIds.filter((id) => id === fieldId).length;
   };
@@ -591,7 +616,7 @@ export function countFieldReferences(draft: Draft, fieldId: string): number {
 }
 
 export function countChoiceReferences(draft: Draft, choiceId: string): number {
-  let count = 0;
+  let count = draft.scenarios.filter((scenario) => Object.hasOwn(scenario.choices, choiceId)).length;
   const inPredicate = (p: Predicate) => {
     count += predicateRefs(p).choiceIds.filter((id) => id === choiceId).length;
   };

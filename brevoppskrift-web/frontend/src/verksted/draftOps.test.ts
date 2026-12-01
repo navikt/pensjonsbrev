@@ -5,6 +5,7 @@ import {
   canMergeWithNext,
   cloneBlockWithNewIds,
   containsLockedSource,
+  countChoiceReferences,
   countFieldReferences,
   duplicateBlockAt,
   fieldsInScope,
@@ -91,6 +92,39 @@ describe("moving, copying and splitting blocks", () => {
 });
 
 describe("translations and fields", () => {
+  it("counts scenario and attachment dependents, including nested fields and false choices", () => {
+    const child: Field = { id: "child", name: "child", kind: "STRING", nullable: true, children: [], enumValues: [] };
+    const object: Field = { ...child, id: "object", name: "object", kind: "OBJECT", children: [child] };
+    const list: Field = {
+      ...object,
+      id: "list",
+      name: "list",
+      kind: "LIST",
+      children: [{ ...child, id: "list-child" }],
+    };
+    const draft = newDraft({ name: "Test", type: "REDIGERBAR", targetModule: "PENSJON", languages: ["NB"] });
+    draft.fields = [object, list];
+    draft.scenarios = [
+      {
+        id: "s",
+        name: "Scenario",
+        values: { object: { child: null }, list: [{ child: "Test" }] },
+        choices: { choice: false },
+      },
+    ];
+    expect(countFieldReferences(draft, "object")).toBe(1);
+    expect(countFieldReferences(draft, "child")).toBe(1);
+    expect(countFieldReferences(draft, "list-child")).toBe(1);
+    expect(countChoiceReferences(draft, "choice")).toBe(1);
+    draft.scenarios = [];
+    draft.attachments = [
+      { id: "a", revision: 1, fieldId: "object", draft: newDraft({ ...draft.metadata, type: "VEDLEGG" }) },
+    ];
+    expect(countFieldReferences(draft, "object")).toBe(1);
+    expect(countFieldReferences(draft, "child")).toBe(1);
+    expect(countFieldReferences(draft, "list")).toBe(0);
+    expect(countChoiceReferences(draft, "missing")).toBe(0);
+  });
   it("withTranslation changes one language only", () => {
     expect(withTranslation({ NB: "a", NN: "b", EN: "c" }, "NN", "x")).toEqual({ NB: "a", NN: "x", EN: "c" });
   });

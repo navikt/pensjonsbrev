@@ -48,6 +48,38 @@ describe("diffDrafts", () => {
     expect(diffDrafts(before, after).items).toEqual([]);
   });
 
+  it("only marks the block that changes containers as moved", () => {
+    const a = paragraph("a", "A");
+    const b = paragraph("b", "B");
+    const c: Block = {
+      type: "CONDITIONAL",
+      id: "c",
+      predicate: { type: "IS_NOT_NULL", fieldId: "f" },
+      ifTrue: [],
+      ifFalse: [],
+    };
+    const result = diffDrafts(draft({ outline: [a, b, c] }), draft({ outline: [b, { ...c, ifTrue: [a] }] }));
+    expect([...result.blocks]).toEqual([["a", "moved"]]);
+  });
+
+  it("reports embedded attachment content recursively but ignores its review and scenario data", () => {
+    const nested = { id: "nested", revision: 1, draft: draft({ outline: [paragraph("p", "Before")] }) };
+    const attachment = { id: "a", revision: 1, draft: draft({ attachments: [nested] }) };
+    const before = draft({ attachments: [attachment] });
+    const after = structuredClone(before);
+    after.attachments[0].draft.attachments[0].draft.outline = [paragraph("p", "After")];
+    expect(diffDrafts(before, after).items).toEqual([expect.objectContaining({ area: "Vedlegg", change: "changed" })]);
+    after.attachments[0].draft.attachments[0].draft.outline = nested.draft.outline;
+    after.attachments[0].draft.title = { NB: "Changed title" };
+    expect(diffDrafts(before, after).items).toHaveLength(1);
+    after.attachments[0].draft.title = attachment.draft.title;
+    after.attachments[0].draft.scenarios = [{ id: "s", name: "Scenario", values: {}, choices: {} }];
+    after.attachments[0].draft.comments = [
+      { id: "c", text: "Comment", anchor: { type: "DOCUMENT" }, replies: [], states: [] },
+    ];
+    after.attachments[0].draft.baseline = { kind: "APPROVED", draft: draft() };
+    expect(diffDrafts(before, after).items).toEqual([]);
+  });
   it("reports field, choice, metadata and attachment changes", () => {
     const before = draft();
     const after = draft({
