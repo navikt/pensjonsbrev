@@ -2,7 +2,7 @@ import { TITLE_INDEX } from "~/types/brevbakerTypes";
 
 import { type Action, withPatches } from "../lib/actions";
 import { type LetterEditorState } from "../model/state";
-import { removeElements } from "./common";
+import { isMissingInRendered, removeElements } from "./common";
 
 export const removeMissingInRenderedBlock: Action<LetterEditorState, [blockIndex: number]> = withPatches(
   (draft, blockIndex) => {
@@ -26,7 +26,7 @@ export const keepMissingInRenderedBlock: Action<LetterEditorState, [blockIndex: 
     if (block == null) return;
 
     block.id = null;
-    if (block.decision?.type === "MISSING_FROM_RENDERED" && block.decision.status === "PENDING") {
+    if (isMissingInRendered(block)) {
       block.decision.status = "ACCEPTED";
     }
     draft.saveStatus = "DIRTY";

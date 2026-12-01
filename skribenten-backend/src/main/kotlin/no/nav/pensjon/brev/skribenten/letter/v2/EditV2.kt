@@ -132,13 +132,14 @@ object EditV2 {
         abstract val decision: DecisionRequest?
 
         data class DecisionRequest(val type: Type, val status: Decision) {
-            enum class Type { MISSING_FROM_RENDERED, NEW_IN_RENDERED }
+            enum class Type { MISSING_FROM_RENDERED, NEW_IN_RENDERED, REMOVED_IN_RENDERED }
 
             enum class Decision { ACCEPTED, PENDING }
 
             companion object {
                 val missingFromRenderedPending = DecisionRequest(Type.MISSING_FROM_RENDERED, Decision.PENDING)
                 val newInRenderedPending = DecisionRequest(Type.NEW_IN_RENDERED, Decision.PENDING)
+                val removedInRenderedPending = DecisionRequest(Type.REMOVED_IN_RENDERED, Decision.PENDING)
             }
         }
 
