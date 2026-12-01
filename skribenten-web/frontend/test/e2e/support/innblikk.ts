@@ -35,8 +35,8 @@ export async function interceptAnalytics(context: BrowserContext, baseURL: strin
     const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
     if (route.request().isNavigationRequest()) {
       const html = (await response.text())
-        .replace("{{UMAMI_WEBSITE_ID}}", WEBSITE_ID)
-        .replace("{{UMAMI_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no")
+        .replace("{{INNBLIKK_WEBSITE_ID}}", WEBSITE_ID)
+        .replace("{{INNBLIKK_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no")
         .replace(
           /content="[^"]*" name="innblikk-referrer-policy"/,
           `content="${policy}" name="innblikk-referrer-policy"`,

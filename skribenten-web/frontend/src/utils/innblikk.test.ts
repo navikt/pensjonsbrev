@@ -55,7 +55,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   jsdom.reconfigure({ url: "http://localhost:3000" });
-  for (const node of document.querySelectorAll('meta[name^="umami-"], #skribenten-innblikk-sporing')) {
+  for (const node of document.querySelectorAll('meta[name^="innblikk-"], #skribenten-innblikk-sporing')) {
     node.remove();
   }
   globalThis.sanitizeSkribentenInnblikkPayload = undefined;
@@ -65,7 +65,7 @@ afterEach(() => {
 function configure() {
   document.head.insertAdjacentHTML(
     "beforeend",
-    '<meta name="umami-website-id" content="skribenten-website"><meta name="umami-host-url" content="https://reops-event-proxy.nav.no">',
+    '<meta name="innblikk-website-id" content="skribenten-website"><meta name="innblikk-host-url" content="https://reops-event-proxy.nav.no">',
   );
 }
 
@@ -249,9 +249,9 @@ describe("oppstart av Innblikk", () => {
     expect(subscribe).toHaveBeenCalledOnce();
   });
 
-  it.each(["", "{{UMAMI_WEBSITE_ID}}"])("laster ikke skriptet uten ferdig konfigurasjon (%s)", (websiteId) => {
+  it.each(["", "{{INNBLIKK_WEBSITE_ID}}"])("laster ikke skriptet uten ferdig konfigurasjon (%s)", (websiteId) => {
     configure();
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]');
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="innblikk-website-id"]');
     if (meta) meta.content = websiteId;
     init();
     expect(document.getElementById("skribenten-innblikk-sporing")).toBeNull();

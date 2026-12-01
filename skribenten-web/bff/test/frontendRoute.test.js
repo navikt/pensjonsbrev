@@ -11,12 +11,12 @@ import { setupStaticRoutes } from "../src/frontendRoute.ts";
 const devScript = "https://cdn.nav.no/team-researchops/sporing/sporing-dev.js";
 const devProxy = "https://reops-event-proxy.ekstern.dev.nav.no";
 const prodProxy = "https://reops-event-proxy.nav.no";
-process.env.UMAMI_HOST_URL = prodProxy;
-process.env.UMAMI_WEBSITE_ID = "production-website";
 
-async function openShell(t, viteWebsiteId, viteMode, policy) {
-  if (viteWebsiteId === undefined) delete process.env.VITE_MODE_INNBLIKK_WEBSITE_ID;
-  else process.env.VITE_MODE_INNBLIKK_WEBSITE_ID = viteWebsiteId;
+async function openShell(t, { viteMode = false, tracking, policy, websiteId = "test-website" }) {
+  process.env.INNBLIKK_HOST_URL = policy === "q2" ? devProxy : prodProxy;
+  process.env.INNBLIKK_WEBSITE_ID = websiteId;
+  if (tracking === undefined) delete process.env.ENABLE_VITE_MODE_TRACKING;
+  else process.env.ENABLE_VITE_MODE_TRACKING = tracking;
   if (policy === undefined) delete process.env.INNBLIKK_REFERRER_POLICY;
   else process.env.INNBLIKK_REFERRER_POLICY = policy;
   const app = express();
@@ -34,21 +34,28 @@ async function openShell(t, viteWebsiteId, viteMode, policy) {
   return { html, csp: response.getHeader("content-security-policy") };
 }
 
-for (const id of [undefined, ""]) {
-  test(`Vite-modus uten sporing når sporingskoden er ${id === undefined ? "utelatt" : "tom"}`, async (t) => {
-    const { html, csp } = await openShell(t, id, true, "prod");
+for (const [description, options] of [
+  ["flagget mangler", {}],
+  ["flagget er false", { tracking: "false" }],
+  ["flagget har en ukjent verdi", { tracking: "yes" }],
+  ["flagget er true, men sporingskoden mangler", { tracking: "true", websiteId: "" }],
+]) {
+  test(`Vite-modus uten sporing når ${description}`, async (t) => {
+    const { html, csp } = await openShell(t, { viteMode: true, policy: "prod", ...options });
     assert.match(html, /\/@vite\/client/);
-    assert.doesNotMatch(html, /umami-website-id|umami-host-url|innblikk-referrer-policy|production-website/);
+    assert.doesNotMatch(html, /innblikk-website-id|innblikk-host-url|innblikk-referrer-policy|test-website/);
     assert.ok(!csp.includes(devScript) && !csp.includes(devProxy));
   });
 }
 
-test("Vite-modus bruker utviklingskoden og beholder Vites CSP", async (t) => {
-  const { html, csp } = await openShell(t, "development-website", true, "q2");
-  assert.ok(html.includes('name="umami-website-id" content="development-website"'));
-  assert.ok(html.includes(`name="umami-host-url" content="${devProxy}"`));
+test("Vite-modus bruker samme sporingskode som vanlig frontend og beholder Vites CSP", async (t) => {
+  const config = { tracking: "true", policy: "q2", websiteId: "development-website" };
+  const normal = await openShell(t, config);
+  const { html, csp } = await openShell(t, { ...config, viteMode: true });
+  assert.ok(normal.html.includes('content="development-website" name="innblikk-website-id"'));
+  assert.ok(html.includes('name="innblikk-website-id" content="development-website"'));
+  assert.ok(html.includes(`name="innblikk-host-url" content="${devProxy}"`));
   assert.ok(html.includes('name="innblikk-referrer-policy" content="q2"'));
-  assert.ok(!html.includes("production-website"));
   const directives = csp.split(";").map((directive) => directive.trim().split(/\s+/));
   for (const name of ["script-src", "script-src-elem"]) {
     const sources = directives.find(([directive]) => directive === name);
@@ -59,17 +66,17 @@ test("Vite-modus bruker utviklingskoden og beholder Vites CSP", async (t) => {
 });
 
 test("vanlig frontend beholder produksjonskoden uten Vite-konfigurasjon", async (t) => {
-  const { html, csp } = await openShell(t, undefined, false, "prod");
-  assert.ok(html.includes('content="production-website" name="umami-website-id"'));
-  assert.ok(html.includes(`content="${prodProxy}" name="umami-host-url"`));
+  const { html, csp } = await openShell(t, { policy: "prod", websiteId: "production-website" });
+  assert.ok(html.includes('content="production-website" name="innblikk-website-id"'));
+  assert.ok(html.includes(`content="${prodProxy}" name="innblikk-host-url"`));
   assert.ok(html.includes('content="prod" name="innblikk-referrer-policy"'));
   assert.equal(csp, undefined);
 });
 
 test("utelatt eller ukjent miljø åpner ikke for eksterne henvisningskilder", async (t) => {
   for (const policy of [undefined, "ukjent"]) {
-    const normal = await openShell(t, undefined, false, policy);
-    const vite = await openShell(t, "development-website", true, policy);
+    const normal = await openShell(t, { policy });
+    const vite = await openShell(t, { tracking: "true", viteMode: true, policy });
     assert.ok(normal.html.includes('content="" name="innblikk-referrer-policy"'));
     assert.ok(vite.html.includes('name="innblikk-referrer-policy" content=""'));
   }

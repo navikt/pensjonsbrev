@@ -6,13 +6,14 @@ import express, { type Express } from "express";
 
 function injectInnblikkConfig(html: string, referrerPolicy: string): string {
   return html
-    .replace("{{UMAMI_HOST_URL}}", process.env.UMAMI_HOST_URL ?? "")
-    .replace("{{UMAMI_WEBSITE_ID}}", process.env.UMAMI_WEBSITE_ID ?? "")
+    .replace("{{INNBLIKK_HOST_URL}}", process.env.INNBLIKK_HOST_URL ?? "")
+    .replace("{{INNBLIKK_WEBSITE_ID}}", process.env.INNBLIKK_WEBSITE_ID ?? "")
     .replace("{{INNBLIKK_REFERRER_POLICY}}", referrerPolicy);
 }
 
-function setupViteMode(server: Express, websiteId: string | undefined, referrerPolicy: string) {
-  if (!websiteId) {
+function setupViteMode(server: Express, referrerPolicy: string) {
+  const websiteId = process.env.INNBLIKK_WEBSITE_ID;
+  if (process.env.ENABLE_VITE_MODE_TRACKING !== "true" || !websiteId) {
     serveViteMode(server, {});
     return;
   }
@@ -22,8 +23,8 @@ function setupViteMode(server: Express, websiteId: string | undefined, referrerP
     templateTransform: (html) =>
       html.replace(
         "</head>",
-        `<meta name="umami-host-url" content="${devProxy}">
-         <meta name="umami-website-id" content="${websiteId}">
+        `<meta name="innblikk-host-url" content="${devProxy}">
+         <meta name="innblikk-website-id" content="${websiteId}">
          <meta name="innblikk-referrer-policy" content="${referrerPolicy}"></head>`,
       ),
   });
@@ -46,7 +47,7 @@ export function setupStaticRoutes(server: Express, publicDir = "./public") {
   server.use(express.static(publicDir, { index: false }));
   const policy = process.env.INNBLIKK_REFERRER_POLICY;
   const referrerPolicy = policy === "prod" || policy === "q2" ? policy : "";
-  setupViteMode(server, process.env.VITE_MODE_INNBLIKK_WEBSITE_ID, referrerPolicy);
+  setupViteMode(server, referrerPolicy);
 
   // When deployed, the built frontend is copied into the public directory. If running BFF locally the directory will not exist.
   const spaFilePath = path.resolve(publicDir, "index.html");

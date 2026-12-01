@@ -245,8 +245,8 @@ export function initInnblikk(
   resolvePath: ResolveInnblikkPath,
   subscribeToVisits: (onVisit: (href: string, durationEvent?: RouteDurationEvent) => void) => () => void,
 ): void {
-  const websiteId = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content;
-  const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="umami-host-url"]')?.content;
+  const websiteId = document.querySelector<HTMLMetaElement>('meta[name="innblikk-website-id"]')?.content;
+  const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="innblikk-host-url"]')?.content;
   if (!websiteId || !hostUrl || websiteId.includes("{{") || hostUrl.includes("{{")) {
     return;
   }
