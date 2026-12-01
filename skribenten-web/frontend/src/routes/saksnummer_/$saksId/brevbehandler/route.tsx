@@ -19,7 +19,7 @@ const brevbehandlerSearchSchema = z.object({
 type BrevbehandlerSearch = z.infer<typeof brevbehandlerSearchSchema>;
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevbehandler")({
-  staticData: { durationEvent: "tid brukt i brevbehandler" },
+  staticData: { durationEvent: "tid brukt i brevbehandler", visibleTimePage: "brevbehandler" },
   validateSearch: (search): BrevbehandlerSearch => brevbehandlerSearchSchema.parse(search),
   loaderDeps: ({ search }) => ({ vedtaksId: search.vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
