@@ -1212,8 +1212,10 @@ export function findFirstUneditedFritekstFocus(letter: EditedDocument): Focus | 
   );
 }
 
-export const isMissingInRendered = (block: AnyBlock): boolean =>
-  (block.decision?.type === "MISSING_FROM_RENDERED" || block.decision?.type === "REMOVED_IN_RENDERED") &&
+export const isMissingInRendered = (
+  block: AnyBlock | null | undefined,
+): block is AnyBlock & { decision: NonNullable<AnyBlock["decision"]> } =>
+  (block?.decision?.type === "MISSING_FROM_RENDERED" || block?.decision?.type === "REMOVED_IN_RENDERED") &&
   block.decision.status === "PENDING";
 
 export const countMissingInRenderedBlocks = (letter: EditedDocument): number => {
