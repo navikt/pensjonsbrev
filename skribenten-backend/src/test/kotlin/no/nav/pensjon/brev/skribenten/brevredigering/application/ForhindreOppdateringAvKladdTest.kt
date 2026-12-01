@@ -7,16 +7,21 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRe
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigerbareVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.SaksbehandlervalgKreverOppdatertMal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedleggMarkup
+import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.letter.Edit
+import no.nav.pensjon.brev.skribenten.letter.editedLetter
 import no.nav.pensjon.brev.skribenten.letter.toEdit
 import no.nav.pensjon.brev.skribenten.letter.updateEditedAttachment
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMarkup
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl
@@ -197,6 +202,36 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
         assertThat(oppdaterBrev(opprettet.info.id)).isSuccess {
             assertThat(it.redigertBrev).isEqualTo(opprettet.redigertBrev)
             assertThat(it.propertyUsage).isNull()
+        }
+    }
+
+    @Test
+    suspend fun `oppdater brev avviser endrede saksbehandlervalg naar brevmalen er endret`() {
+        val opprettet = opprettBrev().resultOrFail()
+        brevbakerService.renderMarkupStableHashCode = StableHashCode(456)
+        val nyeValg = SaksbehandlervalgMap().apply { put("valg", SaksbehandlervalgVerdi.Boolean(false)) }
+
+        assertThat(oppdaterBrev(opprettet.info.id, nyeSaksbehandlerValg = nyeValg))
+            .isFailure<SaksbehandlervalgKreverOppdatertMal, _, _>()
+
+        assertThat(transaction { BrevredigeringEntity[opprettet.info.id].saksbehandlerValg })
+            .isEqualTo(opprettet.saksbehandlerValg)
+    }
+
+    @Test
+    suspend fun `oppdater brev tillater uendrede saksbehandlervalg og tekst naar brevmalen er endret`() {
+        val opprettet = opprettBrev().resultOrFail()
+        brevbakerService.renderMarkupStableHashCode = StableHashCode(456)
+        val nyTekst = editedLetter { paragraph { literal(text = "ny tekst") } }
+
+        assertThat(
+            oppdaterBrev(
+                opprettet.info.id,
+                nyeSaksbehandlerValg = SaksbehandlervalgMap(opprettet.saksbehandlerValg.toList()),
+                nyttRedigertbrev = nyTekst,
+            )
+        ).isSuccess {
+            assertThat(it.redigertBrev).isEqualTo(VersjonertBrev.V1(nyTekst))
         }
     }
 
