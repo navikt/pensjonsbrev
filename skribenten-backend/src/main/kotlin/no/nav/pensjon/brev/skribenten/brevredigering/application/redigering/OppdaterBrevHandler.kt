@@ -4,10 +4,8 @@ import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.SaksbehandlervalgKreverOppdatertMal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.common.Outcome
-import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
@@ -17,6 +15,7 @@ import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Companion.fase
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Fase
+import org.slf4j.LoggerFactory
 
 class OppdaterBrevHandler(
     private val brevtilgang: Brevtilgang,
@@ -61,10 +60,24 @@ class OppdaterBrevHandler(
                 }
 
                 success(fase(Fase.DTO) { brev.tilDto(rendretBrev.letterDataUsage) })
-            } else if (request.nyeSaksbehandlerValg != null && request.nyeSaksbehandlerValg != forrigeSaksbehandlerValg) {
-                failure(SaksbehandlervalgKreverOppdatertMal(brev.id.value))
             } else {
+                val valgEndret = request.nyeSaksbehandlerValg != null && request.nyeSaksbehandlerValg != forrigeSaksbehandlerValg
+                logger.info(
+                    "Fletter ikke rendret brev inn i kladd for brevId={} brevkode={} fordi brevmalen er endret (lagret hash={}, ny hash={}). Forkaster endrede saksbehandlervalg: {}",
+                    brev.id.value,
+                    brev.brevkode.kode(),
+                    brev.brevmalHash?.value,
+                    rendretBrev.stableHashCode.value,
+                    valgEndret,
+                )
+                // Valg kan ikke rendres mot en endret mal, så de lagrede valgene beholdes og returneres til frontend.
+                // TODO: Her skal vi nok kaste exception når frontend er oppdatert så vi normalt ikke skal havne her
+                brev.saksbehandlerValg = forrigeSaksbehandlerValg
                 success(fase(Fase.DTO) { brev.tilDto(kanFletteEndringer = false) })
             }
         }
+
+    private companion object {
+        private val logger = LoggerFactory.getLogger(OppdaterBrevHandler::class.java)
+    }
 }
