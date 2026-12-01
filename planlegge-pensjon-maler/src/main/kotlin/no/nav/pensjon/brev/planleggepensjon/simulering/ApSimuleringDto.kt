@@ -65,7 +65,7 @@ data class TidsbegrensetOffentligAfp(
     val saertillegg: Kroner,
     val afpGrad: Percent,
     val erAvkortet: Boolean,
-    val fremtidigePensjonspoeng: Double
+    val fremtidigePensjonspoeng: Double?
 )
 
 data class PrivatAfp(
