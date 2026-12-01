@@ -18,6 +18,7 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringGjenlevendetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringUforetrygd
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.harBarnetilleggFellesbarn
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.opphorsdato
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.sokerMottarApIlaAret
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.vedtakVirkFom
@@ -309,8 +310,18 @@ object OktBunnfradragNesteAr {
                     }
                     paragraph {
                         text(
-                            bokmal { +"Inntekten din har betydning for hvor mye du får utbetalt i barnetillegg. Uføretrygden din regnes med som inntekt. For fellesbarn, bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. Inntektene for beregning av barnetillegg er justert slik at det kun gjelder for den perioden du mottar barnetillegg." },
-                            nynorsk { +"Inntekten din har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. For fellesbarn, brukar vi i tillegg den andre forelderen sin inntekt når vi bereknar storleiken på barnetillegget. Inntektene for berekning av barnetillegg er justert slik at det berre gjeld for den perioden du mottar barnetillegg." }
+                            bokmal { +"Inntekten din har betydning for hvor mye du får utbetalt i barnetillegg. Uføretrygden din regnes med som inntekt. " },
+                            nynorsk { +"Inntekten din har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. " }
+                        )
+                        showIf(harBarnetilleggFellesbarn) {
+                            text(
+                                bokmal { +"For fellesbarn, bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. " },
+                                nynorsk { +"For fellesbarn, brukar vi i tillegg den andre forelderen sin inntekt når vi bereknar storleiken på barnetillegget. " }
+                            )
+                        }
+                        text(
+                            bokmal { +"Inntektene for beregning av barnetillegg er justert slik at det kun gjelder for den perioden du mottar barnetillegg." },
+                            nynorsk { +"Inntektene for berekning av barnetillegg er justert slik at det berre gjeld for den perioden du mottar barnetillegg." }
                         )
                     }
                 }
