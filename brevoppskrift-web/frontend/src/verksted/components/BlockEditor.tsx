@@ -236,6 +236,7 @@ function BlockCard({
               label="Overskriftstekst"
               onChange={(text) => onChange({ ...block, text })}
               onSplitAfter={canEdit ? (i) => split(i + 1) : undefined}
+              plain
               scope={scope}
             />
           </>

@@ -30,11 +30,11 @@ export function literalTypeFor(kind: FieldKind | undefined): Literal["type"] {
     case "NUMBER":
     case "DOUBLE":
     case "PERCENT":
+    case "MONTH":
     case "YEAR": {
       return "NUMBER";
     }
-    case "DATE":
-    case "MONTH": {
+    case "DATE": {
       return "DATE";
     }
     default: {

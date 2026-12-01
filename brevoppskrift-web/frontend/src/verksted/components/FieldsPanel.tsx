@@ -94,7 +94,7 @@ function FieldNode({
               size="xsmall"
               title={
                 references > 0
-                  ? `Brukes ${references} sted${references === 1 ? "" : "er"} i brevet`
+                  ? `Brukes ${references} sted${references === 1 ? "" : "er"} i brev, scenarier eller vedlegg`
                   : `Slett feltet ${field.name}`
               }
               variant="tertiary"
@@ -105,7 +105,7 @@ function FieldNode({
         </HStack>
         {references > 0 ? (
           <span>
-            Brukt {references} gang{references === 1 ? "" : "er"} i brevet.
+            Brukt {references} gang{references === 1 ? "" : "er"} i brev, scenarier eller vedlegg.
           </span>
         ) : null}
         {field.kind === "ENUM" ? (
@@ -213,7 +213,11 @@ export function ChoicesPanel({ draft, onChange }: { draft: Draft; onChange: (nex
                     disabled={references > 0}
                     onClick={() => onChange({ ...draft, choices: removeAt(draft.choices, index) })}
                     size="xsmall"
-                    title={references > 0 ? `Brukes ${references} sted i vilkår` : `Slett valget ${choice.name}`}
+                    title={
+                      references > 0
+                        ? `Brukes ${references} sted i vilkår eller scenarier`
+                        : `Slett valget ${choice.name}`
+                    }
                     variant="tertiary"
                   >
                     Slett valg

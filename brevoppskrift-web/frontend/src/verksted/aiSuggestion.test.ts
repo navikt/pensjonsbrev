@@ -10,6 +10,28 @@ const inline: Extract<Inline, { type: "TEXT" }> = {
 };
 
 describe("AI proposal validation", () => {
+  it.each([
+    [" Du får ", " Du får ", "\tForslag\n", " Forslag "],
+    ["  Du får\n", "", "Forslag", "  Forslag\n"],
+    ["Du får ", "Du får", "Forslag ", "Forslag"],
+  ])(
+    "preserves segment boundaries from the target or new translation source",
+    (sourceText, targetBefore, response, expected) => {
+      expect(
+        validateSuggestion(
+          {
+            kind: "nynorsk",
+            sourceLanguage: "NB",
+            sourceText,
+            targetLanguage: "NN",
+            targetBefore,
+            activeLanguage: "NB",
+          },
+          response,
+        ),
+      ).toBe(expected);
+    },
+  );
   it("requires a supported nonempty source and enabled target language", () => {
     expect(buildAiRequest("nynorsk", inline, "NB", ["NB"])).toHaveProperty("error");
     expect(buildAiRequest("nynorsk", { ...inline, text: { NB: " " } }, "NB", ["NB", "NN"])).toHaveProperty("error");

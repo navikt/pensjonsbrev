@@ -32,18 +32,22 @@ export function InlineSequenceEditor({
   depth = 0,
   label,
   onSplitAfter,
+  plain = false,
 }: {
   inlines: Inline[];
   onChange: (next: Inline[]) => void;
   scope: string[];
   depth?: number;
   label: string;
+  plain?: boolean;
   /** Når satt vises «Del etter dette» på hvert element unntatt det siste. */
   onSplitAfter?: (index: number) => void;
 }) {
   const { languages, canEditStructure: canEdit, draft } = useEditor();
-  const allowFreeText = draft.metadata.type !== "AUTOBREV";
-  const kinds = (Object.keys(INLINE_LABELS) as Inline["type"][]).filter((k) => allowFreeText || k !== "FREE_TEXT");
+  const allowFreeText = !plain && draft.metadata.type === "REDIGERBAR";
+  const kinds = (Object.keys(INLINE_LABELS) as Inline["type"][]).filter(
+    (kind) => (allowFreeText || kind !== "FREE_TEXT") && (!plain || kind !== "NEW_LINE"),
+  );
   return (
     <VStack aria-label={label} gap="space-8" role="group">
       {inlines.map((inline, index) => (
@@ -57,6 +61,7 @@ export function InlineSequenceEditor({
           onDuplicate={() => onChange(duplicateInline(inlines, index))}
           onMove={(delta) => onChange(moveItem(inlines, index, delta))}
           onSplit={onSplitAfter && index < inlines.length - 1 ? () => onSplitAfter(index) : undefined}
+          plain={plain}
           position={index}
           scope={scope}
         />
@@ -90,12 +95,14 @@ function InlineRow({
   onDuplicate,
   onMove,
   onSplit,
+  plain,
 }: {
   inline: Inline;
   position: number;
   count: number;
   scope: string[];
   depth: number;
+  plain: boolean;
   onChange: (next: Inline) => void;
   onDelete: () => void;
   onDuplicate: () => void;
@@ -139,16 +146,18 @@ function InlineRow({
               value={inline.text}
             />
             <HStack align="center" gap="space-8" wrap>
-              <ToggleGroup
-                label="Tekststil"
-                onChange={(value) => canEdit && onChange({ ...inline, fontType: value as FontType })}
-                size="small"
-                value={inline.fontType}
-              >
-                <ToggleGroup.Item disabled={!canEdit} label="Vanlig" value="PLAIN" />
-                <ToggleGroup.Item disabled={!canEdit} label="Fet" value="BOLD" />
-                <ToggleGroup.Item disabled={!canEdit} label="Kursiv" value="ITALIC" />
-              </ToggleGroup>
+              {!plain ? (
+                <ToggleGroup
+                  label="Tekststil"
+                  onChange={(value) => canEdit && onChange({ ...inline, fontType: value as FontType })}
+                  size="small"
+                  value={inline.fontType}
+                >
+                  <ToggleGroup.Item disabled={!canEdit} label="Vanlig" value="PLAIN" />
+                  <ToggleGroup.Item disabled={!canEdit} label="Fet" value="BOLD" />
+                  <ToggleGroup.Item disabled={!canEdit} label="Kursiv" value="ITALIC" />
+                </ToggleGroup>
+              ) : null}
               <AiSuggestions inline={inline} onAccept={onChange} />
             </HStack>
           </>
@@ -220,6 +229,7 @@ function InlineRow({
               inlines={inline.ifTrue}
               label="Hvis vilkåret er sant"
               onChange={(ifTrue) => onChange({ ...inline, ifTrue })}
+              plain={plain}
               scope={scope}
             />
             <InlineSequenceEditor
@@ -227,6 +237,7 @@ function InlineRow({
               inlines={inline.ifFalse}
               label="Ellers"
               onChange={(ifFalse) => onChange({ ...inline, ifFalse })}
+              plain={plain}
               scope={scope}
             />
           </VStack>

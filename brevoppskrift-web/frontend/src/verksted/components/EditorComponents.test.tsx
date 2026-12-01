@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { workshopApi } from "../api";
-import { blockMoveTargets, indexFields, newDraft, newField, relocateBlock } from "../draftOps";
+import { blockMoveTargets, collectTranslations, indexFields, newDraft, newField, relocateBlock } from "../draftOps";
 import { type Block, type Draft, type Inline, type Language } from "../types";
 import { BlockList } from "./BlockEditor";
 import { type EditorContextValue, EditorProvider } from "./EditorContext";
@@ -117,6 +117,132 @@ const blocks = (value: Draft, update: (next: Draft) => void) => (
 afterEach(() => vi.restoreAllMocks());
 
 describe("editor components", () => {
+  it("only offers plain heading content, including inside inline conditions", () => {
+    const initial = draft();
+    initial.outline = [
+      {
+        type: "HEADING",
+        id: "h",
+        level: 2,
+        text: [
+          text(),
+          { type: "CONDITIONAL", predicate: { type: "IS_NOT_NULL", fieldId: "" }, ifTrue: [text()], ifFalse: [] },
+        ],
+      },
+    ];
+    mount(blocks, initial);
+    expect(screen.queryAllByRole("button", { name: "+ Linjeskift" })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: "+ Fritekst" })).toHaveLength(0);
+    expect(screen.queryAllByRole("radio", { name: "Fet" })).toHaveLength(0);
+    expect(screen.queryAllByRole("radio", { name: "Kursiv" })).toHaveLength(0);
+    expect(screen.getAllByRole("button", { name: "+ Variabel" })).toHaveLength(3);
+  });
+
+  it.each(["AUTOBREV", "VEDLEGG"] as const)("never offers free text in %s", (type) => {
+    const initial = draft();
+    initial.metadata.type = type;
+    mount(blocks, initial);
+    expect(screen.queryByRole("button", { name: "+ Fritekst" })).toBeNull();
+  });
+
+  it("updates every editable language map atomically without changing baseline or attachment languages", async () => {
+    const initial = draft();
+    initial.title = { NB: "Tittel", NN: "", EN: "" };
+    initial.choices = [{ id: "choice", name: "valg", prompt: { NB: "Spørsmål", NN: "", EN: "" } }];
+    initial.outline = [
+      {
+        type: "TABLE",
+        id: "t",
+        header: [{ NB: "Kolonne", NN: "", EN: "" }],
+        rows: [
+          [
+            [
+              {
+                type: "CONDITIONAL",
+                predicate: { type: "IS_NOT_NULL", fieldId: "" },
+                ifTrue: [
+                  { type: "TEXT", text: { NB: "Tekst", NN: "", EN: "" }, fontType: "PLAIN" },
+                  { type: "FREE_TEXT", prompt: { NB: "Veiledning", NN: "", EN: "" } },
+                  { type: "FIELD", fieldId: "", formatter: "DEFAULT", fallback: { NB: "", NN: "", EN: "" } },
+                ],
+                ifFalse: [],
+              },
+            ],
+          ],
+        ],
+      },
+    ];
+    initial.baseline = { kind: "APPROVED", draft: draft() };
+    initial.attachments = [{ id: "a", revision: 1, draft: draft() }];
+    const snapshot = structuredClone(initial);
+    const view = mount((value, update) => <MetadataPanel draft={value} onChange={update} />, initial);
+    await view.user.click(screen.getByRole("checkbox", { name: "Nynorsk (NN)" }));
+    expect(view.current().metadata.languages).toEqual(["NB", "EN"]);
+    for (const { t } of collectTranslations(view.current())) expect(Object.keys(t)).toEqual(["NB", "EN"]);
+    await view.user.click(screen.getByRole("checkbox", { name: "Nynorsk (NN)" }));
+    for (const { t } of collectTranslations(view.current())) expect(t.NN).toBe("");
+    expect(view.current().baseline).toEqual(initial.baseline);
+    expect(view.current().attachments).toEqual(initial.attachments);
+    expect(initial).toEqual(snapshot);
+  });
+
+  it("protects fields and choices used only by scenarios or attachment bindings", async () => {
+    const initial = draft();
+    initial.fields = [
+      { ...newField([]), id: "scenario", name: "scenario" },
+      {
+        ...newField([]),
+        id: "bound",
+        name: "bound",
+        kind: "OBJECT",
+        children: [{ ...newField([]), id: "child", name: "child" }],
+      },
+    ];
+    initial.choices = [{ id: "choice", name: "valg", prompt: { NB: "Valg" } }];
+    initial.scenarios = [{ id: "s", name: "Scenario", values: { scenario: null }, choices: { choice: false } }];
+    initial.attachments = [{ id: "a", revision: 1, fieldId: "bound", draft: draft() }];
+    const view = mount(
+      (value, update) => (
+        <>
+          <FieldsPanel draft={value} onChange={update} />
+          <ChoicesPanel draft={value} onChange={update} />
+        </>
+      ),
+      initial,
+    );
+    for (const control of [
+      ...screen.getAllByRole("button", { name: "Slett felt" }),
+      screen.getByRole("button", { name: "Slett valg" }),
+      ...screen.getAllByLabelText("Type"),
+    ]) {
+      expect((control as HTMLButtonElement).disabled).toBe(true);
+    }
+    await view.user.click(screen.getByRole("button", { name: "Slett valg" }));
+    expect(view.onChange).not.toHaveBeenCalled();
+  });
+
+  it("uses a numeric comparison literal for month fields", async () => {
+    const initial = draft();
+    initial.fields = [{ ...newField([]), id: "month", name: "maaned", kind: "MONTH" }];
+    initial.outline = [
+      {
+        type: "CONDITIONAL",
+        id: "c",
+        predicate: {
+          type: "COMPARE",
+          fieldId: "",
+          operator: "EQUAL",
+          value: { type: "TEXT", value: "" },
+        },
+        ifTrue: [],
+        ifFalse: [],
+      },
+    ];
+    const view = mount(blocks, initial);
+    await view.user.selectOptions(screen.getByLabelText("Felt"), "month");
+    expect(view.current().outline[0]).toMatchObject({ predicate: { value: { type: "NUMBER", value: 0 } } });
+  });
+
   it("preserves translations when switching and editing individual languages", async () => {
     const view = mount(blocks);
     await view.user.type(screen.getByLabelText("Tekst"), " bokmål");
@@ -418,7 +544,9 @@ describe("AI proposals in the inline editor", () => {
       await act(async () => pending.resolve({ text: "Nytt forslag" }));
       expect(view.current().metadata.languages).toEqual(["NB"]);
       expect(screen.queryByRole("button", { name: "Godta forslag" })).toBeNull();
-      expect(view.current().outline).toEqual(initial.outline);
+      expect(view.current().outline).toEqual([
+        { type: "PARAGRAPH", id: "p1", text: [{ ...text(), text: { NB: "Hei" } }] },
+      ]);
     },
   );
 });

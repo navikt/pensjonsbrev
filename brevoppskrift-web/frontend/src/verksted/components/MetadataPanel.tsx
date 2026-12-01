@@ -1,6 +1,6 @@
 import { Checkbox, CheckboxGroup, Select, TextField, VStack } from "@navikt/ds-react";
 
-import { languagesWithContent } from "../draftOps";
+import { collectTranslations, languagesWithContent } from "../draftOps";
 import { type Draft, type DraftType, LANGUAGE_LABELS, LANGUAGES, type Language, type TargetModule } from "../types";
 import { useEditor } from "./EditorContext";
 import { TranslationsField } from "./TranslationsField";
@@ -65,7 +65,27 @@ export function MetadataPanel({ draft, onChange }: { draft: Draft; onChange: (ne
         description="Et språk med innhold kan ikke fjernes, siden det ville slette oversettelser."
         legend="Språk"
         onChange={(values: Language[]) => {
-          if (values.length > 0) setMeta({ languages: LANGUAGES.filter((language) => values.includes(language)) });
+          if (
+            !canEdit ||
+            values.length === 0 ||
+            draft.metadata.languages.some((language) => !values.includes(language) && used.has(language))
+          )
+            return;
+          const languages = LANGUAGES.filter((language) => values.includes(language));
+          const next = {
+            ...draft,
+            metadata: { ...draft.metadata, languages },
+            title: { ...draft.title },
+            choices: structuredClone(draft.choices),
+            outline: structuredClone(draft.outline),
+          };
+          for (const { t } of collectTranslations(next)) {
+            for (const language of LANGUAGES) {
+              if (!languages.includes(language)) delete t[language];
+            }
+            for (const language of languages) t[language] ??= "";
+          }
+          onChange(next);
         }}
         size="small"
         value={draft.metadata.languages}

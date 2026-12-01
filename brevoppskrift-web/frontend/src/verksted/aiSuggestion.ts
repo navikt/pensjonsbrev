@@ -64,7 +64,8 @@ export function validateSuggestion(request: AiRequest, suggestion: unknown): str
   if (trimmed.length > Math.max(2000, request.sourceText.length * 4)) {
     return undefined;
   }
-  return trimmed;
+  const boundaries = request.targetBefore.trim() ? request.targetBefore : request.sourceText;
+  return `${boundaries.match(/^\s*/)?.[0] ?? ""}${trimmed}${boundaries.match(/\s*$/)?.[0] ?? ""}`;
 }
 
 export function isSuggestionStale(
