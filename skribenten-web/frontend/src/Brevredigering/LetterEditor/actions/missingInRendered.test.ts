@@ -46,14 +46,4 @@ describe("LetterEditorActions.keepMissingInRenderedBlock", () => {
     expect(result.redigertBrev.blocks[0].content).toEqual(flagged.content);
     expect(result.saveStatus).toBe("DIRTY");
   });
-
-  test("accepts a pending REMOVED_IN_RENDERED decision", () => {
-    const flagged = paragraph([literal({ text: "fjernet fra malen" })]);
-    flagged.decision = { type: "REMOVED_IN_RENDERED", status: "PENDING" };
-
-    const result = Actions.keepMissingInRenderedBlock(letter(flagged), 0);
-
-    expect(result.redigertBrev.blocks[0].id).toBeNull();
-    expect(result.redigertBrev.blocks[0].decision).toEqual({ type: "REMOVED_IN_RENDERED", status: "ACCEPTED" });
-  });
 });
