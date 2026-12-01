@@ -19,7 +19,14 @@ import { useState } from "react";
 import { workshopApi, workshopKeys } from "../api";
 import { newDraft } from "../draftOps";
 import { useDraftsLoader } from "../hooks";
-import { type DraftType, LANGUAGE_LABELS, LANGUAGES, type Language, type TargetModule } from "../types";
+import {
+  type DraftType,
+  LANGUAGE_LABELS,
+  LANGUAGES,
+  type Language,
+  type TargetModule,
+  type Translations,
+} from "../types";
 import { EditorPage } from "./EditorPage";
 import { ProblemMessage, WorkshopUnavailable } from "./Problems";
 import { StartFromSource } from "./StartFromSource";
@@ -140,8 +147,15 @@ export function CreateDraftPage() {
   const [type, setType] = useState<DraftType>("REDIGERBAR");
   const [targetModule, setTargetModule] = useState<TargetModule>("PENSJON");
   const [languages, setLanguages] = useState<Language[]>(["NB", "NN", "EN"]);
+  const [titles, setTitles] = useState<Translations>({});
   const create = useMutation({
-    mutationFn: () => workshopApi.create({ draft: newDraft({ name: name.trim(), type, targetModule, languages }) }),
+    mutationFn: () =>
+      workshopApi.create({
+        draft: {
+          ...newDraft({ name: name.trim(), type, targetModule, languages }),
+          title: Object.fromEntries(languages.map((language) => [language, titles[language] ?? ""])),
+        },
+      }),
     onSuccess: (record) => {
       void client.invalidateQueries({ queryKey: workshopKeys.drafts });
       void navigate({ to: "/arbeidsutkast/$draftId", params: { draftId: record.id } });
@@ -231,9 +245,24 @@ export function CreateDraftPage() {
             </Checkbox>
           ))}
         </CheckboxGroup>
+        {languages.map((language) => (
+          <TextField
+            key={language}
+            label={`Tittel (${LANGUAGE_LABELS[language]})`}
+            lang={language.toLowerCase()}
+            onChange={(event) => setTitles({ ...titles, [language]: event.target.value })}
+            size="small"
+            value={titles[language] ?? ""}
+          />
+        ))}
         <div>
           <Button
-            disabled={name.trim() === "" || languages.length === 0}
+            disabled={
+              create.isPending ||
+              name.trim() === "" ||
+              languages.length === 0 ||
+              languages.some((language) => !titles[language]?.trim())
+            }
             loading={create.isPending}
             onClick={() => create.mutate()}
             size="small"

@@ -173,6 +173,29 @@ export function useDraftSession(initial: DraftRecord, draftId: string) {
     },
     [apply],
   );
+  const approveBaseline = useCallback(async (): Promise<boolean> => {
+    const current = ref.current;
+    if (
+      identity.current !== draftId ||
+      current.save.state === "saving" ||
+      current.save.state === "conflict" ||
+      isDirty(current)
+    )
+      return false;
+    const sent = current.history.present;
+    const id = ++sequence.current;
+    const record = await workshopApi.approveBaseline(draftId, current.revision);
+    if (
+      id !== sequence.current ||
+      identity.current !== draftId ||
+      record.id !== draftId ||
+      ref.current.revision !== current.revision
+    )
+      return false;
+    sequence.current++;
+    apply({ type: "saveSucceeded", record, sent });
+    return true;
+  }, [apply, draftId]);
 
   return {
     session,
@@ -183,5 +206,6 @@ export function useDraftSession(initial: DraftRecord, draftId: string) {
     undo: useCallback(() => apply({ type: "undo" }), [apply]),
     redo: useCallback(() => apply({ type: "redo" }), [apply]),
     adoptRecord,
+    approveBaseline,
   };
 }

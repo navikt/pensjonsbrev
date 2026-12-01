@@ -1,13 +1,36 @@
 import { Box, Button, HStack, Select, Tag, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { isEqual } from "lodash";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { workshopApi, workshopKeys } from "../api";
 import { removeAt, replaceAt } from "../draftOps";
-import { type Attachment, type Draft } from "../types";
+import { type Attachment, type Draft, type Field } from "../types";
 import { useEditor } from "./EditorContext";
 import { ProblemMessage } from "./Problems";
+
+function fieldShape(fields: Field[]): unknown {
+  return fields
+    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .map((field) => ({
+      name: field.name,
+      kind: field.kind,
+      nullable: field.nullable,
+      enumValues: field.enumValues,
+      typeReference: field.typeReference ?? null,
+      children: fieldShape(field.children),
+    }));
+}
+
+function validBinding(fields: Field[], fieldId: string | null | undefined, attachment: Draft): boolean {
+  if (!fieldId) return true;
+  const binding = fields.find((field) => field.id === fieldId);
+  return binding?.kind === "OBJECT" && isEqual(fieldShape(binding.children), fieldShape(attachment.fields));
+}
+
+const BINDING_ERROR =
+  "Velg et objektfelt med samme feltnavn, typer, nullbarhet og enumverdier som vedleggets datafelt.";
 
 export function AttachmentsPanel({
   draft,
@@ -51,6 +74,10 @@ export function AttachmentsPanel({
         setError(new Error("Utkastet er ikke et aktivt vedlegg."));
         return;
       }
+      if (!validBinding(draft.fields, fieldId, record.draft)) {
+        setError(new Error(BINDING_ERROR));
+        return;
+      }
       const attachment: Attachment = {
         id: record.id,
         revision: record.revision,
@@ -82,7 +109,13 @@ export function AttachmentsPanel({
           canEdit={canEdit && !busy}
           key={`${attachment.id}:${index}`}
           onRemove={() => onChange({ ...draft, attachments: removeAt(attachments, index) })}
-          onUpdate={(next) => onChange({ ...draft, attachments: replaceAt(attachments, index, next) })}
+          onUpdate={(next) => {
+            if (!validBinding(draft.fields, next.fieldId, next.draft)) {
+              setError(new Error(BINDING_ERROR));
+              return;
+            }
+            onChange({ ...draft, attachments: replaceAt(attachments, index, next) });
+          }}
           setError={setError}
         />
       ))}
@@ -105,7 +138,7 @@ export function AttachmentsPanel({
               ))}
             </Select>
             <Select
-              description="Valgfritt: datafeltet som styrer om vedlegget tas med."
+              description="Valgfritt: et objektfelt som gir vedlegget data. Delfeltene må ha samme navn og typer som vedleggets datafelt."
               disabled={busy}
               label="Knyttet til datafelt"
               onChange={(e) => setFieldId(e.target.value)}
@@ -113,11 +146,13 @@ export function AttachmentsPanel({
               value={fieldId}
             >
               <option value="">Ingen</option>
-              {current.fields.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
+              {current.fields
+                .filter((field) => field.kind === "OBJECT")
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
             </Select>
             <div>
               <Button disabled={!pick} loading={busy} onClick={() => void add()} size="small">

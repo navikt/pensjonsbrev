@@ -59,7 +59,10 @@ export function EditorPage({
 }) {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const { session, draft, dirty, edit, save, undo, redo, adoptRecord } = useDraftSession(record, record.id);
+  const { session, draft, dirty, edit, save, undo, redo, adoptRecord, approveBaseline } = useDraftSession(
+    record,
+    record.id,
+  );
   const archived = Boolean(record.archivedAt);
   const editable = canEdit && !archived;
 
@@ -128,11 +131,9 @@ export function EditorPage({
   }, []);
 
   const approve = useMutation({
-    mutationFn: (request: typeof context) => workshopApi.approveBaseline(request.draftId, request.revision),
-    onSuccess: (r, request) => {
-      if (activeContext.current === request) {
-        adoptRecord(r);
-      } else if (activeContext.current?.draftId === request.draftId) {
+    mutationFn: (_request: typeof context) => approveBaseline(),
+    onSuccess: (applied, request) => {
+      if (applied && activeContext.current !== request && activeContext.current?.draftId === request.draftId) {
         setNotice("Grunnlinjen ble godkjent på serveren. Dine senere lokale endringer er beholdt.");
       }
       void client.invalidateQueries({ queryKey: workshopKeys.drafts });

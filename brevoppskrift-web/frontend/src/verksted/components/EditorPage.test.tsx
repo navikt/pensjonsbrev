@@ -6,7 +6,7 @@ import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiProblem, workshopApi, workshopKeys } from "../api";
-import { newDraft } from "../draftOps";
+import { newDraft, newField } from "../draftOps";
 import { type DraftRecord, type TemplateSource } from "../types";
 import { EditorPage } from "./EditorPage";
 import { DraftListPage, EditorRoutePage } from "./Pages";
@@ -222,14 +222,100 @@ describe("<EditorPage />", () => {
   it("keeps edits made during baseline approval", async () => {
     const pending = Promise.withResolvers<DraftRecord>();
     vi.spyOn(workshopApi, "approveBaseline").mockReturnValue(pending.promise);
-    const user = await mount(editor());
+    const original = record();
+    const approved = { ...original.draft, baseline: { kind: "APPROVED" as const, draft: original.draft } };
+    const save = vi.spyOn(workshopApi, "save").mockImplementation(async (_id, revision, draft) => {
+      expect(revision).toBe(4);
+      expect(draft.baseline).toEqual(approved.baseline);
+      return record({ revision: revision + 1, draft });
+    });
+    const user = await mount(editor(original));
     await user.click(screen.getByRole("tab", { name: "Gjennomgang" }));
     await user.click(screen.getByRole("button", { name: "Godkjenn versjon som ny grunnlinje" }));
     await user.type(screen.getByLabelText("Tittel"), "Senere arbeid");
-    await act(async () => pending.resolve(record({ revision: 4 })));
+    await act(async () => pending.resolve(record({ revision: 4, draft: approved })));
     expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Senere arbeid");
     expect(await screen.findByText(/Dine senere lokale endringer er beholdt/)).toBeTruthy();
     expect(screen.getByText("Ulagrede endringer")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    expect(await screen.findByText("Lagret (rev. 4)")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Gjør om" }));
+    expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Senere arbeid");
+    await user.click(screen.getByRole("button", { name: "Lagre" }));
+    expect(await screen.findByText("Lagret (rev. 5)")).toBeTruthy();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it("preserves redo when edits made during approval are undone before its response", async () => {
+    const original = record();
+    const pending = Promise.withResolvers<DraftRecord>();
+    vi.spyOn(workshopApi, "approveBaseline").mockReturnValue(pending.promise);
+    const user = await mount(editor(original));
+    await user.click(screen.getByRole("tab", { name: "Gjennomgang" }));
+    await user.click(screen.getByRole("button", { name: "Godkjenn versjon som ny grunnlinje" }));
+    await user.type(screen.getByLabelText("Tittel"), "Senere");
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    await act(async () =>
+      pending.resolve(
+        record({
+          revision: 4,
+          draft: {
+            ...original.draft,
+            baseline: { kind: "APPROVED", draft: original.draft },
+          },
+        }),
+      ),
+    );
+    expect(await screen.findByText("Lagret (rev. 4)")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Gjør om" }));
+    expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Senere");
+  });
+
+  it.each([false, true])("validates attachment object shape before adding, compatible=%s", async (compatible) => {
+    const child = { ...newField([]), id: "local-child", name: "belop", kind: "NUMBER" as const };
+    const base = record();
+    base.draft.fields = [
+      { ...newField([]), id: "scalar", name: "scalar" },
+      { ...newField([]), id: "object", name: "data", kind: "OBJECT", children: [child] },
+    ];
+    const attachment = record({
+      id: "a1",
+      draft: {
+        ...newDraft({ name: "Vedlegg", type: "VEDLEGG", targetModule: "PENSJON", languages: ["NB", "NN", "EN"] }),
+        fields: [{ ...child, id: "attachment-child", nullable: !compatible }],
+      },
+    });
+    vi.spyOn(workshopApi, "drafts").mockResolvedValue([
+      {
+        id: attachment.id,
+        revision: 3,
+        metadata: attachment.draft.metadata,
+        status: "WORK",
+        updatedAt: attachment.updatedAt,
+        updatedBy: "Z1",
+      },
+    ]);
+    vi.spyOn(workshopApi, "draft").mockResolvedValue(attachment);
+    const save = vi
+      .spyOn(workshopApi, "save")
+      .mockImplementation(async (_id, revision, draft) => record({ revision: revision + 1, draft }));
+    const user = await mount(editor(base));
+    await user.click(screen.getByRole("tab", { name: "Vedlegg" }));
+    await user.selectOptions(await screen.findByLabelText("Legg til vedlegg"), "a1");
+    const field = screen.getByLabelText("Knyttet til datafelt");
+    expect(within(field).queryByRole("option", { name: "scalar" })).toBeNull();
+    await user.selectOptions(field, "object");
+    await user.click(screen.getByRole("button", { name: "Legg til" }));
+    if (compatible) {
+      await screen.findByRole("button", { name: "Fjern" });
+      await user.click(screen.getByRole("button", { name: "Lagre" }));
+      await waitFor(() => expect(save).toHaveBeenCalledOnce());
+      expect(save.mock.calls[0][2].attachments[0]).toMatchObject({ id: "a1", fieldId: "object" });
+    } else {
+      expect(await screen.findByText(/samme feltnavn.*typer/)).toBeTruthy();
+      expect(screen.getByText("Ingen vedlegg.")).toBeTruthy();
+      expect(save).not.toHaveBeenCalled();
+    }
   });
 
   it("does not unmount local work after a failed record refetch", async () => {
@@ -256,6 +342,36 @@ describe("<EditorPage />", () => {
     expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Lokalt arbeid");
   });
 
+  it("rejects an attachment revision whose data no longer matches the bound object", async () => {
+    const child = { ...newField([]), id: "local", name: "belop", kind: "NUMBER" as const };
+    const attachment = newDraft({
+      name: "Vedlegg",
+      type: "VEDLEGG",
+      targetModule: "PENSJON",
+      languages: ["NB", "NN", "EN"],
+    });
+    attachment.fields = [{ ...child, id: "remote" }];
+    const base = record();
+    base.draft.fields = [{ ...newField([]), id: "object", name: "data", kind: "OBJECT", children: [child] }];
+    base.draft.attachments = [{ id: "a1", revision: 1, fieldId: "object", draft: attachment }];
+    vi.spyOn(workshopApi, "drafts").mockResolvedValue([]);
+    vi.spyOn(workshopApi, "draft").mockResolvedValue(
+      record({
+        id: "a1",
+        revision: 2,
+        draft: {
+          ...attachment,
+          fields: [{ ...attachment.fields[0], typeReference: "other.Type" }],
+        },
+      }),
+    );
+    const user = await mount(editor(base));
+    await user.click(screen.getByRole("tab", { name: "Vedlegg" }));
+    await user.click(await screen.findByRole("button", { name: "Oppdater til rev. 2" }));
+    expect(await screen.findByText(/samme feltnavn.*typer/)).toBeTruthy();
+    expect(screen.getByText("rev. 1")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Lagre" }) as HTMLButtonElement).disabled).toBe(true);
+  });
   it("does not replace text with a snapshot captured before attachment fetching", async () => {
     const attachment = record({
       id: "a1",
