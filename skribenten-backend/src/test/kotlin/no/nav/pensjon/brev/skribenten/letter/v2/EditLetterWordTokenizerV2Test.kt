@@ -28,6 +28,8 @@ class EditLetterWordTokenizerV2Test {
     private val tokenizer = EditLetterWordTokenizerV2()
     private val wordDiff = EditLetterWordDiffV2()
 
+    // --- tokenize ---
+
     @Test
     fun `tokenize paragraph with literal produces Block, Text_Literal, and Word tokens`() {
         val tokens = wordDiff.tokenize(editedLetter { paragraph { literal(text = "hello world") } })
@@ -170,6 +172,8 @@ class EditLetterWordTokenizerV2Test {
         )
     }
 
+    // --- parseTokens ---
+
     private fun recordCalls(old: List<Token>, new: List<Token>): List<Triple<ContentIndexV2, ContentIndexV2, Change<*>>> {
         return tokenizer.parseTokens(shortestEditScript(old, new), object : DiffProducerV2<List<Triple<ContentIndexV2, ContentIndexV2, Change<*>>>> {
             private val calls = mutableListOf<Triple<ContentIndexV2, ContentIndexV2, Change<*>>>()
@@ -221,6 +225,8 @@ class EditLetterWordTokenizerV2Test {
         )
         val new = listOf<Token>()
         assertEquals(
+            // "hello" is genuinely, entirely gone (the whole block is deleted), so it's reported via textContent
+            // (which recordCalls doesn't capture here) rather than as a word-level textSegment delete.
             listOf(
                 Triple(BlockIndex(0), BlockIndex(0), Change.Delete(DiffProducerV2.BlockInfo(null, PARAGRAPH))),
             ),
@@ -479,6 +485,9 @@ class EditLetterWordTokenizerV2Test {
 
     @Test
     fun `parseTokens inserted NewLine between unchanged words does not produce spurious text changes`() {
+        // Old: one literal with "hello world"
+        // New: two literals separated by a NewLine, same words
+        // Expected: no textSegment calls (words are unchanged), only silent structural changes
         val old = listOf(
             Token.Block(null, PARAGRAPH),
             Token.Text.Literal(null, FontType.PLAIN),
@@ -501,6 +510,9 @@ class EditLetterWordTokenizerV2Test {
 
     @Test
     fun `parseTokens inserted NewLine with changed word after does not misalign cursors`() {
+        // Old: "hello world" in one literal
+        // New: "hello" + NewLine + "goodbye" (word changed after inserted NewLine)
+        // The word "hello" is unchanged, NewLine is inserted, "world"->"goodbye" is a change
         val old = listOf(
             Token.Block(null, PARAGRAPH),
             Token.Text.Literal(null, FontType.PLAIN),
@@ -517,7 +529,11 @@ class EditLetterWordTokenizerV2Test {
         )
         assertEquals(
             listOf(
+                // "world" deleted from the first (unchanged) Text container in both old and new, offset 6-11
                 Triple(BlockContentIndex(0, 0), BlockContentIndex(0, 0), Change.Delete(DiffProducerV2.TextSegment(6, 11, "world"))),
+                // "goodbye" inserted at content index 2 (third BlockContent: the second Text) in new, offset 0-7.
+                // deleteIndex reuses content index 0, since old has no second Text bucket to advance into - it
+                // stays pinned at the last real old-document bucket rather than an out-of-bounds "next" index.
                 Triple(BlockContentIndex(0, 2), BlockContentIndex(0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 7, "goodbye"))),
             ),
             recordCalls(old, new),
@@ -526,6 +542,10 @@ class EditLetterWordTokenizerV2Test {
 
     @Test
     fun `parseTokens deleted NewLine merging two literals with word change produces correct diff`() {
+        // Old: "hello" + NewLine + "world" (two literals)
+        // New: "hello goodbye" (single literal, word changed)
+        // The word "hello" is unchanged, NewLine is deleted, "world" is genuinely gone (none of its words
+        // survive - "goodbye" is a brand new word, not a reuse of "world")
         val old = listOf(
             Token.Block(null, PARAGRAPH),
             Token.Text.Literal(null, FontType.PLAIN),
@@ -541,6 +561,9 @@ class EditLetterWordTokenizerV2Test {
             Token.Word("goodbye"),
         )
         assertEquals(
+            // "goodbye" inserted into the first (unchanged) Text container in both old and new, offset 6-13.
+            // "world" is entirely gone, reported via textContent (which recordCalls doesn't capture here)
+            // rather than as a word-level textSegment delete.
             listOf(
                 Triple(BlockContentIndex(0, 0), BlockContentIndex(0, 0), Change.Insert(DiffProducerV2.TextSegment(6, 13, "goodbye"))),
             ),
@@ -550,6 +573,22 @@ class EditLetterWordTokenizerV2Test {
 
     @Test
     fun `parseTokens inserted block with word shared with following block does not misalign word consumption`() {
+        // This test exposes a bug in consumeIf's || branch: when a word token exists on only
+        // one cursor side without an edit marker, it gets consumed as "Unchanged" from just that
+        // side, desynchronizing the cursors and producing incorrect (missing) diff output.
+        //
+        // Old: [Block, Text, "aaa", "bbb", "ccc"]
+        // New: [Block, Text, "aaa", Block, Text, "bbb"]
+        //
+        // The SES sees "aaa" and "bbb" as unchanged in the flat token list (matching across
+        // block boundaries). After the first Block is consumed as Unchanged, the nested block
+        // parser for block 0 processes words: "aaa" is unchanged on both sides. But "bbb" is
+        // only on the delete side (insert cursor is at the second Block token, not a Word).
+        // The || branch consumes "bbb" from only the delete side as "Unchanged", losing the
+        // fact that "bbb" was deleted from old-block-0.
+        //
+        // Similarly, inside the inserted block 1, "bbb" on the insert side gets consumed as
+        // "Unchanged" from only the insert side, losing the insert information.
         val old = listOf(
             Token.Block(null, PARAGRAPH),
             Token.Text.Literal(null, FontType.PLAIN),

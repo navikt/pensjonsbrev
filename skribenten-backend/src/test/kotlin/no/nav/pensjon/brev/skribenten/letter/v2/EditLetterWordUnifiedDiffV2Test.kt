@@ -157,7 +157,10 @@ class EditLetterWordUnifiedDiffV2Test {
         }
         val diff = wordDiff.unifiedDiff(old, new)
 
+        // block id=1 is entirely deleted; it retains its unified position (blockIndex 0), since it's the
+        // first block in the merged view. block id=2 is unchanged, so it produces no editedBlocks entry.
         assertEquals(mapOf(0 to listOf(old.blocks[0])), diff.deletedBlocks)
+        // block id=3 survives at blockIndex 1 in `new`, with "vwxyz" removed from its text.
         assertEquals(
             mapOf(1 to textBlockEdit(deletes = listOf(DeletedTextSegment(8, 13, "vwxyz")))),
             diff.editedBlocks,
@@ -166,6 +169,8 @@ class EditLetterWordUnifiedDiffV2Test {
 
     @Test
     fun `entirely deleted content within a block is embedded in deletedContent at its unified position`() {
+        // Old contentIndex: 0="alpha" (entirely deleted), 1=NewLine (entirely deleted), 2="beta gamma"
+        // New contentIndex: 0="beta epsilon"
         val old = editedLetter {
             paragraph {
                 literal(text = "alpha")
@@ -181,11 +186,16 @@ class EditLetterWordUnifiedDiffV2Test {
         val diff = wordDiff.unifiedDiff(old, new)
         val oldContent = (old.blocks[0] as EditV2.Block.Paragraph).content
 
+        // "beta epsilon" is the only content in the new block, so it - and everything sharing its unified
+        // position - must use contentIndex 0, since there is no contentIndex 1 in the new document.
         assertEquals(
             mapOf(
                 0 to textBlockEdit(
+                    // "gamma" -> "epsilon" is a word-level change within the still-existing "beta ..." literal
                     inserts = listOf(TextSegment(5, 12)),
                     deletes = listOf(DeletedTextSegment(5, 10, "gamma")),
+                    // "alpha" and the NewLine are entirely deleted content, embedded in full, retaining their
+                    // unified position (contentIndex 0) rather than their old-document position (0 and 1)
                     deletedContent = mapOf(0 to listOf(oldContent[0], oldContent[1])),
                 ),
             ),
@@ -297,12 +307,15 @@ class EditLetterWordUnifiedDiffV2Test {
         }
         val diff = wordDiff.unifiedDiff(old, new)
         assertThat(diff.deletedBlocks[0]).contains(old.blocks[0])
+        // "epsilon" is a trailing delete relative to the surviving "beta" (unified index 0), so it is correctly
+        // attributed to unified index 1 - one past "beta" - rather than colliding with a leading delete at index 0.
         assertThat((diff.editedBlocks[0] as BlockEdit.TextBlockEdit).deletedContent[1])
             .contains((old.blocks[1] as EditV2.Block.Paragraph).content[1])
     }
 
     @Test
     fun `deletedContent distinguishes a leading delete from a trailing delete relative to the same survivor`() {
+        // NewLine sits before the surviving "def" - a leading delete, sharing unified position 0 with "abc".
         val oldLeading = editedLetter {
             paragraph {
                 literal(text = "abc")
@@ -310,6 +323,7 @@ class EditLetterWordUnifiedDiffV2Test {
                 variable(text = "def")
             }
         }
+        // NewLine sits after the surviving "def" - a trailing delete, at unified position 1 (one past "def").
         val oldTrailing = editedLetter {
             paragraph {
                 literal(text = "abc")

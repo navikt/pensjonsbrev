@@ -13,6 +13,7 @@ class EditLetterWordDiffV2Test {
 
     @Test
     fun `first and only word has no phantom leading space in offset`() {
+        // "foo" is 3 chars; the segment should be 0-3, not 0-4
         val old = editedLetter { paragraph { literal(text = "foo") } }
         val new = editedLetter { paragraph { literal(text = "bar") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
@@ -22,6 +23,8 @@ class EditLetterWordDiffV2Test {
 
     @Test
     fun `second word offset reflects actual space position in text`() {
+        // "foo bar": "foo"=3, space at 3, "bar" at 4-6
+        // The segment for the changed word should start at 4 (after the space), not 3
         val old = editedLetter { paragraph { literal(text = "foo bar") } }
         val new = editedLetter { paragraph { literal(text = "foo baz") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
@@ -42,6 +45,7 @@ class EditLetterWordDiffV2Test {
         val old = editedLetter { paragraph { literal(text = "hello world") } }
         val new = editedLetter { paragraph { literal(text = "goodbye world") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
+        // "goodbye"=7, "hello"=5 (no leading space on first word)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 7)), inserts)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 5)), deletes)
     }
@@ -51,6 +55,7 @@ class EditLetterWordDiffV2Test {
         val old = editedLetter { paragraph { literal(text = "hello world") } }
         val new = editedLetter { paragraph { literal(text = "hello goodbye") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
+        // "hello"=5, then " goodbye"=8: word starts at 6 → [6,13) and " world"=6: word starts at 6 → [6,11)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 13)), inserts)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 11)), deletes)
     }
@@ -78,6 +83,7 @@ class EditLetterWordDiffV2Test {
         val old = editedLetter { paragraph { literal(text = "hello world foo") } }
         val new = editedLetter { paragraph { literal(text = "goodbye there foo") } }
         val (inserts, _) = wordDiff.diff(old, new)
+        // "goodbye there" = 7 + 1 + 5 = 13 (space between is included when words merge)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 13)), inserts)
     }
 
@@ -86,6 +92,7 @@ class EditLetterWordDiffV2Test {
         val old = editedLetter { paragraph { literal(text = "hello world foo") } }
         val new = editedLetter { paragraph { literal(text = "goodbye world bar") } }
         val (inserts, _) = wordDiff.diff(old, new)
+        // "goodbye"=[0,7), "bar" starts at 14 (after "goodbye world "=13) → [14,17)
         assertEquals(
             listOf(
                 DiffSegmentV2(BlockContentIndex(0, 0), 0, 7),
@@ -97,6 +104,7 @@ class EditLetterWordDiffV2Test {
 
     @Test
     fun `changed word in second literal of block uses correct contentIndex and resets offsets`() {
+        // Literal(contentIndex=0), NewLine(contentIndex=1), Literal(contentIndex=2)
         val old = editedLetter {
             paragraph {
                 literal(text = "first")
@@ -201,6 +209,7 @@ class EditLetterWordDiffV2Test {
 
     @Test
     fun `inserted block before existing block with changed word uses correct blockIndex per side`() {
+        // New has an extra block at index 0; the shared block with the changed word is at index 1 in new but 0 in old.
         val old = editedLetter {
             paragraph { literal(text = "hello world") }
             paragraph { literal(text = "foo bar") }
@@ -213,8 +222,8 @@ class EditLetterWordDiffV2Test {
         val (inserts, deletes) = wordDiff.diff(old, new)
         assertEquals(
             listOf(
-                DiffSegmentV2(BlockContentIndex(0, 0), 0, 5),
-                DiffSegmentV2(BlockContentIndex(1, 0), 6, 13),
+                DiffSegmentV2(BlockContentIndex(0, 0), 0, 5), // "EXTRA" in new block 0
+                DiffSegmentV2(BlockContentIndex(1, 0), 6, 13), // "goodbye" in new block 1
             ),
             inserts,
         )

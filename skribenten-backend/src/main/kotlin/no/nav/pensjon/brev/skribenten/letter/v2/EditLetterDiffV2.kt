@@ -59,6 +59,7 @@ sealed class ContentIndexV2(val type: Type) {
 
     data class TableCellContentIndex(override val blockIndex: Int, val rowIndex: Int, val cellIndex: Int, val cellContentIndex: Int) : ContentIndexV2(Type.TABLE_CELL_CONTENT)
 
+    /** The ContentIndexV2 of the immediate containing element, or null if this is a top-level BlockIndex. */
     fun parent(): ContentIndexV2? = when (this) {
         is BlockIndex -> null
         is BlockContentIndex -> BlockIndex(blockIndex)
@@ -76,8 +77,25 @@ data class DiffSegmentV2(val index: ContentIndexV2, val startOffset: Int, val en
 
 data class SplitDiffV2(val inserts: List<DiffSegmentV2>, val deletes: List<DiffSegmentV2>)
 
+/**
+ * editedBlocks: a map of partially edited blocks where
+ *    - the key is the blockIndex of the blocks with edits
+ *    - the value is a BlockEdit
+ * deletedBlocks: a map of entirely deleted blocks where
+ *    - the key is the blockIndex of where it should be displayed in the unified diff as deleted
+ *    - the value is a list of entire blocks that should be displayed in the unified diff
+ */
 data class UnifiedDiffV2(val editedBlocks: Map<Int, BlockEdit>, val deletedBlocks: Map<Int, List<EditV2.Block>>) {
 
+    /**
+     * Represents the edits inside a block. The variant matches the kind of the block in the unified view.
+     *
+     * TextBlockEdit: textEdits/deletedContent behave as in [TextOnlyEdit], for the content of a text block
+     * ListBlockEdit: itemEdits is similar to editedBlocks, deletedItems is similar to deletedBlocks, just for
+     *  the items of a list block instead
+     * TableEdit: columnSpecEdits/deletedColumnSpecs and rowEdits/deletedRows are similar to editedBlocks and
+     *  deletedBlocks, just for the header column specs and rows of a table instead
+     */
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
     @JsonSubTypes(
         JsonSubTypes.Type(value = BlockEdit.TextBlockEdit::class, name = "TEXT"),
@@ -101,13 +119,34 @@ data class UnifiedDiffV2(val editedBlocks: Map<Int, BlockEdit>, val deletedBlock
         ) : BlockEdit(Type.TABLE)
     }
 
+    /** A single word-level range within a still-existing piece of text. */
     data class TextSegment(val startOffset: Int, val endOffset: Int)
 
+    /** A single word-level range that was removed from a still-existing piece of text, carrying the removed text itself. */
     data class DeletedTextSegment(val startOffset: Int, val endOffset: Int, val text: String)
 
+    /** Word-level edits within a single, still-existing Text (Literal/Variable/NewLine) content node. */
     data class TextEdit(val inserts: List<TextSegment>, val deletes: List<DeletedTextSegment>)
 
+    /**
+     * Edits within a content list that only ever holds Text content (TextBlock content, Item content, ColumnSpec
+     * content, Cell content).
+     *
+     * textEdits: a map of word-level edits inside still-existing Text content, where
+     *    - the key is the contentIndex/itemContentIndex/columnContentIndex/cellContentIndex of the Text content with edits
+     *    - the value is the TextEdit
+     * deletedContent: a map of entirely deleted Text content, where
+     *    - the key is the contentIndex/itemContentIndex/columnContentIndex/cellContentIndex of where it should be
+     *      displayed in the unified diff
+     *    - the value is a list of the entirely deleted Text content that should be displayed in the unified diff
+     */
     data class TextOnlyEdit(val textEdits: Map<Int, TextEdit>, val deletedContent: Map<Int, List<EditV2.Text>>)
 
+    /**
+     * Edits within a single row of a table.
+     *
+     * cellEdits: similar to itemEdits in ListBlockEdit, just for the cells of a row instead
+     * deletedCells: similar to deletedItems in ListBlockEdit, just for the cells of a row instead
+     */
     data class RowEdit(val cellEdits: Map<Int, TextOnlyEdit>, val deletedCells: Map<Int, List<EditV2.Block.Table.Cell>>)
 }

@@ -13,6 +13,7 @@ import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.FontType
 
 class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV2.Token> {
 
+    // Equality intentionally excludes id so that it doesn't affect the diff algorithm
     sealed interface Token {
         class Block(val id: Int?, val type: EditV2.Block.Type) : Token, EqualityBy<Block>(Block::type)
 
@@ -89,6 +90,34 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
             }
         }
 
+        // Fires textContent for the whole node (Text or NewLine); for Text nodes, also diffs the words within it.
+        //
+        // A Text node's word-level diff must always be folded from the cursor (it can't be skipped, or its
+        // "genuinely fully deleted" status decided, based on the content-level Change alone): Token.Text equality
+        // only compares fontType (see Token.Text's EqualityBy), so the shortest edit script may pair this node
+        // with an unrelated node elsewhere purely because their fontType matches, then classify it as content-level
+        // Unchanged/Replace even though none of its actual words survive - or, conversely, classify it as a
+        // content-level Delete while one of its words is, word-for-word, reused by an unrelated new node elsewhere
+        // (e.g. old "beta gamma" being classified as a content-level Delete while its "beta" word is reused by new
+        // "beta epsilon"). Only the resulting word-level changes reveal whether this node's text is genuinely,
+        // entirely gone (in which case reporting its words individually would only duplicate the full node already
+        // conveyed via the textContent Delete, so we suppress them) or whether some of its words survived elsewhere
+        // (in which case the word-level segments are the only place that information is captured, so we emit them
+        // instead of a textContent Delete). Similarly, a node that keeps some of its own words as-is (e.g. "hello
+        // world" -> "hello", where "hello" survives Unchanged within this very node's fold) is not genuinely gone
+        // either, even though the resulting changes are delete-only - hence the additional collector.hasUnchanged
+        // check.
+        //
+        // insertIndex is decoy-corrected (see ReplaceAwareEditScriptCursor.StableIndices), so it's safe to use both
+        // for the node's own textContent report (distinguishing leading/trailing siblings) and for nested
+        // textSegment reporting (anchoring to an already-established position). deleteIndex/stableDeleteIndex keep
+        // their original distinction: deleteIndex (this entry's own position) for the node's own report,
+        // stableDeleteIndex (the last real position) for nested reporting - relevant when entry is a genuine Insert,
+        // which doesn't itself consume any delete-side position.
+        //
+        // Returns whether this entry's insert-side pairing turned out to be a decoy (isWholeNodeGone despite the
+        // entry's own classification suggesting otherwise, e.g. an ambiguous Unchanged/Replace match) - see
+        // ReplaceAwareEditScriptCursor.forEachIndexedStable's doc for why the caller needs to know this.
         private fun consumeTextContent(
             insertIndex: ContentIndexV2,
             deleteIndex: ContentIndexV2,
@@ -232,6 +261,8 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
     private data class WordDiffCollector private constructor(
         private val inserts: RangeState,
         private val deletes: RangeState,
+        // Tracks whether any of this node's own words were seen as Unchanged (i.e. genuinely still present,
+        // as-is, in both old and new) - see consumeTextContent's doc for why this matters.
         val hasUnchanged: Boolean,
     ) {
         constructor() : this(RangeState(), RangeState(), false)
