@@ -140,6 +140,8 @@ Bygget feiler ved avvik fra det som er låst i `gradle.lockfile`. Endrer du en a
 ./gradlew :brevbaker:brevdata:dependencies --write-locks
 ```
 
+For Dependabot-PR-er gjøres dette automatisk av `.github/workflows/dependabot-gradle-lockfiles.yml`, som committer oppdaterte lockfiler til PR-en. Commits fra `GITHUB_TOKEN` starter ikke nye workflow-kjøringer, så du må trigge CI på nytt (f.eks. lukke og gjenåpne PR-en) før merge.
+
 ### Ytelsestesting med locust
 
 Ytelsestesten er i utgangspunktet satt opp til å teste vedtaksbrevet UNG_UFOER_AUTO.
