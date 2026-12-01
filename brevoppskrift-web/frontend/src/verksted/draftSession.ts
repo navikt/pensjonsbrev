@@ -80,20 +80,23 @@ export function sessionReducer(session: Session, action: SessionAction): Session
       return { ...session, history: { ...session.history, lastKey: undefined }, save: { state: "saving" } };
     case "saveSucceeded": {
       const { record, sent } = action;
+      const mergeSaved = (draft: Draft) =>
+        Object.is(draft, sent) ? record.draft : mergeServerStamps(draft, record.draft);
       return {
         ...session,
         revision: record.revision,
         status: record.status,
         saved: record.draft,
         save: { state: "idle" },
-        history: Object.is(session.history.present, sent)
-          ? createHistory(record.draft)
-          : {
-              ...session.history,
-              past: session.history.past.map((draft) => mergeServerStamps(draft, record.draft)),
-              present: mergeServerStamps(session.history.present, record.draft),
-              future: session.history.future.map((draft) => mergeServerStamps(draft, record.draft)),
-            },
+        history:
+          Object.is(session.history.present, sent) && session.history.future.length === 0
+            ? createHistory(record.draft)
+            : {
+                ...session.history,
+                past: session.history.past.map(mergeSaved),
+                present: mergeSaved(session.history.present),
+                future: session.history.future.map(mergeSaved),
+              },
       };
     }
     case "saveFailed":

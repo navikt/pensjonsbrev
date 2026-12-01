@@ -88,7 +88,7 @@ describe("workshop API", () => {
   });
 
   it("does not mistake HTML or a failed PR lookup for absence of a PR job", async () => {
-    reject(404, { status: 404, code: "NOT_FOUND" });
+    reject(404, { status: 404, code: "PR_NOT_FOUND" });
     expect(await workshopApi.pullRequest(record().id)).toBeNull();
     stub(async (config) => {
       const response = respond(config, 404, "<html>SPA</html>");
@@ -103,6 +103,16 @@ describe("workshop API", () => {
     await expect(workshopApi.me()).rejects.toMatchObject({ unavailable: true });
     reject(401, { status: 401 });
     await expect(workshopApi.pullRequest(record().id)).rejects.toMatchObject({ status: 401 });
+  });
+
+  it.each(["DRAFT_NOT_FOUND", "NOT_FOUND", undefined])("preserves other PR lookup 404 errors (%s)", async (code) => {
+    reject(404, { status: 404, code, detail: "Fant ikke ressursen." });
+    await expect(workshopApi.pullRequest(record().id)).rejects.toMatchObject({
+      status: 404,
+      code,
+      detail: "Fant ikke ressursen.",
+    });
+    expect(calls).toHaveLength(1);
   });
 
   it("accepts empty archive responses and fills omitted preview warnings", async () => {

@@ -206,7 +206,8 @@ export const workshopApi = {
     try {
       return await call(http.get<PullRequestJob>(`${draftPath(id)}/pr`));
     } catch (error) {
-      if (error instanceof ApiProblem && error.status === 404 && !error.unavailable) return null;
+      if (error instanceof ApiProblem && error.status === 404 && error.code === "PR_NOT_FOUND" && !error.unavailable)
+        return null;
       throw error;
     }
   },

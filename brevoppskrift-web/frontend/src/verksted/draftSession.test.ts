@@ -51,6 +51,50 @@ describe("draft session", () => {
     expect(sessionReducer(session, { type: "redo" }).history.present.comments).toEqual(stamped.comments);
   });
 
+  it("preserves redo when edits during saving are undone back to the sent draft", () => {
+    const sent = draft({
+      comments: [{ id: "c", anchor: { type: "DOCUMENT" }, text: "Hei", replies: [], states: [] }],
+    });
+    let session = createSession(record());
+    session = sessionReducer(session, { type: "edit", next: sent, key: "title" });
+    session = sessionReducer(session, { type: "saveStarted" });
+    session = sessionReducer(session, { type: "edit", next: { ...sent, title: { NB: "Senere" } }, key: "title" });
+    session = sessionReducer(session, { type: "undo" });
+    const stamped = { ...sent, comments: [{ ...sent.comments[0], author: "Test", at: "2026-01-01T00:00:00Z" }] };
+    session = sessionReducer(session, { type: "saveSucceeded", record: record(stamped, 2), sent });
+    expect(session.history.future).toHaveLength(1);
+    expect(session.history.past).toHaveLength(1);
+    expect(session.history.present).toBe(stamped);
+    expect(session.revision).toBe(2);
+    expect(isDirty(session)).toBe(false);
+    session = sessionReducer(session, { type: "redo" });
+    expect(session.history.present.title).toEqual({ NB: "Senere" });
+    expect(session.history.present.comments).toEqual(stamped.comments);
+    expect(isDirty(session)).toBe(true);
+    session = sessionReducer(session, { type: "undo" });
+    expect(isDirty(session)).toBe(false);
+  });
+
+  it.each(["past", "future"] as const)("adopts server defaults for the sent snapshot in %s", (position) => {
+    const sent = draft({
+      fields: [{ id: "navn", name: "navn", kind: "STRING", nullable: false, children: [], enumValues: [] }],
+    });
+    let session = createSession(record());
+    session = sessionReducer(session, { type: "edit", next: sent });
+    session = sessionReducer(session, { type: "saveStarted" });
+    session =
+      position === "past"
+        ? sessionReducer(session, { type: "edit", next: { ...sent, title: { NB: "Senere" } } })
+        : sessionReducer(session, { type: "undo" });
+    const stamped = { ...sent, fields: [{ ...sent.fields[0], typeReference: null }] };
+    session = sessionReducer(session, { type: "saveSucceeded", record: record(stamped, 2), sent });
+    expect(isDirty(session)).toBe(true);
+    expect(session.history.present.fields).toStrictEqual(position === "past" ? sent.fields : []);
+    session = sessionReducer(session, { type: position === "past" ? "undo" : "redo" });
+    expect(isDirty(session)).toBe(false);
+    expect(session.history.present).toBe(stamped);
+  });
+
   it("merges immutable history in attachments while preserving new local comments and text", () => {
     const comment = { id: "c", anchor: { type: "DOCUMENT" }, text: "Hei", replies: [], states: [] };
     const server = draft({
