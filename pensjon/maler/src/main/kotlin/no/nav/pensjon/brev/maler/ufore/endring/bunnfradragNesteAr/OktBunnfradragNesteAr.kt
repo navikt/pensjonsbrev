@@ -255,6 +255,24 @@ object OktBunnfradragNesteAr {
                         )
                     }
                 }
+
+                paragraph {
+                    text(
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
+                    )
+                    showIf(begrensningFribelop) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                        )
+                    }
+                    text(
+                        bokmal { +"." },
+                        nynorsk { +"." }
+                    )
+                }
+
                 includePhrase(Ufoeretrygd.MeldeFraOmEndringer(vedleggDineRettigheterOgPlikterUfoere))
 
                 showIf(begrensningFribelop) {
@@ -295,22 +313,6 @@ object OktBunnfradragNesteAr {
                             nynorsk { +"Inntekten din har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. For fellesbarn, brukar vi i tillegg den andre forelderen sin inntekt når vi bereknar storleiken på barnetillegget. Inntektene for berekning av barnetillegg er justert slik at det berre gjeld for den perioden du mottar barnetillegg." }
                         )
                     }
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
-                    )
-                    showIf(begrensningFribelop) {
-                        text(
-                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
-                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
-                        )
-                    }
-                    text(
-                        bokmal { +"." },
-                        nynorsk { +"." }
-                    )
                 }
                 includePhrase(Ufoeretrygd.RettTilAKlage)
                 includePhrase(Ufoeretrygd.RettTilInnsyn)

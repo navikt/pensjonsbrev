@@ -128,6 +128,23 @@ object InntektOgAldersovergangNesteAr {
                         )
                     }
                 }
+                paragraph {
+                    text(
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
+                    )
+                    showIf(begrensningFribelop) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                        )
+                    }
+                    text(
+                        bokmal { +"." },
+                        nynorsk { +"." }
+                    )
+                }
+
                 title1 {
                     text(
                         bokmal { +"Hva er bunnfradrag?" },
@@ -252,23 +269,6 @@ object InntektOgAldersovergangNesteAr {
                     text(
                         bokmal { +"Du finner fullstendige beregninger i vedlegget «Opplysninger om beregningen»." },
                         nynorsk { +"Du finn fullstendige berekningar i vedlegget «Opplysningar om utrekninga»." },
-                    )
-                }
-
-                paragraph {
-                    text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
-                    )
-                    showIf(begrensningFribelop) {
-                        text(
-                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
-                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
-                        )
-                    }
-                    text(
-                        bokmal { +"." },
-                        nynorsk { +"." }
                     )
                 }
 
