@@ -51,6 +51,21 @@ afterEach(() => {
 });
 
 describe("saved-revision delivery", () => {
+  it("refreshes the original PR job after edits made while creation is pending", async () => {
+    const job = { id: "job", status: "SUCCEEDED" as const, prUrl: "https://github.com/navikt/pensjonsbrev/pull/1" };
+    const get = vi.spyOn(workshopApi, "pullRequest").mockResolvedValueOnce(null).mockResolvedValue(job);
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof workshopApi.createPullRequest>>>();
+    vi.spyOn(workshopApi, "createPullRequest").mockReturnValue(pending.promise);
+    const view = mount({ integrations: { formatVersion: 1, pullRequests: true } });
+    await waitFor(() => expect(view.client.getQueryData(workshopKeys.pullRequest(view.props.draftId))).toBeNull());
+    await view.user.click(screen.getByRole("button", { name: "Opprett utkast til pull request" }));
+    view.rerender({ dirty: true });
+    await act(async () => pending.resolve({ id: "job", status: "PENDING" }));
+    expect((await screen.findByRole("link", { name: "Åpne pull request" })).getAttribute("href")).toBe(job.prUrl);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(view.props.onRecord).not.toHaveBeenCalled();
+  });
+
   it("locks archive confirmation when local edits appear after opening it", async () => {
     vi.spyOn(workshopApi, "pullRequest").mockResolvedValue(null);
     const archive = vi.spyOn(workshopApi, "archive").mockResolvedValue();

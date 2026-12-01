@@ -54,11 +54,11 @@ function ValueInput({
 }: {
   field: Field;
   value: JsonValue | undefined;
-  onChange: (v: JsonValue | undefined) => void;
+  onChange: (v: JsonValue) => void;
 }) {
   const { canEdit } = useEditor();
   const label = field.name;
-  if (field.nullable && value === undefined) {
+  if (field.nullable && (value === undefined || value === null)) {
     return (
       <HStack align="center" gap="space-8">
         <span>{label}: ingen verdi</span>
@@ -72,11 +72,35 @@ function ValueInput({
   }
   const clear =
     field.nullable && canEdit ? (
-      <Button onClick={() => onChange(undefined)} size="xsmall" variant="tertiary">
+      <Button onClick={() => onChange(null)} size="xsmall" variant="tertiary">
         Fjern verdi for {label}
       </Button>
     ) : null;
   switch (field.kind) {
+    case "MONTH": {
+      return (
+        <HStack align="end" gap="space-8">
+          <Select
+            description="Måned som tall fra 1 til 12."
+            disabled={!canEdit}
+            label={label}
+            onChange={(event) => onChange(Number(event.target.value))}
+            size="small"
+            value={String(value ?? "")}
+          >
+            <option disabled value="">
+              Velg måned …
+            </option>
+            {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+              <option key={month} value={month}>
+                {month}
+              </option>
+            ))}
+          </Select>
+          {clear}
+        </HStack>
+      );
+    }
     case "BOOLEAN": {
       return (
         <HStack align="center" gap="space-8">
@@ -117,12 +141,17 @@ function ValueInput({
     }
     case "OBJECT":
     case "LIST": {
-      return <JsonInput label={label} onChange={onChange} value={value} />;
+      return (
+        <VStack gap="space-8">
+          <JsonInput label={label} onChange={onChange} value={value} />
+          {clear}
+        </VStack>
+      );
     }
     default: {
       const numeric = ["NUMBER", "DOUBLE", "PERCENT", "YEAR"].includes(field.kind);
       const type = numeric ? "number" : "text";
-      const hint = field.kind === "DATE" ? "ÅÅÅÅ-MM-DD" : field.kind === "MONTH" ? "ÅÅÅÅ-MM" : undefined;
+      const hint = field.kind === "DATE" ? "ÅÅÅÅ-MM-DD" : undefined;
       return (
         <HStack align="end" gap="space-8">
           <TextField
@@ -143,6 +172,9 @@ function ValueInput({
 
 function defaultValue(field: Field): JsonValue {
   switch (field.kind) {
+    case "MONTH": {
+      return 1;
+    }
     case "BOOLEAN": {
       return false;
     }
@@ -178,11 +210,17 @@ export function ScenariosPanel({
   const { canEdit } = useEditor();
   const scenarios = draft.scenarios ?? [];
   const selected = scenarios.find((s) => s.id === selectedId);
+  const hasComments = selected !== undefined && draft.comments.some((comment) => comment.scenarioId === selected.id);
   const update = (scenario: Scenario) =>
     onChange({ ...draft, scenarios: replaceAt(scenarios, scenarios.indexOf(selected as Scenario), scenario) });
 
   const add = () => {
-    const scenario: Scenario = { id: newId(), name: `Scenario ${scenarios.length + 1}`, values: {}, choices: {} };
+    const scenario: Scenario = {
+      id: newId(),
+      name: `Scenario ${scenarios.length + 1}`,
+      values: {},
+      choices: Object.fromEntries(draft.choices.map((choice) => [choice.id, false])),
+    };
     for (const field of draft.fields) {
       if (!field.nullable) {
         scenario.values[field.id] = defaultValue(field);
@@ -231,13 +269,7 @@ export function ScenariosPanel({
                 field={field}
                 key={`${selected.id}:${field.id}`}
                 onChange={(value) => {
-                  const values = { ...selected.values };
-                  if (value === undefined) {
-                    delete values[field.id];
-                  } else {
-                    values[field.id] = value;
-                  }
-                  update({ ...selected, values });
+                  update({ ...selected, values: { ...selected.values, [field.id]: value } });
                 }}
                 value={selected.values[field.id]}
               />
@@ -259,6 +291,7 @@ export function ScenariosPanel({
               <div>
                 <Button
                   data-color="danger"
+                  disabled={hasComments}
                   onClick={() => {
                     onChange({ ...draft, scenarios: removeAt(scenarios, scenarios.indexOf(selected)) });
                     onSelect(undefined);
@@ -268,6 +301,7 @@ export function ScenariosPanel({
                 >
                   Slett scenario
                 </Button>
+                {hasComments ? <p>Scenarioet kan ikke slettes fordi det er knyttet til kommentarer.</p> : null}
               </div>
             ) : null}
           </VStack>

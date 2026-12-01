@@ -69,6 +69,89 @@ function Harness({
 afterEach(cleanup);
 
 describe("review and synthetic scenarios", () => {
+  it.each(["STRING", "OBJECT", "LIST"] as const)(
+    "clears nullable %s values to explicit null and can set them again",
+    async (kind) => {
+      const user = userEvent.setup();
+      let current = draft({
+        fields: [{ ...newField([]), id: "f", name: "Testfelt", kind, nullable: true }],
+        scenarios: [
+          {
+            id: "s",
+            name: "Scenario",
+            values: { f: kind === "LIST" ? [] : kind === "OBJECT" ? {} : "Test" },
+            choices: {},
+          },
+        ],
+      });
+      render(
+        <Harness
+          initial={current}
+          observe={(value) => {
+            current = value;
+          }}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "Fjern verdi for Testfelt" }));
+      expect(current.scenarios[0].values.f).toBeNull();
+      expect(screen.queryByLabelText("Testfelt")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Sett verdi for Testfelt" }));
+      expect(current.scenarios[0].values.f).toEqual(kind === "LIST" ? [] : kind === "OBJECT" ? {} : "");
+    },
+  );
+
+  it("initializes choices to false and stores month values as numbers from 1 through 12", async () => {
+    const user = userEvent.setup();
+    let current = draft({
+      fields: [{ ...newField([]), id: "month", name: "Måned", kind: "MONTH" }],
+      choices: [{ id: "choice", name: "valg", prompt: { NB: "Valg" } }],
+    });
+    render(
+      <Harness
+        initial={current}
+        observe={(value) => {
+          current = value;
+        }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Nytt scenario" }));
+    expect(current.scenarios[0].choices).toEqual({ choice: false });
+    expect(current.scenarios[0].values.month).toBe(1);
+    await user.selectOptions(screen.getByLabelText("Måned"), "12");
+    expect(current.scenarios[0].values.month).toBe(12);
+  });
+
+  it.each([false, true])("protects scenarios referenced by comments, resolved=%s", async (resolved) => {
+    const user = userEvent.setup();
+    const initial = draft({
+      scenarios: [{ id: "s", name: "Scenario", values: {}, choices: {} }],
+      comments: [
+        {
+          id: "c",
+          text: "Kommentar",
+          scenarioId: "s",
+          anchor: { type: "DOCUMENT" },
+          replies: [],
+          states: [{ id: "state", resolved }],
+        },
+      ],
+    });
+    let current = initial;
+    render(
+      <Harness
+        initial={initial}
+        observe={(value) => {
+          current = value;
+        }}
+      />,
+    );
+    const remove = screen.getByRole("button", { name: "Slett scenario" });
+    expect((remove as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/kan ikke slettes.*kommentar/)).toBeTruthy();
+    await user.click(remove);
+    expect(current.scenarios).toEqual(initial.scenarios);
+  });
+
   const initial = () =>
     draft({
       fields: [{ ...newField([]), id: "object", name: "Objektdata", kind: "OBJECT" }],

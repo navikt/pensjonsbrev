@@ -116,6 +116,7 @@ export function DeliveryPanel({
     mutationFn: (input: typeof context) => workshopApi.createPullRequest(input.draftId, input.revision),
     onSuccess: (job, input) => {
       if (activeContext.current === input) client.setQueryData(workshopKeys.pullRequest(input.draftId), job);
+      void client.invalidateQueries({ queryKey: workshopKeys.pullRequest(input.draftId) });
     },
   });
 
