@@ -46,7 +46,6 @@ import no.nav.pensjon.brev.template.dsl.expression.ifElse
 import no.nav.pensjon.brev.template.dsl.expression.ifNull
 import no.nav.pensjon.brev.template.dsl.expression.isNull
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
-import no.nav.pensjon.brev.template.dsl.expression.lessThan
 import no.nav.pensjon.brev.template.dsl.expression.month
 import no.nav.pensjon.brev.template.dsl.expression.notEqualTo
 import no.nav.pensjon.brev.template.dsl.expression.plus
@@ -283,54 +282,18 @@ object OktBunnfradragNesteAr {
                     )
                 }
 
-                showIf(endringBarnetillegg.lessThan(0)) {
-                    showIf(endringUforetrygd.greaterThan(0)) {
-                        title1 {
-                            text(
-                                bokmal { +"Endring i barnetillegg" },
-                                nynorsk { +"Endring i barnetillegg" },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Fribeløpsendringen fører til at du får en " },
-                                nynorsk { +"Fribeløpsendringa fører til at du får ei " },
-                            )
-                            text(
-                                bokmal { +"høyere" },
-                                nynorsk { +"høgare" },
-                                FontType.BOLD,
-                            )
-                            text(
-                                bokmal { +" utbetaling av uføretrygd. Uføretrygden regnes med som inntekt når vi beregner barnetillegg. Derfor får du en lavere utbetaling av barnetillegg. Barnetillegg (før skatt) er derfor nå " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                                nynorsk { +" utbetaling av uføretrygd. Uføretrygda blir rekna med som inntekt når vi bereknar barnetillegg. Difor får du ei lågare utbetaling av barnetillegg. Barnetillegg (før skatt) er difor no " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Hvert år i januar justerer vi barnetillegget ditt ut fra uføretrygden din for det nye kalenderåret." },
-                                nynorsk { +"Kvart år i januar justerer vi barnetillegget ditt ut frå uføretrygda di for det nye kalenderåret." },
-                            )
-                        }
-                    }.orShowIf(endringUforetrygd.equalTo(0)) {
-                        title1 {
-                            text(
-                                bokmal { +"Endring i barnetillegg" },
-                                nynorsk { +"Endring i barnetillegg" },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Fribeløpsendringen fører til at barnetillegg for fellesbarn endres. Begge foreldres inntekt og uføretrygd regnes med når vi beregner barnetillegg for felles barn. Derfor får du en lavere utbetaling av barnetillegg." },
-                                nynorsk { +"Fribeløpsendringa fører til at barnetillegg for fellesbarn blir endra. Begge foreldra si inntekt og uføretrygd blir rekna med når vi bereknar barnetillegg for felles barn. Difor får du ei lågare utbetaling av barnetillegg." },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Barnetillegg (før skatt) er derfor nå " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                                nynorsk { +"Barnetillegg (før skatt) er difor no " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                            )
-                        }
+                showIf(endringBarnetillegg.notEqualTo(0)) {
+                    title1 {
+                        text(
+                            bokmal { +"Endring i barnetillegg" },
+                            nynorsk { +"Endring i barnetillegg" },
+                        )
+                    }
+                    paragraph {
+                        text(
+                            bokmal { +"Inntekten din har betydning for hvor mye du får utbetalt i barnetillegg. Uføretrygden din regnes med som inntekt. For fellesbarn, bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. Inntektene for beregning av barnetillegg er justert slik at det kun gjelder for den perioden du mottar barnetillegg." },
+                            nynorsk { +"Inntekten din har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. For fellesbarn, brukar vi i tillegg den andre forelderen sin inntekt når vi bereknar storleiken på barnetillegget. Inntektene for berekning av barnetillegg er justert slik at det berre gjeld for den perioden du mottar barnetillegg." }
+                        )
                     }
                 }
                 paragraph {
