@@ -9,12 +9,12 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import { GlobalError } from "~/components/GlobalError";
-import { initInnblikk } from "~/utils/innblikk";
+import { initInnblikk, type RouteDurationEvent } from "~/utils/innblikk";
+import { createInnblikkPathResolver } from "~/utils/innblikkPath";
 
 import { routeTree } from "./routeTree.gen";
 
 enablePatches();
-initInnblikk();
 
 // Disable staggered retries in tests to speed them up
 const isBrowserAutomation = typeof navigator !== "undefined" && navigator.webdriver;
@@ -46,10 +46,29 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 });
 
+const referrerPolicy = document.querySelector<HTMLMetaElement>('meta[name="innblikk-referrer-policy"]')?.content;
+initInnblikk(createInnblikkPathResolver(router, queryClient, referrerPolicy), (onVisit) =>
+  router.subscribe("onResolved", ({ toLocation }) => {
+    let durationEvent: RouteDurationEvent | undefined;
+    for (const match of router.state.matches) {
+      if (match.status !== "success" || match._notFound) break;
+      if (match.staticData.durationEvent) {
+        durationEvent = match.staticData.durationEvent;
+        break;
+      }
+    }
+    onVisit(toLocation.publicHref, durationEvent);
+  }),
+);
+
 // Register things for typesafety
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
+  }
+
+  interface StaticDataRouteOption {
+    durationEvent?: RouteDurationEvent;
   }
 }
 

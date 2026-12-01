@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useMatch, useNavigate, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
@@ -41,7 +41,7 @@ import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelge
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { queryFold } from "~/utils/tanstackUtils";
 
 const brevRedigeringSearchSchema = baseSearchSchema.extend({
@@ -53,6 +53,17 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brev/$brevId")({
     parse: ({ brevId }) => ({ brevId: z.coerce.number().parse(brevId) }),
   },
   validateSearch: (search) => brevRedigeringSearchSchema.parse(search),
+  beforeLoad: ({ search: { vedlegg }, params, location }) => {
+    if (vedlegg && /\/brev\/[^/]+\/?$/.test(location.pathname)) {
+      throw redirect({
+        to: "/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId",
+        params: { ...params, vedleggId: vedlegg },
+        search: { ...location.search, vedlegg: undefined },
+        hash: location.hash,
+        replace: true,
+      });
+    }
+  },
   component: () => <RedigerBrevPage />,
 });
 
@@ -89,6 +100,7 @@ function RedigerBrevPage() {
 
     if (search.vedtaksId !== vedtaksIdAsString) {
       navigate({
+        unsafeRelative: "path",
         search: (prev) => ({
           ...prev,
           vedtaksId: vedtaksIdAsString,
@@ -196,9 +208,9 @@ function RedigerBrevPage() {
               <Button
                 onClick={() =>
                   navigate({
-                    to: "/saksnummer/$saksId/brevvelger",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId, brevId },
+                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                    params: { saksId, kladdId: brevId },
+                    search: { enhetsId, vedtaksId },
                   })
                 }
                 size="small"
@@ -247,12 +259,25 @@ function RedigerBrev({
   vedtaksId: string | undefined;
 }) {
   const navigate = useNavigate({ from: Route.fullPath });
-  const { enhetsId, vedlegg: activeVedlegg } = Route.useSearch();
+  const { enhetsId } = Route.useSearch();
+  const activeVedlegg = useMatch({
+    from: "/saksnummer_/$saksId/brev/$brevId/vedlegg/$vedleggId",
+    shouldThrow: false,
+    select: (match) => match.params.vedleggId,
+  });
   const editorStartTime = useRef(Date.now());
   const currentUser = useUserInfo();
 
   const navigateToDocument = useCallback(
-    (vedleggId: string | undefined) => navigate({ search: (prev) => ({ ...prev, vedlegg: vedleggId }), replace: true }),
+    (vedleggId: string | undefined) =>
+      vedleggId === undefined
+        ? navigate({ to: Route.fullPath, search: (prev) => ({ ...prev, vedlegg: undefined }), replace: true })
+        : navigate({
+            to: "/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId",
+            params: (params) => ({ ...params, vedleggId }),
+            search: (prev) => ({ ...prev, vedlegg: undefined }),
+            replace: true,
+          }),
     [navigate],
   );
   const documentCoordinator = useActiveDocumentCoordinator({
@@ -290,9 +315,9 @@ function RedigerBrev({
     if (!(await documentCoordinator.savePendingDocuments())) return;
 
     await navigate({
-      to: "/saksnummer/$saksId/brevvelger",
-      params: { saksId },
-      search: (search) => ({ ...search, brevId: brev.info.id }),
+      to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+      params: { saksId, kladdId: brev.info.id },
+      search: (search) => ({ ...search, vedlegg: undefined }),
     });
   };
 
@@ -372,6 +397,7 @@ function RedigerBrev({
     const alreadyPrepared = preparedSubmitRef.current;
     preparedSubmitRef.current = false;
     if (finalizingRef.current && !alreadyPrepared) return;
+    const submitVisit = captureInnblikkVisit();
     cancelPendingChange();
     if (!alreadyPrepared) {
       finalizingRef.current = true;
@@ -402,13 +428,17 @@ function RedigerBrev({
         onSuccess: () => {
           stopFinalizing();
           const varighetSekunder = Math.round((Date.now() - editorStartTime.current) / 1000);
-          trackEvent("tid brukt i editor", {
-            brevId: brev.info.id,
-            brevkode: brev.info.brevkode,
-            spraak: brev.info.spraak,
-            varighetSekunder,
-            varighetMinutter: Math.round(varighetSekunder / 60),
-          });
+          trackEvent(
+            "tid brukt i editor",
+            {
+              brevId: brev.info.id,
+              brevkode: brev.info.brevkode,
+              spraak: brev.info.spraak,
+              varighetSekunder,
+              varighetMinutter: Math.round(varighetSekunder / 60),
+            },
+            submitVisit,
+          );
           navigateDone?.();
         },
         onError: stopFinalizing,

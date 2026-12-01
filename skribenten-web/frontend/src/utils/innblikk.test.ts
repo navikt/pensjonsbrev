@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { beforeSend, getDomain, getOrCreateUserId, initInnblikk, trackEvent } from "~/utils/innblikk";
+import {
+  beforeSend,
+  captureInnblikkVisit,
+  getDomain,
+  getOrCreateUserId,
+  initInnblikk,
+  trackEvent,
+} from "~/utils/innblikk";
+import { type ResolveInnblikkPath } from "~/utils/innblikkPath";
 
 declare const jsdom: { reconfigure(options: { url: string }): void };
 
@@ -13,13 +21,28 @@ const payload = {
   website: "skribenten-website",
   screen: "1200x800",
   language: "nb",
-  title: "Skribenten",
+  title: "/personvern",
   hostname: "pensjon-skribenten.intern.nav.no",
   url: "/personvern",
   referrer: "",
 };
+const resolvePath = vi.fn<ResolveInnblikkPath>();
+const subscribe = vi.fn<Parameters<typeof initInnblikk>[1]>(() => vi.fn());
+const init = () => initInnblikk(resolvePath, subscribe);
+
+function installSdk() {
+  const identify = vi.fn();
+  const received = vi.fn();
+  const track = vi.fn<NonNullable<typeof globalThis.sporing>["track"]>((event, data) => {
+    received(typeof event === "string" ? { ...payload, name: event, data } : event(payload));
+  });
+  globalThis.sporing = { identify, track };
+  return { identify, track, received };
+}
 
 beforeEach(() => {
+  subscribe.mockClear();
+  resolvePath.mockReset().mockImplementation(async (_value, field) => (field === "url" ? "/personvern" : ""));
   getCookie.mockReset();
   setCookie.mockReset();
   vi.spyOn(console, "info").mockImplementation(() => {});
@@ -29,19 +52,20 @@ afterEach(() => {
   document.getElementById("skribenten-innblikk-sporing")?.dispatchEvent(new Event("error"));
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   jsdom.reconfigure({ url: "http://localhost:3000" });
-  for (const node of document.querySelectorAll('meta[name^="umami-"], #skribenten-innblikk-sporing')) {
+  for (const node of document.querySelectorAll('meta[name^="innblikk-"], #skribenten-innblikk-sporing')) {
     node.remove();
   }
-  globalThis.addSkribentenInnblikkIdentity = undefined;
+  globalThis.sanitizeSkribentenInnblikkPayload = undefined;
   globalThis.sporing = undefined;
 });
 
 function configure() {
   document.head.insertAdjacentHTML(
     "beforeend",
-    '<meta name="umami-website-id" content="skribenten-website"><meta name="umami-host-url" content="https://reops-event-proxy.nav.no">',
+    '<meta name="innblikk-website-id" content="skribenten-website"><meta name="innblikk-host-url" content="https://reops-event-proxy.nav.no">',
   );
 }
 
@@ -98,79 +122,161 @@ describe("felles cookie med Penny", () => {
     expect(setCookie).toHaveBeenCalledOnce();
   });
 
-  it("lar ikke feil ved cookie-tilgang påvirke sporing eller applikasjonen", () => {
+  it("lar ikke feil ved cookie-tilgang påvirke sporing eller applikasjonen", async () => {
     getCookie.mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
-    expect(beforeSend("event", payload)).toEqual({ ...payload, id: undefined });
+    expect(await beforeSend(payload, resolvePath)).toEqual({ ...payload, id: undefined });
   });
 
-  it("gir sidevisninger og egendefinerte hendelser samme identitet uten å endre innholdet", () => {
+  it("gir sidevisninger og egendefinerte hendelser samme identitet uten å endre innholdet", async () => {
     getCookie.mockReturnValue(id);
     const event = { ...payload, name: "brev opprettet", data: { brevkode: "E001" } };
-    expect(beforeSend("event", payload)).toEqual({ ...payload, id });
-    expect(beforeSend("event", event)).toEqual({ ...event, id });
+    expect(await beforeSend(payload, resolvePath)).toEqual({ ...payload, id });
+    expect(await beforeSend(event, resolvePath)).toEqual({ ...event, id });
     expect(payload).not.toHaveProperty("id");
   });
 
-  it("leser cookien på nytt for hver hendelse, også etter endring eller sletting", () => {
+  it("leser cookien på nytt for hver hendelse, også etter endring eller sletting", async () => {
     getCookie.mockReturnValueOnce(id).mockReturnValueOnce("changed").mockReturnValue(undefined);
-    expect(beforeSend("event", payload).id).toBe(id);
-    expect(beforeSend("event", payload).id).toBe("changed");
-    expect(beforeSend("event", payload).id).toBeUndefined();
+    expect((await beforeSend(payload, resolvePath)).id).toBe(id);
+    expect((await beforeSend(payload, resolvePath)).id).toBe("changed");
+    expect((await beforeSend(payload, resolvePath)).id).toBeUndefined();
+  });
+});
+
+describe("sanitering av sporingsdata", () => {
+  it("sender ikke neste sidevisning før den første er ferdig med å maskere URL-en", async () => {
+    vi.useFakeTimers();
+    configure();
+    init();
+    const sdk = installSdk();
+    document.getElementById("skribenten-innblikk-sporing")?.dispatchEvent(new Event("load"));
+    const slow = Promise.withResolvers<string>();
+    resolvePath.mockImplementation(async (value, field) => {
+      const path = new URL(value, location.origin).pathname;
+      return field === "url" && path === "/first" ? slow.promise : path;
+    });
+    const sent: string[] = [];
+    const sendVisit = async (path: string) => {
+      subscribe.mock.calls[0][0](path);
+      const event = sdk.received.mock.lastCall?.[0];
+      const result = await globalThis.sanitizeSkribentenInnblikkPayload?.("event", event);
+      if (result) sent.push(result.url);
+    };
+    const first = sendVisit("/first");
+    const second = sendVisit("/second");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual([]);
+    slow.resolve("/first");
+    await Promise.all([first, second]);
+    expect(sent).toEqual(["/first", "/second"]);
+  });
+
+  it("bruker sporingsstiene for URL, tittel og henvisningsside", async () => {
+    const url = "/saksnummer/123/brevvelger/kladd/42";
+    const referrer = "/saksnummer/123/brevvelger";
+    resolvePath
+      .mockResolvedValueOnce("/saksnummer/:saksId/brevvelger/kladd/:kladdId")
+      .mockResolvedValueOnce("/saksnummer/:saksId/brevvelger");
+
+    expect(await beforeSend({ ...payload, url, title: "Privat tittel", referrer }, resolvePath)).toMatchObject({
+      url: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
+      title: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
+      referrer: "/saksnummer/:saksId/brevvelger",
+    });
+    expect(resolvePath.mock.calls).toEqual([
+      [url, "url"],
+      [referrer, "referrer"],
+    ]);
   });
 });
 
 describe("oppstart av Innblikk", () => {
-  it("installerer callback før sporingsskriptet kan kjøre, og laster bare én gang", () => {
+  it.each([true, false])("logger bare sidevisninger i utviklingsmodus (DEV=%s)", async (dev) => {
+    vi.stubEnv("DEV", dev);
+    configure();
+    getCookie.mockReturnValue(id);
+    init();
+    const { received } = installSdk();
+    document.getElementById("skribenten-innblikk-sporing")?.dispatchEvent(new Event("load"));
+
+    const callback = globalThis.sanitizeSkribentenInnblikkPayload;
+    expect(await callback?.("event", payload)).toBe(false);
+    subscribe.mock.calls[0][0]("/personvern?skjult=verdi#fragment");
+    const pageview = await callback?.("event", received.mock.calls[0][0]);
+    await callback?.("event", { ...payload, name: "brev opprettet" });
+    await callback?.("identify", payload);
+
+    expect(pageview).toMatchObject({ url: "/personvern" });
+    if (dev) {
+      expect(console.info).toHaveBeenCalledExactlyOnceWith("[Innblikk] Sidevisning", {
+        type: "event",
+        payload: pageview,
+      });
+    } else {
+      expect(console.info).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    [true, "sporing-dev.js"],
+    [false, "sporing.js"],
+  ])("installerer callback før skriptet kan kjøre, og laster bare én gang (DEV=%s, %s)", async (dev, scriptName) => {
+    vi.stubEnv("DEV", dev);
     configure();
     getCookie.mockReturnValue(id);
     const append = vi.spyOn(document.head, "appendChild");
-    let callbackResult: ReturnType<NonNullable<typeof globalThis.addSkribentenInnblikkIdentity>> | undefined;
+    let callbackResult: ReturnType<NonNullable<typeof globalThis.sanitizeSkribentenInnblikkPayload>> | undefined;
     append.mockImplementationOnce((node) => {
-      callbackResult = globalThis.addSkribentenInnblikkIdentity?.("event", payload);
+      callbackResult = globalThis.sanitizeSkribentenInnblikkPayload?.("event", { ...payload, name: "brev sendt" });
       return node;
     });
 
-    initInnblikk();
-    expect(callbackResult).toMatchObject({ id });
+    init();
+    expect(await callbackResult).toMatchObject({ id });
     const script = append.mock.calls[0][0] as HTMLScriptElement;
-    expect(script.src).toBe("https://cdn.nav.no/team-researchops/sporing/sporing.js");
+    expect(script.src).toBe(`https://cdn.nav.no/team-researchops/sporing/${scriptName}`);
     expect(script.dataset).toMatchObject({
       websiteId: "skribenten-website",
       hostUrl: "https://reops-event-proxy.nav.no",
-      beforeSend: "addSkribentenInnblikkIdentity",
+      beforeSend: "sanitizeSkribentenInnblikkPayload",
     });
     document.head.appendChild(script);
-    initInnblikk();
+    init();
     expect(document.querySelectorAll("#skribenten-innblikk-sporing")).toHaveLength(1);
     expect(append).toHaveBeenCalledTimes(2);
+    expect(subscribe).toHaveBeenCalledOnce();
   });
 
-  it.each(["", "{{UMAMI_WEBSITE_ID}}"])("laster ikke skriptet uten ferdig konfigurasjon (%s)", (websiteId) => {
+  it.each(["", "{{INNBLIKK_WEBSITE_ID}}"])("laster ikke skriptet uten ferdig konfigurasjon (%s)", (websiteId) => {
     configure();
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]');
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="innblikk-website-id"]');
     if (meta) meta.content = websiteId;
-    initInnblikk();
+    init();
     expect(document.getElementById("skribenten-innblikk-sporing")).toBeNull();
   });
 
   it("laster ikke skriptet når konfigurasjonen mangler", () => {
-    initInnblikk();
+    init();
     expect(document.getElementById("skribenten-innblikk-sporing")).toBeNull();
+    const { track } = installSdk();
+    trackEvent("brev sendt");
+    expect(track).not.toHaveBeenCalled();
+    expect(subscribe).not.toHaveBeenCalled();
   });
 
   it.each(["load", "error"])("avslutter køen når skriptet melder %s", (event) => {
     configure();
-    initInnblikk();
+    init();
     trackEvent("pesys feil");
-    const track = vi.fn();
-    globalThis.sporing = { identify: vi.fn(), track };
+    const { received } = installSdk();
     document.getElementById("skribenten-innblikk-sporing")?.dispatchEvent(new Event(event));
     if (event === "load") {
-      expect(track).toHaveBeenCalledWith("pesys feil", undefined);
+      expect(received).toHaveBeenCalledWith(expect.objectContaining({ name: "pesys feil" }));
     } else {
-      expect(track).not.toHaveBeenCalled();
+      expect(received).not.toHaveBeenCalled();
+      expect(subscribe.mock.results[0].value).toHaveBeenCalledOnce();
       expect(document.getElementById("skribenten-innblikk-sporing")).toBeNull();
     }
   });
@@ -179,9 +285,29 @@ describe("oppstart av Innblikk", () => {
 describe("hendelser under lasting av sporingsskriptet", () => {
   function startLoading() {
     configure();
-    initInnblikk();
+    init();
     return document.getElementById("skribenten-innblikk-sporing") as HTMLScriptElement;
   }
+
+  it("beholder vedleggets URL og henvisningsside etter ny navigasjon og forsinket skriptlasting", () => {
+    const script = startLoading();
+    const onVisit = subscribe.mock.calls[0][0];
+    const brev = "/saksnummer/123/brev/1";
+    const vedlegg = `${brev}/vedlegg/test`;
+    onVisit(brev);
+    onVisit(vedlegg);
+    const submitVisit = captureInnblikkVisit();
+    onVisit("/personvern");
+    trackEvent("tid brukt i editor", { varighetSekunder: 12 }, submitVisit);
+
+    const { received } = installSdk();
+    script.dispatchEvent(new Event("load"));
+    expect(received.mock.lastCall?.[0]).toMatchObject({
+      name: "tid brukt i editor",
+      url: location.origin + vedlegg,
+      referrer: location.origin + brev,
+    });
+  });
 
   it("sender køen i rekkefølge én gang, med opprinnelige data uten undefined", () => {
     const script = startLoading();
@@ -189,15 +315,14 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     trackEvent("pesys feil", data);
     data.feiltype = "endret";
     trackEvent("pesys omdirigering");
-    const track = vi.fn();
-    globalThis.sporing = { identify: vi.fn(), track };
+    const { received } = installSdk();
 
     script.dispatchEvent(new Event("load"));
     script.dispatchEvent(new Event("load"));
 
-    expect(track.mock.calls).toEqual([
-      ["pesys feil", { feiltype: "ugyldig brev-id" }],
-      ["pesys omdirigering", undefined],
+    expect(received.mock.calls).toEqual([
+      [expect.objectContaining({ name: "pesys feil", data: { feiltype: "ugyldig brev-id" } })],
+      [expect.objectContaining({ name: "pesys omdirigering", data: undefined })],
     ]);
   });
 
@@ -206,7 +331,7 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     trackEvent("pesys feil");
     script.dispatchEvent(new Event("error"));
     trackEvent("pesys feil");
-    initInnblikk();
+    init();
     const track = vi.fn();
     globalThis.sporing = { identify: vi.fn(), track };
     document.getElementById("skribenten-innblikk-sporing")?.dispatchEvent(new Event("load"));
@@ -216,11 +341,10 @@ describe("hendelser under lasting av sporingsskriptet", () => {
   it("lagrer ikke hendelser når sporing ikke lastes", () => {
     trackEvent("pesys feil");
     const script = startLoading();
-    const track = vi.fn();
-    globalThis.sporing = { identify: vi.fn(), track };
+    const { received } = installSdk();
     script.dispatchEvent(new Event("load"));
     trackEvent("brev sendt");
-    expect(track.mock.calls).toEqual([["brev sendt", undefined]]);
+    expect(received.mock.calls).toEqual([[expect.objectContaining({ name: "brev sendt" })]]);
   });
 
   it("begrenser køen hvis skriptet aldri blir ferdig lastet", () => {
@@ -238,52 +362,51 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     const script = startLoading();
     getCookie.mockReturnValue(id);
     trackEvent("pesys feil");
-    const identify = vi.fn();
-    const track = vi.fn();
-    globalThis.sporing = { identify, track };
+    const { identify, received } = installSdk();
 
     script.dispatchEvent(new Event("load"));
     expect(identify).toHaveBeenCalledWith(id);
-    expect(track).toHaveBeenCalledWith("pesys feil", undefined);
-    expect(identify.mock.invocationCallOrder[0]).toBeLessThan(track.mock.invocationCallOrder[0]);
+    expect(received).toHaveBeenCalledWith(expect.objectContaining({ name: "pesys feil" }));
+    expect(identify.mock.invocationCallOrder[0]).toBeLessThan(received.mock.invocationCallOrder[0]);
   });
 
-  it("identifiserer endret cookie før hendelsen og hopper over gjentatt identifikasjon", () => {
+  it("identifiserer endret cookie før hendelsen og hopper over gjentatt identifikasjon", async () => {
     configure();
     getCookie.mockReturnValue(id);
     const identify = vi.fn();
     globalThis.sporing = { identify, track: vi.fn() };
-    initInnblikk();
+    init();
 
-    const callback = globalThis.addSkribentenInnblikkIdentity;
-    expect(callback?.("event", payload)).toMatchObject({ id });
-    expect(callback?.("event", payload)).toMatchObject({ id });
+    const callback = globalThis.sanitizeSkribentenInnblikkPayload;
+    const event = { ...payload, name: "brev sendt" };
+    expect(await callback?.("event", event)).toMatchObject({ id });
+    expect(await callback?.("event", event)).toMatchObject({ id });
     expect(identify).toHaveBeenCalledOnce();
 
     getCookie.mockReturnValue("changed-id");
-    expect(callback?.("event", payload)).toMatchObject({ id: "changed-id" });
+    expect(await callback?.("event", event)).toMatchObject({ id: "changed-id" });
     expect(identify.mock.calls).toEqual([[id], ["changed-id"]]);
   });
 
-  it("sender ikke identify med en UUID som ikke kunne lagres", () => {
+  it("sender ikke identify med en UUID som ikke kunne lagres", async () => {
     configure();
     getCookie.mockReturnValue(undefined);
     const identify = vi.fn();
     globalThis.sporing = { identify, track: vi.fn() };
-    initInnblikk();
+    init();
 
-    globalThis.addSkribentenInnblikkIdentity?.("event", payload);
+    await globalThis.sanitizeSkribentenInnblikkPayload?.("event", { ...payload, name: "brev sendt" });
     expect(identify).not.toHaveBeenCalled();
   });
 
-  it("identifiserer ikke på nytt fra en identify-hendelse", () => {
+  it("identifiserer ikke på nytt fra en identify-hendelse", async () => {
     configure();
     getCookie.mockReturnValue(id);
     const identify = vi.fn();
     globalThis.sporing = { identify, track: vi.fn() };
-    initInnblikk();
+    init();
 
-    expect(globalThis.addSkribentenInnblikkIdentity?.("identify", payload)).toMatchObject({ id });
+    expect(await globalThis.sanitizeSkribentenInnblikkPayload?.("identify", payload)).toMatchObject({ id });
     expect(identify).not.toHaveBeenCalled();
   });
 });

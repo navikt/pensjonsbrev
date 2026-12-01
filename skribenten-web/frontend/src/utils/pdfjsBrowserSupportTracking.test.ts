@@ -6,7 +6,8 @@ import {
   trackMissingPdfjsSupport,
 } from "~/utils/pdfjsBrowserSupportTracking";
 
-const trackMock = vi.fn();
+const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
+vi.mock("~/utils/innblikk", () => ({ trackEvent: trackMock }));
 
 const prototypeFeatures = ["toHex", "toBase64", "setFromBase64", "setFromHex"] as const;
 const staticFeatures = ["fromBase64"] as const;
@@ -45,7 +46,6 @@ const restoreFeatures = () => {
 
 beforeEach(() => {
   trackMock.mockClear();
-  globalThis.sporing = { identify: vi.fn(), track: trackMock };
   sessionStorage.clear();
   vi.stubGlobal("ReadableStream", class {});
   stubAllFeatures();

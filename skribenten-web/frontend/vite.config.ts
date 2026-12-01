@@ -6,13 +6,17 @@ import { tanstackRouter } from "@tanstack/router-vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-function umamiConfigPlugin(): Plugin {
+function innblikkConfigPlugin(): Plugin {
   return {
-    name: "umami-config",
+    name: "innblikk-config",
     transformIndexHtml(html) {
       return html
-        .replace("{{UMAMI_HOST_URL}}", process.env.UMAMI_HOST_URL ?? "https://reops-event-proxy.ekstern.dev.nav.no")
-        .replace("{{UMAMI_WEBSITE_ID}}", process.env.UMAMI_WEBSITE_ID ?? "85abe8ab-e9d6-4179-b727-9c856715343f");
+        .replace(
+          "{{INNBLIKK_HOST_URL}}",
+          process.env.INNBLIKK_HOST_URL ?? "https://reops-event-proxy.ekstern.dev.nav.no",
+        )
+        .replace("{{INNBLIKK_WEBSITE_ID}}", process.env.INNBLIKK_WEBSITE_ID ?? "85abe8ab-e9d6-4179-b727-9c856715343f")
+        .replace("{{INNBLIKK_REFERRER_POLICY}}", "q2");
     },
   };
 }
@@ -68,7 +72,7 @@ export default defineConfig(({ command }) => ({
     tanstackRouter({
       routeFileIgnorePattern: "\\.test\\.",
     }),
-    ...(command === "serve" ? [umamiConfigPlugin()] : [extractSourcemapsPlugin()]),
+    ...(command === "serve" ? [innblikkConfigPlugin()] : [extractSourcemapsPlugin()]),
   ],
   resolve: {
     alias: {
