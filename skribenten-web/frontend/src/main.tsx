@@ -46,19 +46,20 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 });
 
-const referrerPolicy = document.querySelector<HTMLMetaElement>('meta[name="innblikk-referrer-policy"]')?.content;
-initInnblikk(createInnblikkPathResolver(router, queryClient, referrerPolicy), (onVisit) =>
-  router.subscribe("onResolved", ({ toLocation }) => {
-    let durationEvent: RouteDurationEvent | undefined;
-    for (const match of router.state.matches) {
-      if (match.status !== "success" || match._notFound) break;
-      if (match.staticData.durationEvent) {
-        durationEvent = match.staticData.durationEvent;
-        break;
+initInnblikk(
+  (policy) => createInnblikkPathResolver(router, queryClient, policy),
+  (onVisit) =>
+    router.subscribe("onResolved", ({ toLocation }) => {
+      let durationEvent: RouteDurationEvent | undefined;
+      for (const match of router.state.matches) {
+        if (match.status !== "success" || match._notFound) break;
+        if (match.staticData.durationEvent) {
+          durationEvent = match.staticData.durationEvent;
+          break;
+        }
       }
-    }
-    onVisit(toLocation.publicHref, durationEvent);
-  }),
+      onVisit(toLocation.publicHref, durationEvent);
+    }),
 );
 
 // Register things for typesafety

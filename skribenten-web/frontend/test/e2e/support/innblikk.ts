@@ -36,11 +36,11 @@ export async function interceptAnalytics(context: BrowserContext, baseURL: strin
     if (route.request().isNavigationRequest()) {
       const html = (await response.text())
         .replace("{{INNBLIKK_WEBSITE_ID}}", WEBSITE_ID)
-        .replace("{{INNBLIKK_HOST_URL}}", "https://reops-event-proxy.ekstern.dev.nav.no")
         .replace(
-          /content="[^"]*" name="innblikk-referrer-policy"/,
-          `content="${policy}" name="innblikk-referrer-policy"`,
-        );
+          "{{INNBLIKK_HOST_URL}}",
+          policy === "prod" ? "https://reops-event-proxy.nav.no" : "https://reops-event-proxy.ekstern.dev.nav.no",
+        )
+        .replace("{{INNBLIKK_REFERRER_POLICY}}", policy);
       return route.fulfill({ response, body: html });
     }
     return route.fulfill({ response });

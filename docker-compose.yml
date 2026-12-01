@@ -115,7 +115,7 @@ services:
       SKRIBENTEN_API_SCOPE: "api://dev-gcp.pensjonsbrev.skribenten-backend/.default"
       PSAK_BASE_URL: "https://pensjon-psak-q2.intern.dev.nav.no"
       INNBLIKK_WEBSITE_ID: "85abe8ab-e9d6-4179-b727-9c856715343f"
-      ENABLE_VITE_MODE_TRACKING: "true"
+      INNBLIKK_HOST_URL: "https://reops-event-proxy.ekstern.dev.nav.no"
       INNBLIKK_REFERRER_POLICY: "q2"
       NAIS_TOKEN_ENDPOINT: http://texas:3000/api/v1/token
       NAIS_TOKEN_EXCHANGE_ENDPOINT: http://texas:3000/api/v1/token/exchange

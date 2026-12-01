@@ -27,8 +27,11 @@ const payload = {
   referrer: "",
 };
 const resolvePath = vi.fn<ResolveInnblikkPath>();
+const createResolver = vi.fn<Parameters<typeof initInnblikk>[0]>(() => resolvePath);
 const subscribe = vi.fn<Parameters<typeof initInnblikk>[1]>(() => vi.fn());
-const init = () => initInnblikk(resolvePath, subscribe);
+const init = () => initInnblikk(createResolver, subscribe);
+const devProxy = "https://reops-event-proxy.ekstern.dev.nav.no";
+const prodProxy = "https://reops-event-proxy.nav.no";
 
 function installSdk() {
   const identify = vi.fn();
@@ -41,6 +44,8 @@ function installSdk() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("DEV", false);
+  createResolver.mockClear();
   subscribe.mockClear();
   resolvePath.mockReset().mockImplementation(async (_value, field) => (field === "url" ? "/personvern" : ""));
   getCookie.mockReset();
@@ -62,10 +67,10 @@ afterEach(() => {
   globalThis.sporing = undefined;
 });
 
-function configure() {
+function configure(hostUrl = prodProxy, referrerPolicy = "prod") {
   document.head.insertAdjacentHTML(
     "beforeend",
-    '<meta name="innblikk-website-id" content="skribenten-website"><meta name="innblikk-host-url" content="https://reops-event-proxy.nav.no">',
+    `<meta name="innblikk-website-id" content="skribenten-website"><meta name="innblikk-host-url" content="${hostUrl}"><meta name="innblikk-referrer-policy" content="${referrerPolicy}">`,
   );
 }
 
@@ -219,35 +224,52 @@ describe("oppstart av Innblikk", () => {
     }
   });
 
-  it.each([
-    [true, "sporing-dev.js"],
-    [false, "sporing.js"],
-  ])("installerer callback før skriptet kan kjøre, og laster bare én gang (DEV=%s, %s)", async (dev, scriptName) => {
-    vi.stubEnv("DEV", dev);
-    configure();
-    getCookie.mockReturnValue(id);
-    const append = vi.spyOn(document.head, "appendChild");
-    let callbackResult: ReturnType<NonNullable<typeof globalThis.sanitizeSkribentenInnblikkPayload>> | undefined;
-    append.mockImplementationOnce((node) => {
-      callbackResult = globalThis.sanitizeSkribentenInnblikkPayload?.("event", { ...payload, name: "brev sendt" });
-      return node;
-    });
+  it.each([true, false])(
+    "Vite bruker utviklingssporing uavhengig av produksjonsmetadata (med metadata: %s)",
+    (withMeta) => {
+      jsdom.reconfigure({ url: "https://pensjon-skribenten.intern.nav.no" });
+      vi.stubEnv("DEV", true);
+      if (withMeta) configure();
+      init();
+      const script = document.querySelector<HTMLScriptElement>("#skribenten-innblikk-sporing");
+      expect(script?.src).toBe("https://cdn.nav.no/team-researchops/sporing/sporing-dev.js");
+      expect(script?.dataset).toMatchObject({ websiteId: "85abe8ab-e9d6-4179-b727-9c856715343f", hostUrl: devProxy });
+      expect(createResolver).toHaveBeenCalledWith("q2");
+    },
+  );
 
-    init();
-    expect(await callbackResult).toMatchObject({ id });
-    const script = append.mock.calls[0][0] as HTMLScriptElement;
-    expect(script.src).toBe(`https://cdn.nav.no/team-researchops/sporing/${scriptName}`);
-    expect(script.dataset).toMatchObject({
-      websiteId: "skribenten-website",
-      hostUrl: "https://reops-event-proxy.nav.no",
-      beforeSend: "sanitizeSkribentenInnblikkPayload",
-    });
-    document.head.appendChild(script);
-    init();
-    expect(document.querySelectorAll("#skribenten-innblikk-sporing")).toHaveLength(1);
-    expect(append).toHaveBeenCalledTimes(2);
-    expect(subscribe).toHaveBeenCalledOnce();
-  });
+  it.each([
+    [prodProxy, "prod", "sporing.js"],
+    [devProxy, "q2", "sporing-dev.js"],
+  ])(
+    "bruker %s i bygget frontend og installerer callback én gang før %s-skriptet kjører",
+    async (hostUrl, policy, scriptName) => {
+      configure(hostUrl, policy);
+      getCookie.mockReturnValue(id);
+      const append = vi.spyOn(document.head, "appendChild");
+      let callbackResult: ReturnType<NonNullable<typeof globalThis.sanitizeSkribentenInnblikkPayload>> | undefined;
+      append.mockImplementationOnce((node) => {
+        callbackResult = globalThis.sanitizeSkribentenInnblikkPayload?.("event", { ...payload, name: "brev sendt" });
+        return node;
+      });
+
+      init();
+      expect(await callbackResult).toMatchObject({ id });
+      const script = append.mock.calls[0][0] as HTMLScriptElement;
+      expect(script.src).toBe(`https://cdn.nav.no/team-researchops/sporing/${scriptName}`);
+      expect(script.dataset).toMatchObject({
+        websiteId: "skribenten-website",
+        hostUrl,
+        beforeSend: "sanitizeSkribentenInnblikkPayload",
+      });
+      document.head.appendChild(script);
+      init();
+      expect(document.querySelectorAll("#skribenten-innblikk-sporing")).toHaveLength(1);
+      expect(append).toHaveBeenCalledTimes(2);
+      expect(subscribe).toHaveBeenCalledOnce();
+      expect(createResolver).toHaveBeenCalledExactlyOnceWith(policy);
+    },
+  );
 
   it.each(["", "{{INNBLIKK_WEBSITE_ID}}"])("laster ikke skriptet uten ferdig konfigurasjon (%s)", (websiteId) => {
     configure();
@@ -265,6 +287,16 @@ describe("oppstart av Innblikk", () => {
     expect(track).not.toHaveBeenCalled();
     expect(subscribe).not.toHaveBeenCalled();
   });
+
+  it.each(["", "{{INNBLIKK_HOST_URL}}", "https://ukjent.example"])(
+    "laster ikke skriptet med ukjent proxy (%s)",
+    (hostUrl) => {
+      configure(hostUrl);
+      init();
+      expect(subscribe).not.toHaveBeenCalled();
+      expect(document.getElementById("skribenten-innblikk-sporing")).toBeNull();
+    },
+  );
 
   it.each(["load", "error"])("avslutter køen når skriptet melder %s", (event) => {
     configure();

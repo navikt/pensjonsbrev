@@ -66,6 +66,8 @@ declare global {
 
 const USER_ID_COOKIE = "pensjon-psak-innblikk-uuid";
 const SCRIPT_ID = "skribenten-innblikk-sporing";
+const DEV_PROXY = "https://reops-event-proxy.ekstern.dev.nav.no";
+const PROD_PROXY = "https://reops-event-proxy.nav.no";
 const SHARED_DOMAINS = ["intern.nav.no", "dev.nav.no"];
 
 let activeRecorder: ReturnType<typeof createEventRecorder> | undefined;
@@ -241,30 +243,39 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
   };
 }
 
+function getInnblikkConfig() {
+  if (import.meta.env.DEV) {
+    return { websiteId: "85abe8ab-e9d6-4179-b727-9c856715343f", hostUrl: DEV_PROXY, referrerPolicy: "q2" };
+  }
+  const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="innblikk-${name}"]`)?.content;
+  const websiteId = meta("website-id");
+  const hostUrl = meta("host-url");
+  // The SDK chooses the proxy itself. Do not load it for an unrecognized destination.
+  if (!websiteId || websiteId.includes("{{") || (hostUrl !== DEV_PROXY && hostUrl !== PROD_PROXY)) return;
+  return { websiteId, hostUrl, referrerPolicy: meta("referrer-policy") };
+}
+
 export function initInnblikk(
-  resolvePath: ResolveInnblikkPath,
+  createPathResolver: (referrerPolicy?: string) => ResolveInnblikkPath,
   subscribeToVisits: (onVisit: (href: string, durationEvent?: RouteDurationEvent) => void) => () => void,
 ): void {
-  const websiteId = document.querySelector<HTMLMetaElement>('meta[name="innblikk-website-id"]')?.content;
-  const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="innblikk-host-url"]')?.content;
-  if (!websiteId || !hostUrl || websiteId.includes("{{") || hostUrl.includes("{{")) {
-    return;
-  }
-  if (document.getElementById(SCRIPT_ID)) return;
+  const config = getInnblikkConfig();
+  if (!config || document.getElementById(SCRIPT_ID)) return;
 
-  const recorder = createEventRecorder(resolvePath);
+  const recorder = createEventRecorder(createPathResolver(config.referrerPolicy));
   globalThis.sanitizeSkribentenInnblikkPayload = recorder.preparePayload;
   activeRecorder = recorder;
   const unsubscribe = subscribeToVisits(recorder.recordVisit);
 
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
-  script.src = import.meta.env.DEV
-    ? "https://cdn.nav.no/team-researchops/sporing/sporing-dev.js"
-    : "https://cdn.nav.no/team-researchops/sporing/sporing.js";
+  script.src =
+    config.hostUrl === DEV_PROXY
+      ? "https://cdn.nav.no/team-researchops/sporing/sporing-dev.js"
+      : "https://cdn.nav.no/team-researchops/sporing/sporing.js";
   script.defer = true;
-  script.dataset.websiteId = websiteId;
-  script.dataset.hostUrl = hostUrl;
+  script.dataset.websiteId = config.websiteId;
+  script.dataset.hostUrl = config.hostUrl;
   script.dataset.beforeSend = "sanitizeSkribentenInnblikkPayload";
   script.addEventListener(
     "load",

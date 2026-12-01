@@ -25,9 +25,9 @@ test("teller fullførte navigasjoner i rekkefølge, også ved bytte av kladd og 
   page,
   baseURL,
 }) => {
-  const origin = "https://pensjon-skribenten.intern.nav.no";
-  const source = "https://pensjon-psak.intern.nav.no";
-  const events = await interceptAnalytics(context, baseURL as string, origin, "prod");
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const source = "https://pensjon-psak-q2.intern.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
   const mal = "/saksnummer/:saksId/brevvelger/mal/E001";
   const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
@@ -307,18 +307,25 @@ for (const environment of [
   },
 ]) {
   test.describe(environment.domain, () => {
-    test("første sidevisning beholder bare domenet når brukeren kommer fra Penny", async ({
+    test("første sidevisning bruker miljøets sporingsskript og henvisningsregler", async ({
       context,
       page,
       baseURL,
     }) => {
       const events = await interceptAnalytics(context, baseURL as string, environment.skribenten, environment.policy);
+      const vite = process.env.E2E_UI_MODE === "true";
+      const useDevScript = vite || environment.policy === "q2";
+      const referrer = vite && environment.policy === "prod" ? "<ekstern>" : environment.penny;
       await setupSakStubs(page);
+      const script = page.waitForRequest(SCRIPT_URL);
       await page.goto(`${environment.skribenten}/personvern`, { referer: `${environment.penny}/sak/123?valg=42` });
+      expect((await script).url()).toBe(
+        `https://cdn.nav.no/team-researchops/sporing/${useDevScript ? "sporing-dev" : "sporing"}.js`,
+      );
       await expect
         .poll(() => events.find((event) => event.type === "event" && !event.payload.name))
         .toMatchObject({
-          payload: { url: "/personvern", referrer: environment.penny },
+          payload: { url: "/personvern", referrer },
         });
     });
 
