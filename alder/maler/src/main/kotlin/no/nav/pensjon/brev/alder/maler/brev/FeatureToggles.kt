@@ -8,6 +8,7 @@ enum class FeatureToggles(
     afpPrivatUfore("afpPrivatUfore"),
     avslagAfpGammel("avslagAfpGammel"),
     avslagAfpPrivat("avslagAfpPrivat"),
+    endringAfpPrivatNyttInnhold("endringAfpPrivatNyttInnhold"),
     feilutbetaltBelopTilbakekrevesIkke("feilutbetaltBelopTilbakekrevesIkke"),
     innvilgelseAvAfp("innvilgelseAvAfp"),
     innvilgelseAvAfpOffentligSektor("innvilgelseAvAfpOffentligSektor"),
