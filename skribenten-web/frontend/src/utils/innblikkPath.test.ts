@@ -96,7 +96,7 @@ describe("verifisering mot brevkatalogen", () => {
 
   it("bruker svaret fra brevvelgerens pågående forespørsel", async () => {
     const { client, request, get, resolve } = setup();
-    const chooserQuery = client.ensureQueryData(getBrevmetadata);
+    const chooserQuery = client.query(getBrevmetadata);
     const path = resolve(mal, "url");
     await vi.advanceTimersByTimeAsync(100);
     request.resolve({ data: [{ id: "E001" }] });
@@ -115,7 +115,7 @@ describe("verifisering mot brevkatalogen", () => {
   it("slutter å vente uten å avbryte oppslaget som brevvelgeren bruker", async () => {
     const { client, request, get, resolve } = setup();
     const path = resolve(mal, "referrer");
-    const chooserQuery = client.ensureQueryData(getBrevmetadata);
+    const chooserQuery = client.query(getBrevmetadata);
     await vi.advanceTimersByTimeAsync(500);
     expect(await path).toBe(masked);
 

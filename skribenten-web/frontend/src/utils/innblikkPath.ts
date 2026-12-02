@@ -2,7 +2,6 @@ import { type QueryClient } from "@tanstack/react-query";
 import { type RegisteredRouter } from "@tanstack/react-router";
 
 import { getBrevmetadata } from "~/api/brev-queries";
-import { type LetterMetadata } from "~/types/apiTypes";
 
 const CATALOGUE_WAIT_MS = 500;
 
@@ -23,14 +22,11 @@ const referrerOrigins = {
 export type ResolveInnblikkPath = (value: string, field: "url" | "referrer") => Promise<string>;
 
 async function getTrackingCatalogue(queryClient: QueryClient) {
-  const cached = queryClient.getQueryData<LetterMetadata[]>(getBrevmetadata.queryKey);
-  if (cached) return cached;
-
   // Only tracking times out; the shared query can still populate the chooser's cache.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      queryClient.ensureQueryData(getBrevmetadata).catch(() => undefined),
+      queryClient.query({ ...getBrevmetadata, staleTime: "static" }).catch(() => undefined),
       new Promise<undefined>((resolve) => {
         timer = setTimeout(() => resolve(undefined), CATALOGUE_WAIT_MS);
       }),
