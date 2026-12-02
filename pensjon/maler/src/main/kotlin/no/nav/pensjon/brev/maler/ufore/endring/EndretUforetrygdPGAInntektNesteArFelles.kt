@@ -469,15 +469,15 @@ object EndretUforetrygdPGAInntektNesteArFelles {
 
             paragraph {
                 text(
-                    bokmal {
-                        +"Den årlige inntekten vi vil bruke for deg i beregning av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() +
-                                ". Det gir deg rett til en årlig utbetaling på " + data.totalNettoAr.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". "
-                    },
-                    nynorsk {
-                        +"Den årlege inntekta vi vil bruke for deg i berekninga av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() +
-                                ". Det gir deg rett til ei årleg utbetaling på " + data.totalNettoAr.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". "
-                    }
+                    bokmal { +"Den årlige inntekten vi vil bruke for deg i beregning av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() + ". " },
+                    nynorsk { +"Den årlege inntekta vi vil bruke for deg i berekninga av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() + ". " }
                 )
+                showIf(data.totalNetto.greaterThan(0)) {
+                    text(
+                        bokmal { +"Det gir deg rett til en månedlig utbetaling før skatt på " + data.totalNetto.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". " },
+                        nynorsk { +"Det gir deg rett til ei månadleg utbetaling før skatt på " + data.totalNetto.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". " }
+                    )
+                }
             }
             showIf(data.uforetrygd.bunnfradrag.lessThan(data.uforetrygd.inntektstak)) {
                 paragraph {
