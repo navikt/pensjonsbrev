@@ -1,5 +1,8 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.attestering
 
+import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
 import no.nav.brev.brevbaker.StableHashCode
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigertVedleggHandler
@@ -52,10 +55,10 @@ class AttestertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     private fun lagretVedlegg(brevId: BrevId): Edit.Attachment =
-        transaction { BrevredigeringEntity[brevId].hentRedigertVedlegg(vedlegg1)!! }
+        transaction { BrevredigeringEntity[brevId].hentRedigertVedlegg(vedlegg1)!!.asV1() }
 
     private fun stagMal(vararg avsnitt: Pair<Int, String>, tittel: String = "Mal tittel") {
-        brevbakerService.renderRedigerbareVedleggResultat = mapOf(vedlegg1 to malVedlegg(*avsnitt, tittel = tittel))
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(vedlegg1 to malVedlegg(*avsnitt, tittel = tittel)))
     }
 
     private suspend fun klartVedtaksbrevMedRedigertVedlegg(redigertTekst: String = "Redigert"): Dto.Brevredigering {
@@ -73,7 +76,7 @@ class AttestertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
                         brevId = brev.info.id,
                         saksId = sak1.saksId,
                         vedleggId = vedlegg1,
-                        redigertVedlegg = fraMalen.medRedigertTekst(redigertTekst),
+                        redigertVedlegg = VersjonertVedlegg.V1(fraMalen.asV1().medRedigertTekst(redigertTekst)),
                     )
                 )
             }
@@ -100,7 +103,7 @@ class AttestertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     ): Outcome<Edit.Attachment, BrevredigeringError>? = withPrincipal(attestant) {
         hentRedigertVedleggAttestering(
             HentRedigertVedleggAttesteringHandler.Request(brevId = brevId, saksId = sak1.saksId, vedleggId = vedleggId)
-        )
+        )?.then { it.asV1() }
     }
 
     private suspend fun hentVedleggstitlerForAttestering(
@@ -124,10 +127,10 @@ class AttestertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
                 brevId = brevId,
                 saksId = sak1.saksId,
                 vedleggId = vedleggId,
-                redigertVedlegg = redigertVedlegg,
+                redigertVedlegg = VersjonertVedlegg.V1(redigertVedlegg),
                 frigiReservasjon = frigiReservasjon,
             )
-        )
+        )?.then { it.asV1() }
     }
 
     @Test

@@ -386,7 +386,7 @@ export function splitMixedListBlock(draft: Draft<LetterEditorState>, blockIndex:
       content: block.content,
       deletedContent: block.deletedContent,
       id: block.id,
-    }) as unknown as Content[];
+    });
     laterRunContents.unshift(removed);
   }
 
@@ -709,7 +709,6 @@ export function newTitle(args: {
     editable: true,
     deletedContent: args.deletedContent ?? [],
     content: args.content,
-    missingFromTemplate: false,
   };
 }
 
@@ -725,7 +724,6 @@ export function newParagraph(args: {
     parentId: args.parentId ?? null,
     editable: true,
     deletedContent: args.deletedContent ?? [],
-    missingFromTemplate: false,
     content: args.content,
   };
 }
@@ -921,20 +919,21 @@ export function breakOutEmptyItem(
         content: itemList.items,
         deletedContent: itemList.deletedItems,
         id: itemList.id,
-      }).map((removed) => current(removed)) as unknown as Item[];
+      }).map((removed) => (isDraft(removed) ? current(removed) : removed));
       afterListContent = [
         newItemList({ listType, editedListType, items: itemsAfter, deletedItems: [...preExistingDeletedItems] }),
       ];
     }
     // The retained list keeps the leading items (and its id).
-    beforeListContent = [current(itemList) as unknown as ItemList];
+    beforeListContent = [isDraft(itemList) ? current(itemList) : itemList];
   } else if (hasItemsAfter) {
     // Empty item was first: the original list now holds only the trailing items; reuse it as-is.
-    afterListContent = [current(itemList) as unknown as ItemList];
+    afterListContent = [isDraft(itemList) ? current(itemList) : itemList];
   }
 
   // Content surrounding the list within the same block becomes its own block on each side.
-  const snapshotContent = current(block.content) as unknown as Content[];
+  // Content created earlier in the same recipe (e.g. by paste) is plain, not a draft.
+  const snapshotContent = isDraft(block.content) ? current(block.content) : block.content;
   const contentBeforeList = snapshotContent.slice(0, contentIndex);
   const contentAfterList = snapshotContent.slice(contentIndex + 1);
 
@@ -1058,7 +1057,7 @@ export function normalizeDeletedArrays(obj: unknown): unknown {
 }
 
 export function normalizeDocumentForComparison(obj: unknown): unknown {
-  const withoutNulls = JSON.parse(JSON.stringify(obj, (_, value) => (value === null ? undefined : value)));
+  const withoutNulls = JSON.parse(JSON.stringify(obj, (_key, value) => (value === null ? undefined : value)));
   return normalizeDeletedArrays(withoutNulls);
 }
 
@@ -1213,21 +1212,24 @@ export function findFirstUneditedFritekstFocus(letter: EditedDocument): Focus | 
   );
 }
 
-export const countMissingFromTemplateBlocks = (letter: EditedDocument): number => {
-  return letter.blocks.filter((block) => block.missingFromTemplate).length;
+export const isMissingInRendered = (block: AnyBlock): boolean =>
+  block.decision?.type === "MISSING_FROM_RENDERED" && block.decision.status === "PENDING";
+
+export const countMissingInRenderedBlocks = (letter: EditedDocument): number => {
+  return letter.blocks.filter(isMissingInRendered).length;
 };
 
 export function getBlockClassName(
   block: AnyBlock,
   isFlashHighlighted: boolean,
-  showMissingFromTemplate: boolean,
+  showMissingInRendered: boolean,
 ): string {
   const classNames: string[] = [block.type];
   if (isFlashHighlighted) {
     classNames.push("inserted-flash-block");
   }
-  if (block.missingFromTemplate && showMissingFromTemplate) {
-    classNames.push("missing-from-template-block");
+  if (isMissingInRendered(block) && showMissingInRendered) {
+    classNames.push("missing-in-rendered-block");
   }
   return classNames.join(" ");
 }

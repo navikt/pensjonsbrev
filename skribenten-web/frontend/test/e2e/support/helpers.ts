@@ -71,11 +71,11 @@ export async function setupSakStubs(page: Page) {
     });
   });
 
-  await page.route("**/bff/skribenten-backend/me/bekreftedeNyhetsvarsler", (route) => {
-    return route.fulfill({ json: [] });
+  await page.route("**/bff/skribenten-backend/me/nyhetsvarsel", (route) => {
+    return route.fulfill({ json: { settAnnonsen: [], gjennomfoertOmvisningen: [] } });
   });
 
-  await page.route("**/bff/skribenten-backend/me/bekreftedeNyhetsvarsler/*", (route) => {
+  await page.route("**/bff/skribenten-backend/me/nyhetsvarsel/*/*", (route) => {
     return route.fulfill({ status: 204 });
   });
 
@@ -88,6 +88,10 @@ export async function setupSakStubs(page: Page) {
   });
 
   await page.route("**/bff/skribenten-backend/sak/123456/brev/*/redigerbareVedlegg", (route) => {
+    return route.fulfill({ json: [] });
+  });
+
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/*/attestering/redigerbareVedlegg", (route) => {
     return route.fulfill({ json: [] });
   });
 

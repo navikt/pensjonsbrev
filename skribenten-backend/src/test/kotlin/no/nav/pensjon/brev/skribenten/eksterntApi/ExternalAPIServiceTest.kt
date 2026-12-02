@@ -12,6 +12,7 @@ import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.OpprettBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevmalFinnesIkke
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
@@ -37,6 +38,9 @@ import kotlin.reflect.full.primaryConstructor
 class ExternalAPIServiceTest {
 
     private val skribentenWebUrl = "https://our-cool-url"
+    private val config = object : ExternalApiSettings {
+        override val externalApi = ExternalApiConfig(skribentenWebUrl = skribentenWebUrl)
+    }
     val saksId = SaksId(1L)
     val brevDto = Dto.BrevInfo(
         id = BrevId(214L),
@@ -58,6 +62,7 @@ class ExternalAPIServiceTest {
         attestertAv = null,
         status = Dto.BrevStatus.KLADD,
         leggVedFoersteside = false,
+        markupVersjon = MarkupVersjon.V1,
     )
     val brevmal = TemplateDescription.Redigerbar(
         name = Testbrevkoder.INFORMASJONSBREV.kode(),
@@ -73,7 +78,7 @@ class ExternalAPIServiceTest {
         sakstyper = emptySet(),
     )
     private val externalAPIService = ExternalAPIService(
-        config = ExternalApiConfig(skribentenWebUrl = skribentenWebUrl),
+        config = config,
         hentBrevForAlleSaker = { Outcome.success(listOf(brevDto)) },
         brevmalService = BrevmalService(
             brevbakerService = FakeBrevbakerService(redigerbareMaler = mutableMapOf(Testbrevkoder.INFORMASJONSBREV to brevmal)),
@@ -244,7 +249,7 @@ class ExternalAPIServiceTest {
         brevInfo: Dto.BrevInfo = brevDto,
         onOpprettBrev: (OpprettBrevHandler.Request) -> Unit = {},
     ) = ExternalAPIService(
-        config = ExternalApiConfig(skribentenWebUrl = skribentenWebUrl),
+        config = config,
         hentBrevForAlleSaker = { Outcome.success(listOf(brevInfo)) },
         brevmalService = BrevmalService(
             brevbakerService = FakeBrevbakerService(redigerbareMaler = mutableMapOf(Testbrevkoder.INFORMASJONSBREV to brevmal)),

@@ -75,7 +75,6 @@ export const editedLetter = ({
         newLiteral({ id: -1_114_690_237, parentId: 272_720_182, text: "." }),
       ],
       deletedContent: [],
-      missingFromTemplate: false,
       type: "PARAGRAPH",
     },
     {
@@ -92,7 +91,6 @@ export const editedLetter = ({
         newLiteral({ id: 1_838_606_639, parentId: 822_540_105, text: " weeks." }),
       ],
       deletedContent: [],
-      missingFromTemplate: false,
       type: "PARAGRAPH",
     },
   ],
@@ -136,6 +134,7 @@ export const brevInfo = (
   journalpostId: args.journalpostId ?? null,
   vedtaksId: args.vedtaksId ?? null,
   saksId: args.saksId ?? 22981081,
+  markupVersjon: "V1",
 });
 
 export const signatur = (

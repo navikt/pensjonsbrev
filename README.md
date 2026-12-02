@@ -12,6 +12,14 @@ For å kjøre løsningen lokalt må man ha docker og docker compose installert.
 Bygging av brevbakeren krever at du har konfigurert gradle med packages.read token for å hente pakker.
 Se [seksjonen under for oppsett av read token i gradle](#for-gradle).
 
+Docker-imagene bygges på Chainguard-baseimages fra `europe-north1-docker.pkg.dev/cgr-nav`, som krever innlogging.
+Du må derfor ha gcloud cli installert, og logge inn og konfigurere docker én gang:
+
+```bash
+gcloud auth login
+gcloud auth configure-docker europe-north1-docker.pkg.dev
+```
+
 Bruk følgende for å bygge og kjøre:
 
 ```bash
@@ -46,8 +54,6 @@ docker-compose up -d --build
    ```bash
    (cd skribenten-web/bff && npm ci && npm run build)
    (cd skribenten-web/frontend && npm ci)
-   (cd brevoppskrift-web/bff && npm ci && npm run build)
-   (cd brevoppskrift-web/frontend && npm ci)
    ./gradlew build -x test
    ```
 
@@ -60,6 +66,14 @@ docker-compose up -d --build
    npm run dev --prefix skribenten-web/frontend
    ```
 7. Åpne http://localhost:8083/vite-on for å koble front-enden opp mot bff(backend for front-end).
+
+### Lokal kjøring av brevoppskrift
+
+Brevoppskrift bruker `docker-compose.brevoppskrift.yml` sammen med
+`docker-compose.yml`, ikke Skribenten-profilen. Se
+[lokal stack og dev-utrulling](brevoppskrift-backend/README.md#lokal-stack)
+for Azure-oppsett, bygg og oppstart. Eksisterende mallesing er anonym;
+workshopproxy og verkstedruter er ennå ikke koblet inn.
 
 ### Debugge tjenester i docker
 
@@ -126,6 +140,8 @@ Bygget feiler ved avvik fra det som er låst i `gradle.lockfile`. Endrer du en a
 ./gradlew :brevbaker:brevdata:dependencies --write-locks
 ```
 
+For Dependabot-PR-er gjøres dette automatisk av `.github/workflows/dependabot-gradle-lockfiles.yml`, som committer oppdaterte lockfiler til PR-en. Commits fra `GITHUB_TOKEN` starter ikke nye workflow-kjøringer, så du må trigge CI på nytt (f.eks. lukke og gjenåpne PR-en) før merge.
+
 ### Ytelsestesting med locust
 
 Ytelsestesten er i utgangspunktet satt opp til å teste vedtaksbrevet UNG_UFOER_AUTO.
@@ -147,7 +163,7 @@ Følgende miljøvariabler kan settes for å styre oppførselen til `PDFByggerTes
 
 ### Bygge nytt lokalt pdf-bygger image
 
-Bygg først jar-filen og deretter docker-imaget:
+Bygg først jar-filen og deretter docker-imaget. Docker må være [konfigurert mot Chainguard-registryet](#lokal-kjøring-av-brevbaker-og-pdf-bygger) for å hente baseimaget.
 
 ```bash
 ./gradlew :brevbaker:pdf-bygger:installDist

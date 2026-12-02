@@ -182,6 +182,11 @@ test.describe("Letter editor accessibility", () => {
         expectTitle: true,
       },
       {
+        name: "the title when the letter starts with a variable",
+        blocks: [paragraph([variable("1 000 kr"), literal(" utbetales")])],
+        expectTitle: true,
+      },
+      {
         name: "the title when fritekst has been filled in",
         blocks: [paragraph([literal({ text: placeholder, editedText: "Utfylt tekst", tags: [ElementTags.FRITEKST] })])],
         expectTitle: true,
@@ -302,8 +307,8 @@ test.describe("Letter editor accessibility", () => {
           ],
         },
       };
-      await page.route("**/bff/skribenten-backend/me/bekreftedeNyhetsvarsler", (route) =>
-        route.fulfill({ json: ["diff-toggles"] }),
+      await page.route("**/bff/skribenten-backend/me/nyhetsvarsel", (route) =>
+        route.fulfill({ json: { settAnnonsen: [], gjennomfoertOmvisningen: ["diff-toggles"] } }),
       );
       await page.route("**/bff/skribenten-backend/features/diff", (route) =>
         route.fulfill({ json: { enabled: true } }),

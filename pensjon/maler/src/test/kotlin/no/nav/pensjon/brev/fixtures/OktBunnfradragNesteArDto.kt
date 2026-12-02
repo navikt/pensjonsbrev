@@ -28,13 +28,15 @@ fun createOktBunnfradragNesteArRedigerbarDto() =
 
 fun createOktBunnfradragNesteArData() =
     OktBunnfradragNesteArDto(
+        begrensningFribelop = true,
         vedtakVirkFom = LocalDate.of(2027, Month.JANUARY, 1),
         gradertUforetrygd = true,
         nettoUforetrygd = Kroner(20000),
         nettoBarnetillegg = Kroner(3000),
         nettoGjenlevendetillegg = null,
         endringUforetrygd = Kroner(500),
-        endringBarnetillegg = Kroner(0),
+        endringBarnetillegg = Kroner(1400),
+        harBarnetilleggFellesbarn = true,
         endringGjenlevendetillegg = Kroner(0),
         bunnfradrag = Kroner(150000),
         inntektEtterUforhet = Kroner(50000),

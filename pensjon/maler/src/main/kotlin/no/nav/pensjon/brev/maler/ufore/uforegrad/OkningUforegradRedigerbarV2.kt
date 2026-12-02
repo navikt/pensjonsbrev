@@ -3,44 +3,37 @@ package no.nav.pensjon.brev.maler.ufore.uforegrad
 import no.nav.pensjon.brev.api.model.Sakstype
 import no.nav.pensjon.brev.api.model.TemplateDescription
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.Arsak
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Reduksjonsgrunnlag.BarnetilleggRegelverkTypeCode
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektEtterUforhetBegrunnelse
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektForUforhetBegrunnelse
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.YrkesskadeBegrunnelse
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.VirkningstidspunktBegrunnelse
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggFellesbarn.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggSerkullsbarn.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.belopHarOkt
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.beregningsresultatTilRevurderingTotalNetto
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.bunnfradrag
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.grunnbelop
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.reduksjonsprosent
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.totalNetto
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.uforegrad
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.uforetidspunkt
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.utbetalingsgrad
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.virkFom
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.yrkesskadeBest
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.grunnlag.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.kravhode.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.reduksjonsgrunnlag.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vilkarsvurderingFullstendig.*
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.OkningUforegradV2Dto
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.PeriodisertInntektBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradV2Dto.pesysData
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradV2Dto.pesysData.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.Arsak
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Reduksjonsgrunnlag.BarnetilleggRegelverkTypeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_1
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.anvendtTrygdetid
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.fribelop
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.oifu
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggFellesbarn.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggSerkullsbarn.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.btFellesbarn
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.btSerkullsbarn
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.grunnlag.anvendtSivilstand
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.grunnlag.borIUtlandet
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.grunnlag.epsBrukerBorMed
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.grunnlag.harVTA
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.kravhode.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.reduksjonsgrunnlag.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.ektefelletilleggInnvilget
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.gjenlevendetilleggInnvilget
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.nyttGjenlevendetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.vedtakFattetDatoEllerIdag
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.virkningsdatoTidligereMnd
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vilkarsvurderingFullstendig.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.inntektVedSkadetidspunkt
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.inntektVedSkadetidspunktBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.skadetidspunkt
@@ -48,20 +41,15 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
-import no.nav.pensjon.brev.maler.legacy.*
-import no.nav.pensjon.brev.maler.legacy.fraser.TBU2338_Generated_Ny
-import no.nav.pensjon.brev.maler.legacy.fraser.TBU2339_Generated_Ny
-import no.nav.pensjon.brev.maler.legacy.fraser.TBU3802_Generated_Ny
-import no.nav.pensjon.brev.maler.legacy.fraser.TBU5005_Generated
+import no.nav.pensjon.brev.maler.legacy.BarnetilleggFlereBarnFormatter
+import no.nav.pensjon.brev.maler.legacy.BarnetilleggFormatter
+import no.nav.pensjon.brev.maler.legacy.HjemmelFormatter
+import no.nav.pensjon.brev.maler.legacy.inkluderopplysningerbruktiberegningen
+import no.nav.pensjon.brev.maler.legacy.vedlegg.OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL
+import no.nav.pensjon.brev.maler.legacy.vedlegg.OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK
 import no.nav.pensjon.brev.maler.legacy.vedlegg.vedleggOpplysningerBruktIBeregningUTLegacy
-import no.nav.pensjon.brev.maler.ufore.extensions.barnetilleggRedusertTil0
-import no.nav.pensjon.brev.maler.ufore.extensions.btFellesInnvilgetMenIkkeUtbetalt
-import no.nav.pensjon.brev.maler.ufore.extensions.btSerkullInnvilgetMenIkkeUtbetalt
-import no.nav.pensjon.brev.maler.ufore.extensions.epsBorMedBmEntall
-import no.nav.pensjon.brev.maler.ufore.extensions.epsBorMedNnEntall
-import no.nav.pensjon.brev.maler.ufore.extensions.erInnvilget
-import no.nav.pensjon.brev.maler.ufore.extensions.fellesbarnInnvilget
-import no.nav.pensjon.brev.maler.ufore.extensions.serkullsbarnInnvilget
+import no.nav.pensjon.brev.maler.ufore.extensions.*
+import no.nav.pensjon.brev.maler.ufore.fraser.Barnetillegg
 import no.nav.pensjon.brev.maler.ufore.fraser.Fribelopsperioder
 import no.nav.pensjon.brev.maler.ufore.fraser.Ufoeretrygd
 import no.nav.pensjon.brev.maler.ufore.fraser.Ufoeretrygd.InntektBarnetillegg
@@ -80,7 +68,6 @@ import no.nav.pensjon.brev.template.dsl.expression.*
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
-import no.nav.pensjon.brev.template.namedReference
 import no.nav.pensjon.brev.template.saksbehandlervalg
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
@@ -133,13 +120,13 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                     )
                     showIf(krav.arsak.isNotAnyOf(Arsak.OMGJ_ETTER_KLAGE, Arsak.OMGJ_ETTER_ANKE)) {
                         text(
-                            bokmal { +"Uføregraden din øker fra " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent fra " + vilkarsvurdering.virkningstidspunkt.format() + ". " },
-                            nynorsk { +"Uføregraden din aukar frå " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent frå " + vilkarsvurdering.virkningstidspunkt.format() + ". " },
+                            bokmal { +"Uføregraden din øker fra " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent fra " + krav.virkFom.format() + ". " },
+                            nynorsk { +"Uføregraden din aukar frå " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent frå " + krav.virkFom.format() + ". " },
                         )
                     }.orShow {
                         text(
-                            bokmal { +"Du har fått medhold i klagen din, og får " + beregning.uforegrad.format() + " prosent uføretrygd fra " + vedtak.virkFom.format() + ". " },
-                            nynorsk { +"Du har fått medhald i klaga di, og får " + beregning.uforegrad.format() + " prosent uføretrygd frå " + vedtak.virkFom.format() + ". " },
+                            bokmal { +"Du har fått medhold i klagen din, og får " + beregning.uforegrad.format() + " prosent uføretrygd fra " + krav.virkFom.format() + ". " },
+                            nynorsk { +"Du har fått medhald i klaga di, og får " + beregning.uforegrad.format() + " prosent uføretrygd frå " + krav.virkFom.format() + ". " },
                         )
                     }
                     showIf(vilkarsvurdering.ungUforResultat.equalTo(VilkarResultat.OPPFYLT)) {
@@ -322,8 +309,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(grunnlag.borIUtlandet) {
                     paragraph {
                         text(
-                            bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Mottar du uføretrygden på en utenlandsk bankkonto kan utbetalingen bli forsinket. Du får din første utbetaling i " + fritekst("måned og år") + "." },
-                            nynorsk { +"Uføretrygda blir betalt ut seinast den 20. kvar månad. Får du uføretrygda på ein utanlandsk bankkonto, kan utbetalinga bli forseinka. Du får den første utbetalinga di i " + fritekst("månad og år") + "." },
+                            bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Mottar du uføretrygden på en utenlandsk bankkonto kan utbetalingen bli forsinket. Du får din første utbetaling med nytt beløp i " + fritekst("måned og år") + "." },
+                            nynorsk { +"Uføretrygda blir betalt ut seinast den 20. kvar månad. Får du uføretrygda på ein utanlandsk bankkonto, kan utbetalinga bli forseinka. Du får den første utbetalinga di med nytt beløp i " + fritekst("månad og år") + "." },
                         )
                     }
                 }.orShow {
@@ -579,8 +566,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_1)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Fram til dette vil du få arbeidsavklaringspenger." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Fram til dette kjem du til å få arbeidsavklaringspengar." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Fram til dette vil du få arbeidsavklaringspenger." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Fram til dette kjem du til å få arbeidsavklaringspengar." },
                         )
                     }
                     paragraph {
@@ -594,8 +581,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_2)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Arbeidsavklaringspengene utbetales fram til " + fritekst("dato for opphør") + " og uføretrygd utbetales for de gjenstående dagene i " + vilkarsvurdering.virkningstidspunkt.month.format(LocalizedFormatter.MonthFormatter) + "." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Arbeidsavklaringspengane blir betalte ut fram til " + fritekst("Dato for opphør") + ", og uføretrygd blir betalt ut for dei dagane som er att i " + vilkarsvurdering.virkningstidspunkt.month.format(LocalizedFormatter.MonthFormatter) + "." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Arbeidsavklaringspengene utbetales fram til " + fritekst("dato for opphør") + " og uføretrygd utbetales for de gjenstående dagene i " + krav.virkFom.month.format(LocalizedFormatter.MonthFormatter) + "." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Arbeidsavklaringspengane blir betalte ut fram til " + fritekst("Dato for opphør") + ", og uføretrygd blir betalt ut for dei dagane som er att i " + krav.virkFom.month.format(LocalizedFormatter.MonthFormatter) + "." },
                         )
                     }
                 }
@@ -603,8 +590,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_3)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du vil få sykepenger fram til " + fritekst("dato for opphør") + ". I denne måneden får du utbetalt den delen av sykepengene med det beløp som overstiger uføretrygden." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Du får sjukepengar fram til " + fritekst("Dato for opphør") + ". I denne månaden får du utbetalt den delen av sjukepengane som overstig uføretrygda." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du vil få sykepenger fram til " + fritekst("dato for opphør") + ". I denne måneden får du utbetalt den delen av sykepengene med det beløp som overstiger uføretrygden." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Du får sjukepengar fram til " + fritekst("Dato for opphør") + ". I denne månaden får du utbetalt den delen av sjukepengane som overstig uføretrygda." },
                         )
                     }
                 }
@@ -612,8 +599,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_4)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd fra måneden etter at du fyller 18 år." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd frå månaden etter at du fyller 18 år." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd fra måneden etter at du fyller 18 år." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd frå månaden etter at du fyller 18 år." },
                         )
                     }
                 }
@@ -621,8 +608,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Ditt krav ble framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkårene for rett til uføretrygd var oppfylt før dette, kan uføretrygden innvilges opptil tre måneder før denne datoen. " + fritekst("Fritekst") },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Kravet ditt blei framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkåra for rett til uføretrygd var oppfylte før dette, kan vi innvilge uføretrygd opptil tre månader før denne datoen. " + fritekst("Fritekst") },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Ditt krav ble framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkårene for rett til uføretrygd var oppfylt før dette, kan uføretrygden innvilges opptil tre måneder før denne datoen. " + fritekst("Fritekst") },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Kravet ditt blei framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkåra for rett til uføretrygd var oppfylte før dette, kan vi innvilge uføretrygd opptil tre månader før denne datoen. " + fritekst("Fritekst") },
                         )
                     }
                 }
@@ -630,8 +617,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_13)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du har rett til uføretrygd fra den måneden vilkårene er oppfylt." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidpunktet. Du har rett til uføretrygd frå den månaden vilkåra er oppfylde." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du har rett til uføretrygd fra den måneden vilkårene er oppfylt." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidpunktet. Du har rett til uføretrygd frå den månaden vilkåra er oppfylde." },
                         )
                     }
                 }
@@ -797,11 +784,9 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 }
                 paragraph(uniqueness = "beregning") {
                     text(
-                        bokmal { +"Du kan lese mer om dette i vedlegget " },
-                        nynorsk { +"Du kan lese meir om dette i vedlegget " },
+                        bokmal { +"Du kan lese mer om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                        nynorsk { +"Du kan lese meir om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                     )
-                    namedReference(vedleggOpplysningerBruktIBeregningUTLegacy)
-                    text(bokmal { +"." }, nynorsk { +"." })
                 }
 
                 showIf(beregning.uforegrad.equalTo(100)) {
@@ -829,8 +814,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(!grunnlag.harVTA) {
                     paragraph {
                         text(
-                            bokmal { +"Fra " + vilkarsvurdering.virkningstidspunkt.format() + " vil du få en ny venteperiode på 2 år med et fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil øke til 1 G. Fribeløpet kan du tjene" },
-                            nynorsk { +"Frå " + vilkarsvurdering.virkningstidspunkt.format() + " vil du få ein ny venteperiode på 2 år med eit fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil auke til 1 G. Fribeløpet kan du tene" },
+                            bokmal { +"Fra " + krav.virkFom.format() + " vil du få en ny venteperiode på 2 år med et fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil øke til 1 G. Fribeløpet kan du tjene" },
+                            nynorsk { +"Frå " + krav.virkFom.format() + " vil du få ein ny venteperiode på 2 år med eit fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil auke til 1 G. Fribeløpet kan du tene" },
                         )
                         showIf(beregning.uforegrad.notEqualTo(100)) {
                             text(
@@ -1058,7 +1043,7 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
 
                     showIf(redGrunnlag.barnetilleggRegelverkType.equalTo(BarnetilleggRegelverkTypeCode.OVERGANGSREGLER_2016) and redGrunnlag.andelYtelseAvOIFU.greaterThan(95.0)) {
                         includePhrase(
-                            TBU3802_Generated_Ny(
+                            Barnetillegg.BarnetilleggOvergangsregler2016_Ny(
                                 virkningstidpunktAr = beregning.virkFom.year,
                                 andelYtelseAvOifu = redGrunnlag.andelYtelseAvOIFU,
                                 gradertOppjustertIfu = redGrunnlag.gradertOppjustertIFU,
@@ -1075,31 +1060,19 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 }
 
                 showIf(not(reduksjonsgrunnlag.barnetilleggRedusertTil0())) {
-                    ifNotNull(barnetillegg.btSerkullsbarn) { sb ->
-                        showIf(sb.innvilget and not(barnetillegg.fellesbarnInnvilget())) {
-                            includePhrase(
-                                TBU2338_Generated_Ny(
-                                    btsbNetto = sb.netto,
-                                    beregningSivilstandAnvendt = grunnlag.anvendtSivilstand,
-                                    epsBorMed = grunnlag.epsBrukerBorMed,
-                                )
-                            )
-                        }
-                    }
-
-                    ifNotNull(barnetillegg.btFellesbarn) { fb ->
-                        showIf(fb.innvilget) {
-                            includePhrase(
-                                TBU2339_Generated_Ny(
-                                    btfbNetto = fb.netto,
-                                    btsbInnvilget = barnetillegg.serkullsbarnInnvilget(),
-                                    btfbInnvilget = fb.innvilget,
-                                    btMedFlereBarn = fb.antallBarn.greaterThan(1),
-                                    epsBorMed = grunnlag.epsBrukerBorMed,
-                                )
-                            )
-                        }
-                    }
+                    includePhrase(
+                        Barnetillegg.InntektensBetydningForBarnetillegg(
+                            harSaerkullstillegg = barnetillegg.serkullsbarnInnvilget(),
+                            harFellesbarnstillegg = barnetillegg.fellesbarnInnvilget(),
+                            nettoSaerkullstillegg = barnetillegg.btSerkullsbarn.safe { netto }.ifNull(Kroner(0)),
+                            nettoFellesbarnstillegg = barnetillegg.btFellesbarn.safe { netto }.ifNull(Kroner(0)),
+                            visAtEpsInntektIkkePaavirkerTillegget = grunnlag.anvendtSivilstand.notEqualTo(Grunnlag.AnvendtSivilstandCode.ENSLIG) and
+                                grunnlag.anvendtSivilstand.notEqualTo(Grunnlag.AnvendtSivilstandCode.ENSLIG_SEPARERT),
+                            fellesbarnOmtale = ifElse(barnetillegg.btFellesbarn.safe { antallBarn.greaterThan(1) }.ifNull(false), "barna", "barnet"),
+                            epsBokmal = grunnlag.epsBorMedBmEntall(),
+                            epsNynorsk = grunnlag.epsBorMedNnEntall(),
+                        )
+                    )
 
                     showIf(barnetillegg.erInnvilget()) {
                         paragraph {
@@ -1406,23 +1379,15 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                     showIf(barnetillegg.erInnvilget()) {
                         paragraph(uniqueness = "barnetillegg") {
                             text(
-                                bokmal { +"Du kan lese mer om beregningen av barnetillegg i vedlegget " },
-                                nynorsk { +"Du kan lese meir om berekninga av barnetillegg i vedlegget " },
+                                bokmal { +"Du kan lese mer om beregningen av barnetillegg i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                                nynorsk { +"Du kan lese meir om berekninga av barnetillegg i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                             )
-                            namedReference(vedleggOpplysningerBruktIBeregningUTLegacy)
-                            text(bokmal { +"." }, nynorsk { +"." })
                         }
                     }
                 }
 
                 showIf(barnetillegg.antallForekomsterAvBarnetillegg.greaterThan(0)) {
-                    includePhrase(TBU5005_Generated)
-                    paragraph {
-                        text(
-                            bokmal { +"Hvis du planlegger å flytte eller oppholde deg i et annet land, må du kontakte oss slik at vi kan ta stilling til om du fortsatt har rett til barnetillegg. Dette gjelder også hvis barnet du forsørger skal oppholde seg i et annet land." },
-                            nynorsk { +"Om du planlegg å flytte eller opphalde deg i eit anna land må du kontakte oss slik at vi kan ta stilling til om du fortsatt har rett til barnetillegg. Dette gjeld også om barnet du forsørgjer skal opphalde seg i eit anna land. " },
-                        )
-                    }
+                    includePhrase(Barnetillegg.BarnetilleggPavirkesAvUtlandsopphold)
                 }
 
                 showIf(tillegg.gjenlevendetilleggInnvilget) {
@@ -1450,11 +1415,9 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(tillegg.gjenlevendetilleggInnvilget) {
                     paragraph(uniqueness = "gjenlevendetillegg") {
                         text(
-                            bokmal { +"Du kan lese mer om dette i vedlegget " },
-                            nynorsk { +"Du kan lese meir om dette i vedlegget " },
+                            bokmal { +"Du kan lese mer om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
+                            nynorsk { +"Du kan lese meir om dette i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_NYNORSK}»." },
                         )
-                        namedReference(vedleggOpplysningerBruktIBeregningUTLegacy)
-                        text(bokmal { +"." }, nynorsk { +"." })
                     }
                 }
                 showIf(harAlderspensjonLopendeEllerTilBehandling) {

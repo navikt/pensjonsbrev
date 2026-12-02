@@ -92,19 +92,20 @@ object Fixtures : LetterDataFactory {
             VarselOmOktMinsteIFURedigerbar::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             VarselOmLavereMinstesatsS::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             FlereOpplysningerGenerell::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            UforetrygdNavBerOmDokumentasjon::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             SoknadBarnetillegg::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             TrukketKlage::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             AvkallPaUforetrygd::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             OpphorUforetrygd::class -> lagOpphorUforetrygdDto() as T
             FlereOpplysningerFirmaInntekt::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             NySivilstand::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
-            EktefelleUtland::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             UtsattKlagefrist::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             AntattDod::class -> lagBrukersNavnRedigerbarBrevdata() as T
             EOSLegeerklaering::class -> lagBrukersNavnRedigerbarBrevdata() as T
             BrukerLegeerklaering::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             LegeLegeerklaering::class -> lagBrukersNavnRedigerbarBrevdata() as T
             HvilendeRettMidlertidigOppHoer::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            Honnorkort::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             HvilendeRettOppHoer::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             HvilendeRettInfo4Aar::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             HvilendeRettVarselOpphoer::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
