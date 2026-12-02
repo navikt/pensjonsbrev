@@ -256,19 +256,24 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                 }
             }
 
+            val tilleggshjemler = ifElse(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT), ", 12-13", "") +
+                ifElse(barnetillegg.erInnvilget(), ", 12-15, 12-16", "") +
+                ifElse(tillegg.gjenlevendetilleggInnvilget, ", 12-18", "")
+            val folketrygdlovHjemler = ifElse(tilleggshjemler.equalTo(""), "§ 12-3", "§§ 12-3") + tilleggshjemler
+
             paragraph {
                 showIf(pesysData.avtaletype.equalTo(Avtaletype.EOS_NORDISK)) {
                     showIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT)) {
-                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, artikkel 70 og vedlegg " + fritekst("X") + " til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen." })
+                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven " + folketrygdlovHjemler + ", EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, artikkel 70 og vedlegg " + fritekst("X") + " til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen." })
                     }.orShow {
-                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7." })
+                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven " + folketrygdlovHjemler + ", EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7." })
                     }
                 }.orShowIf(pesysData.avtaletype.equalTo(Avtaletype.AVTALELAND_UTENFOR_EOS)) {
-                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." })
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven " + folketrygdlovHjemler + " og trygdeavtalen mellom Norge og " + fritekst("land") + "." })
                 }.orShowIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT) and pesysData.konvertertFraUforepensjon) {
-                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." })
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven " + folketrygdlovHjemler + ", og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." })
                 }.orShow {
-                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6." })
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3" + tilleggshjemler + " og 21-6." })
                 }
             }
 

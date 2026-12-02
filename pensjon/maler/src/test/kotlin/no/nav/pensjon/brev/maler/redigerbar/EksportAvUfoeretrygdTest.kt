@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.LocalDate
@@ -51,6 +52,56 @@ class EksportAvUfoeretrygdTest {
         assertEquals(avtaletype == Avtaletype.EOS_NORDISK, tekst.contains("EØS-forordning 987/2009"))
         assertEquals(avtaletype == Avtaletype.AVTALELAND_UTENFOR_EOS, tekst.contains("trygdeavtalen mellom Norge og"))
         assertEquals(avtaletype == Avtaletype.ANNET, tekst.contains("Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6."))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "EOS_NORDISK, false, false, IKKE_OPPFYLT, '§ 12-3'",
+        "EOS_NORDISK, true, false, IKKE_OPPFYLT, '§§ 12-3, 12-15, 12-16'",
+        "EOS_NORDISK, false, true, IKKE_OPPFYLT, '§§ 12-3, 12-18'",
+        "EOS_NORDISK, false, false, OPPFYLT, '§§ 12-3, 12-13'",
+        "EOS_NORDISK, false, false, IKKE_VURDERT, '§ 12-3'",
+        "EOS_NORDISK, true, true, OPPFYLT, '§§ 12-3, 12-13, 12-15, 12-16, 12-18'",
+        "AVTALELAND_UTENFOR_EOS, true, true, OPPFYLT, '§§ 12-3, 12-13, 12-15, 12-16, 12-18'",
+        "ANNET, true, true, OPPFYLT, '§§ 12-3, 12-13, 12-15, 12-16, 12-18'",
+    )
+    fun `legger til aktuelle tilleggshjemler uavhengig av avtaletype`(
+        avtaletype: Avtaletype,
+        harBarnetillegg: Boolean,
+        harGjenlevendetillegg: Boolean,
+        ungUforResultat: VilkarResultat,
+        forventedeHjemler: String,
+    ) {
+        val data = dto.pesysData.copy(
+            avtaletype = avtaletype,
+            barnetillegg = dto.pesysData.barnetillegg.copy(
+                btFellesbarn = fellesbarn.copy(innvilget = harBarnetillegg, netto = Kroner(0)),
+            ),
+            tillegg = dto.pesysData.tillegg.copy(gjenlevendetilleggInnvilget = harGjenlevendetillegg),
+            ungUforResultat = ungUforResultat,
+            konvertertFraUforepensjon = true,
+        )
+        val tekst = renderTekst(data)
+
+        val fortsettelse = when (avtaletype) {
+            Avtaletype.EOS_NORDISK -> ", EØS-forordning"
+            Avtaletype.AVTALELAND_UTENFOR_EOS -> " og trygdeavtalen"
+            Avtaletype.ANNET -> ", og forskrift om uføretrygd"
+        }
+        assertTrue(tekst.contains("Vedtaket er gjort etter folketrygdloven $forventedeHjemler$fortsettelse"))
+    }
+
+    @Test
+    fun `legger tilleggshjemler inn blant de generelle hjemlene`() {
+        val data = dto.pesysData.copy(
+            avtaletype = Avtaletype.ANNET,
+            barnetillegg = dto.pesysData.barnetillegg.copy(btFellesbarn = fellesbarn.copy(innvilget = true)),
+            tillegg = dto.pesysData.tillegg.copy(gjenlevendetilleggInnvilget = true),
+            ungUforResultat = VilkarResultat.OPPFYLT,
+            konvertertFraUforepensjon = false,
+        )
+
+        assertTrue(renderTekst(data).contains("Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3, 12-13, 12-15, 12-16, 12-18 og 21-6."))
     }
 
     @ParameterizedTest
