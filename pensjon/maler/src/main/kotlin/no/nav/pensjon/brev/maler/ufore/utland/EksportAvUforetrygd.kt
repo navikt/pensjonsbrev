@@ -4,6 +4,7 @@ import no.nav.pensjon.brev.api.model.Sakstype
 import no.nav.pensjon.brev.api.model.TemplateDescription
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.UT_EKSPORT_AV_UFORETRYGD
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Avtaletype
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
@@ -102,7 +103,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Vi har mottatt opplysninger om at du har oppholdt deg i utlandet i mer enn " + fritekst("12 måneder / seks måneder i to eller flere år på rad") + ". Ved utenlandsopphold som overstiger " + fritekst("12 måneder eller 6 måneder per år i to eller flere år på rad") + ", anses man ikke lenger å være medlem i folketrygden." })
                 }
             }
-            showIf(pesysData.eosNordisk) {
+            showIf(pesysData.avtaletype.equalTo(Avtaletype.EOS_NORDISK)) {
                 paragraph {
                     text(bokmal { +"Vi har vurdert at du har flyttet til " + fritekst("land") + " og at ditt senter for livsinteresser nå er der." })
                 }
@@ -256,13 +257,13 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
             }
 
             paragraph {
-                showIf(pesysData.eosNordisk) {
+                showIf(pesysData.avtaletype.equalTo(Avtaletype.EOS_NORDISK)) {
                     showIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT)) {
                         text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, artikkel 70 og vedlegg " + fritekst("X") + " til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen." })
                     }.orShow {
                         text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7." })
                     }
-                }.orShowIf(pesysData.avtalelandUtenforEOS) {
+                }.orShowIf(pesysData.avtaletype.equalTo(Avtaletype.AVTALELAND_UTENFOR_EOS)) {
                     text(bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." })
                 }.orShowIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT) and pesysData.konvertertFraUforepensjon) {
                     text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." })

@@ -3,6 +3,7 @@ package no.nav.pensjon.brev.maler.redigerbar
 import no.nav.brev.brevbaker.LetterTestImpl
 import no.nav.brev.brevbaker.LetterTestRenderer
 import no.nav.pensjon.brev.Fixtures
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Avtaletype
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.EksportAvUforetrygdDto
@@ -42,6 +43,17 @@ class EksportAvUfoeretrygdTest {
     }
 
     @ParameterizedTest
+    @EnumSource(Avtaletype::class)
+    fun `velger bostedstekst og hjemmel etter avtaletype`(avtaletype: Avtaletype) {
+        val tekst = renderTekst(dto.pesysData.copy(avtaletype = avtaletype))
+
+        assertEquals(avtaletype == Avtaletype.EOS_NORDISK, tekst.contains("og at ditt senter for livsinteresser nå er der."))
+        assertEquals(avtaletype == Avtaletype.EOS_NORDISK, tekst.contains("EØS-forordning 987/2009"))
+        assertEquals(avtaletype == Avtaletype.AVTALELAND_UTENFOR_EOS, tekst.contains("trygdeavtalen mellom Norge og"))
+        assertEquals(avtaletype == Avtaletype.ANNET, tekst.contains("Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6."))
+    }
+
+    @ParameterizedTest
     @EnumSource(VilkarResultat::class)
     fun `tilpasser EOS-hjemmel til ung ufor`(resultat: VilkarResultat) {
         val tekst = renderTekst(dto.pesysData.copy(ungUforResultat = resultat))
@@ -54,14 +66,14 @@ class EksportAvUfoeretrygdTest {
     @EnumSource(VilkarResultat::class)
     fun `velger hjemmel for avtaleland og konvertert ung ufor`(resultat: VilkarResultat) {
         val data = dto.pesysData.copy(
-            eosNordisk = false,
+            avtaletype = Avtaletype.ANNET,
             ungUforResultat = resultat,
             konvertertFraUforepensjon = true,
         )
 
         assertEquals(resultat == VilkarResultat.OPPFYLT, renderTekst(data).contains("forskrift om uføretrygd § 7-6"))
         assertFalse(renderTekst(data.copy(konvertertFraUforepensjon = false)).contains("forskrift om uføretrygd § 7-6"))
-        val tekst = renderTekst(data.copy(avtalelandUtenforEOS = true))
+        val tekst = renderTekst(data.copy(avtaletype = Avtaletype.AVTALELAND_UTENFOR_EOS))
         assertTrue(tekst.contains("trygdeavtalen mellom Norge og"))
         assertFalse(tekst.contains("forskrift om uføretrygd § 7-6"))
     }

@@ -4,6 +4,7 @@ import no.nav.pensjon.brev.api.model.maler.FagsystemBrevdata
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevdata
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgIDSL
 import no.nav.pensjon.brev.api.model.maler.legacy.pegruppe10.PEgruppe10
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Avtaletype
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Beregning
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Gjenlevendetillegg
@@ -35,7 +36,6 @@ data class EksportAvUforetrygdDto(
         val ensligOgMinstesats: Boolean,
         val minstesatsTilBruker: Double,
         val barnetilleggAvtaleland: Boolean,
-        val eosNordisk: Boolean,
-        val avtalelandUtenforEOS: Boolean,
+        val avtaletype: Avtaletype,
     ) : FagsystemBrevdata
 }

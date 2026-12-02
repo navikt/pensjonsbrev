@@ -1,6 +1,7 @@
 package no.nav.pensjon.brev.fixtures.redigerbar
 
 import no.nav.brev.brevbaker.lagSaksbehandlervalg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Avtaletype
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Gjenlevendetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
@@ -30,12 +31,11 @@ fun createEksportAvUforetrygdDto(): EksportAvUforetrygdDto {
             gjenlevendetillegg = Gjenlevendetillegg(belop = Kroner(0), erEndret = false),
             ungUforResultat = VilkarResultat.IKKE_OPPFYLT,
             konvertertFraUforepensjon = false,
-            avtalelandUtenforEOS = false,
             muligTilbakekrevingVarsel = false,
             ensligOgMinstesats = true,
             minstesatsTilBruker = 2.48,
             barnetilleggAvtaleland = true,
-            eosNordisk = true,
+            avtaletype = Avtaletype.EOS_NORDISK,
             maanedligUfoeretrygdFoerSkatt = createMaanedligUfoeretrygdFoerSkattDto(),
             dineRettigheterOgPlikterUfore = createDineRettigheterOgPlikterUforeDto().copy(utland = true),
         ),
