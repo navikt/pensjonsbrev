@@ -6,11 +6,12 @@ import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgIDSL
 import no.nav.pensjon.brev.api.model.maler.legacy.pegruppe10.PEgruppe10
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Beregning
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Gjenlevendetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Tillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.vedlegg.DineRettigheterOgPlikterUforeDto
 import no.nav.pensjon.brev.api.model.vedlegg.MaanedligUfoeretrygdFoerSkattDto
-import java.time.LocalDate
 
 data class EksportAvUforetrygdDto(
     override val saksbehandlerValg: SaksbehandlervalgIDSL,
@@ -25,18 +26,15 @@ data class EksportAvUforetrygdDto(
         val barnetillegg: Barnetillegg,
         val institusjonsopphold: Institusjonsopphold,
         val tillegg: Tillegg,
-        val innvilgetUngUfor: Boolean,
-        val innvilgetUngUforKonvertertFraUP: Boolean,
+        val gjenlevendetillegg: Gjenlevendetillegg,
+        val ungUforResultat: VilkarResultat,
+        val konvertertFraUforepensjon: Boolean,
 
         val fullEksport: Boolean,
-        val virkningstidspunkt: LocalDate,
         val muligTilbakekrevingVarsel: Boolean,
         val ensligOgMinstesats: Boolean,
         val minstesatsTilBruker: Double,
         val barnetilleggAvtaleland: Boolean,
-        val gjtEndret: Boolean,
-        val gjtUendret: Boolean,
-        val gjtAvkortet: Int,
         val eosNordisk: Boolean,
         val avtalelandUtenforEOS: Boolean,
     ) : FagsystemBrevdata

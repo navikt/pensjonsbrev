@@ -4,6 +4,7 @@ import no.nav.brev.brevbaker.LetterTestImpl
 import no.nav.brev.brevbaker.LetterTestRenderer
 import no.nav.pensjon.brev.Fixtures
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.EksportAvUforetrygdDto
 import no.nav.pensjon.brev.fixtures.redigerbar.createOkningUforegradV2Dto
 import no.nav.pensjon.brev.maler.ufore.utland.EksportAvUforetrygd
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.LocalDate
 
 class EksportAvUfoeretrygdTest {
     private val dto = Fixtures.create(EksportAvUforetrygd::class)
@@ -40,19 +42,25 @@ class EksportAvUfoeretrygdTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = [true, false])
-    fun `tilpasser EOS-hjemmel til ung ufor`(ungUfor: Boolean) {
-        val tekst = renderTekst(dto.pesysData.copy(innvilgetUngUfor = ungUfor))
+    @EnumSource(VilkarResultat::class)
+    fun `tilpasser EOS-hjemmel til ung ufor`(resultat: VilkarResultat) {
+        val tekst = renderTekst(dto.pesysData.copy(ungUforResultat = resultat))
 
-        assertEquals(ungUfor, tekst.contains("artikkel 70 og vedlegg"))
+        assertEquals(resultat == VilkarResultat.OPPFYLT, tekst.contains("artikkel 70 og vedlegg"))
         assertFalse(tekst.contains("[ved ung ufør:"))
     }
 
-    @Test
-    fun `velger hjemmel for avtaleland og konvertert ung ufor`() {
-        val data = dto.pesysData.copy(eosNordisk = false, innvilgetUngUforKonvertertFraUP = true)
+    @ParameterizedTest
+    @EnumSource(VilkarResultat::class)
+    fun `velger hjemmel for avtaleland og konvertert ung ufor`(resultat: VilkarResultat) {
+        val data = dto.pesysData.copy(
+            eosNordisk = false,
+            ungUforResultat = resultat,
+            konvertertFraUforepensjon = true,
+        )
 
-        assertTrue(renderTekst(data).contains("forskrift om uføretrygd § 7-6"))
+        assertEquals(resultat == VilkarResultat.OPPFYLT, renderTekst(data).contains("forskrift om uføretrygd § 7-6"))
+        assertFalse(renderTekst(data.copy(konvertertFraUforepensjon = false)).contains("forskrift om uføretrygd § 7-6"))
         val tekst = renderTekst(data.copy(avtalelandUtenforEOS = true))
         assertTrue(tekst.contains("trygdeavtalen mellom Norge og"))
         assertFalse(tekst.contains("forskrift om uføretrygd § 7-6"))
@@ -60,12 +68,15 @@ class EksportAvUfoeretrygdTest {
 
     @Test
     fun `omtaler bare innvilget gjenlevendetillegg og bruker endringsflagget`() {
-        val data = dto.pesysData.copy(gjtEndret = true)
+        val data = dto.pesysData.copy(
+            gjenlevendetillegg = dto.pesysData.gjenlevendetillegg.copy(erEndret = true, belop = Kroner(1_234)),
+        )
         assertFalse(renderTekst(data).contains("gjenlevendetilleggets", ignoreCase = true))
 
         val innvilget = data.copy(tillegg = data.tillegg.copy(gjenlevendetilleggInnvilget = true))
-        assertTrue(renderTekst(innvilget).contains("Gjenlevendetilleggets nye månedlige beløp"))
-        assertTrue(renderTekst(innvilget.copy(gjtEndret = false)).contains("forblir også uendret"))
+        assertTrue(renderTekst(innvilget).contains("Gjenlevendetilleggets nye månedlige beløp før skatt er 1\u00a0234 kroner."))
+        val uendret = innvilget.copy(gjenlevendetillegg = innvilget.gjenlevendetillegg.copy(erEndret = false))
+        assertTrue(renderTekst(uendret).contains("forblir også uendret"))
     }
 
     @ParameterizedTest
@@ -79,6 +90,16 @@ class EksportAvUfoeretrygdTest {
         assertTrue(tekst.contains(if (type == JustertPeriodeCode.REDUKSJON_HS) "innlagt på institusjon" else "under straffegjennomføring"))
         assertFalse(tekst.contains("Du får fortsatt"))
         assertTrue(tekst.contains("I denne perioden vil du få utbetalt"))
+    }
+
+    @Test
+    fun `bruker beregningens virkningsdato ved mulig tilbakekreving`() {
+        val data = dto.pesysData.copy(
+            muligTilbakekrevingVarsel = true,
+            beregning = dto.pesysData.beregning.copy(virkFom = LocalDate.of(2026, 3, 4)),
+        )
+
+        assertTrue(renderTekst(data).contains("Vi har endret uføretrygden din fra første mulige utbetaling, som er 4.\u00a0mars\u00a02026."))
     }
 
     @Test

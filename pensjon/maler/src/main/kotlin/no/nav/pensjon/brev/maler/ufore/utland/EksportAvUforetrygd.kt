@@ -5,9 +5,13 @@ import no.nav.pensjon.brev.api.model.TemplateDescription
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.UT_EKSPORT_AV_UFORETRYGD
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.beregningsresultatTilRevurderingTotalNetto
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.totalNetto
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.virkFom
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.gjenlevendetillegg.belop
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.gjenlevendetillegg.erEndret
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.allePerioderHarForsorgeransvar
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.erAnvendt
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.ingenPerioderHarForsorgeransvar
@@ -76,6 +80,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
             val barnetillegg = pesysData.barnetillegg
             val institusjonsopphold = pesysData.institusjonsopphold
             val tillegg = pesysData.tillegg
+            val gjenlevendetillegg = pesysData.gjenlevendetillegg
             val beregningsresultatTilRevurderingTotalNetto = beregning.beregningsresultatTilRevurderingTotalNetto.ifNull(Kroner(0))
             val flereBarn = barnetillegg.antallForekomsterAvBarnetillegg.greaterThan(1)
             val harBareBt = barnetillegg.erInnvilget() and not(tillegg.ektefelletilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget)
@@ -139,7 +144,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
             }
             showIf(pesysData.muligTilbakekrevingVarsel) {
                 paragraph {
-                    text(bokmal { +"Vi har endret uføretrygden din fra første mulige utbetaling, som er " + pesysData.virkningstidspunkt.format() + ". Opplysningene vi har tilsier at du kan ha fått for mye utbetalt tilbake i tid. Nav vil vurdere om dette skal betales tilbake, og du vil i så fall motta et eget brev om dette senere." })
+                    text(bokmal { +"Vi har endret uføretrygden din fra første mulige utbetaling, som er " + beregning.virkFom.format() + ". Opplysningene vi har tilsier at du kan ha fått for mye utbetalt tilbake i tid. Nav vil vurdere om dette skal betales tilbake, og du vil i så fall motta et eget brev om dette senere." })
                 }
             }
             showIf(beregning.totalNetto.greaterThan(0)) {
@@ -237,8 +242,8 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
             }
             showIf(tillegg.gjenlevendetilleggInnvilget) {
                 paragraph {
-                    showIf(pesysData.gjtEndret) {
-                        text(bokmal { +"Når uføretrygden endres ved flytting til utlandet skal også gjenlevendetillegget endres forholdsmessig. Dette vil si at gjenlevendetillegget skal reduseres tilsvarende den prosentvise reduksjonen av uføretrygden etter eksport. Gjenlevendetilleggets nye månedlige beløp før skatt er " + pesysData.gjtAvkortet.format() + "." })
+                    showIf(gjenlevendetillegg.erEndret) {
+                        text(bokmal { +"Når uføretrygden endres ved flytting til utlandet skal også gjenlevendetillegget endres forholdsmessig. Dette vil si at gjenlevendetillegget skal reduseres tilsvarende den prosentvise reduksjonen av uføretrygden etter eksport. Gjenlevendetilleggets nye månedlige beløp før skatt er " + gjenlevendetillegg.belop.format() + "." })
                     }.orShow {
                         text(bokmal { +"Flytting til utlandet medfører ingen endring av din uføretrygd og ditt gjenlevendetillegg i uføretrygden forblir også uendret etter at ditt medlemskap i folketrygden er opphørt." })
                     }
@@ -252,14 +257,14 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
 
             paragraph {
                 showIf(pesysData.eosNordisk) {
-                    showIf(pesysData.innvilgetUngUfor) {
+                    showIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT)) {
                         text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, artikkel 70 og vedlegg " + fritekst("X") + " til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen." })
                     }.orShow {
                         text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7." })
                     }
                 }.orShowIf(pesysData.avtalelandUtenforEOS) {
                     text(bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." })
-                }.orShowIf(pesysData.innvilgetUngUforKonvertertFraUP) {
+                }.orShowIf(pesysData.ungUforResultat.equalTo(VilkarResultat.OPPFYLT) and pesysData.konvertertFraUforepensjon) {
                     text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." })
                 }.orShow {
                     text(bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6." })

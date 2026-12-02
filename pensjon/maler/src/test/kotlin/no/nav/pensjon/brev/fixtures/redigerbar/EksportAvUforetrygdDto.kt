@@ -2,6 +2,8 @@ package no.nav.pensjon.brev.fixtures.redigerbar
 
 import no.nav.brev.brevbaker.lagSaksbehandlervalg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Gjenlevendetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.EksportAvUforetrygdDto
 import no.nav.pensjon.brev.fixtures.createDineRettigheterOgPlikterUforeDto
 import no.nav.pensjon.brev.fixtures.createMaanedligUfoeretrygdFoerSkattDto
@@ -9,7 +11,6 @@ import no.nav.pensjon.brev.fixtures.createPEgruppe10
 import no.nav.pensjon.brev.maler.ufore.utland.Arsak
 import no.nav.pensjon.brev.maler.ufore.utland.FlyktningArsak
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
-import java.time.LocalDate
 
 fun createEksportAvUforetrygdDto(): EksportAvUforetrygdDto {
     val fellesdata = createOkningUforegradV2Dto().pesysData
@@ -26,17 +27,14 @@ fun createEksportAvUforetrygdDto(): EksportAvUforetrygdDto {
             barnetillegg = Barnetillegg(btFellesbarn = null, btSerkullsbarn = null, antallForekomsterAvBarnetillegg = 0),
             institusjonsopphold = fellesdata.institusjonsopphold,
             tillegg = fellesdata.tillegg.copy(ektefelletilleggInnvilget = false, gjenlevendetilleggInnvilget = false),
-            innvilgetUngUfor = false,
-            innvilgetUngUforKonvertertFraUP = false,
+            gjenlevendetillegg = Gjenlevendetillegg(belop = Kroner(0), erEndret = false),
+            ungUforResultat = VilkarResultat.IKKE_OPPFYLT,
+            konvertertFraUforepensjon = false,
             avtalelandUtenforEOS = false,
-            virkningstidspunkt = LocalDate.of(2026, 1, 1),
             muligTilbakekrevingVarsel = false,
             ensligOgMinstesats = true,
             minstesatsTilBruker = 2.48,
             barnetilleggAvtaleland = true,
-            gjtEndret = false,
-            gjtUendret = false,
-            gjtAvkortet = 0,
             eosNordisk = true,
             maanedligUfoeretrygdFoerSkatt = createMaanedligUfoeretrygdFoerSkattDto(),
             dineRettigheterOgPlikterUfore = createDineRettigheterOgPlikterUforeDto().copy(utland = true),
