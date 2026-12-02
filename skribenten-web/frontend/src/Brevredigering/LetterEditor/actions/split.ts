@@ -41,8 +41,9 @@ export function splitRecipe(draft: Draft<LetterEditorState>, literalIndex: Liter
     const suffix = isLiteral(content)
       ? splitContentArrayAtLiteral(parent, index, offset)
       : removeElements(offset === 0 ? index : index + 1, title.text.length, parent);
-    if (title.text.length === 0) title.text.push(newLiteral());
+    if (!isLiteral(title.text.at(-1))) title.text.push(newLiteral());
     if (!isLiteral(suffix[0])) suffix.unshift(newLiteral());
+    if (!isLiteral(suffix.at(-1))) suffix.push(newLiteral());
     addElements([newParagraph({ content: suffix, deletedContent })], 0, blocks, deletedBlocks);
     draft.focus = { blockIndex: 0, contentIndex: 0, cursorPosition: 0 };
     draft.saveStatus = "DIRTY";

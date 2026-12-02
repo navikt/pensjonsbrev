@@ -104,9 +104,25 @@ describe("typing over a selection", () => {
       expect(result.redigertBrev.title).toEqual({ text: [title.text[0]], deletedContent: [suffix.id] });
       expect(result.redigertBrev.blocks[0]).toMatchObject({
         type: "PARAGRAPH",
-        content: [{ type: "LITERAL" }, suffix],
+        content: [{ type: "LITERAL" }, suffix, { type: "LITERAL" }],
       });
       expect(result.focus).toEqual({ blockIndex: 0, contentIndex: 0, cursorPosition: 0 });
+    });
+
+    it("Enter right after a title variable leaves both halves ending in a literal to type in", () => {
+      const name = variable("navn");
+      const title = { text: [literal("Hei "), name, literal(" og "), variable("etternavn")], deletedContent: [] };
+      const result = Actions.split(
+        { ...body, redigertBrev: { ...body.redigertBrev, title } },
+        { blockIndex: TITLE_INDEX, contentIndex: 1 },
+        name.text.length,
+      );
+      expect(result.redigertBrev.title.text).toMatchObject([title.text[0], name, { type: "LITERAL", id: null }]);
+      expect(result.redigertBrev.blocks[0].content).toMatchObject([
+        title.text[2],
+        title.text[3],
+        { type: "LITERAL", id: null },
+      ]);
     });
   });
 
