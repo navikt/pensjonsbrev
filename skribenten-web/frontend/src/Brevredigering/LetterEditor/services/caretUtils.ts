@@ -486,12 +486,17 @@ export function resolveCollapsedRangeInRoot(
       ? range.startOffset
       : Array.from(containerEl.childNodes).indexOf(range.startContainer as ChildNode);
 
-  // After a variable with no text following it, the caret is on the variable, so typing goes after it.
+  // Next to a variable with no text on that side of it, the caret is on the variable, at its start or after it.
   const variable = variableEndingContainerAt(containerEl, offsetInEl);
   const variableIndex = variable && parseLiteralIndex(variable);
   if (variable && variableIndex) {
     // A variable is atomic: any offset after its start means after it.
     return { literalEl: variable, literalIndex: variableIndex, cursorPosition: 1 };
+  }
+  const leadingVariable = variableStartingContainerAt(containerEl, offsetInEl);
+  const leadingVariableIndex = leadingVariable && parseLiteralIndex(leadingVariable);
+  if (leadingVariable && leadingVariableIndex) {
+    return { literalEl: leadingVariable, literalIndex: leadingVariableIndex, cursorPosition: 0 };
   }
 
   const resolved = resolveElementBoundaryToLiteral(containerEl, Math.max(0, offsetInEl), root);
@@ -510,6 +515,17 @@ function variableEndingContainerAt(container: Element, offset: number): HTMLElem
     if (firstLiteralIn(container.childNodes[index])) return null;
   }
   return previous;
+}
+
+/** The variable right after `offset` in a paragraph, list item or table cell, when no literal precedes it there. */
+function variableStartingContainerAt(container: Element, offset: number): HTMLElement | null {
+  if (offset < 0 || !container.matches(INLINE_FLOW_CONTAINER_SELECTOR)) return null;
+  const next = container.childNodes[offset];
+  if (!(next instanceof HTMLElement) || !next.hasAttribute("data-variable")) return null;
+  for (let index = 0; index < offset; index++) {
+    if (lastLiteralIn(container.childNodes[index])) return null;
+  }
+  return next;
 }
 
 function closestLiteralEl(n: Node | null): HTMLElement | null {

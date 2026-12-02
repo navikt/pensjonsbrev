@@ -342,9 +342,9 @@ function insertTextInLetter(
     }
     draft.saveStatus = "DIRTY";
   } else if (content !== undefined) {
-    // Variables and line breaks can't hold text. A caret at the start of a title variable precedes it, while a clicked
-    // variable has no caret position and gets the text after it, like elsewhere.
-    const insertBefore = draft.focus.blockIndex === TITLE_INDEX && draft.focus.cursorPosition === 0;
+    // Variables and line breaks can't hold text. A caret at the start of one precedes it, while a clicked variable has
+    // no caret position and gets the text after it.
+    const insertBefore = draft.focus.cursorPosition === 0;
     insertLiteralAt(getContentIndex(draft.focus) + (insertBefore ? 0 : 1));
     draft.saveStatus = "DIRTY";
   }

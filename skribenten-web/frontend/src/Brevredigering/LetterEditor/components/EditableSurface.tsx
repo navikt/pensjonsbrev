@@ -8,6 +8,7 @@ import {
   isItemContentIndex,
   isTable,
   isUneditedFritekst,
+  textContentAtIndex,
   text as textOf,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { updateFocus, updateSelection } from "~/Brevredigering/LetterEditor/actions/cursorPosition";
@@ -527,6 +528,14 @@ export function EditableSurface({
     applyAction(updateSelection, setEditorState, fullSel, nextFocus);
   };
 
+  const insertBreak = (caret: Focus & { cursorPosition: number }, lineBreak: boolean) => {
+    if (lineBreak) {
+      applyAction(Actions.addNewLine, setEditorState, caret);
+    } else {
+      applyAction(Actions.split, setEditorState, stripFocusMeta(caret), caret.cursorPosition);
+    }
+  };
+
   const handleBeforeInput = (nativeEvent: InputEvent) => {
     const root = hostRef.current;
     if (!root || freezeRef.current) {
@@ -580,15 +589,11 @@ export function EditableSurface({
         applyAction(Actions.replaceSelectionWithBreak, setEditorState, selection, breakType);
         return;
       }
-      if (!ctx) return;
-      if (inputType === "insertLineBreak") {
-        applyAction(Actions.addNewLine, setEditorState, {
-          ...ctx.literalIndex,
-          cursorPosition: ctx.cursorPosition,
-        });
-      } else {
-        applyAction(Actions.split, setEditorState, ctx.literalIndex, ctx.cursorPosition);
-      }
+      // A caret after a variable that ends its line has no literal context, but the model focus is on the variable.
+      const caret = ctx
+        ? { ...ctx.literalIndex, cursorPosition: ctx.cursorPosition }
+        : getEffectiveModelSelection()?.focus;
+      if (caret) insertBreak(caret, inputType === "insertLineBreak");
       return;
     }
     if (inputType === "insertFromPaste") {
@@ -1103,7 +1108,7 @@ export function EditableSurface({
 
     // A clicked variable has no DOM caret, and the browser invents one at the start of the editor before this event.
     // That caret must not reach the model, so type through the model, which puts the text right after the variable.
-    // Backspace and Delete leave the variable alone, like next to one.
+    // Enter breaks the line after it too. Backspace and Delete leave the variable alone, like next to one.
     const isCharacterKey = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.nativeEvent.isComposing;
     const { focus, redigertBrev } = editorStateRef.current;
     const isVariableFocused = !freeze && isFirstKeyAfterVariableClick && !getLiteralFromState(redigertBrev, focus);
@@ -1114,6 +1119,12 @@ export function EditableSurface({
     }
     if (isVariableFocused && (e.key === "Backspace" || e.key === "Delete")) {
       e.preventDefault();
+      return;
+    }
+    if (isVariableFocused && e.key === "Enter") {
+      e.preventDefault();
+      const variable = textContentAtIndex(redigertBrev, focus);
+      insertBreak({ ...focus, cursorPosition: variable ? textOf(variable).length : 0 }, e.shiftKey);
       return;
     }
 

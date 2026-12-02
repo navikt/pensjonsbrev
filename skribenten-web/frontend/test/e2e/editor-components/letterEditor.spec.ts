@@ -1054,6 +1054,7 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       page,
       makeBrevResponse(
         editedLetter({
+          title: { text: [_literal("Vedtak for "), _variable("Ola")], deletedContent: [] },
           blocks: [
             paragraph([_literal("Beløp: "), _variable("500 kr")]),
             title2(_literal("Om "), _variable("Ola Nordmann")),
@@ -1068,6 +1069,8 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
                 ],
               ),
             ]),
+            paragraph([_variable("Kun variabel")]),
+            paragraph([itemList({ items: [item({ content: [_literal("Punkt "), _variable("100 kr")] })] })]),
           ],
         }),
       ),
@@ -1107,6 +1110,9 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       line: "[data-testid=table-cell-0-1]",
       typed: "Før 2 000 kronerXY etter",
     },
+    { name: "that ends the letter title", line: ".letter-title", typed: "Vedtak for OlaXY" },
+    { name: "alone in a paragraph", line: ".editor-surface > .PARAGRAPH >> nth=2", typed: "Kun variabelXY" },
+    { name: "that ends a list item", line: ".editor-surface li", typed: "Punkt 100 krXY" },
   ]) {
     test(`typing after a variable ${name} puts the text after it`, async ({ page }) => {
       const lineElement = page.locator(line);
@@ -1130,6 +1136,48 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await expect(lineElement).toHaveText(typed);
     });
   }
+
+  for (const { name, line, next } of [
+    {
+      name: "a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=0",
+      next: ".editor-surface > .PARAGRAPH >> nth=1",
+    },
+    { name: "the letter title", line: ".letter-title", next: ".editor-surface > .PARAGRAPH >> nth=0" },
+    { name: "a list item", line: ".editor-surface li >> nth=0", next: ".editor-surface li >> nth=1" },
+  ]) {
+    test(`Enter after a variable that ends ${name} starts a new line after it`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      const before = await lineElement.textContent();
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Z");
+
+      await expect(page.locator(next)).toHaveText("Z");
+      expect((await lineElement.textContent())?.replaceAll("\u200B", "")).toBe(before);
+    });
+  }
+
+  test("Enter after clicking a variable starts a new line after it", async ({ page }) => {
+    const title = page.locator(".letter-title");
+    await title.locator("[data-variable]").click();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Z");
+
+    await expect(page.locator(".editor-surface > .PARAGRAPH").first()).toHaveText("Z");
+    expect((await title.textContent())?.replaceAll("\u200B", "")).toBe("Vedtak for Ola");
+  });
+
+  test("typing before a variable alone in a paragraph puts the text before it", async ({ page }) => {
+    const lineElement = page.locator(".editor-surface > .PARAGRAPH").nth(2);
+    const variable = (await lineElement.locator("[data-variable]").boundingBox())!;
+    await page.mouse.click(variable.x - 2, variable.y + variable.height / 2);
+
+    await page.keyboard.type("XY");
+    await expect(lineElement).toHaveText("XYKun variabel");
+  });
 
   for (const key of ["Delete", "Backspace"]) {
     test(`${key} after clicking a variable changes nothing in the letter`, async ({ page }) => {

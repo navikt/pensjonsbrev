@@ -2,11 +2,22 @@ import { applyPatches } from "immer";
 import { describe, expect, it } from "vitest";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
-import { create, text } from "~/Brevredigering/LetterEditor/actions/common";
+import { create, text, textContentAtIndex } from "~/Brevredigering/LetterEditor/actions/common";
 import { type LetterEditorState } from "~/Brevredigering/LetterEditor/model/state";
 import { FontType, type LiteralValue, TITLE_INDEX } from "~/types/brevbakerTypes";
 import { brevResponse, editedLetter } from "~test/support/brevFixtures";
-import { cell, letter, literal, paragraph, row, table, title1, variable } from "~test/support/letterEditorTestUtils";
+import {
+  cell,
+  item,
+  itemList,
+  letter,
+  literal,
+  paragraph,
+  row,
+  table,
+  title1,
+  variable,
+} from "~test/support/letterEditorTestUtils";
 import { projectLetter } from "~test/support/pasteTestUtils";
 
 const bold = (value: string): LiteralValue => ({ ...literal(value), fontType: FontType.BOLD });
@@ -239,6 +250,45 @@ describe("typing with the focus on a variable", () => {
     const result = Actions.insertText(withTitle, "!");
 
     expect(result.redigertBrev.title.text.map(text)).toEqual(expected);
+  });
+
+  it("inserts the text before a body variable with the caret at its start", () => {
+    const state = {
+      ...letter(paragraph([variable("1. mai")])),
+      focus: { blockIndex: 0, contentIndex: 0, cursorPosition: 0 },
+    };
+
+    expect(projectLetter(Actions.insertText(state, "Dato: "))).toEqual(["P: Dato: 1. mai"]);
+  });
+
+  it.each([
+    [
+      "Enter",
+      (state: LetterEditorState) => Actions.split(state, { blockIndex: 0, contentIndex: 1 }, 1),
+      [["LITERAL", "VARIABLE", "LITERAL"], ["LITERAL"]],
+    ],
+    [
+      "Shift+Enter",
+      (state: LetterEditorState) => Actions.addNewLine(state, { blockIndex: 0, contentIndex: 1, cursorPosition: 1 }),
+      [["LITERAL", "VARIABLE", "NEW_LINE", "LITERAL"]],
+    ],
+  ])("%s after a variable that ends a paragraph breaks the line after it", (_, act, expected) => {
+    const result = act(letter(paragraph([literal("Dato: "), variable("1. mai")])));
+
+    expect(result.redigertBrev.blocks.map((block) => block.content.map((content) => content.type))).toEqual(expected);
+    expect(textContentAtIndex(result.redigertBrev, result.focus)).toMatchObject({ type: "LITERAL", id: null });
+    expect(result.focus.cursorPosition).toBe(0);
+  });
+
+  it("Enter before a variable that starts a list item splits the item before it", () => {
+    const index = { blockIndex: 0, contentIndex: 0, itemIndex: 0, itemContentIndex: 0 };
+    const state = letter(
+      paragraph([itemList({ items: [item({ content: [variable("100 kr"), literal(" i alt")] })] })]),
+    );
+
+    const result = Actions.split(state, index, 0);
+
+    expect(projectLetter(result)).toEqual(["• ", "• 100 kr i alt"]);
   });
 
   it("inserts the text after a variable in a table cell", () => {

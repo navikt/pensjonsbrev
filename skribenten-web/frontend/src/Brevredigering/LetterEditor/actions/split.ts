@@ -19,6 +19,7 @@ import {
   isAtStartOfBlock,
   isBlockContentIndex,
   isValidTextOffset,
+  literalNextToVariable,
   newItem,
   newLiteral,
   newParagraph,
@@ -50,13 +51,14 @@ export function splitRecipe(draft: Draft<LetterEditorState>, literalIndex: Liter
     return;
   }
 
-  const block = draft.redigertBrev.blocks[literalIndex.blockIndex];
-  const content = block?.content[literalIndex.contentIndex];
+  const { index, offset: splitOffset } = literalNextToVariable(draft, literalIndex, offset);
+  const block = draft.redigertBrev.blocks[index.blockIndex];
+  const content = block?.content[index.contentIndex];
 
   if (isLiteral(content)) {
-    splitBlockAtLiteral(draft, literalIndex, offset, block);
+    splitBlockAtLiteral(draft, index, splitOffset, block);
   } else if (isItemList(content)) {
-    splitItemList(draft, literalIndex, offset, block, content);
+    splitItemList(draft, index, splitOffset, block, content);
   } else {
     console.warn(`Don't know how to split content with type: ${content.type}`);
   }

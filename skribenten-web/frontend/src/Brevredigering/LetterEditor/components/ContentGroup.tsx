@@ -78,12 +78,12 @@ export function ContentGroup({ literalIndex }: { literalIndex: LiteralIndex }) {
         const needsWordJoiner = contentIndex > 0 && startsWithPunctuation(content);
 
         const rendered = (() => {
+          const updatedLiteralIndex =
+            "itemIndex" in literalIndex
+              ? { ...literalIndex, itemContentIndex: contentIndex }
+              : { ...literalIndex, contentIndex: contentIndex };
           switch (content.type) {
             case "LITERAL": {
-              const updatedLiteralIndex =
-                "itemIndex" in literalIndex
-                  ? { ...literalIndex, itemContentIndex: contentIndex }
-                  : { ...literalIndex, contentIndex: contentIndex };
               return (
                 <>
                   {needsWordJoiner && (
@@ -97,15 +97,7 @@ export function ContentGroup({ literalIndex }: { literalIndex: LiteralIndex }) {
             }
             case "NEW_LINE":
             case "VARIABLE": {
-              return (
-                <Text
-                  content={content}
-                  literalIndex={{
-                    blockIndex: literalIndex.blockIndex,
-                    contentIndex: contentIndex,
-                  }}
-                />
-              );
+              return <Text content={content} literalIndex={updatedLiteralIndex} />;
             }
             case "ITEM_LIST": {
               const ListTag = effectiveListType(content) === ListType.PUNKTLISTE ? "ul" : "ol";

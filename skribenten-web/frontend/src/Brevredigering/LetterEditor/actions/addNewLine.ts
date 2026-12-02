@@ -5,6 +5,7 @@ import {
   createNewLine,
   isBlockContentIndex,
   isItemContentIndex,
+  literalNextToVariable,
   newLiteral,
   splitLiteralAtOffset,
   text,
@@ -16,16 +17,14 @@ import { type Content, TITLE_INDEX } from "~/types/brevbakerTypes";
 
 export const addNewLine: Action<LetterEditorState, [focus: Focus]> = withPatches(addNewLineRecipe);
 
-export function addNewLineRecipe(draft: Draft<LetterEditorState>, focus: Focus) {
-  if (focus.blockIndex === TITLE_INDEX) return;
+export function addNewLineRecipe(draft: Draft<LetterEditorState>, caret: Focus) {
+  if (caret.blockIndex === TITLE_INDEX || caret.cursorPosition === undefined) return;
+  const { index: focus, offset } = literalNextToVariable(draft, caret, caret.cursorPosition);
 
   const block = draft.redigertBrev.blocks[focus.blockIndex];
 
   if (isParagraph(block)) {
     const content = block.content[focus.contentIndex];
-    const offset = focus.cursorPosition;
-
-    if (offset === undefined) return;
 
     if (isLiteral(content) && isBlockContentIndex(focus)) {
       const newFocusIndex = insertNewLineInContent(block.content, block.deletedContent, focus.contentIndex, offset);

@@ -11,6 +11,7 @@ import {
   isParagraph,
   isTableCellIndex,
   isTextContent,
+  isVariable,
   ZERO_WIDTH_SPACE,
 } from "~/Brevredigering/LetterEditor/model/utils";
 import { type BrevResponse } from "~/types/brev";
@@ -1052,6 +1053,31 @@ export function textParentAt(document: Draft<EditedDocument>, index: LiteralInde
 
 export function isValidTextOffset(content: TextContent, offset: number) {
   return Number.isInteger(offset) && offset >= 0 && offset <= text(content).length;
+}
+
+/**
+ * A caret on a variable is before it at offset 0, and after it otherwise. Moves the caret into the literal on that
+ * side, adding an empty one when there is none, so a split or line break has text to work on. Other carets, and
+ * carets in table cells, which take neither, are returned unchanged.
+ */
+export function literalNextToVariable<T extends LiteralIndex>(
+  draft: Draft<LetterEditorState>,
+  index: T,
+  offset: number,
+): { index: T; offset: number } {
+  const parent = isTableCellIndex(index) ? undefined : textParentAt(draft.redigertBrev, index);
+  const position = positionInText(index);
+  if (!parent || !isVariable(parent.content[position])) return { index, offset };
+  if (offset === 0) {
+    const previous = parent.content[position - 1];
+    if (isLiteral(previous)) return { index: withPositionInText(index, position - 1), offset: text(previous).length };
+    addElements([newLiteral()], position, parent.content, parent.deletedContent);
+    return { index: withPositionInText(index, position), offset: 0 };
+  }
+  if (!isLiteral(parent.content[position + 1])) {
+    addElements([newLiteral()], position + 1, parent.content, parent.deletedContent);
+  }
+  return { index: withPositionInText(index, position + 1), offset: 0 };
 }
 
 export function textContentAtIndex(letter: EditedDocument, index: LiteralIndex): TextContent | undefined {
