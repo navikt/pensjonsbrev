@@ -1151,7 +1151,7 @@ object OversendelsesbrevTilKlageinstansTekst {
                 text(bokmal {
                     +"I vedtak av "
                     +fritekst("dato") + " ble klager "
-                    +fritekst("innvilget/avslått") + " fra. "
+                    +fritekst("innvilget/avslått") + " fra "
                     +fritekst("dato") + ". Den "
                     +fritekst("dato") + " mottok vi en klage på dette vedtaket."
                 })
