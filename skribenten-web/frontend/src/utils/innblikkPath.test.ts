@@ -7,8 +7,9 @@ import { getBrevmetadata } from "~/api/brev-queries";
 import { routeTree } from "~/routeTree.gen";
 import { createInnblikkPathResolver } from "~/utils/innblikkPath";
 
+const eblankett = { id: "E001", dokumentkategoriCode: "E_BLANKETT" };
 const queryClient = new QueryClient();
-queryClient.setQueryData(getBrevmetadata.queryKey, [{ id: "E001" }, { id: "ugyldig/verdi" }]);
+queryClient.setQueryData(getBrevmetadata.queryKey, [eblankett, { ...eblankett, id: "ugyldig/verdi" }]);
 const router = createRouter({ routeTree, context: { queryClient }, history: createMemoryHistory() });
 const resolvePath = createInnblikkPathResolver(router, queryClient);
 
@@ -21,9 +22,16 @@ it.each([
   [`${location.origin}/personvern?skjult=verdi#fragment`, "/personvern"],
   ["/saksnummer/123/brevvelger/kladd/42", "/saksnummer/:saksId/brevvelger/kladd/:kladdId"],
   ["/saksnummer/123/brev/42/vedlegg/abc", "/saksnummer/:saksId/brev/:brevId/vedlegg/:vedleggId"],
-  ["/saksnummer/123/brevvelger/mal/E001", "/saksnummer/:saksId/brevvelger/mal/E001"],
-  ["/saksnummer/123/brevvelger/mal/e001", "/saksnummer/:saksId/brevvelger/mal/:templateId"],
-  ["/saksnummer/123/brevvelger/mal/ugyldig%2Fverdi", "/saksnummer/:saksId/brevvelger/mal/:templateId"],
+  ["/saksnummer/123/brevvelger/mal/E001", "<ukjent>"],
+  ["/saksnummer/123/brevvelger/mal/eblankett/E001", "/saksnummer/:saksId/brevvelger/mal/eblankett/E001"],
+  ["/saksnummer/123/brevvelger/mal/eblankett/999", "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId"],
+  ["/saksnummer/123/brevvelger/mal/exstream/E001", "/saksnummer/:saksId/brevvelger/mal/exstream/:templateId"],
+  ["/saksnummer/123/brevvelger/mal/privat/E001", "/saksnummer/:saksId/brevvelger/mal/:maltype/:templateId"],
+  ["/saksnummer/123/brevvelger/mal/eblankett/e001", "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId"],
+  [
+    "/saksnummer/123/brevvelger/mal/eblankett/ugyldig%2Fverdi",
+    "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId",
+  ],
 ])("gjør %s om til %s", async (value, expected) => {
   expect(await resolvePath(value, "url")).toBe(expected);
   expect(await resolvePath(value, "referrer")).toBe(value ? expected : "");
@@ -69,9 +77,9 @@ describe("eksterne henvisningskilder", () => {
 });
 
 describe("verifisering mot brevkatalogen", () => {
-  const mal = "/saksnummer/123/brevvelger/mal/E001";
-  const verified = "/saksnummer/:saksId/brevvelger/mal/E001";
-  const masked = "/saksnummer/:saksId/brevvelger/mal/:templateId";
+  const mal = "/saksnummer/123/brevvelger/mal/eblankett/E001";
+  const verified = "/saksnummer/:saksId/brevvelger/mal/eblankett/E001";
+  const masked = "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId";
 
   function setup() {
     vi.useFakeTimers();
@@ -89,7 +97,7 @@ describe("verifisering mot brevkatalogen", () => {
   it("henter ikke metadata for andre ruter eller når katalogen finnes i hurtigbufferen", async () => {
     const { client, get, resolve } = setup();
     expect(await resolve("/personvern", "url")).toBe("/personvern");
-    client.setQueryData(getBrevmetadata.queryKey, [{ id: "E001" }]);
+    client.setQueryData(getBrevmetadata.queryKey, [eblankett]);
     expect(await resolve(mal, "url")).toBe(verified);
     expect(get).not.toHaveBeenCalled();
   });
@@ -99,7 +107,7 @@ describe("verifisering mot brevkatalogen", () => {
     const chooserQuery = client.query(getBrevmetadata);
     const path = resolve(mal, "url");
     await vi.advanceTimersByTimeAsync(100);
-    request.resolve({ data: [{ id: "E001" }] });
+    request.resolve({ data: [eblankett] });
     expect(await path).toBe(verified);
     await chooserQuery;
     expect(get).toHaveBeenCalledTimes(1);
@@ -119,8 +127,8 @@ describe("verifisering mot brevkatalogen", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(await path).toBe(masked);
 
-    request.resolve({ data: [{ id: "E001" }] });
-    expect(await chooserQuery).toEqual([{ id: "E001" }]);
+    request.resolve({ data: [eblankett] });
+    expect(await chooserQuery).toEqual([eblankett]);
     expect(await resolve(mal, "referrer")).toBe(verified);
     expect(get).toHaveBeenCalledTimes(1);
   });

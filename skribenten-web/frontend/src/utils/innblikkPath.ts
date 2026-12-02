@@ -2,6 +2,7 @@ import { type QueryClient } from "@tanstack/react-query";
 import { type RegisteredRouter } from "@tanstack/react-router";
 
 import { getBrevmetadata } from "~/api/brev-queries";
+import { getMaltype, maltyper } from "~/utils/maltype";
 
 const CATALOGUE_WAIT_MS = 500;
 
@@ -56,16 +57,16 @@ export function createInnblikkPathResolver(
     const [, params, route] = router.getMatchedRoutes(url.pathname);
     if (!route || params["**"]) return "<ukjent>";
     const maskedPath = route.fullPath.replace(/\/\$(\w+)/g, "/:$1");
-    const { templateId } = params;
-    if (
-      route.fullPath !== "/saksnummer/$saksId/brevvelger/mal/$templateId" ||
-      !templateId ||
-      !/^[\w-]+$/.test(templateId)
-    ) {
-      return maskedPath;
-    }
+    if (route.fullPath !== "/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId") return maskedPath;
+
+    const { templateId, maltype } = params;
+    const knownType = maltyper.find((type) => type === maltype);
+    if (!knownType) return maskedPath;
+    const panelPath = maskedPath.replace(":maltype", knownType);
+    if (!templateId || !/^[\w-]+$/.test(templateId)) return panelPath;
 
     const metadata = await getTrackingCatalogue(queryClient);
-    return metadata?.some((mal) => mal.id === templateId) ? maskedPath.replace(":templateId", templateId) : maskedPath;
+    const mal = metadata?.find(({ id }) => id === templateId);
+    return mal && getMaltype(mal) === knownType ? panelPath.replace(":templateId", templateId) : panelPath;
   };
 }

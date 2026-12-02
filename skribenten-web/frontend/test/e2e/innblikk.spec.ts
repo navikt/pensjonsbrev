@@ -29,7 +29,7 @@ test("teller fullførte navigasjoner i rekkefølge, også ved bytte av kladd og 
   const source = "https://pensjon-psak-q2.intern.dev.nav.no";
   const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
-  const mal = "/saksnummer/:saksId/brevvelger/mal/E001";
+  const mal = "/saksnummer/:saksId/brevvelger/mal/eblankett/E001";
   const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
   await page.route("**/sak/123456/brev", (route) =>
     route.fulfill({ json: [brevInfo({ id: 1 }), brevInfo({ id: 2 })] }),
@@ -112,8 +112,8 @@ test("registrerer tiden i brevvelger og brevbehandler på siden brukeren forlate
   await setupSakStubs(page);
   const start = Date.now();
   await page.clock.setFixedTime(start);
-  await page.goto(`${origin}/saksnummer/123456/brevvelger/mal/E001`);
-  const mal = "/saksnummer/:saksId/brevvelger/mal/E001";
+  await page.goto(`${origin}/saksnummer/123456/brevvelger/mal/eblankett/E001`);
+  const mal = "/saksnummer/:saksId/brevvelger/mal/eblankett/E001";
   const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
   const behandler = "/saksnummer/:saksId/brevbehandler";
   await expect.poll(() => visits(events)).toEqual([[mal, ""]]);
@@ -357,16 +357,13 @@ for (const environment of [
       );
 
       await page.goto(`${environment.skribenten}/saksnummer/123456/brevvelger?templateId=E001&enhetsId=4815#fragment`);
-      await expect(page).toHaveURL(/\/brevvelger\/mal\/E001\?enhetsId=%224815%22#fragment$/);
+      await expect(page).toHaveURL(/\/brevvelger\/mal\/eblankett\/E001\?enhetsId=%224815%22#fragment$/);
+      const mal = "/saksnummer/:saksId/brevvelger/mal/eblankett/E001";
       await expect
-        .poll(() =>
-          events.find(
-            (event) => event.type === "event" && !event.payload.name && event.payload.url.endsWith("/mal/E001"),
-          ),
-        )
+        .poll(() => events.find((event) => event.type === "event" && !event.payload.name && event.payload.url === mal))
         .toMatchObject({
           type: "event",
-          payload: { url: "/saksnummer/:saksId/brevvelger/mal/E001", title: "/saksnummer/:saksId/brevvelger/mal/E001" },
+          payload: { url: mal, title: mal },
         });
       await page.getByRole("textbox", { name: "Mottaker" }).fill("Testmottaker");
       await page.getByTestId("order-letter").click();
@@ -377,7 +374,7 @@ for (const environment of [
           payload: {
             id: PENNY_ID,
             website: WEBSITE_ID,
-            url: "/saksnummer/:saksId/brevvelger/mal/E001",
+            url: mal,
             data: { brevkode: "E001", brevsystem: "exstream", landkode: "NOR" },
           },
         });
@@ -388,14 +385,14 @@ for (const environment of [
 
       for (const [path, url, referrer] of [
         [
-          "/saksnummer/123456/brevvelger/mal/UKJENT_KODE",
-          "/saksnummer/:saksId/brevvelger/mal/:templateId",
-          "/saksnummer/:saksId/brevvelger/mal/E001",
+          "/saksnummer/123456/brevvelger/mal/eblankett/UKJENT_KODE",
+          "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId",
+          mal,
         ],
         [
           "/saksnummer/123456/brevvelger/kladd/987654",
           "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
-          "/saksnummer/:saksId/brevvelger/mal/:templateId",
+          "/saksnummer/:saksId/brevvelger/mal/eblankett/:templateId",
         ],
         [
           "/saksnummer/123456/brev/987654/vedlegg/abc?enhetsId=4815#fragment",

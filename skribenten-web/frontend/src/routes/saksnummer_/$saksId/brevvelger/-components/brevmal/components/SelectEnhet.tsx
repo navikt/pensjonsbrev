@@ -6,7 +6,7 @@ import { Controller } from "react-hook-form";
 import { getEnheter } from "~/api/skribenten-api-endpoints";
 
 function SelectEnhet() {
-  const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger/mal/$templateId" });
+  const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId" });
   const enheterQuery = useQuery(getEnheter);
   const options = enheterQuery.data ?? [];
 

@@ -60,6 +60,7 @@ test.describe("Automatiske brev", () => {
     await page.getByTestId("brevmal-button").filter({ hasText: autobrev.name }).click();
 
     await expect(page.getByText("Automatisk", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/mal\/auto\/PE_IY_05_411\?/);
     await expect(page.getByTestId("order-letter")).toHaveText("Bestill og send brev");
 
     await page.locator("select[name=spraak]").selectOption({ label: "Nynorsk" });
