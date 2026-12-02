@@ -128,15 +128,18 @@ function deleteFromTitle(draft: LetterEditorState, selection: SelectionIndex, st
             : 0,
     };
   } else {
-    // The H1 and body are separate model slots. Remove the selected text on
-    // each side, without pulling the surviving body suffix into the title.
+    // The selection runs from the title into the body. They are separate model slots, so the selected text is removed
+    // on each side, and the remaining body text stays in the body.
     const atTitleEnd = start.contentIndex === titleParent.content.length - 1 && start.cursorPosition === startLength;
+    // Only the boundary between the title and the first block is selected, so there is nothing to delete.
     if (atTitleEnd && end.blockIndex === 0 && end.contentIndex === 0 && isAtContentStart(end)) {
       draft.focus = { ...start };
       delete draft.selection;
       return;
     }
 
+    // removeInTextContentParent removes a variable or line break at the start whatever the offset. A selection that
+    // starts at the end of the start node doesn't include it, so only what follows is removed.
     if (start.cursorPosition === startLength && (startLength > 0 || isLiteral(startNode))) {
       removeElements(start.contentIndex + 1, titleParent.content.length, titleParent);
     } else {
