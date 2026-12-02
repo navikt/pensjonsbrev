@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Spacer, TextField } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 import { type AxiosError } from "axios";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { type z } from "zod";
 
@@ -12,7 +12,8 @@ import { type LetterMetadata, type OrderExstreamLetterRequest, type SpraakKode }
 import { type Nullable } from "~/types/Nullable";
 import { trackEvent } from "~/utils/innblikk";
 
-import { Route, type SubmitTemplateOptions } from "../../route";
+import { Route } from "../../route";
+import { useBrevvelger } from "../BrevvelgerContext";
 import EndreMottaker from "../endreMottaker/EndreMottaker";
 import BrevmalFormWrapper, { OrderLetterResult } from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
@@ -27,7 +28,6 @@ export default function BrevmalForExstream({
   defaultValues,
   templateId,
   saksId,
-  setOnFormSubmitClick,
 }: {
   letterTemplate: LetterMetadata;
   preferredLanguage: Nullable<SpraakKode>;
@@ -39,7 +39,6 @@ export default function BrevmalForExstream({
   };
   templateId: string;
   saksId: string;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) {
   const { enhetsId: urlEnhetsId, vedtaksId, idTSSEkstern } = Route.useSearch();
   const formRef = useRef<HTMLFormElement>(null);
@@ -60,9 +59,10 @@ export default function BrevmalForExstream({
 
   const validationSchema = createValidationSchema(letterTemplate);
 
-  useEffect(() => {
-    setOnFormSubmitClick({ onClick: () => formRef.current?.requestSubmit() });
-  }, [setOnFormSubmitClick]);
+  const { registerSubmit } = useBrevvelger();
+  useLayoutEffect(() => {
+    return registerSubmit({ onClick: () => formRef.current?.requestSubmit() });
+  }, [registerSubmit]);
 
   type FormIn = z.input<typeof validationSchema>;
   type FormOut = z.output<typeof validationSchema>;

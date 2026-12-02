@@ -6,7 +6,6 @@ import { getPreferredLanguage } from "~/api/skribenten-api-endpoints";
 import { BrevSystem, type LetterMetadata, type SpraakKode } from "~/types/apiTypes";
 import { SPRAAK_ENUM_TO_TEXT } from "~/types/nameMappings";
 
-import { type SubmitTemplateOptions } from "../route";
 import BrevmalBrevbaker from "./brevmal/BrevmalBrevbaker";
 import BrevmalDelautomatisk from "./brevmal/BrevmalDelautomatisk";
 import BrevmalForExstream from "./brevmal/BrevmalExstream";
@@ -18,7 +17,6 @@ export const TemplateLoader = (props: {
   saksId: string;
   templateId: string;
   letterTemplate: LetterMetadata;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
   enhetsId: string;
   onAddFavorittSuccess?: (templateId: string) => void;
 }) => {
@@ -32,7 +30,6 @@ export const TemplateLoader = (props: {
         letterTemplate={props.letterTemplate}
         preferredLanguage={preferredLanguage}
         saksId={props.saksId.toString()}
-        setOnFormSubmitClick={props.setOnFormSubmitClick}
         templateId={props.templateId}
       />
     </VStack>
@@ -44,7 +41,6 @@ function Brevmal({
   preferredLanguage,
   saksId,
   templateId,
-  setOnFormSubmitClick,
   enhetsId,
 }: {
   letterTemplate: LetterMetadata;
@@ -52,7 +48,6 @@ function Brevmal({
   saksId: string;
   templateId: string;
   enhetsId: string;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) {
   /*
     språk i brevene kan komme i forskjellige rekkefølge, siden de også har forskjellige verdier.
@@ -72,15 +67,7 @@ function Brevmal({
   }, [displayLanguages, preferredLanguage, enhetsId]);
 
   if (letterTemplate.dokumentkategoriCode === "E_BLANKETT") {
-    return (
-      <EBlankett
-        defaultValues={defaultValues}
-        key={templateId}
-        letterTemplate={letterTemplate}
-        saksId={saksId}
-        setOnFormSubmitClick={setOnFormSubmitClick}
-      />
-    );
+    return <EBlankett defaultValues={defaultValues} key={templateId} letterTemplate={letterTemplate} saksId={saksId} />;
   }
 
   if (isDelautomatiskBrev(letterTemplate)) {
@@ -92,7 +79,6 @@ function Brevmal({
         letterTemplate={letterTemplate}
         preferredLanguage={preferredLanguage}
         saksId={saksId}
-        setOnFormSubmitClick={setOnFormSubmitClick}
       />
     );
   }
@@ -107,7 +93,6 @@ function Brevmal({
           letterTemplate={letterTemplate}
           preferredLanguage={preferredLanguage}
           saksId={saksId}
-          setOnFormSubmitClick={setOnFormSubmitClick}
           templateId={templateId}
         />
       );
@@ -121,7 +106,6 @@ function Brevmal({
           letterTemplate={letterTemplate}
           preferredLanguage={preferredLanguage}
           saksId={saksId}
-          setOnFormSubmitClick={setOnFormSubmitClick}
         />
       );
     }

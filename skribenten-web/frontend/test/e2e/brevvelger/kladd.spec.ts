@@ -32,6 +32,34 @@ test.describe("Kladd", () => {
     await expect(page.getByRole("heading", { name: "Andre kladd" })).toBeVisible();
   });
 
+  test("beholder søket ved panelbytte og fjerner Fortsett når ingen er valgt", async ({ page }) => {
+    const brevvelger = "/saksnummer/123456/brevvelger";
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({ json: [brevInfo({ id: 42, brevtittel: "Testkladd" })] }),
+    );
+    await page.goto(brevvelger);
+    const search = page.getByTestId("brevmal-search");
+    const mal = page.getByRole("button", { name: "E 001 - Anmodning om opplysninger" });
+    const kladd = page.getByRole("button", { name: /Testkladd/ });
+    const fortsett = page.getByRole("button", { name: "Fortsett" });
+    await search.fill("Anmodning");
+    await mal.click();
+    await expect(mal).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("textbox", { name: "Mottaker" })).toBeVisible();
+    await kladd.click();
+    await expect(page.getByRole("heading", { name: "Testkladd" })).toBeVisible();
+    await expect(fortsett).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByRole("textbox", { name: "Mottaker" })).toBeVisible();
+    await expect(mal).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page).toHaveURL(brevvelger);
+    await expect(search).toHaveValue("Anmodning");
+    await expect(mal).not.toHaveAttribute("aria-current", "page");
+    await expect(fortsett).toHaveCount(0);
+  });
+
   test("Viser kladder i brevvelgeren", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
@@ -134,6 +162,7 @@ test.describe("Kladd", () => {
     await deletePromise;
 
     await expect(page.getByText("Informasjon om saksbehandlingstid")).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Fortsett" })).toHaveCount(0);
   });
 
   test("bruker eksisterende kladd", async ({ page }) => {

@@ -14,7 +14,7 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useMatch, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useMatch, useNavigate } from "@tanstack/react-router";
 import Fuse from "fuse.js";
 import { groupBy, partition, sortBy } from "lodash";
 import { useCallback, useMemo, useState } from "react";
@@ -33,7 +33,7 @@ import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
 
 import { baseSearchSchema } from "../route";
-import BrevmalPanel from "./-components/BrevmalPanel";
+import { BrevvelgerContext, type SubmitTemplateOptions } from "./-components/BrevvelgerContext";
 import BrevvelgerFooter from "./-components/BrevvelgerFooter";
 
 const brevvelgerSearchSchema = baseSearchSchema.extend({
@@ -79,63 +79,22 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
   component: BrevvelgerPage,
 });
 
-export interface SubmitTemplateOptions {
-  onClick: () => void;
-  label?: string;
-}
-
 export function BrevvelgerPage() {
   const { saksId } = Route.useParams();
   const { brevmalKoder } = Route.useLoaderData();
   const brevmetadata = useQuery({ ...getBrevmetadata, select: metadataMapFromList }).data ?? {};
 
   const [onSubmitClick, setOnSubmitClick] = useState<Nullable<SubmitTemplateOptions>>(null);
+  const registerSubmit = useCallback((action: SubmitTemplateOptions) => {
+    setOnSubmitClick(action);
+    return () => setOnSubmitClick(null);
+  }, []);
 
   const alleSaksbrevQuery = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(saksId.toString()),
     queryFn: () => hentAlleBrevInfoForSak.queryFn(saksId.toString()),
   });
 
-  return (
-    <Box asChild background="default">
-      <VStack height="100%" marginInline={{ sm: "space-0", lg: "auto" }} width="fit-content">
-        <BrevvelgerMainContent
-          alleSaksbrevQuery={alleSaksbrevQuery}
-          brevmalKoder={brevmalKoder}
-          brevmetadata={brevmetadata}
-          saksId={saksId}
-          setOnSubmitClick={setOnSubmitClick}
-        />
-
-        <BrevvelgerFooter
-          antallBrevKlarTilSending={alleSaksbrevQuery.data?.filter(erBrevKlar)?.length ?? 0}
-          onSubmitClick={onSubmitClick}
-          saksId={saksId}
-        />
-      </VStack>
-    </Box>
-  );
-}
-
-const BrevvelgerMainContent = (props: {
-  saksId: string;
-  brevmalKoder: string[];
-  brevmetadata: Record<string, LetterMetadata>;
-  alleSaksbrevQuery: UseQueryResult<BrevInfo[], Error>;
-  setOnSubmitClick: (v: SubmitTemplateOptions) => void;
-}) => {
-  const { enhetsId } = Route.useSearch();
-  const templateId = useMatch({
-    from: "/saksnummer_/$saksId/brevvelger/mal/$templateId",
-    shouldThrow: false,
-    select: (match) => match.params.templateId,
-  });
-  const kladdId = useMatch({
-    from: "/saksnummer_/$saksId/brevvelger/kladd/$kladdId",
-    shouldThrow: false,
-    select: (match) => match.params.kladdId,
-  });
-  const { brevmalKoder, brevmetadata } = props;
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
 
   const closeAccordionWhereTemplateWasAdded = useCallback(
@@ -151,43 +110,46 @@ const BrevvelgerMainContent = (props: {
   );
 
   return (
-    <Box asChild flexGrow="1" overflowY="hidden">
-      <HStack wrap={false}>
-        {/* Brevmal-liste */}
-        <Box asChild borderColor="neutral-subtle" borderWidth="0 1 0 0" minWidth="640px" padding="space-16">
-          <VStack gap="space-16" height="100%">
-            <Heading level="1" size="small">
-              Brevvelger
-            </Heading>
-            <Brevmaler
-              alleSaksbrev={props.alleSaksbrevQuery}
-              brevmalKoder={brevmalKoder}
-              brevmetadata={brevmetadata}
-              handleOpenAccordionChange={(categoryKey) =>
-                setOpenAccordions((prev) => ({
-                  ...prev,
-                  [categoryKey]: !prev[categoryKey],
-                }))
-              }
-              kladdId={kladdId}
-              openAccordions={openAccordions}
-              templateId={templateId}
-            />
-          </VStack>
+    <Box asChild background="default">
+      <VStack height="100%" marginInline={{ sm: "space-0", lg: "auto" }} width="fit-content">
+        <Box asChild flexGrow="1" overflowY="hidden">
+          <HStack wrap={false}>
+            {/* Brevmal-liste */}
+            <Box asChild borderColor="neutral-subtle" borderWidth="0 1 0 0" minWidth="640px" padding="space-16">
+              <VStack gap="space-16" height="100%">
+                <Heading level="1" size="small">
+                  Brevvelger
+                </Heading>
+                <Brevmaler
+                  alleSaksbrev={alleSaksbrevQuery}
+                  brevmalKoder={brevmalKoder}
+                  brevmetadata={brevmetadata}
+                  handleOpenAccordionChange={(categoryKey) =>
+                    setOpenAccordions((prev) => ({
+                      ...prev,
+                      [categoryKey]: !prev[categoryKey],
+                    }))
+                  }
+                  openAccordions={openAccordions}
+                />
+              </VStack>
+            </Box>
+            <BrevvelgerContext
+              value={{ brevmetadata, onAddFavorittSuccess: closeAccordionWhereTemplateWasAdded, registerSubmit }}
+            >
+              <Outlet />
+            </BrevvelgerContext>
+          </HStack>
         </Box>
-        <BrevmalPanel
-          brevId={kladdId}
-          brevmetadata={brevmetadata}
-          enhetsId={enhetsId ?? ""}
-          onAddFavorittSuccess={(templateId) => closeAccordionWhereTemplateWasAdded(templateId)}
-          saksId={props.saksId}
-          setOnFormSubmitClick={props.setOnSubmitClick}
-          templateId={templateId}
+        <BrevvelgerFooter
+          antallBrevKlarTilSending={alleSaksbrevQuery.data?.filter(erBrevKlar)?.length ?? 0}
+          onSubmitClick={onSubmitClick}
+          saksId={saksId}
         />
-      </HStack>
+      </VStack>
     </Box>
   );
-};
+}
 
 function Brevmaler({
   brevmalKoder,
@@ -195,17 +157,18 @@ function Brevmaler({
   alleSaksbrev,
   openAccordions,
   handleOpenAccordionChange,
-  kladdId,
-  templateId,
 }: {
   brevmalKoder: string[];
   brevmetadata: Record<string, LetterMetadata>;
   alleSaksbrev: UseQueryResult<BrevInfo[], Error>;
   openAccordions: Record<string, boolean>;
   handleOpenAccordionChange: (categoryKey: string) => void;
-  kladdId: number | undefined;
-  templateId: string | undefined;
 }) {
+  const templateId = useMatch({
+    from: "/saksnummer_/$saksId/brevvelger/mal/$templateId",
+    shouldThrow: false,
+    select: (match) => match.params.templateId,
+  });
   const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger" });
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
@@ -311,9 +274,7 @@ function Brevmaler({
             indent={false}
             size="small"
           >
-            {alleSaksbrev.isSuccess && (
-              <Kladder alleBrevPåSaken={alleSaksbrev.data} brevmetadata={brevmetadata} kladdId={kladdId} />
-            )}
+            {alleSaksbrev.isSuccess && <Kladder alleBrevPåSaken={alleSaksbrev.data} brevmetadata={brevmetadata} />}
 
             {Object.keys(brevmalerGroupedByType).length === 0 && (
               <Alert data-testid="ingen-treff-alert" size="small" variant="info">
@@ -386,11 +347,12 @@ function Brevmaler({
   );
 }
 
-const Kladder = (props: {
-  alleBrevPåSaken: BrevInfo[];
-  brevmetadata: Record<string, LetterMetadata>;
-  kladdId: number | undefined;
-}) => {
+const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<string, LetterMetadata> }) => {
+  const kladdId = useMatch({
+    from: "/saksnummer_/$saksId/brevvelger/kladd/$kladdId",
+    shouldThrow: false,
+    select: (match) => match.params.kladdId,
+  });
   const navigate = useNavigate({ from: Route.fullPath });
   const kladder = props.alleBrevPåSaken.filter(erBrevKladdEllerUnderRedigering);
 
@@ -426,7 +388,7 @@ const Kladder = (props: {
                     }),
                   })
                 }
-                selected={brev.id === props.kladdId}
+                selected={brev.id === kladdId}
                 title={brev.brevtittel}
               />
             ))}
