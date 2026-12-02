@@ -12,7 +12,6 @@ import no.nav.pensjon.brev.template.Language.*
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.expression.and
-import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.not
 import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
@@ -30,15 +29,15 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
 
     override val kode = PE_KLAGE_VEDTAK_AVVISNING_AV_KLAGE
     override val kategori = KLAGE_OG_ANKE
-    override val brevkontekst = Brevkontekst.VEDTAK
+    override val brevkontekst = Brevkontekst.ALLE
     override val sakstyper: Set<Sakstype> = pensjon
 
     override val template = createTemplate(
         languages = languages(Bokmal),
         letterMetadata = LetterMetadata(
             displayTitle = "Vedtak - avvisning av klage",
-            distribusjonstype = VEDTAK,
-            brevtype = VEDTAKSBREV,
+            distribusjonstype = VIKTIG,
+            brevtype = INFORMASJONSBREV,
         )
     ) {
         val forSentFramsattKlage = saksbehandlervalg("forSentFramsattKlage", "Ved for sent framsatt klage").bool()

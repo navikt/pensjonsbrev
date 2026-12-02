@@ -19,8 +19,8 @@ import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brev.template.saksbehandlervalg
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
-import no.nav.pensjon.brevbaker.api.model.LetterMetadata.Brevtype.*
-import no.nav.pensjon.brevbaker.api.model.LetterMetadata.Distribusjonstype.VEDTAK
+import no.nav.pensjon.brevbaker.api.model.LetterMetadata.Brevtype.INFORMASJONSBREV
+import no.nav.pensjon.brevbaker.api.model.LetterMetadata.Distribusjonstype.VIKTIG
 
 
 @TemplateModelHelpers
@@ -29,15 +29,15 @@ object KlageVedtakAvvisningAvKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdat
 
     override val kode = UT_KLAGE_VEDTAK_AVVISNING_AV_KLAGE
     override val kategori = KLAGE_OG_ANKE
-    override val brevkontekst = Brevkontekst.VEDTAK
+    override val brevkontekst = Brevkontekst.ALLE
     override val sakstyper = setOf(UFOREP)
 
     override val template = createTemplate(
         languages = languages(Bokmal),
         letterMetadata = LetterMetadata(
             displayTitle = "Vedtak - avvisning av klage",
-            distribusjonstype = VEDTAK,
-            brevtype = VEDTAKSBREV,
+            distribusjonstype = VIKTIG,
+            brevtype = INFORMASJONSBREV,
         )
     ) {
         val avvisningsgrunn = saksbehandlervalg("avvisningsgrunn", "Velg avvisningsgrunn:").enum<Avvisningsgrunn>()
