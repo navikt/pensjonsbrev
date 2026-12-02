@@ -20,6 +20,7 @@ it.each([
   ["/ukjent/123", "<ukjent>"],
   ["/saksnummer/123/brevvelger/ukjent", "<ukjent>"],
   [`${location.origin}/personvern?skjult=verdi#fragment`, "/personvern"],
+  ["/saksnummer/123/brevvelger", "/saksnummer/:saksId/brevvelger"],
   ["/saksnummer/123/brevvelger/kladd/42", "/saksnummer/:saksId/brevvelger/kladd/:kladdId"],
   ["/saksnummer/123/brev/42/vedlegg/abc", "/saksnummer/:saksId/brev/:brevId/vedlegg/:vedleggId"],
   ["/saksnummer/123/brevvelger/mal/E001", "<ukjent>"],

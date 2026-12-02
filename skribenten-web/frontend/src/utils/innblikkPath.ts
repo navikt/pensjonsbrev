@@ -56,7 +56,9 @@ export function createInnblikkPathResolver(
 
     const [, params, route] = router.getMatchedRoutes(url.pathname);
     if (!route || params["**"]) return "<ukjent>";
-    const maskedPath = route.fullPath.replace(/\/\$(\w+)/g, "/:$1");
+    // A nested index represents its parent's URL, without the index marker's trailing slash.
+    const path = route.path === "/" ? route.to : route.fullPath;
+    const maskedPath = path.replace(/\/\$(\w+)/g, "/:$1");
     if (route.fullPath !== "/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId") return maskedPath;
 
     const { templateId, maltype } = params;

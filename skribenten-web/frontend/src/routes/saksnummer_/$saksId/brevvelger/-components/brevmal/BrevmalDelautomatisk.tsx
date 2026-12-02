@@ -3,7 +3,7 @@ import { BodyLong, Button, Modal, TextField } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { type z } from "zod";
 
@@ -15,7 +15,7 @@ import { type Nullable } from "~/types/Nullable";
 import { trackEvent } from "~/utils/innblikk";
 
 import { Route } from "../../route";
-import { useBrevvelger } from "../BrevvelgerContext";
+import { useFooterSubmitForm } from "../BrevvelgerContext";
 import EndreMottaker from "../endreMottaker/EndreMottaker";
 import BrevmalFormWrapper from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
@@ -43,7 +43,7 @@ export default function BrevmalDelautomatisk({
   const { enhetsId: urlEnhetsId, vedtaksId, idTSSEkstern } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { addDelautomatiskBrevResult } = useSendtBrev();
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFooterSubmitForm("Bestill og send brev");
   const [orderAwaitingConfirmation, setOrderAwaitingConfirmation] =
     useState<Nullable<OrderExstreamLetterRequest>>(null);
 
@@ -87,11 +87,6 @@ export default function BrevmalDelautomatisk({
   });
 
   const validationSchema = createValidationSchema(letterTemplate);
-
-  const { registerSubmit } = useBrevvelger();
-  useLayoutEffect(() => {
-    return registerSubmit({ onClick: () => formRef.current?.requestSubmit(), label: "Bestill og send brev" });
-  }, [registerSubmit]);
 
   type FormIn = z.input<typeof validationSchema>;
   type FormOut = z.output<typeof validationSchema>;

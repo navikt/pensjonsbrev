@@ -1,6 +1,5 @@
 import { VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 
 import { getPreferredLanguage } from "~/api/skribenten-api-endpoints";
 import { type LetterMetadata, type SpraakKode } from "~/types/apiTypes";
@@ -16,22 +15,21 @@ import FavoriteButton from "./FavoriteButton";
 
 export const TemplateLoader = (props: {
   saksId: string;
-  templateId: string;
   letterTemplate: LetterMetadata;
   enhetsId: string;
   onAddFavorittSuccess?: (templateId: string) => void;
 }) => {
-  const preferredLanguage = useQuery(getPreferredLanguage(props.saksId.toString()))?.data?.spraakKode ?? null;
+  const preferredLanguage = useQuery(getPreferredLanguage(props.saksId)).data?.spraakKode ?? null;
 
   return (
     <VStack align="start" flexGrow="1" gap="space-16">
-      <FavoriteButton onAddFavorittSuccess={props.onAddFavorittSuccess} templateId={props.templateId} />
+      <FavoriteButton onAddFavorittSuccess={props.onAddFavorittSuccess} templateId={props.letterTemplate.id} />
       <Brevmal
         enhetsId={props.enhetsId}
+        key={props.letterTemplate.id}
         letterTemplate={props.letterTemplate}
         preferredLanguage={preferredLanguage}
-        saksId={props.saksId.toString()}
-        templateId={props.templateId}
+        saksId={props.saksId}
       />
     </VStack>
   );
@@ -41,13 +39,11 @@ function Brevmal({
   letterTemplate,
   preferredLanguage,
   saksId,
-  templateId,
   enhetsId,
 }: {
   letterTemplate: LetterMetadata;
   preferredLanguage: SpraakKode | null;
   saksId: string;
-  templateId: string;
   enhetsId: string;
 }) {
   /*
@@ -59,54 +55,44 @@ function Brevmal({
     SPRAAK_ENUM_TO_TEXT[a].localeCompare(SPRAAK_ENUM_TO_TEXT[b]),
   );
 
-  const defaultValues = useMemo(() => {
-    return {
-      brevtittel: "",
-      spraak: hentDefaultValueForSpråk(preferredLanguage, displayLanguages),
-      enhetsId: enhetsId,
-    };
-  }, [displayLanguages, preferredLanguage, enhetsId]);
+  const defaultValues = {
+    brevtittel: "",
+    spraak: hentDefaultValueForSpråk(preferredLanguage, displayLanguages),
+    enhetsId,
+  };
 
   switch (getMaltype(letterTemplate)) {
     case "eblankett":
-      return (
-        <EBlankett defaultValues={defaultValues} key={templateId} letterTemplate={letterTemplate} saksId={saksId} />
-      );
+      return <EBlankett defaultValues={defaultValues} letterTemplate={letterTemplate} saksId={saksId} />;
     case "auto":
       return (
         <BrevmalDelautomatisk
           defaultValues={defaultValues}
           displayLanguages={displayLanguages}
-          key={templateId}
           letterTemplate={letterTemplate}
           preferredLanguage={preferredLanguage}
           saksId={saksId}
         />
       );
-    case "exstream": {
+    case "exstream":
       return (
         <BrevmalForExstream
           defaultValues={defaultValues}
           displayLanguages={displayLanguages}
-          key={templateId}
           letterTemplate={letterTemplate}
           preferredLanguage={preferredLanguage}
           saksId={saksId}
-          templateId={templateId}
         />
       );
-    }
-    case "brevbaker": {
+    case "brevbaker":
       return (
         <BrevmalBrevbaker
           defaultValues={defaultValues}
           displayLanguages={displayLanguages}
-          key={templateId}
           letterTemplate={letterTemplate}
           preferredLanguage={preferredLanguage}
           saksId={saksId}
         />
       );
-    }
   }
 }

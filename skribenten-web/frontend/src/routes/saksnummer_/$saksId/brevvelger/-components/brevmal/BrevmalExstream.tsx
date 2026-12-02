@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Spacer, TextField } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 import { type AxiosError } from "axios";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { type z } from "zod";
 
@@ -13,7 +13,7 @@ import { type Nullable } from "~/types/Nullable";
 import { trackEvent } from "~/utils/innblikk";
 
 import { Route } from "../../route";
-import { useBrevvelger } from "../BrevvelgerContext";
+import { useFooterSubmitForm } from "../BrevvelgerContext";
 import EndreMottaker from "../endreMottaker/EndreMottaker";
 import BrevmalFormWrapper, { OrderLetterResult } from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
@@ -26,7 +26,6 @@ export default function BrevmalForExstream({
   preferredLanguage,
   displayLanguages,
   defaultValues,
-  templateId,
   saksId,
 }: {
   letterTemplate: LetterMetadata;
@@ -37,11 +36,10 @@ export default function BrevmalForExstream({
     spraak: SpraakKode;
     enhetsId: string;
   };
-  templateId: string;
   saksId: string;
 }) {
   const { enhetsId: urlEnhetsId, vedtaksId, idTSSEkstern } = Route.useSearch();
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFooterSubmitForm();
   const orderLetterMutation = useMutation<string, AxiosError<Error> | Error, OrderExstreamLetterRequest>({
     mutationFn: (payload) => orderExstreamLetter(saksId, payload),
     onSuccess: (callbackUrl, variables) => {
@@ -58,11 +56,6 @@ export default function BrevmalForExstream({
   });
 
   const validationSchema = createValidationSchema(letterTemplate);
-
-  const { registerSubmit } = useBrevvelger();
-  useLayoutEffect(() => {
-    return registerSubmit({ onClick: () => formRef.current?.requestSubmit() });
-  }, [registerSubmit]);
 
   type FormIn = z.input<typeof validationSchema>;
   type FormOut = z.output<typeof validationSchema>;
@@ -107,7 +100,9 @@ export default function BrevmalForExstream({
           })}
         >
           {/*Special case to hide mottaker for "Notat" & "Posteringsgrunnlag" */}
-          {templateId !== "PE_IY_03_156" && templateId !== "PE_OK_06_101" && <EndreMottaker saksId={saksId} />}
+          {letterTemplate.id !== "PE_IY_03_156" && letterTemplate.id !== "PE_OK_06_101" && (
+            <EndreMottaker saksId={saksId} />
+          )}
 
           <SelectEnhet />
           {letterTemplate.redigerbarBrevtittel && (

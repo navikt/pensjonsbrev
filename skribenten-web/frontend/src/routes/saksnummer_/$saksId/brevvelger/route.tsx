@@ -14,7 +14,7 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect, useMatch, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
 import Fuse from "fuse.js";
 import { groupBy, partition, sortBy } from "lodash";
 import { useCallback, useMemo, useState } from "react";
@@ -48,32 +48,6 @@ type BrevvelgerSearch = z.infer<typeof brevvelgerSearchSchema>;
 export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
   staticData: { durationEvent: "tid brukt i brevvelger" },
   validateSearch: (search): BrevvelgerSearch => brevvelgerSearchSchema.parse(search),
-  beforeLoad: async ({ search, params: { saksId }, location, context: { queryClient } }) => {
-    if (!/\/brevvelger\/?$/.test(location.pathname)) return;
-    const { brevId, templateId } = search;
-    const remainingSearch = { ...location.search, brevId: undefined, templateId: undefined };
-    if (templateId) {
-      const catalogue = await queryClient.query({ ...getBrevmetadata, staleTime: "static" });
-      const mal = catalogue.find(({ id }) => id === templateId);
-      if (!mal) return;
-      throw redirect({
-        to: "/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId",
-        params: { saksId, maltype: getMaltype(mal), templateId },
-        search: remainingSearch,
-        hash: location.hash,
-        replace: true,
-      });
-    }
-    if (brevId !== undefined) {
-      throw redirect({
-        to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
-        params: { saksId, kladdId: brevId },
-        search: remainingSearch,
-        hash: location.hash,
-        replace: true,
-      });
-    }
-  },
   loaderDeps: ({ search: { vedtaksId } }) => ({ vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
     context.queryClient.prefetchQuery(getBrevmetadata);

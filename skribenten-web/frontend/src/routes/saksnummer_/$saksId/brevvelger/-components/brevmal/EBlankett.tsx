@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Label, Radio, RadioGroup, Select, Textarea, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type AxiosError } from "axios";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -12,7 +12,7 @@ import { type LetterMetadata, type OrderEblankettRequest } from "~/types/apiType
 import { trackEvent } from "~/utils/innblikk";
 
 import { Route } from "../../route";
-import { useBrevvelger } from "../BrevvelgerContext";
+import { useFooterSubmitForm } from "../BrevvelgerContext";
 import BrevmalFormWrapper, { OrderLetterResult } from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
 import SelectAvtaleland from "./components/SelectAvtaleland";
@@ -103,7 +103,7 @@ export default function EBlankett({
   const { enhetsId: urlEnhetsId } = Route.useSearch();
   const mottakerId = useId();
   const mottakerLabelId = `${mottakerId}-label`;
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFooterSubmitForm();
   const avtalelandQuery = useQuery(getAvtaleLand);
   const validationSchema = eblankettValidationSchema.refine(
     ({ landkode }) => avtalelandQuery.isSuccess && avtalelandQuery.data.some((land) => land.kode === landkode),
@@ -155,11 +155,6 @@ export default function EBlankett({
     },
     mutationKey: orderLetterKeys.brevsystem("e-blankett"),
   });
-
-  const { registerSubmit } = useBrevvelger();
-  useLayoutEffect(() => {
-    return registerSubmit({ onClick: () => formRef.current?.requestSubmit() });
-  }, [registerSubmit]);
 
   return (
     <>

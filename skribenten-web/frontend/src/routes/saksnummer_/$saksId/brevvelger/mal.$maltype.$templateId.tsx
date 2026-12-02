@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { getBrevmetadata } from "~/api/brev-queries";
+import { finnBrevmal } from "~/api/brev-queries";
 import { getMaltype } from "~/utils/maltype";
 
 import BrevmalPanel from "./-components/BrevmalPanel";
@@ -9,8 +9,7 @@ import { TemplateLoader } from "./-components/TemplateLoader";
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger/mal/$maltype/$templateId")({
   loader: async ({ context: { queryClient }, params, location }) => {
-    const catalogue = await queryClient.query({ ...getBrevmetadata, staleTime: "static" });
-    const mal = catalogue.find(({ id }) => id === params.templateId);
+    const mal = await finnBrevmal(queryClient, params.templateId);
     if (!mal) return null;
     const maltype = getMaltype(mal);
     if (params.maltype !== maltype) {
@@ -28,7 +27,7 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger/mal/$malty
 });
 
 function MalPanel() {
-  const { saksId, templateId } = Route.useParams();
+  const { saksId } = Route.useParams();
   const { enhetsId } = Route.useSearch();
   const { onAddFavorittSuccess } = useBrevvelger();
   const letterTemplate = Route.useLoaderData();
@@ -41,7 +40,6 @@ function MalPanel() {
         letterTemplate={letterTemplate}
         onAddFavorittSuccess={onAddFavorittSuccess}
         saksId={saksId}
-        templateId={templateId}
       />
     </BrevmalPanel>
   );
