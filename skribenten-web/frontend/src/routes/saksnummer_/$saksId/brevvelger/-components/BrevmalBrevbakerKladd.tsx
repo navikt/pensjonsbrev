@@ -80,9 +80,9 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
       onClick: () => {
         if (erBrevArkivert(brev)) {
           return navigate({
-            to: "/saksnummer/$saksId/brevbehandler",
-            params: { saksId: saksId },
-            search: { brevId: brev.id, enhetsId, vedtaksId },
+            to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+            params: { saksId, brevId: brev.id },
+            search: { enhetsId, vedtaksId },
           });
         } else {
           return navigate({

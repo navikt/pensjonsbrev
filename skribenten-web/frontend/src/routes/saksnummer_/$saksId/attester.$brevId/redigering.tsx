@@ -82,6 +82,12 @@ const VedtakWrapper = () => {
   const { saksId, brevId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const { vedtaksId, enhetsId } = Route.useSearch();
+  const tilbakeTilBrevbehandler = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: Number(brevId) },
+      search: { vedtaksId, enhetsId },
+    });
 
   const hentBrevQuery = useQuery({
     ...getBrevAttestering(saksId, Number(brevId)),
@@ -103,30 +109,14 @@ const VedtakWrapper = () => {
         return (
           <ReservertBrevError
             doRetry={hentBrevQuery.refetch}
-            onNeiClick={() =>
-              navigate({
-                to: "/saksnummer/$saksId/brevbehandler",
-                params: { saksId },
-                search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-              })
-            }
+            onNeiClick={tilbakeTilBrevbehandler}
             reservasjon={err.response.data as ReservasjonResponse}
           />
         );
       }
 
       if (err.response?.status === 409) {
-        return (
-          <ArkivertBrev
-            onGaTilBrevbehandler={() =>
-              navigate({
-                to: "/saksnummer/$saksId/brevbehandler",
-                params: { saksId },
-                search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-              })
-            }
-          />
-        );
+        return <ArkivertBrev onGaTilBrevbehandler={tilbakeTilBrevbehandler} />;
       }
 
       if (err.response?.status === 403) {
@@ -135,18 +125,7 @@ const VedtakWrapper = () => {
         };
         const reason = axiosError.forbidReason;
         if (reason) {
-          return (
-            <AttestForbiddenModal
-              onClose={() =>
-                navigate({
-                  to: "/saksnummer/$saksId/brevbehandler",
-                  params: { saksId },
-                  search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-                })
-              }
-              reason={reason}
-            />
-          );
+          return <AttestForbiddenModal onClose={tilbakeTilBrevbehandler} reason={reason} />;
         }
       }
 
@@ -155,17 +134,7 @@ const VedtakWrapper = () => {
           <Box asChild background="default">
             <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
               <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
-              <Button
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevbehandler",
-                    params: { saksId },
-                    search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-                  })
-                }
-                size="small"
-                variant="secondary"
-              >
+              <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
                 Gå til brevbehandler
               </Button>
             </VStack>

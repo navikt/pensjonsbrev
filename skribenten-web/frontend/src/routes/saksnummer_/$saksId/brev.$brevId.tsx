@@ -221,9 +221,9 @@ function RedigerBrevPage() {
               <Button
                 onClick={() =>
                   navigate({
-                    to: "/saksnummer/$saksId/brevbehandler",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId, brevId },
+                    to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+                    params: { saksId, brevId },
+                    search: { enhetsId, vedtaksId },
                   })
                 }
                 size="small"
@@ -306,9 +306,9 @@ function RedigerBrev({
 
   const navigateToBrevbehandler = () =>
     navigate({
-      to: "/saksnummer/$saksId/brevbehandler",
-      params: { saksId },
-      search: { brevId: brev.info.id, enhetsId, vedtaksId },
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: brev.info.id },
+      search: { enhetsId, vedtaksId },
     });
 
   const navigateToBrevvelger = async () => {

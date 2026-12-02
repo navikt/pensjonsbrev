@@ -65,7 +65,7 @@ test.describe("Brevredigering", () => {
     expect(requestCount).toBe(4);
     await expect(page.getByRole("button", { name: "Gå til brevvelger" })).toBeVisible();
     await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 
   test("kan gå til brevvelger når henting av brev feiler", async ({ page }) => {
@@ -168,7 +168,7 @@ test.describe("Brevredigering", () => {
     await page.getByText("Fortsett", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Du må velge tekst" })).toBeVisible();
     await page.getByText("Fortsett til brevbehandler").click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     expect(requests).toHaveLength(2);
     expect(requests[1].saksbehandlerValg).toEqual({
       mottattSoeknad: "2024-07-24",
@@ -202,7 +202,7 @@ test.describe("Brevredigering", () => {
     expect(frigiReservasjon).toEqual([]);
 
     await page.getByText("Fortsett til brevbehandler").click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     expect(frigiReservasjon).toEqual(["true"]);
   });
 

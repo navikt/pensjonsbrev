@@ -18,10 +18,12 @@ import { Route as SaksnummerSaksIdBrevbehandlerRouteRouteImport } from './routes
 import { Route as SaksnummerSaksIdBrevvelgerRouteRouteImport } from './routes/saksnummer_/$saksId/brevvelger/route'
 import { Route as SaksnummerSaksIdKvitteringRouteRouteImport } from './routes/saksnummer_/$saksId/kvittering/route'
 import { Route as SaksnummerSaksIdBrevBrevIdRouteImport } from './routes/saksnummer_/$saksId/brev.$brevId'
+import { Route as SaksnummerSaksIdBrevbehandlerIndexRouteImport } from './routes/saksnummer_/$saksId/brevbehandler/index'
 import { Route as SaksnummerSaksIdBrevvelgerIndexRouteImport } from './routes/saksnummer_/$saksId/brevvelger/index'
 import { Route as SaksnummerSaksIdAttesterBrevIdForhandsvisningRouteImport } from './routes/saksnummer_/$saksId/attester.$brevId/forhandsvisning'
 import { Route as SaksnummerSaksIdAttesterBrevIdKvitteringRouteImport } from './routes/saksnummer_/$saksId/attester.$brevId/kvittering'
 import { Route as SaksnummerSaksIdAttesterBrevIdRedigeringRouteImport } from './routes/saksnummer_/$saksId/attester.$brevId/redigering'
+import { Route as SaksnummerSaksIdBrevbehandlerBrevBrevIdRouteImport } from './routes/saksnummer_/$saksId/brevbehandler/brev.$brevId'
 import { Route as SaksnummerSaksIdBrevvelgerKladdKladdIdRouteImport } from './routes/saksnummer_/$saksId/brevvelger/kladd.$kladdId'
 import { Route as SaksnummerSaksIdBrevBrevIdVedleggVedleggIdRouteImport } from './routes/saksnummer_/$saksId/brev.$brevId.vedlegg.$vedleggId'
 import { Route as SaksnummerSaksIdBrevvelgerMalMaltypeTemplateIdRouteImport } from './routes/saksnummer_/$saksId/brevvelger/mal.$maltype.$templateId'
@@ -76,6 +78,12 @@ const SaksnummerSaksIdBrevBrevIdRoute =
     path: '/brev/$brevId',
     getParentRoute: () => SaksnummerSaksIdRouteRoute,
   } as any)
+const SaksnummerSaksIdBrevbehandlerIndexRoute =
+  SaksnummerSaksIdBrevbehandlerIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SaksnummerSaksIdBrevbehandlerRouteRoute,
+  } as any)
 const SaksnummerSaksIdBrevvelgerIndexRoute =
   SaksnummerSaksIdBrevvelgerIndexRouteImport.update({
     id: '/',
@@ -99,6 +107,12 @@ const SaksnummerSaksIdAttesterBrevIdRedigeringRoute =
     id: '/attester/$brevId/redigering',
     path: '/attester/$brevId/redigering',
     getParentRoute: () => SaksnummerSaksIdRouteRoute,
+  } as any)
+const SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute =
+  SaksnummerSaksIdBrevbehandlerBrevBrevIdRouteImport.update({
+    id: '/brev/$brevId',
+    path: '/brev/$brevId',
+    getParentRoute: () => SaksnummerSaksIdBrevbehandlerRouteRoute,
   } as any)
 const SaksnummerSaksIdBrevvelgerKladdKladdIdRoute =
   SaksnummerSaksIdBrevvelgerKladdKladdIdRouteImport.update({
@@ -131,14 +145,16 @@ export interface FileRoutesByFullPath {
   '/saksnummer/$saksId': typeof SaksnummerSaksIdRouteRouteWithChildren
   '/saksnummer/': typeof SaksnummerIndexRoute
   '/aapne/brev/$brevId': typeof AapneBrevBrevIdRouteRoute
-  '/saksnummer/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerRouteRoute
+  '/saksnummer/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerRouteRouteWithChildren
   '/saksnummer/$saksId/brevvelger': typeof SaksnummerSaksIdBrevvelgerRouteRouteWithChildren
   '/saksnummer/$saksId/kvittering': typeof SaksnummerSaksIdKvitteringRouteRoute
   '/saksnummer/$saksId/brev/$brevId': typeof SaksnummerSaksIdBrevBrevIdRouteWithChildren
+  '/saksnummer/$saksId/brevbehandler/': typeof SaksnummerSaksIdBrevbehandlerIndexRoute
   '/saksnummer/$saksId/brevvelger/': typeof SaksnummerSaksIdBrevvelgerIndexRoute
   '/saksnummer/$saksId/attester/$brevId/forhandsvisning': typeof SaksnummerSaksIdAttesterBrevIdForhandsvisningRoute
   '/saksnummer/$saksId/attester/$brevId/kvittering': typeof SaksnummerSaksIdAttesterBrevIdKvitteringRoute
   '/saksnummer/$saksId/attester/$brevId/redigering': typeof SaksnummerSaksIdAttesterBrevIdRedigeringRouteWithChildren
+  '/saksnummer/$saksId/brevbehandler/brev/$brevId': typeof SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute
   '/saksnummer/$saksId/brevvelger/kladd/$kladdId': typeof SaksnummerSaksIdBrevvelgerKladdKladdIdRoute
   '/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId': typeof SaksnummerSaksIdBrevBrevIdVedleggVedleggIdRoute
   '/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId': typeof SaksnummerSaksIdBrevvelgerMalMaltypeTemplateIdRoute
@@ -150,13 +166,14 @@ export interface FileRoutesByTo {
   '/saksnummer/$saksId': typeof SaksnummerSaksIdRouteRouteWithChildren
   '/saksnummer': typeof SaksnummerIndexRoute
   '/aapne/brev/$brevId': typeof AapneBrevBrevIdRouteRoute
-  '/saksnummer/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerRouteRoute
   '/saksnummer/$saksId/kvittering': typeof SaksnummerSaksIdKvitteringRouteRoute
   '/saksnummer/$saksId/brev/$brevId': typeof SaksnummerSaksIdBrevBrevIdRouteWithChildren
+  '/saksnummer/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerIndexRoute
   '/saksnummer/$saksId/brevvelger': typeof SaksnummerSaksIdBrevvelgerIndexRoute
   '/saksnummer/$saksId/attester/$brevId/forhandsvisning': typeof SaksnummerSaksIdAttesterBrevIdForhandsvisningRoute
   '/saksnummer/$saksId/attester/$brevId/kvittering': typeof SaksnummerSaksIdAttesterBrevIdKvitteringRoute
   '/saksnummer/$saksId/attester/$brevId/redigering': typeof SaksnummerSaksIdAttesterBrevIdRedigeringRouteWithChildren
+  '/saksnummer/$saksId/brevbehandler/brev/$brevId': typeof SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute
   '/saksnummer/$saksId/brevvelger/kladd/$kladdId': typeof SaksnummerSaksIdBrevvelgerKladdKladdIdRoute
   '/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId': typeof SaksnummerSaksIdBrevBrevIdVedleggVedleggIdRoute
   '/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId': typeof SaksnummerSaksIdBrevvelgerMalMaltypeTemplateIdRoute
@@ -169,14 +186,16 @@ export interface FileRoutesById {
   '/saksnummer_/$saksId': typeof SaksnummerSaksIdRouteRouteWithChildren
   '/saksnummer/': typeof SaksnummerIndexRoute
   '/aapne/brev/$brevId': typeof AapneBrevBrevIdRouteRoute
-  '/saksnummer_/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerRouteRoute
+  '/saksnummer_/$saksId/brevbehandler': typeof SaksnummerSaksIdBrevbehandlerRouteRouteWithChildren
   '/saksnummer_/$saksId/brevvelger': typeof SaksnummerSaksIdBrevvelgerRouteRouteWithChildren
   '/saksnummer_/$saksId/kvittering': typeof SaksnummerSaksIdKvitteringRouteRoute
   '/saksnummer_/$saksId/brev/$brevId': typeof SaksnummerSaksIdBrevBrevIdRouteWithChildren
+  '/saksnummer_/$saksId/brevbehandler/': typeof SaksnummerSaksIdBrevbehandlerIndexRoute
   '/saksnummer_/$saksId/brevvelger/': typeof SaksnummerSaksIdBrevvelgerIndexRoute
   '/saksnummer_/$saksId/attester/$brevId/forhandsvisning': typeof SaksnummerSaksIdAttesterBrevIdForhandsvisningRoute
   '/saksnummer_/$saksId/attester/$brevId/kvittering': typeof SaksnummerSaksIdAttesterBrevIdKvitteringRoute
   '/saksnummer_/$saksId/attester/$brevId/redigering': typeof SaksnummerSaksIdAttesterBrevIdRedigeringRouteWithChildren
+  '/saksnummer_/$saksId/brevbehandler/brev/$brevId': typeof SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute
   '/saksnummer_/$saksId/brevvelger/kladd/$kladdId': typeof SaksnummerSaksIdBrevvelgerKladdKladdIdRoute
   '/saksnummer_/$saksId/brev/$brevId/vedlegg/$vedleggId': typeof SaksnummerSaksIdBrevBrevIdVedleggVedleggIdRoute
   '/saksnummer_/$saksId/brevvelger/mal/$maltype/$templateId': typeof SaksnummerSaksIdBrevvelgerMalMaltypeTemplateIdRoute
@@ -194,10 +213,12 @@ export interface FileRouteTypes {
     | '/saksnummer/$saksId/brevvelger'
     | '/saksnummer/$saksId/kvittering'
     | '/saksnummer/$saksId/brev/$brevId'
+    | '/saksnummer/$saksId/brevbehandler/'
     | '/saksnummer/$saksId/brevvelger/'
     | '/saksnummer/$saksId/attester/$brevId/forhandsvisning'
     | '/saksnummer/$saksId/attester/$brevId/kvittering'
     | '/saksnummer/$saksId/attester/$brevId/redigering'
+    | '/saksnummer/$saksId/brevbehandler/brev/$brevId'
     | '/saksnummer/$saksId/brevvelger/kladd/$kladdId'
     | '/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId'
     | '/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId'
@@ -209,13 +230,14 @@ export interface FileRouteTypes {
     | '/saksnummer/$saksId'
     | '/saksnummer'
     | '/aapne/brev/$brevId'
-    | '/saksnummer/$saksId/brevbehandler'
     | '/saksnummer/$saksId/kvittering'
     | '/saksnummer/$saksId/brev/$brevId'
+    | '/saksnummer/$saksId/brevbehandler'
     | '/saksnummer/$saksId/brevvelger'
     | '/saksnummer/$saksId/attester/$brevId/forhandsvisning'
     | '/saksnummer/$saksId/attester/$brevId/kvittering'
     | '/saksnummer/$saksId/attester/$brevId/redigering'
+    | '/saksnummer/$saksId/brevbehandler/brev/$brevId'
     | '/saksnummer/$saksId/brevvelger/kladd/$kladdId'
     | '/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId'
     | '/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId'
@@ -231,10 +253,12 @@ export interface FileRouteTypes {
     | '/saksnummer_/$saksId/brevvelger'
     | '/saksnummer_/$saksId/kvittering'
     | '/saksnummer_/$saksId/brev/$brevId'
+    | '/saksnummer_/$saksId/brevbehandler/'
     | '/saksnummer_/$saksId/brevvelger/'
     | '/saksnummer_/$saksId/attester/$brevId/forhandsvisning'
     | '/saksnummer_/$saksId/attester/$brevId/kvittering'
     | '/saksnummer_/$saksId/attester/$brevId/redigering'
+    | '/saksnummer_/$saksId/brevbehandler/brev/$brevId'
     | '/saksnummer_/$saksId/brevvelger/kladd/$kladdId'
     | '/saksnummer_/$saksId/brev/$brevId/vedlegg/$vedleggId'
     | '/saksnummer_/$saksId/brevvelger/mal/$maltype/$templateId'
@@ -314,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SaksnummerSaksIdBrevBrevIdRouteImport
       parentRoute: typeof SaksnummerSaksIdRouteRoute
     }
+    '/saksnummer_/$saksId/brevbehandler/': {
+      id: '/saksnummer_/$saksId/brevbehandler/'
+      path: '/'
+      fullPath: '/saksnummer/$saksId/brevbehandler/'
+      preLoaderRoute: typeof SaksnummerSaksIdBrevbehandlerIndexRouteImport
+      parentRoute: typeof SaksnummerSaksIdBrevbehandlerRouteRoute
+    }
     '/saksnummer_/$saksId/brevvelger/': {
       id: '/saksnummer_/$saksId/brevvelger/'
       path: '/'
@@ -341,6 +372,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/saksnummer/$saksId/attester/$brevId/redigering'
       preLoaderRoute: typeof SaksnummerSaksIdAttesterBrevIdRedigeringRouteImport
       parentRoute: typeof SaksnummerSaksIdRouteRoute
+    }
+    '/saksnummer_/$saksId/brevbehandler/brev/$brevId': {
+      id: '/saksnummer_/$saksId/brevbehandler/brev/$brevId'
+      path: '/brev/$brevId'
+      fullPath: '/saksnummer/$saksId/brevbehandler/brev/$brevId'
+      preLoaderRoute: typeof SaksnummerSaksIdBrevbehandlerBrevBrevIdRouteImport
+      parentRoute: typeof SaksnummerSaksIdBrevbehandlerRouteRoute
     }
     '/saksnummer_/$saksId/brevvelger/kladd/$kladdId': {
       id: '/saksnummer_/$saksId/brevvelger/kladd/$kladdId'
@@ -372,6 +410,24 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface SaksnummerSaksIdBrevbehandlerRouteRouteChildren {
+  SaksnummerSaksIdBrevbehandlerIndexRoute: typeof SaksnummerSaksIdBrevbehandlerIndexRoute
+  SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute: typeof SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute
+}
+
+const SaksnummerSaksIdBrevbehandlerRouteRouteChildren: SaksnummerSaksIdBrevbehandlerRouteRouteChildren =
+  {
+    SaksnummerSaksIdBrevbehandlerIndexRoute:
+      SaksnummerSaksIdBrevbehandlerIndexRoute,
+    SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute:
+      SaksnummerSaksIdBrevbehandlerBrevBrevIdRoute,
+  }
+
+const SaksnummerSaksIdBrevbehandlerRouteRouteWithChildren =
+  SaksnummerSaksIdBrevbehandlerRouteRoute._addFileChildren(
+    SaksnummerSaksIdBrevbehandlerRouteRouteChildren,
+  )
 
 interface SaksnummerSaksIdBrevvelgerRouteRouteChildren {
   SaksnummerSaksIdBrevvelgerIndexRoute: typeof SaksnummerSaksIdBrevvelgerIndexRoute
@@ -424,7 +480,7 @@ const SaksnummerSaksIdAttesterBrevIdRedigeringRouteWithChildren =
   )
 
 interface SaksnummerSaksIdRouteRouteChildren {
-  SaksnummerSaksIdBrevbehandlerRouteRoute: typeof SaksnummerSaksIdBrevbehandlerRouteRoute
+  SaksnummerSaksIdBrevbehandlerRouteRoute: typeof SaksnummerSaksIdBrevbehandlerRouteRouteWithChildren
   SaksnummerSaksIdBrevvelgerRouteRoute: typeof SaksnummerSaksIdBrevvelgerRouteRouteWithChildren
   SaksnummerSaksIdKvitteringRouteRoute: typeof SaksnummerSaksIdKvitteringRouteRoute
   SaksnummerSaksIdBrevBrevIdRoute: typeof SaksnummerSaksIdBrevBrevIdRouteWithChildren
@@ -435,7 +491,7 @@ interface SaksnummerSaksIdRouteRouteChildren {
 
 const SaksnummerSaksIdRouteRouteChildren: SaksnummerSaksIdRouteRouteChildren = {
   SaksnummerSaksIdBrevbehandlerRouteRoute:
-    SaksnummerSaksIdBrevbehandlerRouteRoute,
+    SaksnummerSaksIdBrevbehandlerRouteRouteWithChildren,
   SaksnummerSaksIdBrevvelgerRouteRoute:
     SaksnummerSaksIdBrevvelgerRouteRouteWithChildren,
   SaksnummerSaksIdKvitteringRouteRoute: SaksnummerSaksIdKvitteringRouteRoute,

@@ -116,16 +116,20 @@ test("registrerer tiden i brevvelger og brevbehandler på siden brukeren forlate
   const mal = "/saksnummer/:saksId/brevvelger/mal/eblankett/E001";
   const kladd = "/saksnummer/:saksId/brevvelger/kladd/:kladdId";
   const behandler = "/saksnummer/:saksId/brevbehandler";
+  const valgtBrev = `${behandler}/brev/:brevId`;
   await expect.poll(() => visits(events)).toEqual([[mal, ""]]);
 
   await page.clock.setFixedTime(start + 60_000);
   await navigate(page, "/saksnummer/123456/brevvelger/kladd/1");
   await page.clock.setFixedTime(start + 95_000);
   await navigate(page, "/saksnummer/123456/brevbehandler");
+  await page.clock.setFixedTime(start + 105_000);
+  await navigate(page, "/saksnummer/123456/brevbehandler/brev/1");
+  await expect.poll(() => visits(events).at(-1)).toEqual([valgtBrev, behandler]);
   await page.clock.setFixedTime(start + 120_000);
   await navigate(page, "/personvern");
   await page.goBack();
-  await expect.poll(() => visits(events).at(-1)).toEqual([behandler, "/personvern"]);
+  await expect.poll(() => visits(events).at(-1)).toEqual([valgtBrev, "/personvern"]);
   await page.clock.setFixedTime(start + 160_000);
   await page.goForward();
 
@@ -140,13 +144,13 @@ test("registrerer tiden i brevvelger og brevbehandler på siden brukeren forlate
       },
       {
         name: "tid brukt i brevbehandler",
-        url: behandler,
-        referrer: kladd,
+        url: valgtBrev,
+        referrer: behandler,
         data: { varighetSekunder: 25, varighetMinutter: 0 },
       },
       {
         name: "tid brukt i brevbehandler",
-        url: behandler,
+        url: valgtBrev,
         referrer: "/personvern",
         data: { varighetSekunder: 40, varighetMinutter: 1 },
       },
@@ -258,7 +262,7 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
   try {
     await expect(page.getByRole("heading", { name: "Ugyldig lenke fra Pesys" })).toBeVisible();
     await navigate(page, "/aapne/brev/42");
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=42/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/42(?:[?#]|$)/);
     expect(events).toHaveLength(0);
   } finally {
     releaseScript();
@@ -288,7 +292,7 @@ test("sender oppstartshendelser etter forsinket skriptlasting uten å blokkere a
     .poll(() => visits(events))
     .toEqual([
       ["/aapne/brev/:brevId", ""],
-      ["/saksnummer/:saksId/brevbehandler", "/aapne/brev/:brevId"],
+      ["/saksnummer/:saksId/brevbehandler/brev/:brevId", "/aapne/brev/:brevId"],
     ]);
 });
 

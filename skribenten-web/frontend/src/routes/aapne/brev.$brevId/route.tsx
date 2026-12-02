@@ -80,9 +80,8 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
         if (isOriginalCreator) {
           trackRedirect("brevbehandler", "forfatter");
           throw redirect({
-            to: "/saksnummer/$saksId/brevbehandler",
-            params: { saksId: String(brevInfo.saksId) },
-            search: { brevId: brevIdNum },
+            to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+            params: { saksId: String(brevInfo.saksId), brevId: brevIdNum },
           });
         }
         trackRedirect("attestering", "attestant");
@@ -99,9 +98,8 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
       case "Arkivert":
         trackRedirect("brevbehandler");
         throw redirect({
-          to: "/saksnummer/$saksId/brevbehandler",
-          params: { saksId: String(brevInfo.saksId) },
-          search: { brevId: brevIdNum },
+          to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+          params: { saksId: String(brevInfo.saksId), brevId: brevIdNum },
         });
     }
   },

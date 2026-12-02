@@ -309,7 +309,6 @@ test.describe("Kladd", () => {
     await expect(page.getByText("Endre mottaker")).not.toBeVisible();
     await expect(page.getByText("Slett brev")).not.toBeVisible();
     await page.getByText("Fortsett").click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler/);
-    expect(page.url()).toContain("brevId=1");
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 });
