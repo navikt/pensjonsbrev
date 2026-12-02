@@ -73,14 +73,12 @@ export const replaceSelectionWithBreak: Action<
 });
 
 /**
- * Enter splits the title, headings, paragraphs and list items, and Shift+Enter adds a line break in the title,
- * paragraphs and list items. Table cells take neither, so the selection must then be kept rather than deleted.
+ * Enter splits the title, headings, paragraphs and list items, and Shift+Enter adds a line break in paragraphs and
+ * list items. Where neither applies, as in table cells, the selection must be kept rather than deleted.
  */
 function canInsertBreakAt(document: EditedDocument, index: LiteralIndex, breakType: "paragraph" | "lineBreak") {
   if (isTableCellIndex(index)) return false;
-  return (
-    breakType === "paragraph" || index.blockIndex === TITLE_INDEX || isParagraph(document.blocks[index.blockIndex])
-  );
+  return breakType === "paragraph" || isParagraph(document.blocks[index.blockIndex]);
 }
 
 /** A valid range collapses to its insertion point; an invalid range leaves the draft untouched. */

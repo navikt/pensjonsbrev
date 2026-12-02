@@ -82,7 +82,7 @@ describe("typing over a selection", () => {
       expect(historyLength(result)).toBe(1);
     });
 
-    it("Enter starts a body paragraph and Shift+Enter inserts a line break in the title", () => {
+    it("Enter starts a body paragraph, and Shift+Enter keeps the selection since the title takes no line break", () => {
       const enter = Actions.replaceSelectionWithBreak(state, selection, "paragraph");
       expect(enter.redigertBrev.title.text.map(text)).toEqual(["Ved"]);
       expect(enter.redigertBrev.blocks).toHaveLength(2);
@@ -90,11 +90,7 @@ describe("typing over a selection", () => {
       expect(enter.focus).toEqual({ blockIndex: 0, contentIndex: 0, cursorPosition: 0 });
       expect(historyLength(enter)).toBe(1);
 
-      const soft = Actions.replaceSelectionWithBreak(state, selection, "lineBreak");
-      expect(soft.redigertBrev.title.text.map((node) => node.type)).toEqual(["LITERAL", "NEW_LINE", "LITERAL"]);
-      expect(soft.focus).toEqual({ blockIndex: TITLE_INDEX, contentIndex: 2, cursorPosition: 0 });
-      expect(projectLetter(soft)).toEqual(["P: setning"]);
-      expect(historyLength(soft)).toBe(1);
+      expect(Actions.replaceSelectionWithBreak(state, selection, "lineBreak")).toBe(state);
     });
 
     it("Enter at a collapsed title caret moves the suffix and tracks moved template content", () => {

@@ -174,13 +174,11 @@ test.describe("native input reaches the letter model", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Backspace removes a line break added with Shift+Enter in the letter title", async ({ page }) => {
+  test("Shift+Enter adds no line break in the letter title", async ({ page }) => {
     const errors = await openEditor(page);
 
     await select(page, ["Vedtak om kafe", "Vedtak".length]);
     await page.keyboard.press("Shift+Enter");
-    await expect(page.locator(".letter-title br")).toHaveCount(1);
-    await page.keyboard.press("Backspace");
     await page.keyboard.type("Z");
 
     await expect(page.locator(".letter-title br")).toHaveCount(0);
