@@ -85,6 +85,10 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainersVersion" }
 testcontainers-core = { module = "org.testcontainers:testcontainers", version.ref = "testcontainersVersion" }
 
+# Kun for at Dependabot skal oppdage nye versjoner; katalogene lastes i dependency-catalogs.settings.gradle.kts
+exposed-version-catalog = { module = "org.jetbrains.exposed:exposed-version-catalog", version.ref = "exposedVersion" }
+ktor-version-catalog = { module = "io.ktor:ktor-version-catalog", version.ref = "ktorVersion" }
+
 [bundles]
 junit = ["junit-jupiter", "junit-platform-launcher", "assertJ"]
 logging = ["log4j-api", "log4j-core", "log4j-layout-template-json", "log4j-slf4j2-impl"]
