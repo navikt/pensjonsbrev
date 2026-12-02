@@ -4,7 +4,16 @@ import no.nav.pensjon.brev.api.model.Sakstype
 import no.nav.pensjon.brev.api.model.TemplateDescription
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.UT_EKSPORT_AV_UFORETRYGD
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
-import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.innvilgelseUfoeretrygdTrygdeavtaleDto.pesysData.avtaletype
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.beregningsresultatTilRevurderingTotalNetto
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.beregning.totalNetto
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.allePerioderHarForsorgeransvar
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.erAnvendt
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.ingenPerioderHarForsorgeransvar
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.institusjonsopphold.type
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.ektefelletilleggInnvilget
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.gjenlevendetilleggInnvilget
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.EksportAvUforetrygdDto
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.selectors.eksportAvUforetrygdDto.pesysData
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.utland.selectors.eksportAvUforetrygdDto.pesysData.*
@@ -12,25 +21,30 @@ import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.legacy.inkluderopplysningerbruktiberegningen
 import no.nav.pensjon.brev.maler.legacy.vedlegg.vedleggOpplysningerBruktIBeregningUTLegacy
+import no.nav.pensjon.brev.maler.ufore.extensions.erInnvilget
+import no.nav.pensjon.brev.maler.ufore.extensions.erInnvilgetMenIkkeUtbetalt
 import no.nav.pensjon.brev.maler.ufore.fraser.Ufoeretrygd
-import no.nav.pensjon.brev.maler.ufore.vedlegg.vedleggDineRettigheterOgPlikterUfoere
+import no.nav.pensjon.brev.maler.ufore.vedlegg.vedleggDineRettigheterOgPlikterUfore
 import no.nav.pensjon.brev.maler.ufore.vedlegg.vedleggMaanedligUfoeretrygdFoerSkatt
 import no.nav.pensjon.brev.model.Brevkategori
 import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
+import no.nav.pensjon.brev.template.dsl.TemplateRootScope.RedigerbartVedlegg
 import no.nav.pensjon.brev.template.dsl.expression.*
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brev.template.saksbehandlervalg
+import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
+import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 
 @TemplateModelHelpers
 object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
 
-    override val featureToggle = FeatureToggles.eksportAvUfoeretrygd.toggle
+    override val featureToggle = FeatureToggles.eksportUt.toggle
 
     override val kode = UT_EKSPORT_AV_UFORETRYGD
     override val kategori = Brevkategori.VEDTAK_EKSPORT
@@ -51,13 +65,25 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
         val flyktningArsak = saksbehandlervalg("flyktningArsak", "Flyktning 20 år, velg årsak").enum<FlyktningArsak>()
         val tyveArNorgeFullEksport = saksbehandlervalg("tyveArNorgeFullEksport", "20 år i Norge, full eksport").bool()
         val tyveArSammenleggingFullEksport = saksbehandlervalg("tyveArSammenleggingFullEksport", "20 år via sammenlegging, full eksport").bool()
-        val minstesatsOgFlytterSammen = saksbehandlervalg("minstesatsOgFlytterSammen", "Minstesats og flytter sammen med ektefelle:").bool()
+        val minstesatsOgFlytterSammen = saksbehandlervalg("minstesatsOgFlytterSammen", "Minstesats og flytter sammen med ektefelle").bool()
         val vedOpphor = saksbehandlervalg("vedOpphor", "Ved opphør").bool()
 
         title {
             text(bokmal { +"Du kan ta med deg uføretrygden din til utlandet" })
         }
         outline {
+            val beregning = pesysData.beregning
+            val barnetillegg = pesysData.barnetillegg
+            val institusjonsopphold = pesysData.institusjonsopphold
+            val tillegg = pesysData.tillegg
+            val beregningsresultatTilRevurderingTotalNetto = beregning.beregningsresultatTilRevurderingTotalNetto.ifNull(Kroner(0))
+            val flereBarn = barnetillegg.antallForekomsterAvBarnetillegg.greaterThan(1)
+            val harBareBt = barnetillegg.erInnvilget() and not(tillegg.ektefelletilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget)
+            val harBareGjt = not(barnetillegg.erInnvilget()) and not(tillegg.ektefelletilleggInnvilget) and tillegg.gjenlevendetilleggInnvilget
+            val harBareEt = tillegg.ektefelletilleggInnvilget and not(barnetillegg.erInnvilget()) and not(tillegg.gjenlevendetilleggInnvilget)
+            val harBtOgGjt = barnetillegg.erInnvilget() and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget)
+            val harBtOgEt = barnetillegg.erInnvilget() and tillegg.ektefelletilleggInnvilget and not(tillegg.gjenlevendetilleggInnvilget)
+
             showIf(arsak.equalTo(Arsak.FLYTTEDATOFRABRUKER)) {
                 paragraph {
                     text(bokmal { +"Du har flyttet til " + fritekst("land") + " den " + fritekst("dato") + " og ditt pliktige medlemskap i folketrygden er opphørt fra denne datoen." })
@@ -80,16 +106,43 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Vi har mottatt melding fra " + fritekst("kilde") + " den " + fritekst("dato") + " om at du har flyttet til " + fritekst("land") + " den " + fritekst("dato") + ". Ditt bosted og senter for livsinteresser er nå der. Ditt pliktige medlemskap i folketrygden er derfor opphørt fra denne datoen." })
                 }
             }
-            // TODO: Skal det varianter her dersom barnetillegg, gjenlevende, osv?
-            paragraph {
-                text(bokmal { +"Du får " + ifElse(pesysData.fullEksport, "fortsatt ", "") + pesysData.sumUtOgTillegg.format() + " i uføretrygd per måned før skatt." })
+            showIf(not(institusjonsopphold.erAnvendt)) {
+                paragraph {
+                    text(bokmal { +"Du får " + ifElse(pesysData.fullEksport, "fortsatt ", "") + beregning.totalNetto.format() + " i uføretrygd" })
+                    showIf(harBareBt) {
+                        text(bokmal { +" og barnetillegg" })
+                    }.orShowIf(harBareGjt) {
+                        text(bokmal { +" og gjenlevendetillegg" })
+                    }.orShowIf(harBtOgGjt) {
+                        text(bokmal { +", barne- og gjenlevendetillegg" })
+                    }.orShowIf(harBareEt) {
+                        text(bokmal { +" og ektefelletillegg" })
+                    }.orShowIf(harBtOgEt) {
+                        text(bokmal { +", barne- og ektefelletillegg" })
+                    }
+                    text(bokmal { +" per måned før skatt." })
+                }
+            }.orShowIf(institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS)) {
+                paragraph {
+                    text(bokmal { +"Du har rett til å få " + beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalingen er redusert fordi du er innlagt på institusjon. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." })
+                }
+            }.orShowIf(institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_FO)) {
+                showIf(institusjonsopphold.ingenPerioderHarForsorgeransvar) {
+                    paragraph {
+                        text(bokmal { +"Du har rett til å få " + beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men den kommer ikke til utbetaling fordi du er under straffegjennomføring." })
+                    }
+                }.orShowIf(institusjonsopphold.allePerioderHarForsorgeransvar) {
+                    paragraph {
+                        text(bokmal { +"Du har rett til å få " + beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalingen er redusert fordi du er under straffegjennomføring. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." })
+                    }
+                }
             }
             showIf(pesysData.muligTilbakekrevingVarsel) {
                 paragraph {
                     text(bokmal { +"Vi har endret uføretrygden din fra første mulige utbetaling, som er " + pesysData.virkningstidspunkt.format() + ". Opplysningene vi har tilsier at du kan ha fått for mye utbetalt tilbake i tid. Nav vil vurdere om dette skal betales tilbake, og du vil i så fall motta et eget brev om dette senere." })
                 }
             }
-            showIf(pesysData.sumUtOgTillegg.greaterThan(0)) {
+            showIf(beregning.totalNetto.greaterThan(0)) {
                 paragraph {
                     text(bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Mottar du uføretrygden på en utenlandsk bankkonto kan utbetalingen bli forsinket." })
                 }
@@ -151,14 +204,15 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Du oppgir at du flytter sammen med ektefelle i (land). Du er sikret minsteytelse fordi beregningen ut fra din egenopptjente inntekt er lavere enn minstenivået for uføretrygd. Minsteytelse for deg utgjør " + pesysData.minstesatsTilBruker.format() + " ganger folketrygdens grunnbeløp." })
                 }
             }
-            showIf(pesysData.barnetilleggAvtaleland and pesysData.innvilgetBT) {
+            showIf(pesysData.barnetilleggAvtaleland and barnetillegg.erInnvilget() and not(barnetillegg.erInnvilgetMenIkkeUtbetalt())) {
                 paragraph {
-                    text(bokmal { +"Du har også utbetalt barnetillegg. Dette tillegget kan eksporteres hvis du etter flytting fremdeles bor sammen med eller forsørger barnet/barna du får utbetalt tillegget for. I tillegg må du og " + ifElse(pesysData.flereBarn, "barna", "barnet") + " dine være bosatt i Norge eller et land Norge har trygdeavtale med. Barnet/barna må også oppholde seg i Norge eller et avtaleland, med unntak av maks 90 dager per år." })
+                    text(bokmal { +"Du har også utbetalt barnetillegg. Dette tillegget kan eksporteres hvis du etter flytting fremdeles bor sammen med eller forsørger barnet/barna du får utbetalt tillegget for. I tillegg må du og " + ifElse(flereBarn, "barna", "barnet") + " dine være bosatt i Norge eller et land Norge har trygdeavtale med. Barnet/barna må også oppholde seg i Norge eller et avtaleland, med unntak av maks 90 dager per år." })
                 }
                 paragraph {
-                    text(bokmal { +"Du fyller fremdeles kravet til forsørgelse av " + ifElse(pesysData.flereBarn, "barna", "barnet") + ". Du er bosatt i land og barnet/barna ditt er bosatt og oppholder seg i land. Vi har derfor kommet til at du fremdeles fyller kravene for rett til barnetillegg i din uføretrygd." })
+                    text(bokmal { +"Du fyller fremdeles kravet til forsørgelse av " + ifElse(flereBarn, "barna", "barnet") + ". Du er bosatt i land og barnet/barna ditt er bosatt og oppholder seg i land. Vi har derfor kommet til at du fremdeles fyller kravene for rett til barnetillegg i din uføretrygd." })
                 }
-            }.orShowIf(pesysData.innvilgetBT and pesysData.btInnvilgetMenIngenUtbetaling) {
+            }.orShowIf(barnetillegg.erInnvilgetMenIkkeUtbetalt()) {
+                // TODO: Avklar om også denne grenen skal kreve barnetilleggAvtaleland.
                 paragraph {
                     text(bokmal { +"Du er også innvilget barnetillegg i uføretrygden som ikke kommer til utbetaling grunnet for høy inntekt. Dette tillegget kan eksporteres hvis du etter flytting fremdeles bor sammen med eller forsørger barnet/barna du får utbetalt tillegget for. I tillegg må du og barnet/barna dine være bosatt i Norge eller et land Norge har trygdeavtale med. Barnet/barna må også oppholde seg i Norge eller et avtaleland, med unntak av maks 90 dager per år." })
                 }
@@ -166,7 +220,7 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Dersom din inntekt " + fritekst("eller din ektefelles/samboers inntekt") + " endres ved flytting til utlandet kan dette påvirke hvor mye barnetillegg du kan få utbetalt. Dersom din inntekt endres ved flytting til utlandet ber vi om at du også melder ifra om dette til Nav." })
                 }
                 paragraph {
-                    text(bokmal { +"Du fyller fremdeles kravet til forsørgelse av " + ifElse(pesysData.flereBarn, "barna", "barnet") + ". Du er bosatt i " + fritekst("land") + " og " + ifElse(pesysData.flereBarn, "barna", "barnet") + " ditt er bosatt og oppholder seg i " + fritekst("land") + ". Vi har derfor kommet til at du fremdeles fyller kravene for rett til barnetillegg i din uføretrygd." })
+                    text(bokmal { +"Du fyller fremdeles kravet til forsørgelse av " + ifElse(flereBarn, "barna", "barnet") + ". Du er bosatt i " + fritekst("land") + " og " + ifElse(flereBarn, "barna", "barnet") + " ditt er bosatt og oppholder seg i " + fritekst("land") + ". Vi har derfor kommet til at du fremdeles fyller kravene for rett til barnetillegg i din uføretrygd." })
                 }
             }
             showIf(not(pesysData.barnetilleggAvtaleland)) {
@@ -181,13 +235,13 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                     text(bokmal { +"Norge har ikke trygdeavtale med " + fritekst("land") + ". På bakgrunn av dette beholder du ikke barnetillegget i uføretrygden etter flytting til dette landet." })
                 }
             }
-            showIf(pesysData.gjtUendret) {
+            showIf(tillegg.gjenlevendetilleggInnvilget) {
                 paragraph {
-                    text(bokmal { +"Flytting til utlandet medfører ingen endring av din uføretrygd og ditt gjenlevendetillegg i uføretrygden forblir også uendret etter at ditt medlemskap i folketrygden er opphørt." })
-                }
-            }.orShowIf(pesysData.gjtEndret) {
-                paragraph {
-                    text(bokmal { +"Når uføretrygden endres ved flytting til utlandet skal også gjenlevendetillegget endres forholdsmessig. Dette vil si at gjenlevendetillegget skal reduseres tilsvarende den prosentvise reduksjonen av uføretrygden etter eksport. Gjenlevendetilleggets nye månedlige beløp før skatt er " + pesysData.gjtAvkortet.format() + "." })
+                    showIf(pesysData.gjtEndret) {
+                        text(bokmal { +"Når uføretrygden endres ved flytting til utlandet skal også gjenlevendetillegget endres forholdsmessig. Dette vil si at gjenlevendetillegget skal reduseres tilsvarende den prosentvise reduksjonen av uføretrygden etter eksport. Gjenlevendetilleggets nye månedlige beløp før skatt er " + pesysData.gjtAvkortet.format() + "." })
+                    }.orShow {
+                        text(bokmal { +"Flytting til utlandet medfører ingen endring av din uføretrygd og ditt gjenlevendetillegg i uføretrygden forblir også uendret etter at ditt medlemskap i folketrygden er opphørt." })
+                    }
                 }
             }
             showIf(vedOpphor) {
@@ -196,40 +250,34 @@ object EksportAvUforetrygd : RedigerbarTemplate<EksportAvUforetrygdDto> {
                 }
             }
 
-            showIf(pesysData.eosNordisk) {
-                paragraph {
-                    text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, [ved ung ufør: art. 70 og vedlegg X til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen.]." }
-                    )
-                }
-            }.orShowIf(pesysData.avtaletype.notNull()) {
-                paragraph {
-                    text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." },
-                    )
-                }
-            }.orShowIf(pesysData.ungUforFraUforepensjon) {
-                paragraph {
-                    text(bokmal { + "Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." }
-                    )
-                }
-            }.orShow {
-                paragraph {
-                    text(bokmal { + "Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6." }
-                    )
+            paragraph {
+                showIf(pesysData.eosNordisk) {
+                    showIf(pesysData.innvilgetUngUfor) {
+                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7, artikkel 70 og vedlegg " + fritekst("X") + " til EØS-forordning 883/2004, gitt i vedlegg VI del 1 nr. 1 bokstav k til EØS-avtalen." })
+                    }.orShow {
+                        text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, EØS-forordning 987/2009 Art. 11 og EØS-forordning 883/2004 artikkel 7." })
+                    }
+                }.orShowIf(pesysData.avtalelandUtenforEOS) {
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven §12-3 og trygdeavtalen mellom Norge og " + fritekst("land") + "." })
+                }.orShowIf(pesysData.innvilgetUngUforKonvertertFraUP) {
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven § 12-3, og forskrift om uføretrygd § 7-6 særlig om beregning av uføretrygd til unge uføre ved endringer i medlemskap." })
+                }.orShow {
+                    text(bokmal { +"Vedtaket er gjort etter folketrygdloven §§ 2-1, 2-14, 12-3 og 21-6." })
                 }
             }
 
             includePhrase(Felles.MeldeFraEndringer)
             includePhrase(Ufoeretrygd.RettTilAKlage)
-            includePhrase(Felles.RettTilInnsyn(vedleggDineRettigheterOgPlikterUfoere))
+            includePhrase(Felles.RettTilInnsynRedigerbarebrev)
             includePhrase(Ufoeretrygd.SjekkUtbetalingene)
             includePhrase(Ufoeretrygd.SkattTilNorge)
             includePhrase(Ufoeretrygd.HarDuSporsmal)
         }
-        includeAttachmentIfNotNull(vedleggMaanedligUfoeretrygdFoerSkatt, pesysData.maanedligUfoeretrygdFoerSkatt)
-        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy, pesysData.pe, pesysData.pe.inkluderopplysningerbruktiberegningen())
-        includeAttachment(vedleggDineRettigheterOgPlikterUfoere, pesysData.orienteringOmRettigheterUfoere)
+        @OptIn(RedigerbartVedlegg::class)
+        includeAttachmentRedigerbarIfNotNull(VedleggId("eksportUTMaanedligVedlegg"), vedleggMaanedligUfoeretrygdFoerSkatt, pesysData.maanedligUfoeretrygdFoerSkatt)
+        @OptIn(RedigerbartVedlegg::class)
+        includeAttachmentRedigerbar(VedleggId("eksportUTBeregningVedlegg"), vedleggOpplysningerBruktIBeregningUTLegacy, pesysData.pe, pesysData.pe.inkluderopplysningerbruktiberegningen())
+        includeAttachment(vedleggDineRettigheterOgPlikterUfore, pesysData.dineRettigheterOgPlikterUfore)
     }
 }
 

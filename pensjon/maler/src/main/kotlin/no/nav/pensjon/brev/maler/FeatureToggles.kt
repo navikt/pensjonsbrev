@@ -43,7 +43,7 @@ enum class FeatureToggles(private val key: String) {
     vedtakOmInnvilgelseAvOmsorgspoeng("vedtakOmInnvilgelseAvOmsorgspoeng"),
     okningUforegradV2("okninguforegrad.v2"),
     epsEndringIBarnetillegg("epsEndringIBarnetillegg"),
-    eksportAvUfoeretrygd("eksportAvUfoeretrygd");
+    eksportUt("eksportUt");
 
 
     val toggle = FeatureToggle(key)
