@@ -271,7 +271,7 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-15 til 12-16 og 22-12" }
                     )
                 }
-                showIf(data.uforetrygd.begrensningFribelop and data.sokerMottarApIlaAret) {
+                showIf(data.uforetrygd.begrensningFribelop and (data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
                     text(
                         bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
                         nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
@@ -281,7 +281,7 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
                         nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
                     )
-                }.orShowIf(data.sokerMottarApIlaAret) {
+                }.orShowIf(data.sokerMottarApIlaAret or data.opphorDato.notNull()) {
                     text(
                         bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
                         nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }

@@ -50,6 +50,8 @@ import no.nav.pensjon.brev.template.dsl.expression.isNull
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.expression.month
 import no.nav.pensjon.brev.template.dsl.expression.notEqualTo
+import no.nav.pensjon.brev.template.dsl.expression.notNull
+import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.expression.plus
 import no.nav.pensjon.brev.template.dsl.expression.year
 import no.nav.pensjon.brev.template.dsl.text
@@ -263,7 +265,7 @@ object OktBunnfradragNesteAr {
                         bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
                         nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
                     )
-                    showIf(begrensningFribelop and sokerMottarApIlaAret) {
+                    showIf(begrensningFribelop and (sokerMottarApIlaAret or opphorsdato.notNull())) {
                         text(
                             bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
                             nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
@@ -273,7 +275,7 @@ object OktBunnfradragNesteAr {
                             bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
                             nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
                         )
-                    }.orShowIf(sokerMottarApIlaAret) {
+                    }.orShowIf(sokerMottarApIlaAret or opphorsdato.notNull()) {
                         text(
                             bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
                             nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
