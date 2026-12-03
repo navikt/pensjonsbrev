@@ -15,8 +15,14 @@ import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.services.EnhetId
 import no.nav.pensjon.brev.skribenten.services.httpClientTest
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
+import org.apache.pdfbox.pdmodel.PDPageContentStream
+import org.apache.pdfbox.pdmodel.font.PDType1Font
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -73,4 +79,20 @@ class FoerstesidegeneratorClientTest {
         Files.createDirectories(outputPath.parent)
         Files.write(outputPath, response.foersteside)
     }
+
+    private fun lagPdf(tekst: String): ByteArray =
+        PDDocument().use { document ->
+            val page = PDPage()
+            document.addPage(page)
+            PDPageContentStream(document, page).use { content ->
+                content.beginText()
+                content.setFont(PDType1Font(Standard14Fonts.FontName.HELVETICA), 12f)
+                content.newLineAtOffset(50f, 700f)
+                content.showText(tekst)
+                content.endText()
+            }
+            val output = ByteArrayOutputStream()
+            document.save(output)
+            return output.toByteArray()
+        }
 }

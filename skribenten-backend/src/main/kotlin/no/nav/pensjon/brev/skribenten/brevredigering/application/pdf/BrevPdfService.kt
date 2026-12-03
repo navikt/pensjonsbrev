@@ -13,7 +13,6 @@ import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
-import no.nav.pensjon.brev.skribenten.foerstesidegenerator.PDFMerger
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.vedlegg.P1RedigerbarDto
@@ -130,7 +129,7 @@ class BrevPdfService(
             tema = fagsak.tema,
         )
     )?.asSuccess()?.value?.let { foersteside ->
-        PDFMerger.merge(rendretBrev, foersteside.foersteside)
+        pdfVedleggAppender.leggPaaFoersteside(rendretBrev, foersteside.foersteside)
     }
 
     private fun BrevdataResponse.Data.medP1Data(p1: P1RedigerbarDto): Api.GeneriskBrevdata = brevdata.apply { put(P1_VEDLEGG_KEY, p1) }

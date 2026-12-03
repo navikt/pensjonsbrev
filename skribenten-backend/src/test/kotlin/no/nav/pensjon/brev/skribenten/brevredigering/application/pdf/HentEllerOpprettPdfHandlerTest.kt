@@ -32,16 +32,13 @@ import no.nav.pensjon.brev.skribenten.OboClientConfig
 import no.nav.pensjon.brev.skribenten.auth.FakeAuthService
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
-import no.nav.pensjon.brev.skribenten.foerstesidegenerator.lagPdf
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.services.PenClientStub
 import no.nav.pensjon.brev.skribenten.vedlegg.PDFVedleggAppender
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.BlockImpl.ParagraphImpl
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.LiteralImpl
-import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
-import org.apache.pdfbox.text.PDFTextStripper
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -247,15 +244,14 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `hentPdf rendrer ny pdf naar foersteside endres`() {
         val brev = opprettBrev().resultOrFail()
 
-        stagePdf(lagPdf("Brevet"))
-        assertThat(hentEllerOpprettPdf(brev)).isSuccess {
-            assertThat(tekstIPdf(it.document.pdf)).contains("Brevet").doesNotContain("Førsteside")
-        }
+        stagePdf("pdf uten foersteside".encodeToByteArray())
+        hentEllerOpprettPdf(brev).resultOrFail()
 
         leggVedFoersteside(brev.info.id, leggVedFoersteside = true).resultOrFail()
+        stagePdf("pdf med foersteside".encodeToByteArray())
 
         assertThat(hentEllerOpprettPdf(brev)).isSuccess {
-            assertThat(tekstIPdf(it.document.pdf)).contains("Brevet", "Førsteside")
+            assertThat(it.document.pdf).isEqualTo("pdf med foersteside".encodeToByteArray() + "førsteside".encodeToByteArray())
         }
     }
 
@@ -325,6 +321,7 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
                 ),
                 pdfVedleggAppender = object : PDFVedleggAppender {
                     override fun leggPaaVedlegg(pdfCompilationOutput: ByteArray, vedlegg: List<() -> PDDocument>) = pdfCompilationOutput
+                    override fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray) = brev + foersteside
                 }
             ),
         )
@@ -332,6 +329,4 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
             assertThat(it.document.pdf).isEqualTo(stagetPDF)
         }
     }
-
-    private fun tekstIPdf(pdf: ByteArray): String = Loader.loadPDF(pdf).use { PDFTextStripper().getText(it) }
 }

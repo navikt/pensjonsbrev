@@ -26,7 +26,6 @@ import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorC
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.GenererFoerstesideResponse
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.Loepenummer
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
-import no.nav.pensjon.brev.skribenten.foerstesidegenerator.lagPdf
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.*
@@ -202,11 +201,12 @@ abstract class BrevredigeringHandlerTestBase {
                         override val foerstesidegenerator = OboClientConfig(url = "http://localhost", scope = "test")
                     },
                     authService = FakeAuthService,
-                    clientEngine = mockEngine(GenererFoerstesideResponse(foersteside = lagPdf("Førsteside"), loepenummer = Loepenummer("123456789"))),
+                    clientEngine = mockEngine(GenererFoerstesideResponse(foersteside = "førsteside".encodeToByteArray(), loepenummer = Loepenummer("123456789"))),
                 ),
             ),
             pdfVedleggAppender = object : PDFVedleggAppender {
                 override fun leggPaaVedlegg(pdfCompilationOutput: ByteArray, vedlegg: List<() -> PDDocument>) = pdfCompilationOutput
+                override fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray) = brev + foersteside
             },
         )
     }
