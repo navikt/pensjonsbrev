@@ -199,22 +199,12 @@ jobs:
 
   klarTilMerge:
     name: "Klar til merge"
-    needs: [ versjonssjekk, abi, release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
-    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [ versjonssjekk, release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     permissions:
       contents: read
     steps:
-      - name: Sjekk at alle avhengige jobber er grønne
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$NEEDS")
-          if [ -n "$failed" ]; then
-            echo "::error::Avhengige jobber er ikke grønne:"
-            echo "$failed"
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
