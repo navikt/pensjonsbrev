@@ -57,7 +57,7 @@ class BrevPdfService(
         ).let {
             leggVedPDFVedlegg(pdfVedlegg, pesysBrevdata, it, brev)
         }.let { rendretBrev ->
-            if (Features.foersteside.isEnabled() && brev.leggVedFoersteside == true) {
+            if (brev.leggVedFoersteside == true) {
                 genererFoersteside(brev, fagsak, rendretBrev) ?: return Outcome.failure(IngenFoersteside(brev.id.value))
             } else {
                 rendretBrev
