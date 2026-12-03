@@ -50,14 +50,14 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
     override fun tokenize(letter: EditV2.Letter): List<Token> = Tokenizer(letter).build()
 
     override fun <R> parseTokens(editScript: EditScript<Token>, producer: DiffProducerV2<R>): R {
-        val cursor = ReplaceAwareEditScriptCursor(editScript)
+        val cursor = TokenCursorV2(editScript)
         val contentIndices = ReplaceAwareEditScriptCursor.StableIndexState()
         var insertBlockIdx = 0
         var deleteBlockIdx = 0
         var insertBlockIndex = BlockIndex(0)
         var deleteBlockIndex = BlockIndex(0)
         while (true) {
-            val entry = cursor.consumeBlock() ?: break
+            val entry = cursor.consumeIf<Token.Block>() ?: break
             if (entry !is DiffEntry.Delete) {
                 insertBlockIndex = BlockIndex(insertBlockIdx)
                 contentIndices.resetInsertSide()
@@ -77,20 +77,10 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
         return producer.build()
     }
 
-    private fun ReplaceAwareEditScriptCursor<Token>.consumeBlock(): DiffEntry<Token.Block>? {
-        val insertPeek = insertCursor.peekBoth<Token.Block>()
-        val deletePeek = deleteCursor.peekBoth<Token.Block>()
-        if (insertPeek?.second != null && deletePeek?.second != null && insertPeek.first.type.kind() != deletePeek.first.type.kind()) {
-            deleteCursor.requireAndConsume<Token.Block>()
-            return DiffEntry.Delete(deletePeek.first)
-        }
-        return consumeIf<Token.Block>()
-    }
-
     private class BlockParser(
         private val insertIndex: BlockIndex,
         private val deleteIndex: BlockIndex,
-        private val cursor: ReplaceAwareEditScriptCursor<Token>,
+        private val cursor: TokenCursorV2,
         private val producer: DiffProducerV2<*>,
         private val insertedBlock: Boolean,
     ) {
@@ -340,7 +330,7 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
     }
 }
 
-private fun EditV2.Block.Type.kind(): BlockKind = when (this) {
+internal fun EditV2.Block.Type.kind(): BlockKind = when (this) {
     EditV2.Block.Type.TITLE2, EditV2.Block.Type.TITLE3, EditV2.Block.Type.TITLE4, EditV2.Block.Type.PARAGRAPH -> BlockKind.TEXT
     EditV2.Block.Type.ITEM_LIST, EditV2.Block.Type.NUMBERED_LIST -> BlockKind.LIST
     EditV2.Block.Type.TABLE -> BlockKind.TABLE
