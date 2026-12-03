@@ -58,8 +58,8 @@ object EndretUforetrygdPGAInntektNesteArFelles {
             }
             paragraph {
                 table(header = {
-                    column { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
-                    column(alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
+                    column(columnSpan = 7) { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
+                    column(columnSpan = 3, alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
                 })
                 {
                     row {
@@ -271,10 +271,20 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-15 til 12-16 og 22-12" }
                     )
                 }
-                showIf(data.uforetrygd.begrensningFribelop) {
+                showIf(data.uforetrygd.begrensningFribelop and (data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
+                    text(
+                        bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                        nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                    )
+                }.orShowIf(data.uforetrygd.begrensningFribelop) {
                     text(
                         bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
                         nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                    )
+                }.orShowIf(data.sokerMottarApIlaAret or data.opphorDato.notNull()) {
+                    text(
+                        bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                        nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
                     )
                 }
                 text(
