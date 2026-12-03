@@ -226,7 +226,7 @@ test.describe("Brevbehandler", () => {
     });
   }
 
-  test("viser ikke førsteside når feature toggle er av", async ({ page }) => {
+  test("viser førsteside uavhengig av feature toggle", async ({ page }) => {
     await stubFoerstesideFeatureToggle(page, false);
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
@@ -238,7 +238,10 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
     await openBrevCard(page, kladdBrev.brevtittel);
 
-    await expect(page.getByRole("checkbox", { name: "Førsteside" })).not.toBeVisible();
+    const foersteside = page.getByRole("checkbox", { name: "Førsteside" });
+    await expect(foersteside).toBeVisible();
+    await expect(foersteside).toBeEnabled();
+    await expect(foersteside).not.toBeChecked();
   });
 
   test("viser førsteside som skrivebeskyttet når brevet er klart for sending/attestering", async ({ page }) => {
