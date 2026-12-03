@@ -67,8 +67,14 @@ jobs:
         run: |
           tags=""
           for target in $GRADLE_TARGETS; do
-            version=$(./gradlew -q ":$target:properties" | sed -n 's/^version: //p')
-            tags="$tags ${target##*:}-$version"
+            properties=$(./gradlew -q ":$target:properties")
+            version=$(echo "$properties" | sed -n 's/^version: //p')
+            path=$(echo "$properties" | sed -n "s|^projectDir: $GITHUB_WORKSPACE/||p")
+            if [ -z "$version" ] || [ "$version" = "unspecified" ] || [ -z "$path" ]; then
+              echo "Fant ikke versjon eller sti for $target" >&2
+              exit 1
+            fi
+            tags="$tags ${target##*:}-$version:$path"
           done
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
       - name: "Release maven manually"
@@ -91,20 +97,34 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: "Opprett GitHub-release"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
           TAGS: ${{ needs.release.outputs.tags }}
           SHA: ${{ github.sha }}
         run: |
-          for tag in $TAGS; do
+          for entry in $TAGS; do
+            tag="${entry%%:*}"
+            path="${entry#*:}"
             if gh release view "$tag" > /dev/null 2>&1; then
               echo "Release $tag finnes allerede, hopper over."
               continue
             fi
             artifact="${tag%-*}"
-            previous=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep -E "^${artifact}-[^-]+$" | head -n 1 || true)
-            gh release create "$tag" --target "$SHA" --title "$tag" --generate-notes --latest=false ${previous:+--notes-start-tag "$previous"}
+            previous=$(git tag --list --sort=-v:refname | grep -E "^${artifact}-[^-]+$" | head -n 1 || true)
+            notes="$RUNNER_TEMP/$tag.md"
+            if [ -z "$previous" ]; then
+              echo "Første GitHub-release for \`$artifact\`." > "$notes"
+            else
+              git log --format='- %s (%h)' "$previous..$SHA" -- "$path" > "$notes"
+              if [ ! -s "$notes" ]; then
+                echo "Ingen endringer i \`$path\` siden $previous." > "$notes"
+              fi
+            fi
+            gh release create "$tag" --target "$SHA" --title "$tag" --notes-file "$notes" --latest=false
             echo "Opprettet release \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
           done
