@@ -45,7 +45,7 @@ object KlageBeslutningOmVedtaketSkalIverksettesPE : RedigerbarTemplate<EmptyRedi
 
         title {
 
-            ifNotNull(beslutningOmVedtaketSkalIverksettes) {
+
                 showIf(beslutningOmVedtaketSkalIverksettes.isOneOf(BeslutningOmVedtaketSkalIverksettes.IVERKSETTES)) {
                     text(bokmal { +"Vi har besluttet at vedtaket skal iverksettes " })
                 }.orShowIf(beslutningOmVedtaketSkalIverksettes.isOneOf(BeslutningOmVedtaketSkalIverksettes.IKKE_IVERKSETTES)) {
@@ -61,7 +61,7 @@ object KlageBeslutningOmVedtaketSkalIverksettesPE : RedigerbarTemplate<EmptyRedi
                 }
                 text(bokmal { +"iverksettes" })
             }
-        }
+
         outline {
             ifNotNull(beslutningOmVedtaketSkalIverksettes) {
                 paragraph {
