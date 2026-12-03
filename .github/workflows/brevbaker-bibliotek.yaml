@@ -16,6 +16,7 @@ on:
       - "gradle/published/**"
       - ".github/workflows/.release.yaml"
       - ".github/workflows/brevbaker-bibliotek.yaml"
+      - ".github/scripts/check-published-versions.sh"
       - "gradle/wrapper/gradle-wrapper.jar"
       - "gradle/wrapper/gradle-wrapper.properties"
   push:
@@ -44,6 +45,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  versjonssjekk:
+    name: "Sjekk at versjon er økt for endrede artefakter"
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: "Sjekk versjoner"
+        run: bash .github/scripts/check-published-versions.sh HEAD^1 HEAD
+
   abi:
     name: "Finn endrede artefakter"
     runs-on: ubuntu-latest
@@ -167,7 +182,7 @@ jobs:
 
   klarTilMerge:
     name: "Klar til merge"
-    needs: [ release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
+    needs: [ versjonssjekk, release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     permissions:
