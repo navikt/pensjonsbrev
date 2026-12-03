@@ -28,7 +28,7 @@ interface DiffProducerV2<R> {
     fun textContent(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<TextContentInfo>) {}
     // Fires for word-level changes within a Text node whose surrounding node is not being reported via
     // textContent (i.e. some of its words survived, were reused, or it's otherwise still "there" in some form).
-    fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<TextSegment>) {}
+    fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<TextSegment>, insertionOnlyAnchor: Boolean = false) {}
 
     fun build(): R
 }

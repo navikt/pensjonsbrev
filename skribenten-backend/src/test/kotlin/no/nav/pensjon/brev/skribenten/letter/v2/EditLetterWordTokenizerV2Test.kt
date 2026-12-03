@@ -11,6 +11,7 @@ import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.ItemIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.TableCellContentIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.TableCellIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.TableRowIndex
+import no.nav.pensjon.brev.skribenten.letter.v2.EditLetterWordTokenizerV2.BlockKind
 import no.nav.pensjon.brev.skribenten.letter.v2.EditLetterWordTokenizerV2.Token
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block.Table.ColumnAlignment.LEFT
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block.Table.ColumnAlignment.RIGHT
@@ -118,13 +119,13 @@ class EditLetterWordTokenizerV2Test {
             listOf(
                 Token.Block(null, ITEM_LIST),
                 Token.Item(null),
-                Token.Text.Literal(null, FontType.PLAIN),
-                Token.Word("item"),
-                Token.Word("one"),
+                Token.Text.Literal(null, FontType.PLAIN, BlockKind.LIST),
+                Token.Word("item", BlockKind.LIST),
+                Token.Word("one", BlockKind.LIST),
                 Token.Item(null),
-                Token.Text.Literal(null, FontType.PLAIN),
-                Token.Word("item"),
-                Token.Word("two"),
+                Token.Text.Literal(null, FontType.PLAIN, BlockKind.LIST),
+                Token.Word("item", BlockKind.LIST),
+                Token.Word("two", BlockKind.LIST),
             ),
             tokens
         )
@@ -137,8 +138,8 @@ class EditLetterWordTokenizerV2Test {
             listOf(
                 Token.Block(null, NUMBERED_LIST),
                 Token.Item(null),
-                Token.Text.Literal(null, FontType.PLAIN),
-                Token.Word("one"),
+                Token.Text.Literal(null, FontType.PLAIN, BlockKind.LIST),
+                Token.Word("one", BlockKind.LIST),
             ),
             tokens
         )
@@ -159,14 +160,14 @@ class EditLetterWordTokenizerV2Test {
                 Token.Block(null, TABLE),
                 Token.TableHeader(null),
                 Token.ColumnSpec(null, LEFT, 1),
-                Token.Text.Literal(null, FontType.PLAIN),
-                Token.Word("col"),
-                Token.Word("header"),
+                Token.Text.Literal(null, FontType.PLAIN, BlockKind.TABLE),
+                Token.Word("col", BlockKind.TABLE),
+                Token.Word("header", BlockKind.TABLE),
                 Token.Row(null),
                 Token.Cell(null),
-                Token.Text.Literal(null, FontType.PLAIN),
-                Token.Word("cell"),
-                Token.Word("body"),
+                Token.Text.Literal(null, FontType.PLAIN, BlockKind.TABLE),
+                Token.Word("cell", BlockKind.TABLE),
+                Token.Word("body", BlockKind.TABLE),
             ),
             tokens
         )
@@ -192,7 +193,7 @@ class EditLetterWordTokenizerV2Test {
             override fun cell(insertIndex: TableCellIndex, deleteIndex: TableCellIndex, change: Change<DiffProducerV2.CellInfo>) {
                 calls.add(Triple(insertIndex, deleteIndex, change))
             }
-            override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>) {
+            override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>, insertionOnlyAnchor: Boolean) {
                 calls.add(Triple(insertIndex, deleteIndex, change))
             }
             override fun build() = calls.toList()
@@ -309,8 +310,8 @@ class EditLetterWordTokenizerV2Test {
         assertEquals(
             listOf(
                 Triple(BlockIndex(1), BlockIndex(1), Change.Insert(DiffProducerV2.BlockInfo(null, ITEM_LIST))),
-                Triple(ItemIndex(1, 0), ItemIndex(1, 0), Change.Insert(DiffProducerV2.ItemInfo(null))),
-                Triple(ItemContentIndex(1, 0, 0), ItemContentIndex(1, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 5, "hello"))),
+                Triple(ItemIndex(1, 0), ItemIndex(0, 0), Change.Insert(DiffProducerV2.ItemInfo(null))),
+                Triple(ItemContentIndex(1, 0, 0), ItemContentIndex(0, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 5, "hello"))),
             ),
             recordCalls(old, new),
         )
@@ -331,7 +332,7 @@ class EditLetterWordTokenizerV2Test {
         assertEquals(
             listOf(
                 Triple(BlockIndex(1), BlockIndex(1), Change.Delete(DiffProducerV2.BlockInfo(null, ITEM_LIST))),
-                Triple(ItemIndex(1, 0), ItemIndex(1, 0), Change.Delete(DiffProducerV2.ItemInfo(null))),
+                Triple(ItemIndex(0, 0), ItemIndex(1, 0), Change.Delete(DiffProducerV2.ItemInfo(null))),
             ),
             recordCalls(old, new),
         )
@@ -383,11 +384,11 @@ class EditLetterWordTokenizerV2Test {
         assertEquals(
             listOf(
                 Triple(BlockIndex(1), BlockIndex(1), Change.Insert(DiffProducerV2.BlockInfo(null, TABLE))),
-                Triple(ColumnSpecIndex(1, 0), ColumnSpecIndex(1, 0), Change.Insert(DiffProducerV2.ColumnSpecInfo(null, LEFT, 1))),
-                Triple(ColumnSpecContentIndex(1, 0, 0), ColumnSpecContentIndex(1, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 6, "header"))),
-                Triple(TableRowIndex(1, 0), TableRowIndex(1, 0), Change.Insert(DiffProducerV2.RowInfo(null))),
-                Triple(TableCellIndex(1, 0, 0), TableCellIndex(1, 0, 0), Change.Insert(DiffProducerV2.CellInfo(null))),
-                Triple(TableCellContentIndex(1, 0, 0, 0), TableCellContentIndex(1, 0, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 4, "body"))),
+                Triple(ColumnSpecIndex(1, 0), ColumnSpecIndex(0, 0), Change.Insert(DiffProducerV2.ColumnSpecInfo(null, LEFT, 1))),
+                Triple(ColumnSpecContentIndex(1, 0, 0), ColumnSpecContentIndex(0, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 6, "header"))),
+                Triple(TableRowIndex(1, 0), TableRowIndex(0, 0), Change.Insert(DiffProducerV2.RowInfo(null))),
+                Triple(TableCellIndex(1, 0, 0), TableCellIndex(0, 0, 0), Change.Insert(DiffProducerV2.CellInfo(null))),
+                Triple(TableCellContentIndex(1, 0, 0, 0), TableCellContentIndex(0, 0, 0, 0), Change.Insert(DiffProducerV2.TextSegment(0, 4, "body"))),
             ),
             recordCalls(old, new),
         )
@@ -607,7 +608,7 @@ class EditLetterWordTokenizerV2Test {
         assertEquals(
             listOf(
                 Triple(BlockIndex(1), BlockIndex(1), Change.Insert(DiffProducerV2.BlockInfo(null, PARAGRAPH))),
-                Triple(BlockContentIndex(1, 0), BlockContentIndex(1, 0), Change.Delete(DiffProducerV2.TextSegment(4, 7, "ccc"))),
+                Triple(BlockContentIndex(1, 0), BlockContentIndex(0, 0), Change.Delete(DiffProducerV2.TextSegment(4, 7, "ccc"))),
             ),
             recordCalls(old, new),
         )

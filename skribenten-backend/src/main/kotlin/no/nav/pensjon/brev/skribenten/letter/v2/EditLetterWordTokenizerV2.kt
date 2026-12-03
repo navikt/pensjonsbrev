@@ -9,6 +9,7 @@ import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.BlockIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.ItemIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.TableCellIndex
 import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2.TableRowIndex
+import no.nav.pensjon.brev.skribenten.letter.v2.EditLetterWordTokenizerV2.BlockKind
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.FontType
 
 class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV2.Token> {
@@ -32,31 +33,58 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
         class Row(override val id: Int?) : BlockChild, EqualityBy<Row>()
         class Cell(val id: Int?) : Token, EqualityBy<Cell>()
 
-        sealed class Text : TextContent, EqualityBy<Text>(Text::fontType) {
+        sealed class Text : TextContent, EqualityBy<Text>(Text::fontType, Text::blockKind) {
             abstract val fontType: FontType
+            abstract val blockKind: BlockKind
 
-            class Literal(override val id: Int?, override val fontType: FontType) : Text()
-            class Variable(override val id: Int?, override val fontType: FontType) : Text()
+            class Literal(override val id: Int?, override val fontType: FontType, override val blockKind: BlockKind = BlockKind.TEXT) : Text()
+            class Variable(override val id: Int?, override val fontType: FontType, override val blockKind: BlockKind = BlockKind.TEXT) : Text()
         }
 
-        class NewLine(override val id: Int?) : TextContent, EqualityBy<NewLine>()
-        data class Word(val word: String) : Token
+        class NewLine(override val id: Int?, val blockKind: BlockKind = BlockKind.TEXT) : TextContent, EqualityBy<NewLine>(NewLine::blockKind)
+        data class Word(val word: String, val blockKind: BlockKind = BlockKind.TEXT) : Token
     }
+
+    enum class BlockKind { TEXT, LIST, TABLE }
 
     override fun tokenize(letter: EditV2.Letter): List<Token> = Tokenizer(letter).build()
 
     override fun <R> parseTokens(editScript: EditScript<Token>, producer: DiffProducerV2<R>): R {
         val cursor = ReplaceAwareEditScriptCursor(editScript)
-        cursor.forEachIndexed<Token.Block> { insertBlockIdx, deleteBlockIdx, entry ->
-            val insertBlockIndex = BlockIndex(insertBlockIdx)
-            val deleteBlockIndex = BlockIndex(deleteBlockIdx)
-            entry.toChange { DiffProducerV2.BlockInfo(it.id, it.type) }?.let {
-                producer.block(insertBlockIndex, deleteBlockIndex, it)
+        val contentIndices = ReplaceAwareEditScriptCursor.StableIndexState()
+        var insertBlockIdx = 0
+        var deleteBlockIdx = 0
+        var insertBlockIndex = BlockIndex(0)
+        var deleteBlockIndex = BlockIndex(0)
+        while (true) {
+            val entry = cursor.consumeBlock() ?: break
+            if (entry !is DiffEntry.Delete) {
+                insertBlockIndex = BlockIndex(insertBlockIdx)
+                contentIndices.resetInsertSide()
             }
-            BlockParser(insertBlockIndex, deleteBlockIndex, cursor, producer).parse()
+            if (entry !is DiffEntry.Insert) {
+                deleteBlockIndex = BlockIndex(deleteBlockIdx)
+                contentIndices.resetDeleteSide()
+            }
+            entry.toChange { DiffProducerV2.BlockInfo(it.id, it.type) }?.let {
+                producer.block(BlockIndex(insertBlockIdx), BlockIndex(deleteBlockIdx), it)
+            }
+            BlockParser(insertBlockIndex, deleteBlockIndex, cursor, producer, entry is DiffEntry.Insert).parse(contentIndices)
+            if (entry !is DiffEntry.Delete) insertBlockIdx++
+            if (entry !is DiffEntry.Insert) deleteBlockIdx++
         }
         require(!cursor.hasNext) { "Not all tokens were consumed, next: ${cursor.peek()}" }
         return producer.build()
+    }
+
+    private fun ReplaceAwareEditScriptCursor<Token>.consumeBlock(): DiffEntry<Token.Block>? {
+        val insertPeek = insertCursor.peekBoth<Token.Block>()
+        val deletePeek = deleteCursor.peekBoth<Token.Block>()
+        if (insertPeek?.second != null && deletePeek?.second != null && insertPeek.first.type.kind() != deletePeek.first.type.kind()) {
+            deleteCursor.requireAndConsume<Token.Block>()
+            return DiffEntry.Delete(deletePeek.first)
+        }
+        return consumeIf<Token.Block>()
     }
 
     private class BlockParser(
@@ -64,10 +92,11 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
         private val deleteIndex: BlockIndex,
         private val cursor: ReplaceAwareEditScriptCursor<Token>,
         private val producer: DiffProducerV2<*>,
+        private val insertedBlock: Boolean,
     ) {
-        fun parse() {
+        fun parse(contentIndices: ReplaceAwareEditScriptCursor.StableIndexState) {
             consumeTableHeader()
-            cursor.forEachIndexedStable<Token.BlockChild> { indices, entry ->
+            cursor.forEachIndexedStable<Token.BlockChild>(contentIndices) { indices, entry ->
                 when (entry.token) {
                     is Token.TextContent ->
                         consumeTextContent(
@@ -141,7 +170,9 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
                     if (isWholeNodeGone) {
                         producer.textContent(insertIndex, deleteIndex, Change.Delete(DiffProducerV2.TextContentInfo(entry.token.id)))
                     } else {
-                        changes.forEach { producer.textSegment(insertIndex, stableDeleteIndex, it) }
+                        changes.forEach {
+                            producer.textSegment(insertIndex, stableDeleteIndex, it, insertionOnlyAnchor = insertedBlock && it is Change.Insert)
+                        }
                     }
                     return isWholeNodeGone && entry !is DiffEntry.Delete
                 }
@@ -206,7 +237,10 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
 
     private class Tokenizer(letter: EditV2.Letter) : EditLetterVisitorV2<Token>(letter.blocks) {
 
+        private var blockKind = BlockKind.TEXT
+
         override fun visit(block: EditV2.Block) {
+            blockKind = block.type.kind()
             emit(Token.Block(block.id, block.type))
             super.visit(block)
         }
@@ -237,24 +271,24 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
         }
 
         override fun visit(text: EditV2.Text.Literal) {
-            emit(Token.Text.Literal(text.id, text.editedFontType ?: text.fontType))
+            emit(Token.Text.Literal(text.id, text.editedFontType ?: text.fontType, blockKind))
             emitWords(text.editedText ?: text.text)
             super.visit(text)
         }
 
         override fun visit(text: EditV2.Text.Variable) {
-            emit(Token.Text.Variable(text.id, text.fontType))
+            emit(Token.Text.Variable(text.id, text.fontType, blockKind))
             emitWords(text.text)
             super.visit(text)
         }
 
         override fun visit(text: EditV2.Text.NewLine) {
-            emit(Token.NewLine(text.id))
+            emit(Token.NewLine(text.id, blockKind))
             super.visit(text)
         }
 
         private fun emitWords(text: String) =
-            text.split(' ').forEach { word -> emit(Token.Word(word)) }
+            text.split(' ').forEach { word -> emit(Token.Word(word, blockKind)) }
     }
 
     @ConsistentCopyVisibility
@@ -304,4 +338,10 @@ class EditLetterWordTokenizerV2 : EditLetterTokenizerV2<EditLetterWordTokenizerV
             fun segments(): List<DiffProducerV2.TextSegment> = completed + listOfNotNull(current)
         }
     }
+}
+
+private fun EditV2.Block.Type.kind(): BlockKind = when (this) {
+    EditV2.Block.Type.TITLE2, EditV2.Block.Type.TITLE3, EditV2.Block.Type.TITLE4, EditV2.Block.Type.PARAGRAPH -> BlockKind.TEXT
+    EditV2.Block.Type.ITEM_LIST, EditV2.Block.Type.NUMBERED_LIST -> BlockKind.LIST
+    EditV2.Block.Type.TABLE -> BlockKind.TABLE
 }

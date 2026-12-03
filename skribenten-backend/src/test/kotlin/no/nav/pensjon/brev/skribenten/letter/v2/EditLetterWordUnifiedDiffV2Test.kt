@@ -387,6 +387,20 @@ class EditLetterWordUnifiedDiffV2Test {
     }
 
     @Test
+    fun `table replaced by paragraph shows the table as deleted and only inserts in the paragraph`() {
+        val old = editedLetter {
+            table {
+                header { colSpec { literal(text = "col") } }
+                row { cell { literal(text = "body") } }
+            }
+        }
+        val new = editedLetter { paragraph { literal(text = "hello") } }
+        val diff = wordDiff.unifiedDiff(old, new)
+        assertEquals(mapOf(0 to listOf(old.blocks[0])), diff.deletedBlocks)
+        assertEquals(mapOf(0 to textBlockEdit(inserts = listOf(TextSegment(0, 5)))), diff.editedBlocks)
+    }
+
+    @Test
     fun `inserted list block produces inserts in a ListBlockEdit at its position`() {
         val old = editedLetter {
             paragraph { literal(text = "before") }

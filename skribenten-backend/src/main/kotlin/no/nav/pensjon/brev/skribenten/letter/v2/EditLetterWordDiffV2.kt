@@ -26,7 +26,7 @@ class EditLetterWordDiffV2 {
         private val inserts = mutableListOf<DiffSegmentV2>()
         private val deletes = mutableListOf<DiffSegmentV2>()
 
-        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>) {
+        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>, insertionOnlyAnchor: Boolean) {
             when (change) {
                 is Change.Delete -> deletes.add(DiffSegmentV2(deleteIndex, change.old.startOffset, change.old.endOffset))
                 is Change.Insert -> inserts.add(DiffSegmentV2(insertIndex, change.new.startOffset, change.new.endOffset))
@@ -60,16 +60,9 @@ class EditLetterWordDiffV2 {
         // container and the very next surviving sibling can end up sharing the same insertIndex (they're both
         // "at" the same unified position), which would make isAncestorDeleted wrongly conflate them.
         private val deletedPositions = mutableSetOf<ContentIndexV2>()
-        private val oldBlocksReplacedByOtherKind = mutableSetOf<Int>()
 
         private fun isAncestorDeleted(deleteIndex: ContentIndexV2): Boolean =
             generateSequence(deleteIndex.parent(), ContentIndexV2::parent).any { it in deletedPositions }
-
-        private fun isOldSideIgnored(deleteIndex: ContentIndexV2): Boolean =
-            isAncestorDeleted(deleteIndex) || deleteIndex.blockIndex in oldBlocksReplacedByOtherKind
-
-        private fun isNewSideIgnored(deleteIndex: ContentIndexV2): Boolean =
-            isAncestorDeleted(deleteIndex) && deleteIndex.blockIndex !in oldBlocksReplacedByOtherKind
 
         private inline fun <reified E : MutableBlockEdit> blockEdit(blockIndex: Int, create: () -> E): E =
             editedBlocks.getOrPut(blockIndex, create) as E
@@ -94,21 +87,14 @@ class EditLetterWordDiffV2 {
         }
 
         override fun block(insertIndex: ContentIndexV2.BlockIndex, deleteIndex: ContentIndexV2.BlockIndex, change: Change<DiffProducerV2.BlockInfo>) {
-            when (change) {
-                is Change.Delete -> {
-                    deletedPositions += deleteIndex
-                    deletedBlocks.getOrPut(insertIndex.blockIndex) { mutableListOf() }.add(old.blocks[deleteIndex.blockIndex])
-                }
-                is Change.Replace -> if (change.old.type.kind() != change.new.type.kind()) {
-                    oldBlocksReplacedByOtherKind += deleteIndex.blockIndex
-                    deletedBlocks.getOrPut(insertIndex.blockIndex) { mutableListOf() }.add(old.blocks[deleteIndex.blockIndex])
-                }
-                is Change.Insert -> Unit
+            if (change is Change.Delete) {
+                deletedPositions += deleteIndex
+                deletedBlocks.getOrPut(insertIndex.blockIndex) { mutableListOf() }.add(old.blocks[deleteIndex.blockIndex])
             }
         }
 
         override fun item(insertIndex: ContentIndexV2.ItemIndex, deleteIndex: ContentIndexV2.ItemIndex, change: Change<DiffProducerV2.ItemInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
+            if (isAncestorDeleted(deleteIndex)) return
             if (change is Change.Delete) {
                 deletedPositions += deleteIndex
                 val oldList = old.blocks[deleteIndex.blockIndex] as EditV2.Block.ListBlock
@@ -119,7 +105,7 @@ class EditLetterWordDiffV2 {
         }
 
         override fun columnSpec(insertIndex: ContentIndexV2.ColumnSpecIndex, deleteIndex: ContentIndexV2.ColumnSpecIndex, change: Change<DiffProducerV2.ColumnSpecInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
+            if (isAncestorDeleted(deleteIndex)) return
             if (change is Change.Delete) {
                 deletedPositions += deleteIndex
                 val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
@@ -130,7 +116,7 @@ class EditLetterWordDiffV2 {
         }
 
         override fun row(insertIndex: ContentIndexV2.TableRowIndex, deleteIndex: ContentIndexV2.TableRowIndex, change: Change<DiffProducerV2.RowInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
+            if (isAncestorDeleted(deleteIndex)) return
             if (change is Change.Delete) {
                 deletedPositions += deleteIndex
                 val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
@@ -141,7 +127,7 @@ class EditLetterWordDiffV2 {
         }
 
         override fun cell(insertIndex: ContentIndexV2.TableCellIndex, deleteIndex: ContentIndexV2.TableCellIndex, change: Change<DiffProducerV2.CellInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
+            if (isAncestorDeleted(deleteIndex)) return
             if (change is Change.Delete) {
                 deletedPositions += deleteIndex
                 val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
@@ -153,29 +139,25 @@ class EditLetterWordDiffV2 {
 
         override fun textContent(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextContentInfo>) {
             if (change !is Change.Delete) return
-            if (isOldSideIgnored(deleteIndex)) return
+            if (isAncestorDeleted(deleteIndex)) return
 
             val (edit, contentIndex) = textOnlyEditFor(insertIndex)
             edit.deletedContent.getOrPut(contentIndex) { mutableListOf() }.add(textAt(deleteIndex))
         }
 
-        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>) {
-            val insert = when (change) {
-                is Change.Insert -> change.new
-                is Change.Replace -> change.new
-                is Change.Delete -> null
-            }?.takeUnless { isNewSideIgnored(deleteIndex) }
-            val delete = when (change) {
-                is Change.Delete -> change.old
-                is Change.Replace -> change.old
-                is Change.Insert -> null
-            }?.takeUnless { isOldSideIgnored(deleteIndex) }
-            if (insert == null && delete == null) return
+        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>, insertionOnlyAnchor: Boolean) {
+            if (!insertionOnlyAnchor && isAncestorDeleted(deleteIndex)) return
 
             val (edit, contentIndex) = textOnlyEditFor(insertIndex)
             val textEdit = edit.textEdits.getOrPut(contentIndex) { MutableTextEdit() }
-            insert?.let { textEdit.inserts.add(TextSegment(it.startOffset, it.endOffset)) }
-            delete?.let { textEdit.deletes.add(DeletedTextSegment(it.startOffset, it.endOffset, it.text)) }
+            when (change) {
+                is Change.Insert -> textEdit.inserts.add(TextSegment(change.new.startOffset, change.new.endOffset))
+                is Change.Delete -> textEdit.deletes.add(DeletedTextSegment(change.old.startOffset, change.old.endOffset, change.old.text))
+                is Change.Replace -> {
+                    textEdit.inserts.add(TextSegment(change.new.startOffset, change.new.endOffset))
+                    textEdit.deletes.add(DeletedTextSegment(change.old.startOffset, change.old.endOffset, change.old.text))
+                }
+            }
         }
 
         private fun textAt(index: ContentIndexV2): EditV2.Text = when (index) {
@@ -194,14 +176,6 @@ class EditLetterWordDiffV2 {
             editedBlocks = editedBlocks.mapValues { it.value.build() },
             deletedBlocks = deletedBlocks.mapValues { it.value.toList() },
         )
-
-        private enum class BlockKind { TEXT, LIST, TABLE }
-
-        private fun EditV2.Block.Type.kind(): BlockKind = when (this) {
-            EditV2.Block.Type.TITLE2, EditV2.Block.Type.TITLE3, EditV2.Block.Type.TITLE4, EditV2.Block.Type.PARAGRAPH -> BlockKind.TEXT
-            EditV2.Block.Type.ITEM_LIST, EditV2.Block.Type.NUMBERED_LIST -> BlockKind.LIST
-            EditV2.Block.Type.TABLE -> BlockKind.TABLE
-        }
 
         private sealed class MutableBlockEdit {
             abstract fun build(): BlockEdit

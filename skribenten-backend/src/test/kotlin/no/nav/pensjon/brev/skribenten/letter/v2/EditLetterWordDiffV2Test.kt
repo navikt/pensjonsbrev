@@ -228,7 +228,7 @@ class EditLetterWordDiffV2Test {
             inserts,
         )
         assertEquals(
-            listOf(DiffSegmentV2(BlockContentIndex(1, 0), 6, 11)),
+            listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 11)),
             deletes,
         )
     }
@@ -247,5 +247,18 @@ class EditLetterWordDiffV2Test {
         val (inserts, deletes) = wordDiff.diff(old, new)
         assertEquals(listOf(DiffSegmentV2(ItemContentIndex(1, 0, 0), 0, 8)), inserts)
         assertEquals(emptyList<DiffSegmentV2>(), deletes)
+    }
+
+    @Test
+    fun `table replaced by paragraph reports inserts at the paragraph's index`() {
+        val old = editedLetter {
+            table {
+                header { colSpec { literal(text = "col") } }
+                row { cell { literal(text = "body") } }
+            }
+        }
+        val new = editedLetter { paragraph { literal(text = "hello") } }
+        val (inserts) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 5)), inserts)
     }
 }
