@@ -24,7 +24,10 @@ jobs:
   release:
     runs-on: "ubuntu-latest"
     permissions:
+      contents: read
       packages: write
+    outputs:
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +59,18 @@ jobs:
           tasks=""
           for target in $GRADLE_TARGETS; do tasks="$tasks :$target:publish"; done
           ./gradlew $tasks -Dorg.gradle.configuration-cache=false
+      - name: "Finn release-tagger"
+        id: tags
+        if: ${{ github.ref == 'refs/heads/main' && inputs.changes == 'true' }}
+        env:
+          GRADLE_TARGETS: ${{ inputs.gradleTarget }}
+        run: |
+          tags=""
+          for target in $GRADLE_TARGETS; do
+            version=$(./gradlew -q ":$target:properties" | sed -n 's/^version: //p')
+            tags="$tags ${target##*:}-$version"
+          done
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
       - name: "Release maven manually"
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.changes == 'true'
         env:
@@ -67,3 +82,29 @@ jobs:
           version="0-$(TZ="Europe/Oslo" date +%Y.%m.%d-%H.%M)-$(git rev-parse --short=12 HEAD)"
           ./gradlew -Pversion=$version $tasks -Dorg.gradle.configuration-cache=false
           echo "Released version: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # Skilt fra release slik at Gradle aldri kjører med skrivetilgang til repoet.
+  github-release:
+    needs: release
+    if: ${{ needs.release.outputs.tags != '' }}
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+    steps:
+      - name: "Opprett GitHub-release"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAGS: ${{ needs.release.outputs.tags }}
+          SHA: ${{ github.sha }}
+        run: |
+          for tag in $TAGS; do
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "Release $tag finnes allerede, hopper over."
+              continue
+            fi
+            artifact="${tag%-*}"
+            previous=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep -E "^${artifact}-[^-]+$" | head -n 1 || true)
+            gh release create "$tag" --target "$SHA" --title "$tag" --generate-notes --latest=false ${previous:+--notes-start-tag "$previous"}
+            echo "Opprettet release \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          done
