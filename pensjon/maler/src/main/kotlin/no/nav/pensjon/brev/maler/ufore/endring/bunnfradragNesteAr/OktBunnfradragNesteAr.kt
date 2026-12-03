@@ -136,8 +136,8 @@ object OktBunnfradragNesteAr {
                 }
                 paragraph {
                     table(header = {
-                        column { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
-                        column(alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
+                        column(columnSpan = 7) { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
+                        column(columnSpan = 3, alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
                     }) {
                         row {
                             cell {
