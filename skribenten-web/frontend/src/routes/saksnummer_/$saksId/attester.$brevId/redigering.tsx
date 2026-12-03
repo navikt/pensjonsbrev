@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
-import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
 import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
@@ -217,7 +216,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     select: (search: Record<string, unknown>) => search?.debug === "true" || search?.debug === true,
   });
 
-  const diffFeatureToggle = useQuery(getFeatureToggle("diff"));
   const [diffMenuElement, setDiffMenuElement] = useState<HTMLDivElement | null>(null);
   const [diffTogglesElement, setDiffTogglesElement] = useState<HTMLDivElement | null>(null);
 
@@ -501,18 +499,16 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                   >
                     <ManagedLetterEditor
                       diffToggleMenu={
-                        diffFeatureToggle.data?.enabled === true && (
-                          <>
-                            <AttestantDiffMenu
-                              onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
-                              ref={setDiffMenuElement}
-                              status={attestantDiff.status}
-                              toggles={attestantDiff.toggles}
-                              togglesRef={setDiffTogglesElement}
-                            />
-                            <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
-                          </>
-                        )
+                        <>
+                          <AttestantDiffMenu
+                            onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
+                            ref={setDiffMenuElement}
+                            status={attestantDiff.status}
+                            toggles={attestantDiff.toggles}
+                            togglesRef={setDiffTogglesElement}
+                          />
+                          <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
+                        </>
                       }
                       error={error}
                       freeze={freeze}
