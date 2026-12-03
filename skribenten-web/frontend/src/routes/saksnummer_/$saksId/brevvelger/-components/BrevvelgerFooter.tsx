@@ -38,6 +38,7 @@ const BrevvelgerFooter = (props: {
         </Button>
         {props.onSubmitClick && (
           <Button
+            data-color="success"
             data-testid="order-letter"
             loading={mutationState.at(-1)?.status === "pending"}
             onClick={props.onSubmitClick.onClick}
