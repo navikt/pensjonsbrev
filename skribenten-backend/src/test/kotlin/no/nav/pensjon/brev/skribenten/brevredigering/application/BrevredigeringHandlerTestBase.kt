@@ -2,7 +2,6 @@
 
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
-import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +23,10 @@ import no.nav.pensjon.brev.skribenten.*
 import no.nav.pensjon.brev.skribenten.auth.*
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.GenererFoerstesideResponse
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.Loepenummer
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.lagPdf
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.*
@@ -200,7 +202,7 @@ abstract class BrevredigeringHandlerTestBase {
                         override val foerstesidegenerator = OboClientConfig(url = "http://localhost", scope = "test")
                     },
                     authService = FakeAuthService,
-                    clientEngine = MockEngine { respond("", HttpStatusCode.OK) },
+                    clientEngine = mockEngine(GenererFoerstesideResponse(foersteside = lagPdf("Førsteside"), loepenummer = Loepenummer("123456789"))),
                 ),
             ),
             pdfVedleggAppender = object : PDFVedleggAppender {
