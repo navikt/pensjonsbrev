@@ -23,7 +23,6 @@ test.describe("nyhet om diff-menyen for attestant", () => {
     await setupSakStubs(page);
     await givenUser(page, true);
 
-    await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
     await page.route(ATTESTERING_URL, (route) => route.fulfill({ json: defaultLetter }));
     await page.route(
       "**/bff/skribenten-backend/sak/123456/brev/1/attestering/redigertBrev?frigiReservasjon=*",

@@ -39,7 +39,6 @@ test.describe("varslingsklokke i toppmenyen", () => {
     await page.route("**/bff/skribenten-backend/me/userinfo", (route) =>
       route.fulfill({ json: { navident: "Z990297", name: "F_Z990297 E_Z990297", erAttestant: true } }),
     );
-    await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
       route.fulfill({ json: defaultLetter }),
     );
@@ -198,7 +197,6 @@ test("viser ikke klokken når nyhetsvarsling er skrudd av, men gjennomgangen sta
   await page.route("**/bff/skribenten-backend/me/userinfo", (route) =>
     route.fulfill({ json: { navident: "Z990297", name: "F_Z990297 E_Z990297", erAttestant: true } }),
   );
-  await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
     route.fulfill({ json: defaultLetter }),
   );
