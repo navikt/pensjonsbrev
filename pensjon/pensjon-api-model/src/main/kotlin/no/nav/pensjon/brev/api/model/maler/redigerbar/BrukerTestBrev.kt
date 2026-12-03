@@ -22,4 +22,6 @@ data class BrukerTestBrevDto(
         OSTEKAKE("Ostekake"),
         KAKENERLOEGN("Kaken er en løgn"),
     }
+
+    // endring her
 }
