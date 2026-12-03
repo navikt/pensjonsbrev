@@ -30,6 +30,7 @@ jobs:
               'mussie009',
               'stainawarjar',
               'behnazsa25',
+              'Karroholm',
               'dependabot',
               'dependabot[bot]',
             ].map(user => user.toLowerCase());
