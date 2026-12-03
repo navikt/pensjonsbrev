@@ -116,6 +116,54 @@ Ved endringer av public-kode i disse modulene - inkludert sletting av metoder el
 
 Mer om dette på https://kotlinlang.org/docs/api-guidelines-backward-compatibility.html
 
+### Utvikle brevmaler og selectors
+
+`@TemplateModelHelpers` genererer selectors med KSP. For å bruke lokale endringer i
+`pensjon-api-model`, `alder-api-model` og `ufoere-api-model` uten å publisere til Maven Local,
+anbefaler vi å legge dette i `~/.gradle/gradle.properties`:
+
+```properties
+localTemplateModels=true
+```
+
+Innstillingen brukes av både terminalen og IDE-en, på tvers av worktrees som bruker samme
+Gradle-brukermappe. Synkroniser Gradle-prosjektet i IDE-en etterpå. Ikke legg innstillingen
+i repoets innsjekkede `gradle.properties`.
+
+Generer bare selectors for modulen du arbeider i, for eksempel alder:
+
+```bash
+./gradlew :alder:maler:kspKotlin
+```
+
+For å regenerere når du lagrer en dataklasse eller mal, la samme kommando kjøre i en terminal:
+
+```bash
+./gradlew :alder:maler:kspKotlin --continuous
+```
+
+Bruk `:pensjon:maler:kspKotlin` eller `:ufoere:maler:kspKotlin` for de andre domenene.
+`:etterlattemaler:kspKotlin` og `:planlegge-pensjon-maler:kspKotlin` kan også kjøres kontinuerlig;
+de har modellene i malmodulen og trenger ikke innstillingen. KSP bygger nødvendige avhengigheter,
+men kompilerer ikke selve malmodulen eller kjører tester.
+
+Bruk `-PlocalTemplateModels=false` for å overstyre innstillingen og bygge mot publiserte
+modellversjoner i én kjøring. Uten innstillingen brukes publiserte modeller som standard;
+du kan da velge lokale modeller for én kjøring med `-PlocalTemplateModels=true`.
+
+Et nytt felt blir tilgjengelig når KSP er ferdig og IDE-en har indeksert utdataene.
+Hvis DTO-en selv er ukjent, kontroller modellmodus og Gradle-synkronisering først.
+Hvis bare selectoren mangler, kontroller at KSP-kjøringen lykkes og at malen er annotert.
+Genererte filer ligger under modulens `build/generated/ksp` og skal ikke redigeres.
+Inkrementell KSP er aktivert. Ved problemer kan du prøve samme kommando med
+`-Pksp.incremental=false`.
+
+Avslutt continuous-kjøringen med Ctrl-D i terminalen (på Windows også Enter), eller stopp
+prosessen. Start den på nytt etter endringer i build-filer, avhengigheter eller Gradle-properties.
+Vanlig kompilering, tester og releasebygg kjøres separat. Lokal modellmodus erstatter ikke
+versjonsbumping og kompatibilitetskrav ved publisering av API-endringer, og publiserte
+fellesbiblioteker må fortsatt være tilgjengelige.
+
 ### Låsing av avhengigheter i biblioteksmodulene
 
 De samme modulene (`brevbaker:brevdata`, `brevbaker:brevbaker-api`, `brevbaker:markup-model`, `brevbaker:markup-dsl`, `brevbaker:dsl` og `brevbaker:core`) bruker Gradles innebygde dependency locking (`dependencyLocking { lockAllConfigurations() }`) for å liste opp avhengigheter i hver sin `gradle.lockfile`.
