@@ -135,8 +135,13 @@ object InntektOgAldersovergangNesteAr {
                     )
                     showIf(begrensningFribelop) {
                         text(
-                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
-                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                        )
+                    }.orShow {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
                         )
                     }
                     text(

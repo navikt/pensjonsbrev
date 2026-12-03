@@ -38,6 +38,7 @@ import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorsk
 import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
+import no.nav.pensjon.brev.template.dsl.expression.and
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.expr
 import no.nav.pensjon.brev.template.dsl.expression.format
@@ -262,10 +263,20 @@ object OktBunnfradragNesteAr {
                         bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
                         nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
                     )
-                    showIf(begrensningFribelop) {
+                    showIf(begrensningFribelop and sokerMottarApIlaAret) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                        )
+                    }.orShowIf(begrensningFribelop) {
                         text(
                             bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
                             nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                        )
+                    }.orShowIf(sokerMottarApIlaAret) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
                         )
                     }
                     text(
