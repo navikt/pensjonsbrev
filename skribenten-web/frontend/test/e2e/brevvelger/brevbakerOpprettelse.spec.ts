@@ -52,10 +52,8 @@ test.describe("Oppretter brevbakerbrev", () => {
       },
     );
 
-    let requestBody: Record<string, unknown> | undefined;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
-        requestBody = route.request().postDataJSON();
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
       }
       return route.fallback();
@@ -72,9 +70,13 @@ test.describe("Oppretter brevbakerbrev", () => {
     await page.locator(":focus").pressSequentially("Alderspensjon");
     await page.getByLabel("Svartid uker").click();
     await page.locator(":focus").pressSequentially("4");
+    const createLetterRequest = page.waitForRequest(
+      (request) => request.url().includes("/bff/skribenten-backend/sak/123456/brev") && request.method() === "POST",
+    );
     await page.getByRole("button", { name: "Fortsett" }).click();
+    const postedRequestBody = (await createLetterRequest).postDataJSON();
 
-    expect(requestBody).toEqual({
+    expect(postedRequestBody).toEqual({
       brevkode: "INFORMASJON_OM_SAKSBEHANDLINGSTID",
       spraak: "NB",
       avsenderEnhetsId: "4405",
@@ -102,10 +104,8 @@ test.describe("Oppretter brevbakerbrev", () => {
       },
     );
 
-    let requestBody: Record<string, unknown> | undefined;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
-        requestBody = route.request().postDataJSON();
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
       }
       return route.fallback();
@@ -118,9 +118,13 @@ test.describe("Oppretter brevbakerbrev", () => {
 
     await page.getByLabel("Mottatt søknad").click();
     await page.locator(":focus").pressSequentially("09.10.2024");
+    const createLetterRequest = page.waitForRequest(
+      (request) => request.url().includes("/bff/skribenten-backend/sak/123456/brev") && request.method() === "POST",
+    );
     await page.getByRole("button", { name: "Fortsett" }).click();
+    const postedRequestBody = (await createLetterRequest).postDataJSON();
 
-    expect(requestBody).toEqual({
+    expect(postedRequestBody).toEqual({
       brevkode: "UT_ORIENTERING_OM_SAKSBEHANDLINGSTID",
       spraak: "NB",
       avsenderEnhetsId: "4405",
@@ -144,10 +148,8 @@ test.describe("Oppretter brevbakerbrev", () => {
       },
     );
 
-    let requestBody: Record<string, unknown> | undefined;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
-        requestBody = route.request().postDataJSON();
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
       }
       return route.fallback();
@@ -155,9 +157,13 @@ test.describe("Oppretter brevbakerbrev", () => {
 
     await page.goto("saksnummer/123456/brevvelger?templateId=PE_BEKREFTELSE_PAA_FLYKTNINGSTATUS");
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
+    const createLetterRequest = page.waitForRequest(
+      (request) => request.url().includes("/bff/skribenten-backend/sak/123456/brev") && request.method() === "POST",
+    );
     await page.getByRole("button", { name: "Fortsett" }).click();
+    const postedRequestBody = (await createLetterRequest).postDataJSON();
 
-    expect(requestBody).toEqual({
+    expect(postedRequestBody).toEqual({
       brevkode: "PE_BEKREFTELSE_PAA_FLYKTNINGSTATUS",
       spraak: "NB",
       avsenderEnhetsId: "4405",

@@ -1,8 +1,12 @@
 package no.nav.pensjon.brev.skribenten.letter.v2
 
-import no.nav.pensjon.brev.skribenten.common.diff.Change
 import no.nav.pensjon.brev.skribenten.common.diff.shortestEditScript
-import no.nav.pensjon.brev.skribenten.letter.v2.EditLetterWordTokenizerV2.Token
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block.Table.Cell
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block.Table.ColumnSpec
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Block.Table.Row
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Item
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Text
 import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.BlockEdit
 import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.DeletedTextSegment
 import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.RowEdit
@@ -12,240 +16,188 @@ import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.TextSegment
 
 class EditLetterWordDiffV2 {
 
-    private val tokenizer = EditLetterWordTokenizerV2()
-
-    fun tokenize(letter: EditV2.Letter): List<Token> = tokenizer.tokenize(letter)
-
-    fun diff(old: EditV2.Letter, new: EditV2.Letter): SplitDiffV2 =
-        tokenizer.parseTokens(shortestEditScript(tokenizer.tokenize(old), tokenizer.tokenize(new)), SplitDiffProducer())
-
-    fun unifiedDiff(old: EditV2.Letter, new: EditV2.Letter): UnifiedDiffV2 =
-        tokenizer.parseTokens(shortestEditScript(tokenizer.tokenize(old), tokenizer.tokenize(new)), UnifiedDiffProducer(old))
-
-    private class SplitDiffProducer : DiffProducerV2<SplitDiffV2> {
-        private val inserts = mutableListOf<DiffSegmentV2>()
-        private val deletes = mutableListOf<DiffSegmentV2>()
-
-        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>) {
-            when (change) {
-                is Change.Delete -> deletes.add(DiffSegmentV2(deleteIndex, change.old.startOffset, change.old.endOffset))
-                is Change.Insert -> inserts.add(DiffSegmentV2(insertIndex, change.new.startOffset, change.new.endOffset))
-                is Change.Replace -> {
-                    inserts.add(DiffSegmentV2(insertIndex, change.new.startOffset, change.new.endOffset))
-                    deletes.add(DiffSegmentV2(deleteIndex, change.old.startOffset, change.old.endOffset))
-                }
-            }
-        }
-
-        override fun build() = SplitDiffV2(inserts.toList(), deletes.toList())
+    fun diff(old: EditV2.Letter, new: EditV2.Letter): SplitDiffV2 {
+        val split = SplitCollector()
+        split.containers(old.blocks, new.blocks, ::blockKey, ::blockSimilarity) { o, oi, n, ni -> split.block(o, oi, n, ni) }
+        return SplitDiffV2(split.inserts.toList(), split.deletes.toList())
     }
 
-    private class UnifiedDiffProducer(private val old: EditV2.Letter) : DiffProducerV2<UnifiedDiffV2> {
-        private val editedBlocks = mutableMapOf<Int, MutableBlockEdit>()
-        private val deletedBlocks = mutableMapOf<Int, MutableList<EditV2.Block>>()
-        private val deletedPositions = mutableSetOf<ContentIndexV2>()
-        private val oldBlocksReplacedByOtherKind = mutableSetOf<Int>()
+    fun unifiedDiff(old: EditV2.Letter, new: EditV2.Letter): UnifiedDiffV2 {
+        val (editedBlocks, deletedBlocks) = containerEdits(old.blocks, new.blocks, ::blockKey, ::blockSimilarity, ::blockEdit)
+        return UnifiedDiffV2(editedBlocks, deletedBlocks)
+    }
 
-        private fun isAncestorDeleted(deleteIndex: ContentIndexV2): Boolean =
-            generateSequence(deleteIndex.parent(), ContentIndexV2::parent).any { it in deletedPositions }
+    private class SplitCollector {
+        val inserts = mutableListOf<DiffSegmentV2>()
+        val deletes = mutableListOf<DiffSegmentV2>()
 
-        private fun isOldSideIgnored(deleteIndex: ContentIndexV2): Boolean =
-            isAncestorDeleted(deleteIndex) || deleteIndex.blockIndex in oldBlocksReplacedByOtherKind
-
-        private fun isNewSideIgnored(deleteIndex: ContentIndexV2): Boolean =
-            isAncestorDeleted(deleteIndex) && deleteIndex.blockIndex !in oldBlocksReplacedByOtherKind
-
-        private inline fun <reified E : MutableBlockEdit> blockEdit(blockIndex: Int, create: () -> E): E =
-            editedBlocks.getOrPut(blockIndex, create) as E
-
-        private fun textBlockEdit(blockIndex: Int) = blockEdit(blockIndex) { MutableBlockEdit.TextBlockEdit() }
-        private fun listBlockEdit(blockIndex: Int) = blockEdit(blockIndex) { MutableBlockEdit.ListBlockEdit() }
-        private fun tableEdit(blockIndex: Int) = blockEdit(blockIndex) { MutableBlockEdit.TableEdit() }
-
-        private fun rowEdit(blockIndex: Int, rowIndex: Int): MutableRowEdit =
-            tableEdit(blockIndex).rowEdits.getOrPut(rowIndex) { MutableRowEdit() }
-
-        private fun textOnlyEditFor(index: ContentIndexV2): Pair<MutableTextOnlyEdit, Int> = when (index) {
-            is ContentIndexV2.BlockContentIndex ->
-                textBlockEdit(index.blockIndex).edit to index.contentIndex
-            is ContentIndexV2.ItemContentIndex ->
-                listBlockEdit(index.blockIndex).itemEdits.getOrPut(index.itemIndex) { MutableTextOnlyEdit() } to index.itemContentIndex
-            is ContentIndexV2.ColumnSpecContentIndex ->
-                tableEdit(index.blockIndex).columnSpecEdits.getOrPut(index.columnIndex) { MutableTextOnlyEdit() } to index.columnContentIndex
-            is ContentIndexV2.TableCellContentIndex ->
-                rowEdit(index.blockIndex, index.rowIndex).cellEdits.getOrPut(index.cellIndex) { MutableTextOnlyEdit() } to index.cellContentIndex
-            else -> error("textOnlyEditFor called with unexpected index: $index")
-        }
-
-        override fun block(insertIndex: ContentIndexV2.BlockIndex, deleteIndex: ContentIndexV2.BlockIndex, change: Change<DiffProducerV2.BlockInfo>) {
-            when (change) {
-                is Change.Delete -> {
-                    deletedPositions += deleteIndex
-                    deletedBlocks.getOrPut(insertIndex.blockIndex) { mutableListOf() }.add(old.blocks[deleteIndex.blockIndex])
+        fun <T : Any> containers(old: List<T>, new: List<T>, key: (T) -> Any, similarity: (T, T) -> Int?, visit: (T?, Int, T?, Int) -> Unit) {
+            for (aligned in align(old, new, key, similarity)) {
+                when (aligned) {
+                    is Aligned.Deleted -> visit(aligned.old, aligned.oldIndex, null, -1)
+                    is Aligned.Match -> if (!aligned.unchanged) visit(aligned.old, aligned.oldIndex, aligned.new, aligned.newIndex)
                 }
-                is Change.Replace -> if (change.old.type.kind() != change.new.type.kind()) {
-                    oldBlocksReplacedByOtherKind += deleteIndex.blockIndex
-                    deletedBlocks.getOrPut(insertIndex.blockIndex) { mutableListOf() }.add(old.blocks[deleteIndex.blockIndex])
+            }
+        }
+
+        fun block(old: Block?, oldIndex: Int, new: Block?, newIndex: Int) {
+            when (new ?: old) {
+                is Block.TextBlock -> texts(
+                    (old as? Block.TextBlock)?.content.orEmpty(), (new as? Block.TextBlock)?.content.orEmpty(),
+                    { ContentIndexV2.BlockContentIndex(oldIndex, it) }, { ContentIndexV2.BlockContentIndex(newIndex, it) },
+                )
+                is Block.ListBlock -> containers((old as? Block.ListBlock)?.items.orEmpty(), (new as? Block.ListBlock)?.items.orEmpty(), ::itemKey, ::itemSimilarity) { o, oi, n, ni ->
+                    texts(o?.content.orEmpty(), n?.content.orEmpty(), { ContentIndexV2.ItemContentIndex(oldIndex, oi, it) }, { ContentIndexV2.ItemContentIndex(newIndex, ni, it) })
                 }
-                is Change.Insert -> Unit
+                is Block.Table -> {
+                    val oldTable = old as? Block.Table
+                    val newTable = new as? Block.Table
+                    containers(oldTable?.header?.colSpec.orEmpty(), newTable?.header?.colSpec.orEmpty(), ::columnSpecKey, ::columnSpecSimilarity) { o, oi, n, ni ->
+                        texts(o?.content.orEmpty(), n?.content.orEmpty(), { ContentIndexV2.ColumnSpecContentIndex(oldIndex, oi, it) }, { ContentIndexV2.ColumnSpecContentIndex(newIndex, ni, it) })
+                    }
+                    containers(oldTable?.rows.orEmpty(), newTable?.rows.orEmpty(), ::rowKey, ::rowSimilarity) { oldRow, ri, newRow, nri ->
+                        containers(oldRow?.cells.orEmpty(), newRow?.cells.orEmpty(), ::cellKey, ::cellSimilarity) { o, oi, n, ni ->
+                            texts(o?.content.orEmpty(), n?.content.orEmpty(), { ContentIndexV2.TableCellContentIndex(oldIndex, ri, oi, it) }, { ContentIndexV2.TableCellContentIndex(newIndex, nri, ni, it) })
+                        }
+                    }
+                }
+                null -> Unit
             }
         }
 
-        override fun item(insertIndex: ContentIndexV2.ItemIndex, deleteIndex: ContentIndexV2.ItemIndex, change: Change<DiffProducerV2.ItemInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
-            if (change is Change.Delete) {
-                deletedPositions += deleteIndex
-                val oldList = old.blocks[deleteIndex.blockIndex] as EditV2.Block.ListBlock
-                listBlockEdit(insertIndex.blockIndex).deletedItems
-                    .getOrPut(insertIndex.itemIndex) { mutableListOf() }
-                    .add(oldList.items[deleteIndex.itemIndex])
+        private fun texts(old: List<Text>, new: List<Text>, oldIndex: (Int) -> ContentIndexV2, newIndex: (Int) -> ContentIndexV2) {
+            containers(old, new, ::textKey, ::textSimilarity) { o, oi, n, ni ->
+                val (insertSpans, deleteSpans) = wordDiff(o?.effectiveText().orEmpty(), n?.effectiveText().orEmpty())
+                insertSpans.mapTo(inserts) { DiffSegmentV2(newIndex(ni), it.first, it.last + 1) }
+                deleteSpans.mapTo(deletes) { DiffSegmentV2(oldIndex(oi), it.first, it.last + 1) }
             }
         }
+    }
 
-        override fun columnSpec(insertIndex: ContentIndexV2.ColumnSpecIndex, deleteIndex: ContentIndexV2.ColumnSpecIndex, change: Change<DiffProducerV2.ColumnSpecInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
-            if (change is Change.Delete) {
-                deletedPositions += deleteIndex
-                val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
-                tableEdit(insertIndex.blockIndex).deletedColumnSpecs
-                    .getOrPut(insertIndex.columnIndex) { mutableListOf() }
-                    .add(oldTable.header.colSpec[deleteIndex.columnIndex])
+    private companion object {
+        private val wordPattern = Regex("[^ ]+")
+
+        fun Text.effectiveText(): String = if (this is Text.Literal) editedText ?: text else text
+        fun Text.effectiveFontType(): EditV2.FontType = if (this is Text.Literal) editedFontType ?: fontType else fontType
+
+        fun words(text: String): List<MatchResult> = wordPattern.findAll(text).toList()
+        fun words(content: List<Text>): List<String> = content.flatMap { text -> words(text.effectiveText()).map { it.value } }
+
+        fun wordDiff(old: String, new: String): Pair<List<IntRange>, List<IntRange>> {
+            val oldWords = words(old)
+            val newWords = words(new)
+            val script = shortestEditScript(oldWords.map { it.value }, newWords.map { it.value })
+            return spans(newWords, script.inserts.map { it.position }) to spans(oldWords, script.deletes.map { it.position })
+        }
+
+        fun spans(words: List<MatchResult>, changed: List<Int>): List<IntRange> {
+            val runs = mutableListOf<IntRange>()
+            for (position in changed.sorted()) {
+                val last = runs.lastOrNull()
+                runs += if (last != null && last.last + 1 == position) {
+                    runs.removeAt(runs.lastIndex).first..position
+                } else {
+                    position..position
+                }
             }
+            return runs.map { words[it.first].range.first..words[it.last].range.last }
         }
 
-        override fun row(insertIndex: ContentIndexV2.TableRowIndex, deleteIndex: ContentIndexV2.TableRowIndex, change: Change<DiffProducerV2.RowInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
-            if (change is Change.Delete) {
-                deletedPositions += deleteIndex
-                val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
-                tableEdit(insertIndex.blockIndex).deletedRows
-                    .getOrPut(insertIndex.rowIndex) { mutableListOf() }
-                    .add(oldTable.rows[deleteIndex.rowIndex])
-            }
+        fun textKey(text: Text): Any = Triple(text.type, text.effectiveText(), text.effectiveFontType())
+        fun itemKey(item: Item): Any = item.content.map(::textKey)
+        fun columnSpecKey(spec: ColumnSpec): Any = Triple(spec.content.map(::textKey), spec.alignment, spec.span)
+        fun cellKey(cell: Cell): Any = cell.content.map(::textKey)
+        fun rowKey(row: Row): Any = row.cells.map(::cellKey)
+        fun blockKey(block: Block): Any = when (block) {
+            is Block.TextBlock -> Pair(BlockEdit.Type.TEXT, block.content.map(::textKey))
+            is Block.ListBlock -> Pair(BlockEdit.Type.LIST, block.items.map(::itemKey))
+            is Block.Table -> Triple(BlockEdit.Type.TABLE, block.header.colSpec.map(::columnSpecKey), block.rows.map(::rowKey))
         }
 
-        override fun cell(insertIndex: ContentIndexV2.TableCellIndex, deleteIndex: ContentIndexV2.TableCellIndex, change: Change<DiffProducerV2.CellInfo>) {
-            if (isOldSideIgnored(deleteIndex)) return
-            if (change is Change.Delete) {
-                deletedPositions += deleteIndex
-                val oldTable = old.blocks[deleteIndex.blockIndex] as EditV2.Block.Table
-                rowEdit(insertIndex.blockIndex, insertIndex.rowIndex).deletedCells
-                    .getOrPut(insertIndex.cellIndex) { mutableListOf() }
-                    .add(oldTable.rows[deleteIndex.rowIndex].cells[deleteIndex.cellIndex])
-            }
-        }
-
-        override fun textContent(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextContentInfo>) {
-            if (change !is Change.Delete) return
-            if (isOldSideIgnored(deleteIndex)) return
-
-            val (edit, contentIndex) = textOnlyEditFor(insertIndex)
-            edit.deletedContent.getOrPut(contentIndex) { mutableListOf() }.add(textAt(deleteIndex))
-        }
-
-        override fun textSegment(insertIndex: ContentIndexV2, deleteIndex: ContentIndexV2, change: Change<DiffProducerV2.TextSegment>) {
-            val insert = when (change) {
-                is Change.Insert -> change.new
-                is Change.Replace -> change.new
-                is Change.Delete -> null
-            }?.takeUnless { isNewSideIgnored(deleteIndex) }
-            val delete = when (change) {
-                is Change.Delete -> change.old
-                is Change.Replace -> change.old
-                is Change.Insert -> null
-            }?.takeUnless { isOldSideIgnored(deleteIndex) }
-            if (insert == null && delete == null) return
-
-            val (edit, contentIndex) = textOnlyEditFor(insertIndex)
-            val textEdit = edit.textEdits.getOrPut(contentIndex) { MutableTextEdit() }
-            insert?.let { textEdit.inserts.add(TextSegment(it.startOffset, it.endOffset)) }
-            delete?.let { textEdit.deletes.add(DeletedTextSegment(it.startOffset, it.endOffset, it.text)) }
-        }
-
-        private fun textAt(index: ContentIndexV2): EditV2.Text = when (index) {
-            is ContentIndexV2.BlockContentIndex ->
-                (old.blocks[index.blockIndex] as EditV2.Block.TextBlock).content[index.contentIndex]
-            is ContentIndexV2.ItemContentIndex ->
-                (old.blocks[index.blockIndex] as EditV2.Block.ListBlock).items[index.itemIndex].content[index.itemContentIndex]
-            is ContentIndexV2.ColumnSpecContentIndex ->
-                (old.blocks[index.blockIndex] as EditV2.Block.Table).header.colSpec[index.columnIndex].content[index.columnContentIndex]
-            is ContentIndexV2.TableCellContentIndex ->
-                (old.blocks[index.blockIndex] as EditV2.Block.Table).rows[index.rowIndex].cells[index.cellIndex].content[index.cellContentIndex]
-            else -> error("textAt called with unexpected index: $index")
-        }
-
-        override fun build(): UnifiedDiffV2 = UnifiedDiffV2(
-            editedBlocks = editedBlocks.mapValues { it.value.build() },
-            deletedBlocks = deletedBlocks.mapValues { it.value.toList() },
-        )
-
-        private enum class BlockKind { TEXT, LIST, TABLE }
-
-        private fun EditV2.Block.Type.kind(): BlockKind = when (this) {
-            EditV2.Block.Type.TITLE2, EditV2.Block.Type.TITLE3, EditV2.Block.Type.TITLE4, EditV2.Block.Type.PARAGRAPH -> BlockKind.TEXT
-            EditV2.Block.Type.ITEM_LIST, EditV2.Block.Type.NUMBERED_LIST -> BlockKind.LIST
-            EditV2.Block.Type.TABLE -> BlockKind.TABLE
-        }
-
-        private sealed class MutableBlockEdit {
-            abstract fun build(): BlockEdit
-
-            class TextBlockEdit : MutableBlockEdit() {
-                val edit = MutableTextOnlyEdit()
-
-                override fun build() = edit.build().let { BlockEdit.TextBlockEdit(textEdits = it.textEdits, deletedContent = it.deletedContent) }
+        fun textSimilarity(old: Text, new: Text): Int? =
+            if (old.type == new.type && old.effectiveFontType() == new.effectiveFontType()) {
+                commonWordCount(words(old.effectiveText()).map { it.value }, words(new.effectiveText()).map { it.value }).takeIf { it > 0 }
+            } else {
+                null
             }
 
-            class ListBlockEdit : MutableBlockEdit() {
-                val itemEdits = mutableMapOf<Int, MutableTextOnlyEdit>()
-                val deletedItems = mutableMapOf<Int, MutableList<EditV2.Item>>()
+        fun itemSimilarity(old: Item, new: Item): Int = commonWordCount(words(old.content), words(new.content))
+        fun columnSpecSimilarity(old: ColumnSpec, new: ColumnSpec): Int = commonWordCount(words(old.content), words(new.content))
+        fun cellSimilarity(old: Cell, new: Cell): Int = commonWordCount(words(old.content), words(new.content))
+        fun rowSimilarity(old: Row, new: Row): Int = commonWordCount(old.cells.flatMap { words(it.content) }, new.cells.flatMap { words(it.content) })
 
-                override fun build() = BlockEdit.ListBlockEdit(
-                    itemEdits = itemEdits.mapValues { it.value.build() },
-                    deletedItems = deletedItems.mapValues { it.value.toList() },
-                )
+        fun blockWords(block: Block): List<String> = when (block) {
+            is Block.TextBlock -> words(block.content)
+            is Block.ListBlock -> block.items.flatMap { words(it.content) }
+            is Block.Table -> block.header.colSpec.flatMap { words(it.content) } + block.rows.flatMap { row -> row.cells.flatMap { words(it.content) } }
+        }
+
+        fun blockSimilarity(old: Block, new: Block): Int? =
+            if (blockKind(old) == blockKind(new)) commonWordCount(blockWords(old), blockWords(new)) else null
+
+        fun blockKind(block: Block): BlockEdit.Type = when (block) {
+            is Block.TextBlock -> BlockEdit.Type.TEXT
+            is Block.ListBlock -> BlockEdit.Type.LIST
+            is Block.Table -> BlockEdit.Type.TABLE
+        }
+
+        fun <T : Any, E : Any> containerEdits(
+            old: List<T>,
+            new: List<T>,
+            key: (T) -> Any,
+            similarity: (T, T) -> Int?,
+            edit: (T?, T) -> E?,
+        ): Pair<Map<Int, E>, Map<Int, List<T>>> {
+            val edits = mutableMapOf<Int, E>()
+            val deleted = mutableMapOf<Int, MutableList<T>>()
+            for (aligned in align(old, new, key, similarity)) {
+                when (aligned) {
+                    is Aligned.Deleted -> deleted.getOrPut(aligned.newPosition) { mutableListOf() }.add(aligned.old)
+                    is Aligned.Match -> if (!aligned.unchanged) edit(aligned.old, aligned.new)?.let { edits[aligned.newIndex] = it }
+                }
+            }
+            return edits to deleted
+        }
+
+        fun textEdit(old: Text?, new: Text): TextEdit? {
+            val oldText = old?.effectiveText().orEmpty()
+            val (inserts, deletes) = wordDiff(oldText, new.effectiveText())
+            return TextEdit(
+                inserts = inserts.map { TextSegment(it.first, it.last + 1) },
+                deletes = deletes.map { DeletedTextSegment(it.first, it.last + 1, oldText.substring(it)) },
+            ).takeIf { it.inserts.isNotEmpty() || it.deletes.isNotEmpty() }
+        }
+
+        fun textOnlyEdit(old: List<Text>, new: List<Text>): TextOnlyEdit? {
+            val (textEdits, deletedContent) = containerEdits(old, new, ::textKey, ::textSimilarity, ::textEdit)
+            return TextOnlyEdit(textEdits, deletedContent).takeIf { textEdits.isNotEmpty() || deletedContent.isNotEmpty() }
+        }
+
+        fun rowEdit(old: Row?, new: Row): RowEdit? {
+            val (cellEdits, deletedCells) = containerEdits(old?.cells.orEmpty(), new.cells, ::cellKey, ::cellSimilarity) { o, n -> textOnlyEdit(o?.content.orEmpty(), n.content) }
+            return RowEdit(cellEdits, deletedCells).takeIf { cellEdits.isNotEmpty() || deletedCells.isNotEmpty() }
+        }
+
+        fun blockEdit(old: Block?, new: Block): BlockEdit? = when (new) {
+            is Block.TextBlock -> textOnlyEdit((old as? Block.TextBlock)?.content.orEmpty(), new.content)
+                ?.let { BlockEdit.TextBlockEdit(it.textEdits, it.deletedContent) }
+
+            is Block.ListBlock -> {
+                val (itemEdits, deletedItems) = containerEdits((old as? Block.ListBlock)?.items.orEmpty(), new.items, ::itemKey, ::itemSimilarity) { o, n ->
+                    textOnlyEdit(o?.content.orEmpty(), n.content)
+                }
+                BlockEdit.ListBlockEdit(itemEdits, deletedItems).takeIf { itemEdits.isNotEmpty() || deletedItems.isNotEmpty() }
             }
 
-            class TableEdit : MutableBlockEdit() {
-                val columnSpecEdits = mutableMapOf<Int, MutableTextOnlyEdit>()
-                val deletedColumnSpecs = mutableMapOf<Int, MutableList<EditV2.Block.Table.ColumnSpec>>()
-                val rowEdits = mutableMapOf<Int, MutableRowEdit>()
-                val deletedRows = mutableMapOf<Int, MutableList<EditV2.Block.Table.Row>>()
-
-                override fun build() = BlockEdit.TableEdit(
-                    columnSpecEdits = columnSpecEdits.mapValues { it.value.build() },
-                    deletedColumnSpecs = deletedColumnSpecs.mapValues { it.value.toList() },
-                    rowEdits = rowEdits.mapValues { it.value.build() },
-                    deletedRows = deletedRows.mapValues { it.value.toList() },
-                )
+            is Block.Table -> {
+                val oldTable = old as? Block.Table
+                val (columnSpecEdits, deletedColumnSpecs) = containerEdits(oldTable?.header?.colSpec.orEmpty(), new.header.colSpec, ::columnSpecKey, ::columnSpecSimilarity) { o, n ->
+                    textOnlyEdit(o?.content.orEmpty(), n.content)
+                }
+                val (rowEdits, deletedRows) = containerEdits(oldTable?.rows.orEmpty(), new.rows, ::rowKey, ::rowSimilarity, ::rowEdit)
+                BlockEdit.TableEdit(columnSpecEdits, deletedColumnSpecs, rowEdits, deletedRows)
+                    .takeIf { columnSpecEdits.isNotEmpty() || deletedColumnSpecs.isNotEmpty() || rowEdits.isNotEmpty() || deletedRows.isNotEmpty() }
             }
-        }
-
-        private class MutableRowEdit {
-            val cellEdits = mutableMapOf<Int, MutableTextOnlyEdit>()
-            val deletedCells = mutableMapOf<Int, MutableList<EditV2.Block.Table.Cell>>()
-
-            fun build() = RowEdit(
-                cellEdits = cellEdits.mapValues { it.value.build() },
-                deletedCells = deletedCells.mapValues { it.value.toList() },
-            )
-        }
-
-        private class MutableTextOnlyEdit {
-            val textEdits = mutableMapOf<Int, MutableTextEdit>()
-            val deletedContent = mutableMapOf<Int, MutableList<EditV2.Text>>()
-
-            fun build() = TextOnlyEdit(
-                textEdits = textEdits.mapValues { it.value.build() },
-                deletedContent = deletedContent.mapValues { it.value.toList() },
-            )
-        }
-
-        private class MutableTextEdit {
-            val inserts = mutableListOf<TextSegment>()
-            val deletes = mutableListOf<DeletedTextSegment>()
-
-            fun build() = TextEdit(inserts.toList(), deletes.toList())
         }
     }
 }
