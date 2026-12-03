@@ -87,15 +87,20 @@ export function deleteSelectionRecipe(draft: LetterEditorState, selection: Selec
 
   const startNode = textContentAtIndex(redigertBrev, selection.start);
   const endNode = textContentAtIndex(redigertBrev, selection.end);
-  if (!startNode || !endNode) return false;
-  if (!isIndexAfter(selection.start, selection.end)) return false;
+  if (!startNode || !endNode) {
+    return false;
+  }
+  if (!isIndexAfter(selection.start, selection.end)) {
+    return false;
+  }
 
   if (selection.start.blockIndex === TITLE_INDEX) {
     if (
       !isValidTextOffset(startNode, selection.start.cursorPosition) ||
       !isValidTextOffset(endNode, selection.end.cursorPosition)
-    )
+    ) {
       return false;
+    }
     deleteFromTitle(draft, selection, startNode);
   } else {
     deleteBodySelection(draft, selection);
