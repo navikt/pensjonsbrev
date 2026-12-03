@@ -258,7 +258,44 @@ class EditLetterWordDiffV2Test {
             }
         }
         val new = editedLetter { paragraph { literal(text = "hello") } }
-        val (inserts) = wordDiff.diff(old, new)
+        val (inserts, deletes) = wordDiff.diff(old, new)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 5)), inserts)
+        assertEquals(
+            listOf(
+                DiffSegmentV2(ColumnSpecContentIndex(0, 0, 0), 0, 3),
+                DiffSegmentV2(TableCellContentIndex(0, 0, 0, 0), 0, 4),
+            ),
+            deletes,
+        )
+    }
+
+    @Test
+    fun `entirely deleted block produces delete segments at its old index`() {
+        val old = editedLetter {
+            paragraph { literal(text = "keep") }
+            paragraph { literal(text = "gone text") }
+        }
+        val new = editedLetter { paragraph { literal(text = "keep") } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(emptyList<DiffSegmentV2>(), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 0, 9)), deletes)
+    }
+
+    @Test
+    fun `offsets account for leading and repeated spaces`() {
+        val old = editedLetter { paragraph { literal(text = " foo  bar") } }
+        val new = editedLetter { paragraph { literal(text = " foo  baz") } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 9)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 9)), deletes)
+    }
+
+    @Test
+    fun `changed font type marks the whole text as replaced`() {
+        val old = editedLetter { paragraph { literal(text = "hello world") } }
+        val new = editedLetter { paragraph { literal(text = "hello world", editedFontType = EditV2.FontType.BOLD) } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 11)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 11)), deletes)
     }
 }
