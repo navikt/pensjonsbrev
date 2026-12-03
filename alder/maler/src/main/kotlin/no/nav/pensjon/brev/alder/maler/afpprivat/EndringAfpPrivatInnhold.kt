@@ -3,6 +3,7 @@ package no.nav.pensjon.brev.alder.maler.afpprivat
 import no.nav.pensjon.brev.alder.maler.felles.Constants.KLAGE_URL
 import no.nav.pensjon.brev.alder.maler.felles.Constants.MINSIDE_URL
 import no.nav.pensjon.brev.alder.maler.felles.Constants.SKATTEETATEN_PENSJONIST_URL
+import no.nav.pensjon.brev.alder.maler.felles.Constants.UTBETALINGER_URL
 import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorskEnglish
@@ -44,14 +45,14 @@ object EndringAfpPrivatInnhold {
                             opptjeningsAar.format() +
                             " er klart. " +
                             "Derfor har vi tatt med pensjonsopptjeningen for dette året, " +
-                            "når vi har beregnet den avtalefestede pensjonen din på nytt."
+                            "når vi har beregnet den avtalefestede pensjonen din (AFP) på nytt."
                     },
                     nynorsk {
                         +"Skatteoppgjeret for " +
                             opptjeningsAar.format() +
                             " er klart. " +
                             "Derfor har vi tatt med pensjonsoppteninga for dette året " +
-                            "og berekna den avtalefesta pensjonen din på nytt."
+                            "og berekna den avtalefesta pensjonen din (AFP) på nytt."
                     },
                     english {
                         +"The tax settlement for " +
@@ -119,8 +120,8 @@ object EndringAfpPrivatInnhold {
         override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
             paragraph {
                 text(
-                    bokmal { +"Derfor har vi økt den avtalefestede pensjonen din fra " + virkFom.format() + "." },
-                    nynorsk { +"Derfor har vi auka den avtalefesta pensjonen din frå " + virkFom.format() + "." },
+                    bokmal { +"Derfor har vi økt din AFP fra " + virkFom.format() + "." },
+                    nynorsk { +"Derfor har vi auka AFP-en din frå " + virkFom.format() + "." },
                     english { +"Therefore, we have increased your AFP from " + virkFom.format() + "." },
                 )
             }
@@ -132,7 +133,7 @@ object EndringAfpPrivatInnhold {
             paragraph {
                 text(
                     bokmal { +"Derfor har vi redusert den avtalefestede pensjonen din." },//
-                    nynorsk { +"Derfor har vi redusert den avtalefesta pensjonen din." },
+                    nynorsk { +"Derfor har vi redusert din AFP." },
                     english { +"Therefore, we have reduced your AFP." },
                 )
             }
@@ -165,9 +166,12 @@ object EndringAfpPrivatInnhold {
         override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
             paragraph {
                 text(
-                    bokmal { +"Pensjonen din utbetales innen den 20. hver måned." },//
-                    nynorsk { +"Pensjonen din blir betalt ut innan den 20. i kvar månad." },
-                    english { +"Your pension will be paid at the latest on the 20th of each month." },
+                    bokmal { +"Pensjonen din utbetales innen den 20. hver måned. "+
+                           "Du finner oversikt over utbetalingene dine på $UTBETALINGER_URL"},
+                    nynorsk { +"Pensjonen din blir betalt ut innan den 20. i kvar månad. " +
+                            "Du finn oversikt over utbetalingane dine på $UTBETALINGER_URL." },
+                    english { +"Your pension will be paid at the latest on the 20th of each month. " +
+                            "You can find an overview of your payments at $UTBETALINGER_URL." },
                 )
             }
         }
@@ -175,7 +179,14 @@ object EndringAfpPrivatInnhold {
 
     object HjemmelAfpTilskottsloven6 : OutlinePhrase<LangBokmalNynorskEnglish>() {
         override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
-            paragraph {//
+            title2 {
+                text(
+                    bokmal { +"Begrunnelse for vedtaket" },
+                    nynorsk { +"Grunngiving for vedtaket" },
+                    english { +"Reasons for the decision" },
+                )
+            }
+            paragraph {
                 text(
                     bokmal {
                         +"Vedtaket er gjort etter § 6 i lov om statstilskott til arbeidstakere som " +
@@ -218,10 +229,10 @@ object EndringAfpPrivatInnhold {
                     },
                     nynorsk {
                         +"Du får etterbetalt pensjon frå " + forsteEtterbetalingsDato.format() + ". " +
-                            "Etterbetalinga vil vanlegvis bli utbetalt i løpet av sju vyrkedagar. " +
+                            "Etterbetalinga vil vanlegvis bli utbetalt i løpet av 7 vyrkedagar. " +
                             "Vi kan trekke frå skatt og ytingar du har fått frå til dømes Nav eller tenestepensjonsordningar. " +
                             "Derfor kan etterbetalinga di bli forsinka. " +
-                            "Tenestepensjonsordningar har ni vekers frist på å krevje trekk i etterbetalinga. " +
+                            "Tenestepensjonsordningar har 9 vekers frist på å krevje trekk i etterbetalinga. " +
                             "Du kan sjekke eventuelle trekk i utbetalingsmeldinga på $MINSIDE_URL."
                     },
                     english {
@@ -244,7 +255,7 @@ object EndringAfpPrivatInnhold {
                 text(
                     bokmal { +"Arbeidsinntekt ved siden av AFP" },
                     nynorsk { +"Arbeidsinntekt ved sida av AFP" },
-                    english { +"Income from work alongside AFP" },
+                    english { +"Income from work while receiving AFP" },
                 )
             }
             paragraph {
@@ -296,7 +307,7 @@ object EndringAfpPrivatInnhold {
                     }.orShow {
                         text(
                             bokmal { +"Din AFP er skattepliktig." },
-                            nynorsk { +"AFP-en din er skattepliktig." },
+                            nynorsk { +"AFP er skattepliktig." },
                             english { +"Your AFP is taxable." },
                         )
                     }
@@ -312,8 +323,7 @@ object EndringAfpPrivatInnhold {
                                 "Der får du også meir informasjon om skattekort for pensjonistar."
                         },
                         english {
-                            +"You can check your tax card at $SKATTEETATEN_PENSJONIST_URL. " +
-                                "There you will also find more information about tax cards for pensioners."
+                            +"You can update your tax card and find more information at $SKATTEETATEN_PENSJONIST_URL."
                         },
                     )
                 }
@@ -328,7 +338,7 @@ object EndringAfpPrivatInnhold {
                     }.orShow {
                         text(
                             bokmal { +"Din AFP er skattepliktig til Norge." },
-                            nynorsk { +"AFP er skattepliktig til Noreg." },
+                            nynorsk { +"AFP-en din er skattepliktig." },
                             english { +"Your AFP is taxable to Norway." },
                         )
                     }
@@ -341,7 +351,7 @@ object EndringAfpPrivatInnhold {
                         },
                         nynorsk {
                             +"Om du har spørsmål om skatteplikt til Noreg etter flytting til utlandet, må du kontakte skattekontoret i den kommunen du har flytta frå. " +
-                                "Om du har spørsmål om skatteplikt til det landet du er busett i, må du kontakte skattemyndigheitene der."
+                                "Om du har spørsmål om skatteplikt til det landet du er busett i, må du kontakte skattestyresmaktene der."
                         },
                         english {
                             +"Any questions regarding tax liability to Norway after you have moved abroad must be directed to the tax office in the Norwegian municipality from which you moved. " +
