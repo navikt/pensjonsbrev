@@ -101,6 +101,25 @@ test.describe("Brevvelger spec", () => {
     await expect(page.locator(".aksel-accordion__item").filter({ hasText: "Favoritter" })).toHaveCount(0);
   });
 
+  test("bytte mellom Exstream-maler nullstiller brevtittelen", async ({ page }) => {
+    await page.goto("/saksnummer/123456/brevvelger/mal/exstream/PE_IY_03_156");
+    const tittel = page.getByRole("textbox", { name: "Endre tittel" });
+    await tittel.fill("Tittel for notatet");
+
+    await page.getByTestId("brevmal-search").fill("Brev fra Nav");
+    await page.getByTestId("brevmal-button").filter({ hasText: "Brev fra Nav" }).click();
+    await expect(page).toHaveURL(/\/mal\/exstream\/PE_IY_05_300$/);
+    await expect(tittel).toBeEmpty();
+  });
+
+  test("en malsti som ender på brevvelger tolkes ikke som en gammel lenke", async ({ page }) => {
+    const path = "/saksnummer/123456/brevvelger/mal/exstream/brevvelger?templateId=E001";
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Brevvelger", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByTestId("order-letter")).toHaveCount(0);
+  });
+
   test("Bestill Exstream brev", async ({ page }) => {
     let requestBody: Record<string, unknown> | undefined;
     await page.route("**/bff/skribenten-backend/sak/123456/bestillBrev/exstream", async (route) => {

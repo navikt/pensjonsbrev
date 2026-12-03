@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import axios, { type AxiosResponse } from "axios";
 
 import { SKRIBENTEN_API_BASE_PATH } from "~/api/skribenten-api-endpoints";
@@ -22,6 +22,11 @@ export const getBrevmetadata = {
   queryKey: brevmetadataKeys.all,
   queryFn: async () => (await axios.get<LetterMetadata[]>(`${SKRIBENTEN_API_BASE_PATH}/brevmal`)).data,
 };
+
+export async function finnBrevmal(queryClient: QueryClient, templateId: string) {
+  const katalog = await queryClient.query({ ...getBrevmetadata, staleTime: "static" });
+  return katalog.find(({ id }) => id === templateId);
+}
 
 export const brevmalKeys = {
   all: ["BREVMAL"] as const,

@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { type Nullable } from "~/types/Nullable";
 
-import { Route, type SubmitTemplateOptions } from "../route";
+import { Route } from "../route";
+import { type SubmitTemplateOptions } from "./BrevvelgerContext";
 
 const BrevvelgerFooter = (props: {
   saksId: string;

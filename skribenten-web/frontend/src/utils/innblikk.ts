@@ -1,13 +1,21 @@
 import { addMonths, startOfMonth } from "date-fns";
 import Cookies from "js-cookie";
 
+import { type ResolveInnblikkPath } from "./innblikkPath";
+
 /** API-et sporingsskriptet til Innblikk eksponerer som `globalThis.sporing`. */
 interface SporingApi {
-  track: (eventName: string, eventData?: Record<string, string | number | boolean>) => void | Promise<void>;
+  track: (
+    event: string | ((defaults: InnblikkPayload) => InnblikkPayload),
+    data?: Record<string, string | number | boolean>,
+  ) => void | Promise<void>;
   identify: (id: string, data?: Record<string, string | number | boolean>) => void | Promise<void>;
 }
 
+export type RouteDurationEvent = "tid brukt i brevbehandler" | "tid brukt i brevvelger";
+
 export type InnblikkEventName =
+  | RouteDurationEvent
   | "attestering blokkert"
   | "brev attestert"
   | "brev distribusjonstype endret"
@@ -23,8 +31,6 @@ export type InnblikkEventName =
   | "tekst limt inn"
   | "tekst erstattet"
   | "tid brukt i attestering"
-  | "tid brukt i brevbehandler"
-  | "tid brukt i brevvelger"
   | "tid brukt i editor"
   | "tilbakestill mottaker klikket"
   | "blokk beholdt"
@@ -48,58 +54,39 @@ type InnblikkPayload = {
   data?: Record<string, unknown>;
 };
 
+export type InnblikkVisit = Readonly<Pick<InnblikkPayload, "url" | "referrer">>;
+type RecordedEvent = InnblikkVisit & Pick<InnblikkPayload, "name" | "data">;
+
 declare global {
   var sporing: SporingApi | undefined;
-  var addSkribentenInnblikkIdentity: ((type: string, payload: InnblikkPayload) => InnblikkPayload) | undefined;
+  var sanitizeSkribentenInnblikkPayload:
+    | ((type: string, payload: InnblikkPayload) => false | Promise<InnblikkPayload | false>)
+    | undefined;
 }
 
 const USER_ID_COOKIE = "pensjon-psak-innblikk-uuid";
 const SCRIPT_ID = "skribenten-innblikk-sporing";
+const DEV_PROXY = "https://reops-event-proxy.ekstern.dev.nav.no";
+const PROD_PROXY = "https://reops-event-proxy.nav.no";
 const SHARED_DOMAINS = ["intern.nav.no", "dev.nav.no"];
 
-let trackerLoading = false;
+let activeRecorder: ReturnType<typeof createEventRecorder> | undefined;
 let identifiedSporing: SporingApi | undefined;
 let identifiedId: string | undefined;
-const pendingEvents: { name: InnblikkEventName; data?: InnblikkEventData }[] = [];
 const MAX_PENDING_EVENTS = 100;
 
-function finishTrackerLoading(success: boolean): void {
-  trackerLoading = false;
-  const events = pendingEvents.splice(0);
-  if (success) {
-    for (const event of events) {
-      trackEvent(event.name, event.data);
-    }
-  }
+export function captureInnblikkVisit(): InnblikkVisit | undefined {
+  return activeRecorder?.currentVisit();
 }
 
-const isSporingAvailable = (): boolean =>
-  typeof globalThis.window !== "undefined" && typeof globalThis.sporing?.track === "function";
-
-export const trackEvent = (eventName: InnblikkEventName, eventData?: InnblikkEventData): void => {
-  if (!isSporingAvailable()) {
-    if (trackerLoading && pendingEvents.length < MAX_PENDING_EVENTS) {
-      pendingEvents.push({ name: eventName, data: eventData ? { ...eventData } : undefined });
-    }
-    if (import.meta.env.DEV) {
-      console.info("[Innblikk]", eventName, eventData);
-    }
-    return;
-  }
-
-  try {
-    const cleanedData = eventData
-      ? (Object.fromEntries(Object.entries(eventData).filter(([, v]) => v !== undefined)) as Record<
-          string,
-          string | number | boolean
-        >)
-      : undefined;
-
-    void globalThis.sporing?.track(eventName, cleanedData);
-  } catch (error) {
-    if (import.meta.env.DEV) {
-      console.warn("[Innblikk] tracking failed:", error);
-    }
+export const trackEvent = (
+  eventName: InnblikkEventName,
+  eventData?: InnblikkEventData,
+  visit?: InnblikkVisit,
+): void => {
+  activeRecorder?.recordNamedEvent(eventName, eventData, visit);
+  if (import.meta.env.DEV && !globalThis.sporing) {
+    console.info("[Innblikk]", eventName, eventData);
   }
 };
 
@@ -129,8 +116,22 @@ export function getOrCreateUserId(): string | undefined {
   }
 }
 
-export function beforeSend(_type: string, payload: InnblikkPayload): InnblikkPayload {
-  return { ...payload, id: getOrCreateUserId() };
+export async function beforeSend(
+  payload: InnblikkPayload,
+  resolvePath: ResolveInnblikkPath,
+  { id } = { id: getOrCreateUserId() },
+): Promise<InnblikkPayload> {
+  const [url, referrer] = await Promise.all([
+    resolvePath(payload.url, "url"),
+    resolvePath(payload.referrer, "referrer"),
+  ]);
+  return {
+    ...payload,
+    id,
+    url,
+    title: url,
+    referrer,
+  };
 }
 
 /**
@@ -155,33 +156,127 @@ function identify(id: string): void {
   }
 }
 
-function addIdentityBeforeSend(type: string, payload: InnblikkPayload): InnblikkPayload {
-  const result = beforeSend(type, payload);
-  if (type !== "identify" && result.id) {
-    identify(result.id);
+function createEventRecorder(resolvePath: ResolveInnblikkPath) {
+  let visit: InnblikkVisit | undefined;
+  let timer: { name: RouteDurationEvent; startedAt: number } | undefined;
+  let pending: RecordedEvent[] | undefined = [];
+  const owned = new WeakSet<InnblikkPayload>();
+  let previous: Promise<unknown> = Promise.resolve();
+
+  function contextAt(url = location.origin + location.pathname): InnblikkVisit {
+    return visit?.url === url ? visit : { url, referrer: visit?.url ?? document.referrer };
   }
-  return result;
+
+  function send(event: RecordedEvent) {
+    try {
+      void globalThis.sporing?.track((defaults) => {
+        const payload = { ...defaults, ...event };
+        owned.add(payload);
+        return payload;
+      });
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn("[Innblikk] tracking failed:", error);
+    }
+  }
+
+  function record(event: RecordedEvent) {
+    if (!pending) send(event);
+    else if (pending.length < MAX_PENDING_EVENTS) pending.push(event);
+  }
+
+  function preparePayload(type: string, payload: InnblikkPayload) {
+    // Keep the SDK's named click events, but discard its timer-based pageviews.
+    const recorded = owned.delete(payload);
+    if (type === "event" && !payload.name && !recorded) return false as const;
+    const captured = recorded ? payload : { ...payload, ...contextAt() };
+    const id = getOrCreateUserId();
+    if (type !== "identify" && id) {
+      identify(id);
+    }
+    // Start lookups immediately, but release payloads to the SDK in occurrence order.
+    const normalized = beforeSend(captured, resolvePath, { id }).catch(() => false as const);
+    const ready = Promise.all([previous, normalized]).then(([, result]) => {
+      if (import.meta.env.DEV && result && type === "event" && !result.name) {
+        console.info("[Innblikk] Sidevisning", { type, payload: result });
+      }
+      return result;
+    });
+    previous = ready;
+    return ready;
+  }
+
+  return {
+    preparePayload,
+    currentVisit: () => visit ?? contextAt(),
+    recordVisit(publicHref: string, durationEvent?: RouteDurationEvent) {
+      // Child visits update the URL and referrer without restarting the parent route's timer.
+      if (timer?.name !== durationEvent) {
+        const now = Date.now();
+        if (timer && visit) {
+          const varighetSekunder = Math.round((now - timer.startedAt) / 1000);
+          record({
+            ...visit,
+            name: timer.name,
+            data: { varighetSekunder, varighetMinutter: Math.round(varighetSekunder / 60) },
+          });
+        }
+        timer = durationEvent ? { name: durationEvent, startedAt: now } : undefined;
+      }
+      // Use the encoded browser path; even a path starting with "//" stays on this origin.
+      const url = location.origin + publicHref.split(/[?#]/, 1)[0];
+      if (visit?.url === url) return;
+      visit = contextAt(url);
+      record(visit);
+    },
+    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData, eventVisit = contextAt()) {
+      record({
+        ...eventVisit,
+        name,
+        data: data && Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)),
+      });
+    },
+    flush() {
+      const events = pending ?? [];
+      pending = undefined;
+      events.forEach(send);
+    },
+  };
 }
 
-export function initInnblikk(): void {
-  const websiteId = document.querySelector<HTMLMetaElement>('meta[name="umami-website-id"]')?.content;
-  const hostUrl = document.querySelector<HTMLMetaElement>('meta[name="umami-host-url"]')?.content;
-  if (!websiteId || !hostUrl || websiteId.includes("{{") || hostUrl.includes("{{")) {
-    return;
+function getInnblikkConfig() {
+  if (import.meta.env.DEV) {
+    return { websiteId: "85abe8ab-e9d6-4179-b727-9c856715343f", hostUrl: DEV_PROXY, referrerPolicy: "q2" };
   }
+  const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="innblikk-${name}"]`)?.content;
+  const websiteId = meta("website-id");
+  const hostUrl = meta("host-url");
+  // The SDK chooses the proxy itself. Do not load it for an unrecognized destination.
+  if (!websiteId || websiteId.includes("{{") || (hostUrl !== DEV_PROXY && hostUrl !== PROD_PROXY)) return;
+  return { websiteId, hostUrl, referrerPolicy: meta("referrer-policy") };
+}
 
-  globalThis.addSkribentenInnblikkIdentity = addIdentityBeforeSend;
-  if (document.getElementById(SCRIPT_ID)) {
-    return;
-  }
+export function initInnblikk(
+  createPathResolver: (referrerPolicy?: string) => ResolveInnblikkPath,
+  subscribeToVisits: (onVisit: (href: string, durationEvent?: RouteDurationEvent) => void) => () => void,
+): void {
+  const config = getInnblikkConfig();
+  if (!config || document.getElementById(SCRIPT_ID)) return;
+
+  const recorder = createEventRecorder(createPathResolver(config.referrerPolicy));
+  globalThis.sanitizeSkribentenInnblikkPayload = recorder.preparePayload;
+  activeRecorder = recorder;
+  const unsubscribe = subscribeToVisits(recorder.recordVisit);
 
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
-  script.src = "https://cdn.nav.no/team-researchops/sporing/sporing.js";
+  script.src =
+    config.hostUrl === DEV_PROXY
+      ? "https://cdn.nav.no/team-researchops/sporing/sporing-dev.js"
+      : "https://cdn.nav.no/team-researchops/sporing/sporing.js";
   script.defer = true;
-  script.dataset.websiteId = websiteId;
-  script.dataset.hostUrl = hostUrl;
-  script.dataset.beforeSend = "addSkribentenInnblikkIdentity";
+  script.dataset.websiteId = config.websiteId;
+  script.dataset.hostUrl = config.hostUrl;
+  script.dataset.beforeSend = "sanitizeSkribentenInnblikkPayload";
   script.addEventListener(
     "load",
     () => {
@@ -189,20 +284,21 @@ export function initInnblikk(): void {
       if (id) {
         identify(id);
       }
-      finishTrackerLoading(true);
+      recorder.flush();
     },
     { once: true },
   );
   script.addEventListener(
     "error",
     () => {
-      finishTrackerLoading(false);
+      unsubscribe();
+      activeRecorder = undefined;
+      globalThis.sanitizeSkribentenInnblikkPayload = undefined;
       identifiedSporing = undefined;
       identifiedId = undefined;
       script.remove();
     },
     { once: true },
   );
-  trackerLoading = true;
   document.head.appendChild(script);
 }

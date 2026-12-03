@@ -2,7 +2,7 @@ import { ArrowCirclepathReverseIcon, PencilIcon } from "@navikt/aksel-icons";
 import { BodyShort, Button, Heading, HStack, Label, Loader, Spacer, Tag, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
 import { ApiError } from "~/components/ApiError";
@@ -19,13 +19,13 @@ import { erBrevArkivert } from "~/utils/brevUtils";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
 import Oppsummeringspar from "../../kvittering/-components/Oppsummeringspar";
-import { Route, type SubmitTemplateOptions } from "../route";
+import { Route } from "../route";
+import { useBrevvelger } from "./BrevvelgerContext";
 
 export const BrevmalBrevbakerKladd = (props: {
   saksId: string;
   brevId: number;
   brevmetadata: Record<string, LetterMetadata>;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) => {
   const brevQuery = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(props.saksId.toString()),
@@ -43,12 +43,7 @@ export const BrevmalBrevbakerKladd = (props: {
       {brevQuery.isError && <ApiError error={brevQuery.error} title="Klarte ikke hente brev" />}
       {brevQuery.isSuccess && !brevExists && <BrevIkkeFunnet brevId={props.brevId} />}
       {brevQuery.isSuccess && brevExists && (
-        <Brevmal
-          brev={brev}
-          letterMetadata={letterMetadataForBrev}
-          saksId={props.saksId}
-          setOnFormSubmitClick={props.setOnFormSubmitClick}
-        />
+        <Brevmal brev={brev} letterMetadata={letterMetadataForBrev} saksId={props.saksId} />
       )}
     </>
   );
@@ -62,13 +57,9 @@ const BrevIkkeFunnet = (props: { brevId: number }) => {
   );
 };
 
-const Brevmal = (props: {
-  saksId: string;
-  brev: BrevInfo;
-  letterMetadata?: LetterMetadata;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
-}) => {
-  const { saksId, brev, setOnFormSubmitClick } = props;
+const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: LetterMetadata }) => {
+  const { saksId, brev } = props;
+  const { registerSubmit } = useBrevvelger();
   const navigate = useNavigate({ from: Route.fullPath });
   const { enhetsId, vedtaksId } = Route.useSearch();
 
@@ -84,14 +75,14 @@ const Brevmal = (props: {
     fjernMottakerIsPending,
   } = useEndreMottaker(props.saksId, props.brev.id);
 
-  useEffect(() => {
-    setOnFormSubmitClick({
+  useLayoutEffect(() => {
+    return registerSubmit({
       onClick: () => {
         if (erBrevArkivert(brev)) {
           return navigate({
-            to: "/saksnummer/$saksId/brevbehandler",
-            params: { saksId: saksId },
-            search: { brevId: brev.id, enhetsId, vedtaksId },
+            to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+            params: { saksId, brevId: brev.id },
+            search: { enhetsId, vedtaksId },
           });
         } else {
           return navigate({
@@ -102,7 +93,7 @@ const Brevmal = (props: {
         }
       },
     });
-  }, [setOnFormSubmitClick, saksId, brev, navigate, enhetsId, vedtaksId]);
+  }, [registerSubmit, saksId, brev, navigate, enhetsId, vedtaksId]);
 
   return (
     <VStack flexGrow="1" gap="space-16">

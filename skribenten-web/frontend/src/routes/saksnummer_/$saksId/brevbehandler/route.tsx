@@ -1,26 +1,18 @@
 import { PlusIcon } from "@navikt/aksel-icons";
 import { Box, Button, Heading, HGrid, HStack, Label, Skeleton, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
+import { createFileRoute, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
 import { getSakContext } from "~/api/skribenten-api-endpoints";
 import { ApiError } from "~/components/ApiError";
-import { trackEvent } from "~/utils/innblikk";
 
 import BrevbehandlerMeny from "./-components/BrevbehandlerMeny";
-import BrevForhåndsvisning from "./-components/BrevForhåndsvisning";
 import { FerdigstillOgSendBrevButton, FerdigstillOgSendBrevModal } from "./-components/FerdigstillBrev";
 
-const brevbehandlerSearchSchema = z.object({
-  brevId: z.coerce.number().optional(),
-});
-type BrevbehandlerSearch = z.infer<typeof brevbehandlerSearchSchema>;
-
 export const Route = createFileRoute("/saksnummer_/$saksId/brevbehandler")({
-  validateSearch: (search): BrevbehandlerSearch => brevbehandlerSearchSchema.parse(search),
+  staticData: { durationEvent: "tid brukt i brevbehandler" },
   loaderDeps: ({ search }) => ({ vedtaksId: search.vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
     const getSakContextQueryOptions = getSakContext(saksId, vedtaksId);
@@ -31,19 +23,12 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevbehandler")({
 
 function Brevbehandler() {
   const { saksId } = Route.useParams();
-  const { brevId, enhetsId, vedtaksId } = Route.useSearch();
-  const startTime = useRef(0);
-
-  useEffect(() => {
-    startTime.current = Date.now();
-    return () => {
-      const varighetSekunder = Math.round((Date.now() - startTime.current) / 1000);
-      trackEvent("tid brukt i brevbehandler", {
-        varighetSekunder,
-        varighetMinutter: Math.round(varighetSekunder / 60),
-      });
-    };
-  }, []);
+  const { enhetsId, vedtaksId } = Route.useSearch();
+  const valgtBrevId = useMatch({
+    from: "/saksnummer_/$saksId/brevbehandler/brev/$brevId",
+    shouldThrow: false,
+    select: (match) => match.params.brevId,
+  });
   const navigate = useNavigate({ from: Route.fullPath });
   const [modalÅpen, setModalÅpen] = useState<boolean>(false);
 
@@ -76,12 +61,14 @@ function Brevbehandler() {
               {alleBrevForSak.isError && (
                 <ApiError error={alleBrevForSak.error} title="Klarte ikke å hente alle brev for saken" />
               )}
-              {alleBrevForSak.isSuccess && <BrevbehandlerMeny brevInfo={alleBrevForSak.data} saksId={saksId} />}
+              {alleBrevForSak.isSuccess && (
+                <BrevbehandlerMeny brevInfo={alleBrevForSak.data} saksId={saksId} valgtBrevId={valgtBrevId} />
+              )}
             </VStack>
           </Box>
 
           {/* Pdf */}
-          {brevId && <BrevForhåndsvisning brevId={brevId} saksId={saksId} />}
+          <Outlet />
         </HGrid>
 
         {/* Footer */}
@@ -115,7 +102,7 @@ function Brevbehandler() {
               <FerdigstillOgSendBrevButton
                 brevInfo={alleBrevForSak.data}
                 sakId={saksId}
-                valgtBrevId={brevId}
+                valgtBrevId={valgtBrevId}
                 åpneFerdigstillModal={() => setModalÅpen(true)}
               />
             )}

@@ -1,4 +1,3 @@
-import { type CSSObject } from "@emotion/react";
 import {
   Accordion,
   Alert,
@@ -15,10 +14,10 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
 import Fuse from "fuse.js";
 import { groupBy, partition, sortBy } from "lodash";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { getBrevmetadata } from "~/api/brev-queries";
@@ -32,9 +31,10 @@ import { type Nullable } from "~/types/Nullable";
 import { erBrevKladdEllerUnderRedigering, erBrevKlar } from "~/utils/brevUtils";
 import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
+import { getMaltype } from "~/utils/maltype";
 
 import { baseSearchSchema } from "../route";
-import BrevmalPanel from "./-components/BrevmalPanel";
+import { BrevvelgerContext, type SubmitTemplateOptions } from "./-components/BrevvelgerContext";
 import BrevvelgerFooter from "./-components/BrevvelgerFooter";
 
 const brevvelgerSearchSchema = baseSearchSchema.extend({
@@ -46,6 +46,7 @@ const brevvelgerSearchSchema = baseSearchSchema.extend({
 type BrevvelgerSearch = z.infer<typeof brevvelgerSearchSchema>;
 
 export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
+  staticData: { durationEvent: "tid brukt i brevvelger" },
   validateSearch: (search): BrevvelgerSearch => brevvelgerSearchSchema.parse(search),
   loaderDeps: ({ search: { vedtaksId } }) => ({ vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
@@ -56,65 +57,22 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
   component: BrevvelgerPage,
 });
 
-export interface SubmitTemplateOptions {
-  onClick: () => void;
-  label?: string;
-}
-
 export function BrevvelgerPage() {
   const { saksId } = Route.useParams();
-  const startTime = useRef(0);
-
-  useEffect(() => {
-    startTime.current = Date.now();
-    return () => {
-      const varighetSekunder = Math.round((Date.now() - startTime.current) / 1000);
-      trackEvent("tid brukt i brevvelger", {
-        varighetSekunder,
-        varighetMinutter: Math.round(varighetSekunder / 60),
-      });
-    };
-  }, []);
   const { brevmalKoder } = Route.useLoaderData();
   const brevmetadata = useQuery({ ...getBrevmetadata, select: metadataMapFromList }).data ?? {};
 
   const [onSubmitClick, setOnSubmitClick] = useState<Nullable<SubmitTemplateOptions>>(null);
+  const registerSubmit = useCallback((action: SubmitTemplateOptions) => {
+    setOnSubmitClick(action);
+    return () => setOnSubmitClick(null);
+  }, []);
 
   const alleSaksbrevQuery = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(saksId.toString()),
     queryFn: () => hentAlleBrevInfoForSak.queryFn(saksId.toString()),
   });
 
-  return (
-    <Box asChild background="default">
-      <VStack height="100%" marginInline={{ sm: "space-0", lg: "auto" }} width="fit-content">
-        <BrevvelgerMainContent
-          alleSaksbrevQuery={alleSaksbrevQuery}
-          brevmalKoder={brevmalKoder}
-          brevmetadata={brevmetadata}
-          saksId={saksId}
-          setOnSubmitClick={setOnSubmitClick}
-        />
-
-        <BrevvelgerFooter
-          antallBrevKlarTilSending={alleSaksbrevQuery.data?.filter(erBrevKlar)?.length ?? 0}
-          onSubmitClick={onSubmitClick}
-          saksId={saksId}
-        />
-      </VStack>
-    </Box>
-  );
-}
-
-const BrevvelgerMainContent = (props: {
-  saksId: string;
-  brevmalKoder: string[];
-  brevmetadata: Record<string, LetterMetadata>;
-  alleSaksbrevQuery: UseQueryResult<BrevInfo[], Error>;
-  setOnSubmitClick: (v: SubmitTemplateOptions) => void;
-}) => {
-  const { brevId, templateId, enhetsId } = Route.useSearch();
-  const { brevmalKoder, brevmetadata } = props;
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
 
   const closeAccordionWhereTemplateWasAdded = useCallback(
@@ -130,41 +88,46 @@ const BrevvelgerMainContent = (props: {
   );
 
   return (
-    <Box asChild flexGrow="1" overflowY="hidden">
-      <HStack wrap={false}>
-        {/* Brevmal-liste */}
-        <Box asChild borderColor="neutral-subtle" borderWidth="0 1 0 0" minWidth="640px" padding="space-16">
-          <VStack gap="space-16" height="100%">
-            <Heading level="1" size="small">
-              Brevvelger
-            </Heading>
-            <Brevmaler
-              alleSaksbrev={props.alleSaksbrevQuery}
-              brevmalKoder={brevmalKoder}
-              brevmetadata={brevmetadata}
-              handleOpenAccordionChange={(categoryKey) =>
-                setOpenAccordions((prev) => ({
-                  ...prev,
-                  [categoryKey]: !prev[categoryKey],
-                }))
-              }
-              openAccordions={openAccordions}
-            />
-          </VStack>
+    <Box asChild background="default">
+      <VStack height="100%" marginInline={{ sm: "space-0", lg: "auto" }} width="fit-content">
+        <Box asChild flexGrow="1" overflowY="hidden">
+          <HStack wrap={false}>
+            {/* Brevmal-liste */}
+            <Box asChild borderColor="neutral-subtle" borderWidth="0 1 0 0" minWidth="640px" padding="space-16">
+              <VStack gap="space-16" height="100%">
+                <Heading level="1" size="small">
+                  Brevvelger
+                </Heading>
+                <Brevmaler
+                  alleSaksbrev={alleSaksbrevQuery}
+                  brevmalKoder={brevmalKoder}
+                  brevmetadata={brevmetadata}
+                  handleOpenAccordionChange={(categoryKey) =>
+                    setOpenAccordions((prev) => ({
+                      ...prev,
+                      [categoryKey]: !prev[categoryKey],
+                    }))
+                  }
+                  openAccordions={openAccordions}
+                />
+              </VStack>
+            </Box>
+            <BrevvelgerContext
+              value={{ brevmetadata, onAddFavorittSuccess: closeAccordionWhereTemplateWasAdded, registerSubmit }}
+            >
+              <Outlet />
+            </BrevvelgerContext>
+          </HStack>
         </Box>
-        <BrevmalPanel
-          brevId={brevId}
-          brevmetadata={brevmetadata}
-          enhetsId={enhetsId ?? ""}
-          onAddFavorittSuccess={(templateId) => closeAccordionWhereTemplateWasAdded(templateId)}
-          saksId={props.saksId}
-          setOnFormSubmitClick={props.setOnSubmitClick}
-          templateId={templateId}
+        <BrevvelgerFooter
+          antallBrevKlarTilSending={alleSaksbrevQuery.data?.filter(erBrevKlar)?.length ?? 0}
+          onSubmitClick={onSubmitClick}
+          saksId={saksId}
         />
-      </HStack>
+      </VStack>
     </Box>
   );
-};
+}
 
 function Brevmaler({
   brevmalKoder,
@@ -179,8 +142,12 @@ function Brevmaler({
   openAccordions: Record<string, boolean>;
   handleOpenAccordionChange: (categoryKey: string) => void;
 }) {
+  const templateId = useMatch({
+    from: "/saksnummer_/$saksId/brevvelger/mal/$maltype/$templateId",
+    shouldThrow: false,
+    select: (match) => match.params.templateId,
+  });
   const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger" });
-  const { templateId } = Route.useSearch();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
   const favoritter = useQuery(getFavoritter).data ?? [];
@@ -322,13 +289,6 @@ function Brevmaler({
                     <VStack gap="space-8" paddingBlock="space-8">
                       {brevmalerGroupedByType[type].map((template) => (
                         <BrevmalButton
-                          extraStyles={
-                            template.id === templateId
-                              ? {
-                                  backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
-                                }
-                              : undefined
-                          }
                           icon={<BrevSystemIcon brevsystem={template.brevsystem} />}
                           key={template.id}
                           onClick={() => {
@@ -340,14 +300,20 @@ function Brevmaler({
                             }
 
                             navigate({
-                              to: "/saksnummer/$saksId/brevvelger",
+                              to: "/saksnummer/$saksId/brevvelger/mal/$maltype/$templateId",
+                              params: (params) => ({
+                                ...params,
+                                maltype: getMaltype(template),
+                                templateId: template.id,
+                              }),
                               search: (s) => ({
                                 ...s,
-                                templateId: template.id,
+                                templateId: undefined,
                                 brevId: undefined,
                               }),
                             });
                           }}
+                          selected={template.id === templateId}
                           title={template.name}
                         />
                       ))}
@@ -364,7 +330,11 @@ function Brevmaler({
 }
 
 const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<string, LetterMetadata> }) => {
-  const { brevId } = Route.useSearch();
+  const kladdId = useMatch({
+    from: "/saksnummer_/$saksId/brevvelger/kladd/$kladdId",
+    shouldThrow: false,
+    select: (match) => match.params.kladdId,
+  });
   const navigate = useNavigate({ from: Route.fullPath });
   const kladder = props.alleBrevPåSaken.filter(erBrevKladdEllerUnderRedigering);
 
@@ -385,27 +355,22 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
             {kladder.map((brev) => (
               <BrevmalButton
                 description={`Opprettet ${formatStringDate(brev.opprettet)}`}
-                extraStyles={
-                  brev.id === brevId
-                    ? {
-                        backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
-                      }
-                    : undefined
-                }
                 icon={<BrevSystemIcon brevsystem={props.brevmetadata[brev.brevkode]?.brevsystem} />}
                 key={brev.id}
                 onClick={() =>
                   navigate({
-                    to: "/saksnummer/$saksId/brevvelger",
+                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                    params: (params) => ({ ...params, kladdId: brev.id }),
                     search: (s) => ({
                       ...s,
-                      brevId: brev.id,
+                      brevId: undefined,
                       templateId: undefined,
                       enhetsId: brev.avsenderEnhet.enhetNr,
                       ...(brev.vedtaksId != null && { vedtaksId: String(brev.vedtaksId) }),
                     }),
                   })
                 }
+                selected={brev.id === kladdId}
                 title={brev.brevtittel}
               />
             ))}
@@ -435,19 +400,22 @@ const BrevSystemIcon = (props: { brevsystem?: BrevSystem }) => {
 const BrevmalButton = (props: {
   onClick: () => void;
   description?: string;
-  extraStyles?: CSSObject | undefined;
   icon: React.ReactNode;
+  selected: boolean;
   title: React.ReactNode;
 }) => {
   return (
     <Button
+      aria-current={props.selected ? "page" : undefined}
       css={{
         color: "var(--ax-text-neutral)",
         padding: "var(--ax-space-4) var(--ax-space-8)",
         "> :first-of-type": {
           width: "100%",
         },
-        ...props.extraStyles,
+        '&[aria-current="page"]': {
+          backgroundColor: "var(--ax-bg-accent-moderate-pressed)",
+        },
       }}
       data-testid="brevmal-button"
       onClick={props.onClick}
