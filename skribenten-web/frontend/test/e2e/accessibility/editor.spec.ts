@@ -310,9 +310,6 @@ test.describe("Letter editor accessibility", () => {
       await page.route("**/bff/skribenten-backend/me/nyhetsvarsel", (route) =>
         route.fulfill({ json: { settAnnonsen: [], gjennomfoertOmvisningen: ["diff-toggles"] } }),
       );
-      await page.route("**/bff/skribenten-backend/features/diff", (route) =>
-        route.fulfill({ json: { enabled: true } }),
-      );
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
         route.fulfill({ json: response }),
       );

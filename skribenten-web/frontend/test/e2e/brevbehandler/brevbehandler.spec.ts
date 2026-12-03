@@ -41,10 +41,6 @@ test.describe("Brevbehandler", () => {
     await setupSakStubs(page);
   });
 
-  const stubFoerstesideFeatureToggle = async (page: Page, enabled: boolean) => {
-    await page.route("**/bff/skribenten-backend/features/foersteside", (route) => route.fulfill({ json: { enabled } }));
-  };
-
   test("saken inneholder ingen brev", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
@@ -59,7 +55,6 @@ test.describe("Brevbehandler", () => {
   test("kan velge å legge ved førsteside", async ({ page }) => {
     const brevMedFoersteside = { ...kladdBrev, leggVedFoersteside: true };
 
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [kladdBrev] });
@@ -98,7 +93,6 @@ test.describe("Brevbehandler", () => {
     let gjeldendeBrev: BrevInfo = { ...kladdBrev, leggVedFoersteside: true };
     const loggedeFeil: unknown[] = [];
 
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/api/logg", (route) => {
       loggedeFeil.push(route.request().postDataJSON());
       return route.fulfill({ status: 200 });
@@ -159,7 +153,6 @@ test.describe("Brevbehandler", () => {
         fullfoerPdf = resolve;
       });
 
-      await stubFoerstesideFeatureToggle(page, true);
       await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
         route.fulfill({ json: [gjeldendeBrev, annetBrev] }),
       );
@@ -226,8 +219,7 @@ test.describe("Brevbehandler", () => {
     });
   }
 
-  test("viser førsteside uavhengig av feature toggle", async ({ page }) => {
-    await stubFoerstesideFeatureToggle(page, false);
+  test("viser førsteside for brev under redigering", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [kladdBrev] });
@@ -245,7 +237,6 @@ test.describe("Brevbehandler", () => {
   });
 
   test("viser førsteside som skrivebeskyttet når brevet er klart for sending/attestering", async ({ page }) => {
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [{ ...klarBrev, leggVedFoersteside: true }] });
