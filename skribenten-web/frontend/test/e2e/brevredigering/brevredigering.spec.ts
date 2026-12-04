@@ -587,9 +587,11 @@ test.describe("Brevredigering", () => {
     fields.annetTekstvalg = { ...fields.utsiktenFraKontoret, displayText: "Et annet tekstvalg" };
     fields.gruppe = { type: "object", nullable: false, typeName: "TestGruppe" };
     spec.types.TestGruppe = {
-      valg1: { ...fields.denBesteKaken, displayText: "Første valg i gruppe" },
+      valg1: { ...fields.denBesteKaken, nullable: true, displayText: "Første valg i gruppe" },
       valg2: { ...fields.denBesteKaken, displayText: "Andre valg i gruppe" },
+      nested: { type: "object", nullable: true, typeName: "TestDypGruppe", displayText: "Flere valg" },
     };
+    spec.types.TestDypGruppe = { valg: { ...fields.denBesteKaken, nullable: true, displayText: "Dypere valg" } };
     const brev = {
       ...structuredClone(brevResponseTestBrev),
       info: { ...brevResponseTestBrev.info, saksId: 123456 },
@@ -622,6 +624,15 @@ test.describe("Brevredigering", () => {
     await page.getByRole("radiogroup", { name: "Et annet tekstvalg" }).getByRole("radio").first().check();
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(3);
     await page.getByRole("radiogroup", { name: "Første valg i gruppe" }).getByRole("radio").first().check();
+    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
+    await expect(page.getByRole("radiogroup", { name: "Dypere valg" })).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Flere valg" }).check();
+    await expect(page.getByRole("radiogroup", { name: "Dypere valg" })).toBeVisible();
+    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Bli her", exact: true }).click();
+    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(3);
+    await page.getByRole("radiogroup", { name: "Dypere valg" }).getByRole("radio").first().check();
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
   });
 

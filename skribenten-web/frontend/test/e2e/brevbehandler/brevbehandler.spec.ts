@@ -86,6 +86,65 @@ test.describe("Brevbehandler", () => {
     expect(sendRequests).toBe(1);
   });
 
+  for (const action of ["klarmarkering", "sending"] as const) {
+    test(`hindrer ${action} ved ubesvarte nøstede tekstvalg`, async ({ page }) => {
+      const specification = JSON.parse(
+        readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+      );
+      const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+      const enumSpec = specification.types[valgType].denBesteKaken;
+      specification.types[valgType] = { gruppe: { type: "object", nullable: true, typeName: "Gruppe" } };
+      specification.types.Gruppe = { indre: { type: "object", nullable: true, typeName: "Indre" } };
+      specification.types.Indre = { valg: { ...enumSpec, nullable: true } };
+      const brev = action === "klarmarkering" ? kladdBrev : klarBrev;
+      let valg = { gruppe: { indre: {} as Record<string, string> } };
+      let requests = 0;
+      await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [brev] }));
+      await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+        route.fulfill({ json: specification }),
+      );
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
+        route.fulfill({
+          json: {
+            info: brev,
+            saksbehandlerValg: valg,
+            propertyUsage: [{ typeName: valgType, propertyName: "gruppe" }],
+          },
+        }),
+      );
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) => {
+        requests++;
+        return route.fulfill({ json: klarBrev });
+      });
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
+        requests++;
+        return route.fulfill({ json: { journalpostId: 80912, error: null } });
+      });
+
+      await page.goto("/saksnummer/123456/brevbehandler");
+      if (action === "klarmarkering") {
+        await openBrevCard(page, brev.brevtittel);
+        await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
+        await expect(page.getByText("Du må svare på alle tekstvalg før brevet kan gjøres klart.")).toBeVisible();
+      } else {
+        await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+        await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+        await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+      }
+      expect(requests).toBe(0);
+
+      valg = { gruppe: { indre: { valg: "RULLEKAKE" } } };
+      if (action === "klarmarkering") {
+        await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
+        await expect(page.getByRole("checkbox", { name: "Brevet er klart for sending" })).toBeChecked();
+      } else {
+        await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+        await expect(page).toHaveURL(/\/kvittering$/);
+      }
+      expect(requests).toBe(1);
+    });
+  }
+
   test("bruker relevante tekstvalg når brev gjøres klart", async ({ page }) => {
     const specification = JSON.parse(
       readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
