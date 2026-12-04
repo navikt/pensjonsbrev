@@ -48,26 +48,46 @@ const literalSelector = ".editor [data-literal]";
 
 /** Places the DOM caret, or a selection when `to` is given, in literals found by their text. */
 async function select(page: Page, from: [text: string, offset: number], to?: [text: string, offset: number]) {
-  await page.evaluate(
-    ({ selector, from, to }) => {
-      const find = (text: string) => {
-        const literal = [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.textContent === text);
-        if (!literal?.firstChild) throw new Error(`No literal with text "${text}"`);
-        return literal;
-      };
-      const start = find(from[0]);
-      start.closest<HTMLElement>('[contenteditable="true"]')!.focus();
-      const range = document.createRange();
-      range.setStart(start.firstChild!, from[1]);
-      if (to) range.setEnd(find(to[0]).firstChild!, to[1]);
-      else range.collapse(true);
-      getSelection()!.removeAllRanges();
-      getSelection()!.addRange(range);
-    },
-    { selector: literalSelector, from, to },
-  );
-  // Selection changes reach the model through the asynchronous selectionchange event.
-  await page.waitForTimeout(50);
+  // A render caused by a late response re-applies the model caret before selectionchange has synced the new
+  // selection to the model, so the selection is placed again until it holds.
+  await expect(async () => {
+    await page.evaluate(
+      ({ selector, from, to }) => {
+        const find = (text: string) => {
+          const literal = [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.textContent === text);
+          if (!literal?.firstChild) throw new Error(`No literal with text "${text}"`);
+          return literal;
+        };
+        const start = find(from[0]);
+        start.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+        const range = document.createRange();
+        range.setStart(start.firstChild!, from[1]);
+        if (to) range.setEnd(find(to[0]).firstChild!, to[1]);
+        else range.collapse(true);
+        getSelection()!.removeAllRanges();
+        getSelection()!.addRange(range);
+      },
+      { selector: literalSelector, from, to },
+    );
+    // Selection changes reach the model through the asynchronous selectionchange event.
+    await page.waitForTimeout(50);
+    const held = await page.evaluate(
+      ({ selector, from, to }) => {
+        const range = getSelection()?.rangeCount ? getSelection()!.getRangeAt(0) : undefined;
+        const literalText = (node: Node) => node.parentElement?.closest(selector)?.textContent;
+        const end = to ?? from;
+        return (
+          !!range &&
+          literalText(range.startContainer) === from[0] &&
+          range.startOffset === from[1] &&
+          literalText(range.endContainer) === end[0] &&
+          range.endOffset === end[1]
+        );
+      },
+      { selector: literalSelector, from, to },
+    );
+    expect(held).toBe(true);
+  }).toPass({ timeout: 5_000 });
 }
 
 /** A dead key or IME: one or more composition updates, then the committed text. */
