@@ -10,8 +10,9 @@ import {
   filterModelSpecificationByPropertyUsage,
   useModelSpecificationForm,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
+import { hasMissingEnumChoices } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { type SaksbehandlerValg } from "~/types/brev";
-import { type EditedDocument, type FieldType, type PropertyUsage } from "~/types/brevbakerTypes";
+import { type EditedDocument, type PropertyUsage } from "~/types/brevbakerTypes";
 
 interface UseBrevEditorWarningsParams<FormSchema extends { saksbehandlerValg: SaksbehandlerValg }> {
   brevkode: string;
@@ -23,13 +24,6 @@ interface UseBrevEditorWarningsParams<FormSchema extends { saksbehandlerValg: Sa
 }
 
 type WarningResult = { kind: WarnModalKind; count?: number } | null;
-
-export const hasMissingEnumChoices = (specification: Record<string, FieldType>, values: Record<string, unknown>) =>
-  Object.entries(specification).some(([key, fieldType]) => {
-    if (fieldType.type !== "enum") return false;
-    const value = values[key];
-    return value == null || (typeof value === "string" && value.trim().length === 0);
-  });
 
 export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: SaksbehandlerValg }>({
   brevkode,

@@ -28,6 +28,7 @@ import {
   oppdaterFoersteside,
   veksleKlarStatus,
 } from "~/api/sak-api-endpoints";
+import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { useEndreMottaker } from "~/hooks/useEndreMottaker";
@@ -43,7 +44,6 @@ import { trackMottakerClick } from "~/utils/mottakerTracking";
 import { brevStatusTypeToTextAndTagVariant, forkortetSaksbehandlernavn, sortBrev } from "../-BrevbehandlerUtils";
 import { Route } from "../route";
 import { Vedlegg } from "./Vedlegg";
-import { hasMissingTekstvalg } from "./validateTekstvalg";
 
 const BrevbehandlerMeny = (properties: { saksId: string; brevInfo: BrevInfo[] }) => {
   return (

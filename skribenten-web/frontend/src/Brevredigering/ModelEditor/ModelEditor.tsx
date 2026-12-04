@@ -7,7 +7,7 @@ import { useModelSpecification } from "~/api/brev-queries";
 import { type FieldType, type LetterModelSpecification, type PropertyUsage } from "~/types/brevbakerTypes";
 
 import { FieldEditor } from "./components/ObjectEditor";
-import { isBooleanField, isFieldNullableOrBoolean } from "./components/utils";
+import { isBooleanField, isFieldNullableOrBoolean, isRequiredForEditing } from "./components/utils";
 
 export const useModelSpecificationForm = (brevkode: string) => {
   const brevKodeSpecification = useModelSpecification(brevkode, (s) => s);
@@ -71,10 +71,7 @@ export const usePartitionedModelSpecification = (brevkode: string, propertyUsage
 };
 
 export const orderFieldsForEditing = (fields: [string, FieldType][]) => {
-  const [required, optional] = partition(
-    fields,
-    ([, field]) => field.type === "enum" || (!field.nullable && !isBooleanField(field)),
-  );
+  const [required, optional] = partition(fields, ([, field]) => isRequiredForEditing(field));
   return [...required, ...optional];
 };
 
@@ -120,7 +117,7 @@ export const SaksbehandlerValgModelEditor = (props: {
     optionalFields: [string, FieldType][];
     requiredFields: [string, FieldType][];
   };
-  fieldsToRender: "required" | "optional" | "all";
+  fieldsToRender: "required" | "all";
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {

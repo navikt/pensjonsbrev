@@ -18,12 +18,14 @@ import { matchQuery, useIsFetching, useMutation, useQuery, useQueryClient } from
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { isEqual, partition } from "lodash";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-endpoints";
+import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
+import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevKlarTilAttestering } from "~/utils/brevUtils";
 import { queryFold } from "~/utils/tanstackUtils";
@@ -32,7 +34,6 @@ import { useBrevInfoKlarTilAttestering } from "../../kvittering/-components/Klar
 import { useSendtBrev } from "../../kvittering/-components/SendtBrevContext";
 import { sortBrev } from "../-BrevbehandlerUtils";
 import { Route } from "../route";
-import { hasMissingTekstvalg } from "./validateTekstvalg";
 
 export const FerdigstillOgSendBrevButton = (properties: {
   sakId: string;
@@ -160,9 +161,8 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
   const { setBrevResult, sendteBrev } = useSendtBrev();
   const { setBrevListKlarTilAttestering } = useBrevInfoKlarTilAttestering();
-  const [tekstvalgError, setTekstvalgError] = useState<string>();
-  const [sending, setSending] = useState(false);
-  const sendingRef = useRef(false);
+  const [sendError, setSendError] = useState<string>();
+  const { sending, run, modalProps } = useModalSendLock();
 
   const alleBrevResult = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(properties.sakId),
@@ -209,30 +209,29 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
       return;
     }
 
-    const toSend = values.valgteBrevSomSkalSendes.map((id) => brevSending.find((brev) => brev.id === id));
-    if (toSend.some((brev) => !brev)) return;
-    setTekstvalgError(undefined);
+    const toSend = brevSending.filter((brev) => values.valgteBrevSomSkalSendes.includes(brev.id));
+    if (toSend.length !== values.valgteBrevSomSkalSendes.length) return;
+    setSendError(undefined);
     try {
       const missing = await Promise.all(
-        toSend.map((brev) => !erBrevArkivert(brev!) && hasMissingTekstvalg(queryClient, properties.sakId, brev!)),
+        toSend.map((brev) => !erBrevArkivert(brev) && hasMissingTekstvalg(queryClient, properties.sakId, brev)),
       );
       if (missing.some(Boolean)) {
-        setTekstvalgError("Du må svare på alle tekstvalg før brevene kan sendes.");
+        setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
         return;
       }
     } catch {
-      setTekstvalgError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+      setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
       return;
     }
 
     if (!isEqual(values.valgteBrevSomSkalSendes, form.getValues("valgteBrevSomSkalSendes"))) {
-      setTekstvalgError("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen.");
+      setSendError("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen.");
       return;
     }
 
     await Promise.all(
       toSend.map(async (brevInfo) => {
-        if (!brevInfo) return;
         try {
           const response = await sendBrevMutation.mutateAsync(brevInfo.id);
           if (response.error) {
@@ -275,35 +274,24 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     });
   };
 
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void run(() => form.handleSubmit(onSendValgteBrev)(event));
+  };
+
   return (
     <Modal
       header={{
         heading: "Vil du ferdigstille, og sende disse brevene?",
         closeButton: !sending,
       }}
-      onBeforeClose={() => !sendingRef.current}
-      onCancel={(event) => {
-        if (sendingRef.current) event.preventDefault();
-      }}
+      {...modalProps}
       onClose={properties.onClose}
       open={properties.åpen}
       portal
       width={600}
     >
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (sendingRef.current) return;
-          sendingRef.current = true;
-          setSending(true);
-          try {
-            await form.handleSubmit(onSendValgteBrev)(event);
-          } finally {
-            sendingRef.current = false;
-            setSending(false);
-          }
-        }}
-      >
+      <form onSubmit={onSubmit}>
         <Modal.Body>
           <Box marginBlock="space-0 space-16">
             {queryFold({
@@ -361,9 +349,9 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
               ),
             })}
           </Box>
-          {tekstvalgError && (
+          {sendError && (
             <Alert size="small" variant="error">
-              {tekstvalgError}
+              {sendError}
             </Alert>
           )}
         </Modal.Body>

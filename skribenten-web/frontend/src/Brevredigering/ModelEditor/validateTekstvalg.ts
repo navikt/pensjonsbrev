@@ -2,14 +2,18 @@ import { type QueryClient } from "@tanstack/react-query";
 import isEqual from "lodash/isEqual";
 
 import { getBrev, getModelSpecification } from "~/api/brev-queries";
-import { isVisibleNestedFieldForEditing } from "~/Brevredigering/ModelEditor/components/utils";
-import {
-  filterModelSpecificationByPropertyUsage,
-  findSaksbehandlerValgTypeName,
-} from "~/Brevredigering/ModelEditor/ModelEditor";
-import { hasMissingEnumChoices } from "~/hooks/useBrevEditorWarnings";
 import { type BrevInfo, type BrevResponse } from "~/types/brev";
 import { type FieldType, type ObjectTypeSpecifications } from "~/types/brevbakerTypes";
+
+import { isVisibleNestedFieldForEditing } from "./components/utils";
+import { filterModelSpecificationByPropertyUsage, findSaksbehandlerValgTypeName } from "./ModelEditor";
+
+export const hasMissingEnumChoices = (specification: Record<string, FieldType>, values: Record<string, unknown>) =>
+  Object.entries(specification).some(([key, fieldType]) => {
+    if (fieldType.type !== "enum") return false;
+    const value = values[key];
+    return value == null || (typeof value === "string" && value.trim().length === 0);
+  });
 
 export function hasMissingNestedEnumChoices(
   fields: Record<string, FieldType>,
@@ -65,14 +69,17 @@ export async function hasMissingTekstvalg(
 
   const cached = cachedBrev ?? queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brevInfo.id));
   const brev = await getBrev.queryFn(saksId, brevInfo.id, false);
-  const usage =
-    brev.propertyUsage ??
-    (cached?.info?.id === brevInfo.id &&
-    cached.info.sistredigert != null &&
-    cached.info.sistredigert === brev.info.sistredigert &&
-    isEqual(cached?.saksbehandlerValg, brev.saksbehandlerValg)
-      ? cached?.propertyUsage
-      : undefined);
+  const usage = brev.propertyUsage ?? (kanGjenbrukePropertyUsage(cached, brev) ? cached.propertyUsage : undefined);
   const relevantFields = filterModelSpecificationByPropertyUsage(fields, usage ?? undefined, valgType) ?? fields;
   return hasMissingNestedEnumChoices(relevantFields, brev.saksbehandlerValg, specification.types);
+}
+
+// The cached propertyUsage is only valid for the same, unchanged letter.
+function kanGjenbrukePropertyUsage(cached: BrevResponse | undefined, brev: BrevResponse): cached is BrevResponse {
+  return (
+    cached?.info.id === brev.info.id &&
+    cached.info.sistredigert != null &&
+    cached.info.sistredigert === brev.info.sistredigert &&
+    isEqual(cached.saksbehandlerValg, brev.saksbehandlerValg)
+  );
 }

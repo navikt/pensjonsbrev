@@ -3,20 +3,21 @@ import { Alert, BodyShort, Box, Button, Heading, HStack, Label, Modal, Skeleton,
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { attesteringBrevKeys, getBrevAttestering } from "~/api/brev-queries";
 import { hentPdfForAttestering, sendBrev } from "~/api/sak-api-endpoints";
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
+import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { distribusjonstypeTilText } from "~/components/kvitterteBrev/KvitterteBrevUtils";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
+import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevResponse, type BrevResponse } from "~/types/brev";
 import { trackEvent } from "~/utils/innblikk";
 
 import BrevForhåndsvisning from "../brevbehandler/-components/BrevForhåndsvisning";
-import { hasMissingTekstvalg } from "../brevbehandler/-components/validateTekstvalg";
 import { useSendtBrev } from "../kvittering/-components/SendtBrevContext";
 
 export const Route = createFileRoute("/saksnummer_/$saksId/attester/$brevId/forhandsvisning")({
@@ -199,9 +200,8 @@ const SendBrevModal = (props: {
   const navigate = useNavigate({ from: Route.fullPath });
 
   const queryClient = useQueryClient();
-  const [tekstvalgError, setTekstvalgError] = useState<string>();
-  const [kontrollererTekstvalg, setKontrollererTekstvalg] = useState(false);
-  const sendingRef = useRef(false);
+  const [sendError, setSendError] = useState<string>();
+  const { sending, run, modalProps } = useModalSendLock();
 
   const cachedBrevData = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
 
@@ -243,45 +243,36 @@ const SendBrevModal = (props: {
       });
     },
   });
-  const onSend = async () => {
-    if (sendingRef.current || !cachedBrevData || props.pdfStatus !== "ready") return;
-    sendingRef.current = true;
-    setKontrollererTekstvalg(true);
-    setTekstvalgError(undefined);
-    try {
+  const onSend = () =>
+    run(async () => {
+      if (!cachedBrevData || props.pdfStatus !== "ready") return;
+      setSendError(undefined);
       try {
-        const cached = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
-        if (await hasMissingTekstvalg(queryClient, props.saksId, cachedBrevData.info, cached)) {
-          setTekstvalgError("Brevet mangler svar på tekstvalg. Be saksbehandler fylle dem ut før brevet sendes.");
+        if (await hasMissingTekstvalg(queryClient, props.saksId, cachedBrevData.info, cachedBrevData)) {
+          setSendError("Brevet mangler svar på tekstvalg. Be saksbehandler fylle dem ut før brevet sendes.");
           return;
         }
       } catch {
-        setTekstvalgError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+        setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
         return;
       }
 
+      // The letter or its PDF may have changed while the choices were being checked.
       const currentBrev = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
       const pdf = queryClient.getQueryState(
         hentPdfForAttestering.queryKey(Number(props.brevId), currentBrev?.redigertBrevHash),
       );
       if (
-        !currentBrev ||
-        currentBrev.redigertBrevHash !== cachedBrevData.redigertBrevHash ||
+        currentBrev?.redigertBrevHash !== cachedBrevData.redigertBrevHash ||
         pdf?.fetchStatus !== "idle" ||
         pdf.status !== "success" ||
         pdf.data == null
       ) {
+        setSendError("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.");
         return;
       }
       await sendBrevMutation.mutateAsync().catch(() => undefined);
-    } finally {
-      sendingRef.current = false;
-      setKontrollererTekstvalg(false);
-    }
-  };
-  const onClose = () => {
-    if (!sendingRef.current) props.onClose();
-  };
+    });
   if (!cachedBrevData) {
     return (
       <Modal header={{ heading: "Vil du sende brevet?" }} onClose={props.onClose} open={props.åpen} portal width={450}>
@@ -296,32 +287,29 @@ const SendBrevModal = (props: {
   }
   return (
     <Modal
-      header={{ heading: "Vil du sende brevet?", closeButton: !kontrollererTekstvalg }}
-      onBeforeClose={() => !sendingRef.current}
-      onCancel={(event) => {
-        if (sendingRef.current) event.preventDefault();
-      }}
-      onClose={onClose}
+      header={{ heading: "Vil du sende brevet?", closeButton: !sending }}
+      {...modalProps}
+      onClose={props.onClose}
       open={props.åpen}
       portal
       width={450}
     >
       <Modal.Body>
         <BodyShort>Du kan ikke angre denne handlingen.</BodyShort>
-        {tekstvalgError && (
+        {sendError && (
           <Alert size="small" variant="error">
-            {tekstvalgError}
+            {sendError}
           </Alert>
         )}
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button disabled={kontrollererTekstvalg} onClick={onClose} type="button" variant="tertiary">
+          <Button disabled={sending} onClick={props.onClose} type="button" variant="tertiary">
             Avbryt
           </Button>
           <Button
             disabled={props.pdfStatus !== "ready"}
-            loading={kontrollererTekstvalg || sendBrevMutation.isPending || props.pdfStatus === "fetching"}
+            loading={sending || props.pdfStatus === "fetching"}
             onClick={onSend}
             type="button"
           >
