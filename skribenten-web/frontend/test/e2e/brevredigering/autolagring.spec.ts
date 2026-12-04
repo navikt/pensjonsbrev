@@ -67,7 +67,6 @@ test.describe("autolagring", () => {
     await page.goto("/saksnummer/123456/brev/1");
     await expect(page.getByText("Lagret")).toBeVisible();
 
-    await page.getByText("Overstyring").click();
     await expect(page.getByLabel("Mottatt søknad")).toBeVisible();
     await expect(page.getByTestId("datepicker-editor")).toHaveValue("24.07.2024");
 
@@ -117,7 +116,6 @@ test.describe("autolagring", () => {
     await page.goto("/saksnummer/123456/brev/1");
     await expect(page.getByText("Lagret")).toBeVisible();
 
-    await page.getByText("Overstyring").click();
     await expect(page.getByLabel("Ytelse")).toBeVisible();
 
     await page.getByLabel("Ytelse").fill("Supplerende stønad");
@@ -164,7 +162,6 @@ test.describe("autolagring", () => {
     await expect(page.getByText("Lagret")).toBeVisible();
     await expect(page.locator("span", { hasText: "alderspensjon" })).toBeVisible();
 
-    await page.getByText("Overstyring").click();
     await expect(page.getByLabel("Ytelse")).toBeVisible();
 
     const savePromise = page.waitForResponse(
@@ -280,7 +277,6 @@ test.describe("autolagring", () => {
     await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
     await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
 
-    await page.getByText("Overstyring").click();
     await expect(page.getByLabel("Ytelse")).toBeVisible();
 
     const failedSavePromise = page.waitForResponse(
@@ -395,7 +391,6 @@ test.describe("autolagring", () => {
     await expect(page.getByText("Lagret")).toBeVisible();
     await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
     await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
-    await page.getByRole("tab", { name: "Overstyring" }).click();
     await page.getByLabel("Ytelse").fill("Supplerende stønad");
     const failedSave = page.waitForResponse((response) => response.status() === 422);
     await page.clock.runFor(2500 + SAKSBEHANDLERVALG_TIMER);
@@ -463,10 +458,9 @@ test.describe("autolagring", () => {
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
 
     await page.getByLabel("Inkluder venter svar AFP").click();
-    await expect(page.getByTestId("datepicker-editor").nth(0)).toHaveValue("");
-    await page.getByTestId("datepicker-editor").nth(0).click();
-    await page.getByTestId("datepicker-editor").nth(0).clear();
-    await page.getByTestId("datepicker-editor").nth(0).fill("10.09.2024");
+    const uttaksdato = page.getByRole("textbox", { name: "Uttaks dato" });
+    await expect(uttaksdato).toHaveValue("");
+    await uttaksdato.fill("10.09.2024");
 
     // Verify that autosave has not happened yet
     expect(autoSaveCount).toBe(0);
@@ -488,6 +482,7 @@ test.describe("autolagring", () => {
       ytelse: "alderspensjon",
       land: "Spania",
       svartidUker: "10",
+      ettEllerIngenAvMangeAlternativer: "KAKENERLOEGN",
       inkluderVenterSvarAFP: {
         uttakAlderspensjonProsent: "55",
         uttaksDato: "2024-09-10",
@@ -615,7 +610,6 @@ test.describe("autolagring", () => {
     await page.goto("/saksnummer/123456/brev/1");
     await expect(page.getByText("Lagret")).toBeVisible();
 
-    await page.getByText("Overstyring").click();
     await expect(page.getByLabel("Ytelse")).toBeVisible();
 
     const firstSavePromise = page.waitForResponse(
@@ -674,7 +668,6 @@ test.describe("autolagring", () => {
     await expect.poll(() => requests.length).toBe(1);
     await expect(page.getByRole("button", { name: "Angre (Undo)" })).toBeDisabled();
     await page.getByRole("radio", { name: "Gulrotkake", exact: true }).check();
-    await page.getByRole("tab", { name: "Overstyring" }).click();
     await page.getByLabel("Ytelse").fill("Ny ytelse");
     await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
     expect(requests).toHaveLength(1);
@@ -955,7 +948,6 @@ test.describe("autolagring", () => {
     await page.clock.install();
     await page.clock.pauseAt(new Date());
 
-    await page.getByText("Overstyring").click();
     await page.getByLabel("Ytelse").fill("Supplerende stønad");
     await page.getByTestId("tilbakestill-mal-button").click();
     await page.getByText("Ja, tilbakestill malen").click();

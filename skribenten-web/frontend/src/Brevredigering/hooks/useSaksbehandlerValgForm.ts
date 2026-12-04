@@ -1,6 +1,6 @@
 import isEqual from "lodash/isEqual";
-import { useEffect, useMemo, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type FieldValues, type RegisterOptions, useForm } from "react-hook-form";
 
 import { useManagedLetterEditorContext } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 import { type SaksbehandlerValg } from "~/types/brev";
@@ -30,6 +30,15 @@ export function useSaksbehandlerValgForm({
   const editorValg = editorState.saksbehandlerValg;
   const defaultValues = useMemo(() => ({ saksbehandlerValg: { ...editorValg } }), [editorValg]);
   const form = useForm<SaksbehandlerValgFormData>({ defaultValues });
+  // Autosave must check all scalar values without validating untouched fields in the visible form.
+  const scalarValidationForm = useForm<FieldValues>();
+  const registerScalar = useCallback(
+    (name: string, rules: RegisterOptions) => {
+      scalarValidationForm.register(name, rules);
+      return () => scalarValidationForm.unregister(name);
+    },
+    [scalarValidationForm],
+  );
 
   // Only the latest validation may update the editor; an older one could otherwise apply outdated values.
   const validationRevision = useRef(0);
@@ -46,7 +55,8 @@ export function useSaksbehandlerValgForm({
     if (isLocked()) return;
     const revision = ++validationRevision.current;
     const updatedValg = structuredClone(form.getValues().saksbehandlerValg);
-    form.trigger().then((isValid) => {
+    scalarValidationForm.reset({ saksbehandlerValg: updatedValg }, { keepFieldsRef: true });
+    scalarValidationForm.trigger().then((isValid) => {
       if (
         !isLocked() &&
         isValid &&
@@ -73,7 +83,12 @@ export function useSaksbehandlerValgForm({
     const currentValg = form.getValues().saksbehandlerValg;
     const hasNewerFormValues =
       !isEqual(currentValg, previousEditorValg.current) && !isEqual(currentValg, defaultValues.saksbehandlerValg);
-    form.reset(defaultValues, { keepDirtyValues: hasNewerFormValues });
+    form.reset(defaultValues, {
+      keepDirtyValues: hasNewerFormValues,
+      keepErrors: true,
+      keepSubmitCount: true,
+      keepIsSubmitted: true,
+    });
     previousEditorValg.current = defaultValues.saksbehandlerValg;
   }, [defaultValues, form]);
 
@@ -87,5 +102,5 @@ export function useSaksbehandlerValgForm({
     return () => registerLetterResetHandler(null);
   }, [form, registerLetterResetHandler]);
 
-  return { form, onValgChange, flushPendingChange, cancelPendingChange };
+  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar };
 }

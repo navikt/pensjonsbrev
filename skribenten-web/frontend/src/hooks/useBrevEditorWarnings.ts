@@ -11,7 +11,7 @@ import {
   useModelSpecificationForm,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { type SaksbehandlerValg } from "~/types/brev";
-import { type EditedDocument, type PropertyUsage } from "~/types/brevbakerTypes";
+import { type EditedDocument, type FieldType, type PropertyUsage } from "~/types/brevbakerTypes";
 
 interface UseBrevEditorWarningsParams<FormSchema extends { saksbehandlerValg: SaksbehandlerValg }> {
   brevkode: string;
@@ -23,6 +23,13 @@ interface UseBrevEditorWarningsParams<FormSchema extends { saksbehandlerValg: Sa
 }
 
 type WarningResult = { kind: WarnModalKind; count?: number } | null;
+
+export const hasMissingEnumChoices = (specification: Record<string, FieldType>, values: SaksbehandlerValg) =>
+  Object.entries(specification).some(([key, fieldType]) => {
+    if (fieldType.type !== "enum") return false;
+    const value = values[key];
+    return value == null || (typeof value === "string" && value.trim().length === 0);
+  });
 
 export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: SaksbehandlerValg }>({
   brevkode,
@@ -45,14 +52,7 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
 
       const values = valg ?? form.getValues()?.saksbehandlerValg ?? {};
 
-      return Object.entries(filteredSpecification).some(([key, fieldType]) => {
-        if (fieldType.type !== "enum") return false;
-
-        if (!(key in values)) return false;
-
-        const value = values[key];
-        return value == null || (typeof value === "string" && value.trim().length === 0);
-      });
+      return hasMissingEnumChoices(filteredSpecification, values);
     },
     [form, filteredSpecification, status],
   );

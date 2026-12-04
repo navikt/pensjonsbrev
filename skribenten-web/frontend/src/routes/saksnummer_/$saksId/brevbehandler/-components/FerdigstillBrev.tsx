@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
 import {
+  Alert,
   BodyLong,
   BodyShort,
   Box,
@@ -17,7 +18,7 @@ import { matchQuery, useIsFetching, useMutation, useQuery, useQueryClient } from
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { partition } from "lodash";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -31,6 +32,7 @@ import { useBrevInfoKlarTilAttestering } from "../../kvittering/-components/Klar
 import { useSendtBrev } from "../../kvittering/-components/SendtBrevContext";
 import { sortBrev } from "../-BrevbehandlerUtils";
 import { Route } from "../route";
+import { hasMissingTekstvalg } from "./validateTekstvalg";
 
 export const FerdigstillOgSendBrevButton = (properties: {
   sakId: string;
@@ -158,6 +160,8 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
   const { setBrevResult, sendteBrev } = useSendtBrev();
   const { setBrevListKlarTilAttestering } = useBrevInfoKlarTilAttestering();
+  const [tekstvalgError, setTekstvalgError] = useState<string>();
+  const [kontrollererTekstvalg, setKontrollererTekstvalg] = useState(false);
 
   const alleBrevResult = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(properties.sakId),
@@ -204,10 +208,28 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
       return;
     }
 
-    const toSend = values.valgteBrevSomSkalSendes.map((id) => brevSending.find((brev) => brev.id === id)!);
+    const toSend = values.valgteBrevSomSkalSendes.map((id) => brevSending.find((brev) => brev.id === id));
+    if (toSend.some((brev) => !brev)) return;
+    setTekstvalgError(undefined);
+    setKontrollererTekstvalg(true);
+    try {
+      const missing = await Promise.all(
+        toSend.map((brev) => hasMissingTekstvalg(queryClient, properties.sakId, brev!)),
+      );
+      if (missing.some(Boolean)) {
+        setTekstvalgError("Du må svare på alle tekstvalg før brevene kan sendes.");
+        return;
+      }
+    } catch {
+      setTekstvalgError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+      return;
+    } finally {
+      setKontrollererTekstvalg(false);
+    }
 
     await Promise.all(
       toSend.map(async (brevInfo) => {
+        if (!brevInfo) return;
         try {
           const response = await sendBrevMutation.mutateAsync(brevInfo.id);
           if (response.error) {
@@ -317,6 +339,11 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
               ),
             })}
           </Box>
+          {tekstvalgError && (
+            <Alert size="small" variant="error">
+              {tekstvalgError}
+            </Alert>
+          )}
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-16">
@@ -324,7 +351,10 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
               Avbryt
             </Button>
 
-            <Button loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending} type="submit">
+            <Button
+              loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending || kontrollererTekstvalg}
+              type="submit"
+            >
               Ja, send valgte brev
             </Button>
           </HStack>

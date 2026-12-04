@@ -45,6 +45,96 @@ test.describe("Brevbehandler", () => {
     await page.route("**/bff/skribenten-backend/features/foersteside", (route) => route.fulfill({ json: { enabled } }));
   };
 
+  test("hindrer sending av klarmarkert brev med ubesvarte tekstvalg", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    specification.types[valgType].utsiktenFraKontoret.nullable = true;
+    let valg: Record<string, string> = { denBesteKaken: "RULLEKAKE" };
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
+      route.fulfill({
+        json: {
+          info: klarBrev,
+          saksbehandlerValg: valg,
+          propertyUsage: [
+            { typeName: valgType, propertyName: "utsiktenFraKontoret" },
+            { typeName: valgType, propertyName: "denBesteKaken" },
+          ],
+        },
+      }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
+      sendRequests += 1;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    expect(sendRequests).toBe(0);
+
+    valg = { ...valg, utsiktenFraKontoret: "MOT_PARKERINGSPLASSEN" };
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendRequests).toBe(1);
+  });
+
+  test("bruker relevante tekstvalg når brev gjøres klart", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    let statusRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [kladdBrev] }));
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
+      route.fulfill({
+        json: {
+          info: kladdBrev,
+          saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
+          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+        },
+      }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) => {
+      statusRequests += 1;
+      return route.fulfill({ json: klarBrev });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await openBrevCard(page, kladdBrev.brevtittel);
+    await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
+    await expect(page.getByRole("checkbox", { name: "Brevet er klart for sending" })).toBeChecked();
+    expect(statusRequests).toBe(1);
+  });
+
+  test("hindrer klarmarkering når tekstvalg ikke kan kontrolleres", async ({ page }) => {
+    let statusRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [kladdBrev] }));
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ status: 500 }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) => {
+      statusRequests += 1;
+      return route.fulfill({ json: klarBrev });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await openBrevCard(page, kladdBrev.brevtittel);
+    await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
+    await expect(page.getByText("Kunne ikke kontrollere tekstvalgene. Prøv igjen.")).toBeVisible({ timeout: 15_000 });
+    expect(statusRequests).toBe(0);
+  });
+
   test("saken inneholder ingen brev", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
