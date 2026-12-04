@@ -15,6 +15,7 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
       onClose={props.onClose}
       open={props.åpen}
       portal
+      size="small"
       width={600}
     >
       <Modal.Body>

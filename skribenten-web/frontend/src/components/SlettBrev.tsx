@@ -74,6 +74,7 @@ const SlettBrevModal = (properties: {
       onClose={properties.onClose}
       open={properties.åpen}
       portal
+      size="small"
       width={450}
     >
       <Modal.Body>

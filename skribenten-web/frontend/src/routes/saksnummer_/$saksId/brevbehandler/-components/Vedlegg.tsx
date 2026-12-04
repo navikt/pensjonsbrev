@@ -224,6 +224,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         header={{ heading: "Legg til vedlegg/skjema" }}
         onClose={handleCloseModal}
         open={isModalOpen}
+        size="small"
       >
         <Modal.Body>
           <VedleggModalInnhold brevSpraak={props.brev.spraak} form={form} vedleggKoder={vedleggKoder} />

@@ -258,6 +258,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
       onClose={properties.onClose}
       open={properties.åpen}
       portal
+      size="small"
       width={600}
     >
       <form onSubmit={form.handleSubmit(onSendValgteBrev)}>

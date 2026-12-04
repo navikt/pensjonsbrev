@@ -240,7 +240,14 @@ const SendBrevModal = (props: {
   });
   if (!cachedBrevData) {
     return (
-      <Modal header={{ heading: "Vil du sende brevet?" }} onClose={props.onClose} open={props.åpen} portal width={450}>
+      <Modal
+        header={{ heading: "Vil du sende brevet?" }}
+        onClose={props.onClose}
+        open={props.åpen}
+        portal
+        size="small"
+        width={450}
+      >
         <Modal.Body>
           <BodyShort>Klarte ikke å hente brev{SOFT_HYPHEN}informasjon - prøv på nytt senere.</BodyShort>
         </Modal.Body>
@@ -251,7 +258,14 @@ const SendBrevModal = (props: {
     );
   }
   return (
-    <Modal header={{ heading: "Vil du sende brevet?" }} onClose={props.onClose} open={props.åpen} portal width={450}>
+    <Modal
+      header={{ heading: "Vil du sende brevet?" }}
+      onClose={props.onClose}
+      open={props.åpen}
+      portal
+      size="small"
+      width={450}
+    >
       <Modal.Body>
         <BodyShort>Du kan ikke angre denne handlingen.</BodyShort>
       </Modal.Body>
