@@ -407,7 +407,7 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
 
   const { guardedSubmit, warnModalProps } = useGuardedFormSubmit({
     form,
-    getWarning,
+    getWarning: () => getWarning(),
     onConfirmedSubmit: submitAttest,
     onInvalidSubmit: () => void documentCoordinator.selectDocument(undefined),
     onWarnModalClosed: (warn) => {

@@ -18,6 +18,7 @@ import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
 import { useTekstvalgInsertHighlight } from "~/Brevredigering/LetterEditor/hooks/useTekstvalgInsertHighlight";
 import { InsertedTekstValgHighlightProvider } from "~/Brevredigering/LetterEditor/InsertedTekstValgHighlight";
 import { RedigeringsflateProvider } from "~/Brevredigering/LetterEditor/RedigeringsflateContext";
+import { hasOnlyMissingEnums, ScalarAutosaveValidationContext } from "~/Brevredigering/ModelEditor/validation";
 import { ApiError } from "~/components/ApiError";
 import ArkivertBrev from "~/components/ArkivertBrev";
 import BrevmalAlternativer from "~/components/brevmalAlternativer/BrevmalAlternativer";
@@ -311,13 +312,14 @@ function RedigerBrev({
   const finalizingRef = useRef(false);
   const restoreFocusFromOutside = useRef(false);
 
-  const { form, onValgChange, flushPendingChange, cancelPendingChange } = useSaksbehandlerValgForm({
-    isLocked: () => finalizingRef.current,
-    onBeforeChange: (valg) => {
-      beforeTekstvalgChange(valg, redigertBrev);
-      oppdaterBrevMutation.reset();
-    },
-  });
+  const { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar, resetVersion } =
+    useSaksbehandlerValgForm({
+      isLocked: () => finalizingRef.current,
+      onBeforeChange: (valg) => {
+        beforeTekstvalgChange(valg, redigertBrev);
+        oppdaterBrevMutation.reset();
+      },
+    });
 
   const { getWarning: getWarningForDocument } = useBrevEditorWarnings({
     getMissingInRenderedVedleggCount: documentCoordinator.getMissingInRenderedCount,
@@ -353,9 +355,16 @@ function RedigerBrev({
     }
   };
 
-  const getWarning = async () => {
+  const getWarning = async (missingEnumErrors: boolean) => {
     try {
-      const warning = await getWarningForDocument(warningDocumentRef.current, warningValgRef.current);
+      let warning = await getWarningForDocument(warningDocumentRef.current, warningValgRef.current);
+      if (missingEnumErrors) {
+        if (warning?.kind === "fritekst") {
+          warning = { kind: "fritekstOgTekstValg", count: warning.count };
+        } else if (!warning || warning.kind === "avsnittIkkeIMal") {
+          warning = { kind: "tekstValg" };
+        }
+      }
       if (warning) {
         stopFinalizing();
       } else {
@@ -420,6 +429,7 @@ function RedigerBrev({
     form,
     getWarning,
     beforeGetWarning: prepareForWarning,
+    canSubmitWithErrors: hasOnlyMissingEnums,
     onConfirmedSubmit: (values) => onSubmit(values, navigateToBrevbehandler),
     // Validation errors are rendered in the brevmal panel, which is hidden while the sidepanel shows
     // the vedlegg tab. Switch back to the letter so the user can see why the submit was rejected.
@@ -521,12 +531,15 @@ function RedigerBrev({
                               (event.target.type === "checkbox" || event.target.type === "radio");
                           }}
                         >
-                          <BrevmalAlternativer
-                            brevkode={brev.info.brevkode}
-                            propertyUsage={brev.propertyUsage ?? undefined}
-                            readOnly={finalizing || oppdaterBrevMutation.isPending || resetting}
-                            submitOnChange={onValgChange}
-                          />
+                          <ScalarAutosaveValidationContext.Provider value={registerScalar}>
+                            <BrevmalAlternativer
+                              brevkode={brev.info.brevkode}
+                              key={resetVersion}
+                              propertyUsage={brev.propertyUsage ?? undefined}
+                              readOnly={finalizing || oppdaterBrevMutation.isPending || resetting}
+                              submitOnChange={onValgChange}
+                            />
+                          </ScalarAutosaveValidationContext.Provider>
                         </div>
                         <UnderskriftTextField
                           of="Saksbehandler"

@@ -7,7 +7,7 @@ import { useModelSpecification } from "~/api/brev-queries";
 import { type FieldType, type LetterModelSpecification, type PropertyUsage } from "~/types/brevbakerTypes";
 
 import { FieldEditor } from "./components/ObjectEditor";
-import { isBooleanField, isFieldNullableOrBoolean } from "./components/utils";
+import { isBooleanField, isFieldNullableOrBoolean, isRequiredForEditing } from "./components/utils";
 
 export const useModelSpecificationForm = (brevkode: string) => {
   const brevKodeSpecification = useModelSpecification(brevkode, (s) => s);
@@ -63,22 +63,30 @@ export const usePartitionedModelSpecification = (brevkode: string, propertyUsage
     [specification, propertyUsage, saksbehandlerValgType],
   );
 
+  const allFields = Object.entries(filteredSpecification ?? {});
   const [optionalFields, requiredFields] = filteredSpecification
-    ? partition(Object.entries(filteredSpecification), (spec) => isFieldNullableOrBoolean(spec[1]))
+    ? partition(allFields, (spec) => isFieldNullableOrBoolean(spec[1]))
     : [[], []];
-  return { status, optionalFields, requiredFields, error };
+  return { status, allFields, optionalFields, requiredFields, error };
+};
+
+export const orderFieldsForEditing = (fields: [string, FieldType][]) => {
+  const [required, optional] = partition(fields, ([, field]) => isRequiredForEditing(field));
+  return [...required, ...optional];
 };
 
 export const createFormElementsFromSpecification = (args: {
   specificationFormElements: {
+    allFields: [string, FieldType][];
     optionalFields: [string, FieldType][];
     requiredFields: [string, FieldType][];
   };
   brevkode: string;
   submitOnChange?: () => void;
   readOnly?: boolean;
+  includeOptionalNestedChoices?: boolean;
 }) => {
-  const optionalFields = args.specificationFormElements.optionalFields.map(([field, fieldType]) => ({
+  const toFormElement = ([field, fieldType]: [string, FieldType]) => ({
     field: field,
     fieldType: fieldType,
     element: (
@@ -86,43 +94,30 @@ export const createFormElementsFromSpecification = (args: {
         brevkode={args.brevkode}
         field={field}
         fieldType={fieldType}
+        includeOptionalNestedChoices={args.includeOptionalNestedChoices}
         key={field}
         prependedName="saksbehandlerValg"
         readOnly={args.readOnly}
         submitOnChange={args.readOnly ? undefined : args.submitOnChange}
       />
     ),
-  }));
-
-  const requiredFields = args.specificationFormElements.requiredFields.map(([field, fieldType]) => ({
-    field: field,
-    fieldType: fieldType,
-    element: (
-      <FieldEditor
-        brevkode={args.brevkode}
-        field={field}
-        fieldType={fieldType}
-        key={field}
-        prependedName="saksbehandlerValg"
-        readOnly={args.readOnly}
-        submitOnChange={args.readOnly ? undefined : args.submitOnChange}
-      />
-    ),
-  }));
+  });
 
   return {
-    optionalFields,
-    requiredFields,
+    allFields: orderFieldsForEditing(args.specificationFormElements.allFields).map(toFormElement),
+    optionalFields: args.specificationFormElements.optionalFields.map(toFormElement),
+    requiredFields: args.specificationFormElements.requiredFields.map(toFormElement),
   };
 };
 
 export const SaksbehandlerValgModelEditor = (props: {
   brevkode: string;
   specificationFormElements: {
+    allFields: [string, FieldType][];
     optionalFields: [string, FieldType][];
     requiredFields: [string, FieldType][];
   };
-  fieldsToRender: "required" | "optional";
+  fieldsToRender: "required" | "all";
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {
@@ -132,6 +127,7 @@ export const SaksbehandlerValgModelEditor = (props: {
     brevkode: props.brevkode,
     submitOnChange: props.submitOnChange,
     readOnly: props.readOnly,
+    includeOptionalNestedChoices: props.fieldsToRender === "all",
   });
 
   if (props.fieldsToRender === "required") {
@@ -156,7 +152,7 @@ export const SaksbehandlerValgModelEditor = (props: {
   );
 };
 
-function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
+export function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
   const brevModel = modelSpecification?.letterModelTypeName
     ? modelSpecification.types[modelSpecification.letterModelTypeName]
     : null;

@@ -3,6 +3,7 @@ import { Controller, useFormContext } from "react-hook-form";
 
 import { type TEnum } from "~/types/brevbakerTypes";
 
+import { missingEnum } from "../validation";
 import { convertFieldToReadableLabel } from "./utils";
 
 export const EnumEditor = ({
@@ -16,7 +17,7 @@ export const EnumEditor = ({
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {
-  const { control } = useFormContext();
+  const { control, trigger } = useFormContext();
 
   return (
     <Controller
@@ -30,10 +31,12 @@ export const EnumEditor = ({
           name={fieldName}
           onChange={(value) => {
             field.onChange(value);
+            if (fieldState.invalid) void trigger(fieldName);
             submitOnChange?.();
           }}
           readOnly={readOnly}
           size="small"
+          value={field.value ?? null}
         >
           {spec.values.map((value) => (
             <Radio key={value.value} value={value.value}>
@@ -43,7 +46,9 @@ export const EnumEditor = ({
         </RadioGroup>
       )}
       rules={{
-        required: spec.nullable ? false : "Obligatorisk: du må velge et alternativ",
+        validate: {
+          [missingEnum]: (value) => !!value || "Obligatorisk: du må velge et alternativ",
+        },
       }}
     />
   );

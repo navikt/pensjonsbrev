@@ -109,3 +109,8 @@ export function getFieldDefaultValue<T = unknown>(
 export const isBooleanField = (field: FieldType) => field.type === "scalar" && field.kind === "BOOLEAN";
 
 export const isFieldNullableOrBoolean = (field: FieldType) => field.nullable || isBooleanField(field);
+
+export const isRequiredForEditing = (field: FieldType) => field.type === "enum" || !isFieldNullableOrBoolean(field);
+
+export const isVisibleNestedFieldForEditing = (field: FieldType) =>
+  isRequiredForEditing(field) || field.type === "object";
