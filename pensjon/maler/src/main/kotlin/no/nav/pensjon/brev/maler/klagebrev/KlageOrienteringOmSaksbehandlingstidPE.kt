@@ -107,7 +107,7 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
                 paragraph {
                     text(bokmal {
                         +"Du kan logge deg inn på $KONTAKT_URL og sende skriftlig melding der. "
-                        +"Hvis du ønsker å ettersende dokumentasjon, kan du gå til $KLAGE_URL og trykke på <Ettersend dokumentasjon> for det saken gjelder."
+                        +"Hvis du ønsker å ettersende dokumentasjon, kan du gå til $KLAGE_URL og trykke på " + quoted("Ettersend dokumentasjon") + " for det saken gjelder."
                     })
                 }
                 paragraph {
