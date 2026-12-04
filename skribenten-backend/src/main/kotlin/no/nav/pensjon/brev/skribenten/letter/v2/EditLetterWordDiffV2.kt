@@ -45,7 +45,7 @@ class EditLetterWordDiffV2 {
             }
 
             val partners = ArrayList<List<Int>>(new.nodes.size)
-            new.nodes.forEachIndexed { id, node -> partners += findPartners(id, node, partners) }
+            new.nodes.forEach { node -> partners += findPartners(node, partners) }
             newPartners = partners
 
             val inverse = List(old.nodes.size) { mutableListOf<Int>() }
@@ -53,7 +53,7 @@ class EditLetterWordDiffV2 {
             oldPartners = inverse
         }
 
-        private fun findPartners(id: Int, node: LetterTokensV2.Node, partners: List<List<Int>>): List<Int> {
+        private fun findPartners(node: LetterTokensV2.Node, partners: List<List<Int>>): List<Int> {
             val byWords = (node.firstToken until node.endToken)
                 .filter { new.tokens[it].isWord && newMatch[it] >= 0 }
                 .mapNotNull { old.ancestorAt(old.tokens[newMatch[it]].node, node.level) }
