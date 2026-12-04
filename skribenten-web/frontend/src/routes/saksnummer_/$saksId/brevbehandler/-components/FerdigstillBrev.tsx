@@ -214,7 +214,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     setKontrollererTekstvalg(true);
     try {
       const missing = await Promise.all(
-        toSend.map((brev) => hasMissingTekstvalg(queryClient, properties.sakId, brev!)),
+        toSend.map((brev) => !erBrevArkivert(brev!) && hasMissingTekstvalg(queryClient, properties.sakId, brev!)),
       );
       if (missing.some(Boolean)) {
         setTekstvalgError("Du må svare på alle tekstvalg før brevene kan sendes.");

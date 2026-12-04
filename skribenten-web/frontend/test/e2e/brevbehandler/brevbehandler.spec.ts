@@ -86,6 +86,66 @@ test.describe("Brevbehandler", () => {
     expect(sendRequests).toBe(1);
   });
 
+  test("sender arkivert brev på nytt, men kontrollerer andre valgte brev", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    const arkivertBrev = {
+      ...klarBrev,
+      brevkode: "ARKIVERT_BREV",
+      brevtittel: "Arkivert brev",
+      status: { type: "Arkivert" as const },
+      journalpostId: 123456,
+    };
+    const nyttBrev = { ...klarBrev, id: 2, brevtittel: "Nytt brev" };
+    let valg: Record<string, string> = {};
+    let arkivertKontroller = 0;
+    const sendteBrev: number[] = [];
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({ json: [arkivertBrev, nyttBrev] }),
+    );
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) => {
+      if (route.request().url().includes("ARKIVERT_BREV")) {
+        arkivertKontroller++;
+        return route.fulfill({ status: 500 });
+      }
+      return route.fulfill({ json: specification });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/2?reserver=false", (route) =>
+      route.fulfill({
+        json: {
+          info: nyttBrev,
+          saksbehandlerValg: valg,
+          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+        },
+      }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
+      const id = Number(
+        route
+          .request()
+          .url()
+          .match(/brev\/(\d+)\/pdf\/send/)?.[1],
+      );
+      sendteBrev.push(id);
+      return route.fulfill({ json: { journalpostId: 80910 + id, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 2 ferdigstilte brev" }).click();
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    expect(sendteBrev).toEqual([]);
+    expect(arkivertKontroller).toBe(0);
+
+    valg = { denBesteKaken: "RULLEKAKE" };
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendteBrev.sort()).toEqual([1, 2]);
+    expect(arkivertKontroller).toBe(0);
+  });
+
   for (const action of ["klarmarkering", "sending"] as const) {
     test(`hindrer ${action} ved ubesvarte nøstede tekstvalg`, async ({ page }) => {
       const specification = JSON.parse(
