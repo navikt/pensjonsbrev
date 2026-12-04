@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import Actions from "~/Brevredigering/LetterEditor/actions";
 import { newLiteral, text } from "~/Brevredigering/LetterEditor/actions/common";
 import { MergeTarget } from "~/Brevredigering/LetterEditor/actions/merge";
+import { type LetterEditorState } from "~/Brevredigering/LetterEditor/model/state";
 import {
   type AnyBlock,
   type Item,
@@ -10,18 +11,23 @@ import {
   ListType,
   type LiteralValue,
   type ParagraphBlock,
+  type Table,
   type TextContent,
+  TITLE_INDEX,
   type VariableValue,
 } from "~/types/brevbakerTypes";
 import {
   asNew,
+  cell,
   item,
   itemList,
   letter,
   literal,
   newLine,
   paragraph,
+  row,
   select,
+  table,
   variable,
   withDeleted,
 } from "~test/support/letterEditorTestUtils";
@@ -1047,6 +1053,79 @@ describe("LetterEditorActions.merge", () => {
       expect(select<ItemList>(result, { blockIndex: 0, contentIndex: 0 }).items).toHaveLength(1);
       const merged = select<Item>(result, { blockIndex: 0, contentIndex: 0, itemIndex: 0 });
       expect(merged.content).toHaveLength(it0.content.length + it1.content.length);
+    });
+  });
+  describe("in a table cell", () => {
+    test("leaves the letter unchanged instead of merging the blocks around the table", () => {
+      const state = letter(
+        paragraph([literal("Før tabellen")]),
+        paragraph([table([cell(literal("Beløp"))], [row(cell(literal("Kr "), variable("100"), literal(" i alt")))])]),
+      );
+      const focus = { blockIndex: 1, contentIndex: 0, rowIndex: 0, cellIndex: 0, cellContentIndex: 2 };
+
+      const result = Actions.merge(state, focus, MergeTarget.PREVIOUS);
+
+      expect(result.redigertBrev).toBe(state.redigertBrev);
+    });
+  });
+
+  describe("within the letter title and a table cell, like in a paragraph", () => {
+    const withTitle = (...text: TextContent[]) => {
+      const state = letter(paragraph([literal("Brødtekst")]));
+      return { ...state, redigertBrev: { ...state.redigertBrev, title: { text, deletedContent: [] } } };
+    };
+    const inTitle = (contentIndex: number) => ({ blockIndex: TITLE_INDEX, contentIndex });
+    const cellState = (...text: TextContent[]) =>
+      letter(paragraph([literal("Før")]), paragraph([table([cell(literal("Topp"))], [row(cell(...text))])]));
+    const inCell = (cellContentIndex: number) => ({
+      blockIndex: 1,
+      contentIndex: 0,
+      rowIndex: 0,
+      cellIndex: 0,
+      cellContentIndex,
+    });
+    const cellText = (state: LetterEditorState) =>
+      (state.redigertBrev.blocks[1].content[0] as Table).rows[0].cells[0].text;
+
+    test.each([
+      ["Backspace after", MergeTarget.PREVIOUS, 2],
+      ["Delete before", MergeTarget.NEXT, 0],
+    ])("%s a line break in the title removes it", (_, target, contentIndex) => {
+      const state = withTitle(literal("Vedtak"), newLine(), asNew(literal(" om pensjon")));
+
+      const result = Actions.merge(state, inTitle(contentIndex), target);
+
+      expect(result.redigertBrev.title.text.map((content) => text(content as LiteralValue))).toEqual([
+        "Vedtak om pensjon",
+      ]);
+      expect(result.focus).toEqual({ blockIndex: TITLE_INDEX, contentIndex: 0, cursorPosition: 6 });
+      expect(result.redigertBrev.blocks).toBe(state.redigertBrev.blocks);
+    });
+
+    test("Backspace after a line break in a table cell removes it", () => {
+      const state = cellState(literal("Kr"), newLine(), literal("100"));
+
+      const result = Actions.merge(state, inCell(2), MergeTarget.PREVIOUS);
+
+      expect(cellText(result).map((content) => text(content as LiteralValue))).toEqual(["Kr", "100"]);
+      expect(result.focus).toEqual({ ...inCell(0), cursorPosition: 2 });
+      expect(result.redigertBrev.blocks).toHaveLength(2);
+    });
+
+    test("Backspace at the start of a later literal joins new literals and keeps the caret between them", () => {
+      const state = cellState(asNew(literal("Kr ")), asNew(literal("100")));
+
+      const result = Actions.merge(state, inCell(1), MergeTarget.PREVIOUS);
+
+      expect(cellText(result).map((content) => text(content as LiteralValue))).toEqual(["Kr 100"]);
+      expect(result.focus).toEqual({ ...inCell(0), cursorPosition: 3 });
+    });
+
+    test("Backspace at the start of the title or a cell leaves the letter unchanged", () => {
+      const title = withTitle(literal("Vedtak"));
+      expect(Actions.merge(title, inTitle(0), MergeTarget.PREVIOUS).redigertBrev).toBe(title.redigertBrev);
+      const inTable = cellState(literal("Kr"));
+      expect(Actions.merge(inTable, inCell(0), MergeTarget.PREVIOUS).redigertBrev).toBe(inTable.redigertBrev);
     });
   });
 });

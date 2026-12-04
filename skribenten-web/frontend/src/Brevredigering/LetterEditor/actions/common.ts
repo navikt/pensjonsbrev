@@ -11,6 +11,7 @@ import {
   isParagraph,
   isTableCellIndex,
   isTextContent,
+  isVariable,
   ZERO_WIDTH_SPACE,
 } from "~/Brevredigering/LetterEditor/model/utils";
 import { type BrevResponse } from "~/types/brev";
@@ -1008,16 +1009,93 @@ export function safeIndex(index: number, array: unknown[]) {
 }
 
 export function isValidIndex(letter: EditedDocument, index: LiteralIndex) {
+  return textContentAtIndex(letter, index) !== undefined;
+}
+
+/** The position of an index within its paragraph, list item or table cell. */
+export function positionInText(index: LiteralIndex): number {
+  if (isTableCellIndex(index)) return index.cellContentIndex;
+  if (isItemContentIndex(index)) return index.itemContentIndex;
+  return index.contentIndex;
+}
+
+export function withPositionInText<T extends LiteralIndex>(index: T, position: number): T {
+  if (isTableCellIndex(index)) return { ...index, cellContentIndex: position };
+  if (isItemContentIndex(index)) return { ...index, itemContentIndex: position };
+  return { ...index, contentIndex: position };
+}
+
+export type TextParent = { content: Draft<Content[]>; deletedContent: Draft<number[]>; id: number | null };
+
+/** The paragraph, heading, list item, table cell or letter title an index points into. */
+export function textParentAt(document: Draft<EditedDocument>, index: LiteralIndex): TextParent | undefined {
+  if (index.blockIndex === TITLE_INDEX) {
+    const { title } = document;
+    return { content: title.text, deletedContent: title.deletedContent, id: null };
+  }
+  const block = document.blocks[index.blockIndex];
+  if (!block) return undefined;
+  const content = block.content[index.contentIndex];
+  if (isTableCellIndex(index)) {
+    if (!isTable(content)) return undefined;
+    const cell =
+      index.rowIndex === -1
+        ? content.header.colSpec[index.cellIndex]?.headerContent
+        : content.rows[index.rowIndex]?.cells[index.cellIndex];
+    return cell && { content: cell.text, deletedContent: cell.deletedContent, id: cell.id ?? null };
+  }
+  if (isItemContentIndex(index)) {
+    const item = isItemList(content) ? content.items[index.itemIndex] : undefined;
+    return item && { content: item.content, deletedContent: item.deletedContent, id: item.id ?? null };
+  }
+  return { content: block.content, deletedContent: block.deletedContent, id: block.id ?? null };
+}
+
+export function isValidTextOffset(content: TextContent, offset: number) {
+  return Number.isInteger(offset) && offset >= 0 && offset <= text(content).length;
+}
+
+/**
+ * A caret on a variable is before it at offset 0, and after it otherwise. Moves the caret into the literal on that
+ * side, adding an empty one when there is none, so a split or line break has text to work on. Other carets, and
+ * carets in table cells, which take neither, are returned unchanged.
+ */
+export function literalNextToVariable<T extends LiteralIndex>(
+  draft: Draft<LetterEditorState>,
+  index: T,
+  offset: number,
+): { index: T; offset: number } {
+  const parent = isTableCellIndex(index) ? undefined : textParentAt(draft.redigertBrev, index);
+  const position = positionInText(index);
+  if (!parent || !isVariable(parent.content[position])) return { index, offset };
+  if (offset === 0) {
+    const previous = parent.content[position - 1];
+    if (isLiteral(previous)) return { index: withPositionInText(index, position - 1), offset: text(previous).length };
+    addElements([newLiteral()], position, parent.content, parent.deletedContent);
+    return { index: withPositionInText(index, position), offset: 0 };
+  }
+  if (!isLiteral(parent.content[position + 1])) {
+    addElements([newLiteral()], position + 1, parent.content, parent.deletedContent);
+  }
+  return { index: withPositionInText(index, position + 1), offset: 0 };
+}
+
+export function textContentAtIndex(letter: EditedDocument, index: LiteralIndex): TextContent | undefined {
+  if (index.blockIndex === TITLE_INDEX) {
+    return isBlockContentIndex(index) ? letter.title.text[index.contentIndex] : undefined;
+  }
   const content = letter.blocks[index.blockIndex]?.content[index.contentIndex];
 
   if (isItemList(content) && isItemContentIndex(index)) {
-    return content.items[index.itemIndex]?.content[index.itemContentIndex] !== undefined;
+    return content.items[index.itemIndex]?.content[index.itemContentIndex];
   } else if (isTable(content) && isTableCellIndex(index)) {
-    return index.rowIndex >= 0
-      ? content.rows[index.rowIndex]?.cells[index.cellIndex]?.text[index.cellContentIndex] !== undefined
-      : content.header.colSpec[index.cellIndex]?.headerContent?.text[index.cellContentIndex] !== undefined;
+    const cell =
+      index.rowIndex === -1
+        ? content.header.colSpec[index.cellIndex]?.headerContent
+        : content.rows[index.rowIndex]?.cells[index.cellIndex];
+    return cell?.text[index.cellContentIndex];
   } else {
-    return isTextContent(content) && isBlockContentIndex(index);
+    return isTextContent(content) && isBlockContentIndex(index) ? content : undefined;
   }
 }
 
@@ -1245,13 +1323,24 @@ export function focusEmptyCellOnClick(event: MouseEvent<HTMLTableElement>) {
   const cell = event.target as HTMLElement;
   if (event.button !== 0 || (cell.tagName !== "TD" && cell.tagName !== "TH")) return;
   const selection = globalThis.getSelection();
-  if (!selection?.isCollapsed || cell.contains(document.activeElement)) return;
+  const host = cell.closest<HTMLElement>('[contenteditable="true"]');
+  if (!selection?.isCollapsed) return;
+  if (!host && cell.contains(document.activeElement)) return;
+  if (
+    host &&
+    document.activeElement === host &&
+    selection.anchorNode &&
+    cell.contains(selection.anchorNode) &&
+    selection.anchorNode.nodeType === Node.TEXT_NODE
+  ) {
+    return;
+  }
   if (cell.textContent?.replaceAll(ZERO_WIDTH_SPACE, "") !== "") return;
 
-  const literal = cell.querySelector<HTMLElement>("[data-literal-index][contenteditable=true]");
+  const literal = cell.querySelector<HTMLElement>("[data-literal],[data-literal-index][contenteditable=true]");
   const textNode = literal?.firstChild;
   if (textNode?.nodeType !== Node.TEXT_NODE) return;
 
-  literal?.focus();
+  (host ?? literal)?.focus({ preventScroll: true });
   selection.collapse(textNode, textNode.textContent?.length ?? 0);
 }
