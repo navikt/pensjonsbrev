@@ -1083,36 +1083,47 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
     await page.mouse.click(variable.x + variable.width + 1, variable.y + variable.height / 2);
   }
 
-  const caretPosition = (page: Page) =>
+  const caretLiteralText = (page: Page) =>
     page.evaluate(() => {
-      const selection = globalThis.getSelection()!;
-      return { node: selection.anchorNode?.nodeName, offset: selection.anchorOffset, collapsed: selection.isCollapsed };
+      const selection = globalThis.getSelection();
+      return selection?.isCollapsed && selection.anchorNode?.nodeType === Node.TEXT_NODE
+        ? selection.anchorNode.parentElement?.closest("[data-literal]")?.textContent
+        : null;
     });
 
-  for (const { name, line, typed } of [
+  for (const { name, line, typed, deleted } of [
     {
       name: "that ends a paragraph",
       line: ".editor-surface > .PARAGRAPH >> nth=0",
       typed: "Beløp: 500 krXY",
+      deleted: "Beløp: XY",
     },
     {
       name: "that ends a heading",
       line: ".editor-surface > .TITLE2",
       typed: "Om Ola NordmannXY",
+      deleted: "Om XY",
     },
     {
       name: "that ends a table cell",
       line: "[data-testid=table-cell-0-0]",
       typed: "Tekst før 1 000 kronerXY",
+      deleted: "Tekst før XY",
     },
     {
       name: "with text on both sides in a table cell",
       line: "[data-testid=table-cell-0-1]",
       typed: "Før 2 000 kronerXY etter",
+      deleted: "Før XY etter",
     },
-    { name: "that ends the letter title", line: ".letter-title", typed: "Vedtak for OlaXY" },
-    { name: "alone in a paragraph", line: ".editor-surface > .PARAGRAPH >> nth=2", typed: "Kun variabelXY" },
-    { name: "that ends a list item", line: ".editor-surface li", typed: "Punkt 100 krXY" },
+    { name: "that ends the letter title", line: ".letter-title", typed: "Vedtak for OlaXY", deleted: "Vedtak for XY" },
+    {
+      name: "alone in a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=2",
+      typed: "Kun variabelXY",
+      deleted: "XY",
+    },
+    { name: "that ends a list item", line: ".editor-surface li", typed: "Punkt 100 krXY", deleted: "Punkt XY" },
   ]) {
     test(`typing after a variable ${name} puts the text after it`, async ({ page }) => {
       const lineElement = page.locator(line);
@@ -1122,18 +1133,16 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await expect(lineElement).toHaveText(typed);
     });
 
-    test(`Backspace after a variable ${name} keeps the variable and the caret`, async ({ page }) => {
+    test(`Backspace after a variable ${name} deletes it and keeps the caret there`, async ({ page }) => {
       const lineElement = page.locator(line);
-      const before = await lineElement.textContent();
       await clickRightAfterVariable(page, lineElement);
-      const caret = await caretPosition(page);
 
       await page.keyboard.press("Backspace");
-      await expect(lineElement).toHaveText(before ?? "");
-      expect(await caretPosition(page)).toEqual(caret);
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect.poll(() => caretLiteralText(page)).not.toBeNull();
 
       await page.keyboard.type("XY");
-      await expect(lineElement).toHaveText(typed);
+      await expect(lineElement).toHaveText(deleted);
     });
   }
 
@@ -1180,7 +1189,7 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
   });
 
   for (const key of ["Delete", "Backspace"]) {
-    test(`${key} after clicking a variable changes nothing in the letter`, async ({ page }) => {
+    test(`${key} after clicking a variable deletes it, and nothing else`, async ({ page }) => {
       const title = page.locator(".letter-title");
       const titleText = await title.textContent();
       const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
@@ -1188,7 +1197,8 @@ test.describe("LetterEditor variables: typing and deleting next to them", () => 
       await lineElement.locator("[data-variable]").click();
       await page.keyboard.press(key);
 
-      await expect(lineElement).toHaveText("Beløp: 500 kr");
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect(lineElement).toHaveText("Beløp: ");
       await expect(title).toHaveText(titleText ?? "");
     });
   }

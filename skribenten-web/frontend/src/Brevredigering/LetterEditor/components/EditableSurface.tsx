@@ -12,9 +12,9 @@ import {
   text as textOf,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { updateFocus, updateSelection } from "~/Brevredigering/LetterEditor/actions/cursorPosition";
+import { variableNextToCaret } from "~/Brevredigering/LetterEditor/actions/deleteVariable";
 import { MergeTarget } from "~/Brevredigering/LetterEditor/actions/merge";
 import { logPastedClipboard } from "~/Brevredigering/LetterEditor/actions/paste";
-import { variableNextToCaret } from "~/Brevredigering/LetterEditor/actions/variableNextToCaret";
 import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDiffContext";
 import { getEditableCharacterOffset } from "~/Brevredigering/LetterEditor/diff/DiffSegments";
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
@@ -670,10 +670,13 @@ export function EditableSurface({
       }
 
       const isForward = inputType.includes("Forward");
-      // Variables hold case data and are only removed by selecting and deleting them, so the key does nothing here.
-      if (
-        variableNextToCaret(editorStateRef.current.redigertBrev, effective.focus, isForward ? "forward" : "backward")
-      ) {
+      const variable = variableNextToCaret(
+        editorStateRef.current.redigertBrev,
+        effective.focus,
+        isForward ? "forward" : "backward",
+      );
+      if (variable) {
+        applyAction(Actions.deleteVariable, setEditorState, variable);
         return;
       }
 
@@ -1110,7 +1113,7 @@ export function EditableSurface({
 
     // A clicked variable has no DOM caret, and the browser invents one at the start of the editor before this event.
     // That caret must not reach the model, so type through the model, which puts the text right after the variable.
-    // Enter breaks the line after it too. Backspace and Delete leave the variable alone, like next to one.
+    // Enter breaks the line after it too, and Backspace and Delete remove the variable.
     const isCharacterKey = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.nativeEvent.isComposing;
     const { focus, redigertBrev } = editorStateRef.current;
     const isVariableFocused = !freeze && isFirstKeyAfterVariableClick && !getLiteralFromState(redigertBrev, focus);
@@ -1121,6 +1124,8 @@ export function EditableSurface({
     }
     if (isVariableFocused && (e.key === "Backspace" || e.key === "Delete")) {
       e.preventDefault();
+      const variable = variableNextToCaret(redigertBrev, focus, e.key === "Delete" ? "forward" : "backward");
+      if (variable) applyAction(Actions.deleteVariable, setEditorState, variable);
       return;
     }
     if (isVariableFocused && e.key === "Enter") {
