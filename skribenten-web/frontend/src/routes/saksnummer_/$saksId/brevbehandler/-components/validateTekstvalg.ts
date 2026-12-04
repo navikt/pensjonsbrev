@@ -47,7 +47,12 @@ export function hasMissingNestedEnumChoices(
   return false;
 }
 
-export async function hasMissingTekstvalg(queryClient: QueryClient, saksId: string, brevInfo: BrevInfo) {
+export async function hasMissingTekstvalg(
+  queryClient: QueryClient,
+  saksId: string,
+  brevInfo: BrevInfo,
+  cachedBrev?: BrevResponse,
+) {
   const specification = await queryClient.fetchQuery({
     queryKey: getModelSpecification.queryKey(brevInfo.brevkode),
     queryFn: () => getModelSpecification.queryFn(brevInfo.brevkode),
@@ -58,11 +63,12 @@ export async function hasMissingTekstvalg(queryClient: QueryClient, saksId: stri
   if (valgType && !fields) throw new Error("Mangler modellspesifikasjon for saksbehandlervalg");
   if (!fields || Object.keys(fields).length === 0) return false;
 
-  const cached = queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brevInfo.id));
+  const cached = cachedBrev ?? queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brevInfo.id));
   const brev = await getBrev.queryFn(saksId, brevInfo.id, false);
   const usage =
     brev.propertyUsage ??
-    (cached?.info?.sistredigert != null &&
+    (cached?.info?.id === brevInfo.id &&
+    cached.info.sistredigert != null &&
     cached.info.sistredigert === brev.info.sistredigert &&
     isEqual(cached?.saksbehandlerValg, brev.saksbehandlerValg)
       ? cached?.propertyUsage
