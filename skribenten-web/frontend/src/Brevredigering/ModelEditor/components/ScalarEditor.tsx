@@ -1,11 +1,18 @@
 import { DatePicker, Switch, TextField, useDatepicker } from "@navikt/ds-react";
-import { useEffect } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { useContext, useEffect, useMemo, useRef } from "react";
+import { Controller, type RegisterOptions, useFormContext, useWatch } from "react-hook-form";
 
 import { convertFieldToReadableLabel, getFieldDefaultValue } from "~/Brevredigering/ModelEditor/components/utils";
+import { ScalarAutosaveValidationContext } from "~/Brevredigering/ModelEditor/validation";
 import { FullWidthDatePickerWrapper } from "~/components/FullWidthDatePickerWrapper";
 import { type TScalar } from "~/types/brevbakerTypes";
 import { formatDateWithoutTimezone, parseDate } from "~/utils/dateUtils";
+
+function useScalarAutosaveValidation(name: string, rules: RegisterOptions) {
+  const registerScalar = useContext(ScalarAutosaveValidationContext);
+  useEffect(() => registerScalar?.(name, rules), [name, registerScalar, rules]);
+  return registerScalar !== undefined;
+}
 
 export const ScalarEditor = ({
   prependName,
@@ -154,9 +161,25 @@ export const AutoSavingTextField = (props: {
   autocomplete?: string;
   readOnly?: boolean;
 }) => {
-  const { getFieldState, watch, formState } = useFormContext();
+  const { getFieldState, watch, formState, trigger } = useFormContext();
 
   const fieldName = props.prependName ? `${props.prependName}.${props.field}` : props.field;
+  const rules = useMemo(
+    () => ({
+      required: props.fieldType.nullable ? false : "Må oppgis",
+      pattern: valideringsmoenster(props.fieldType.kind),
+      validate:
+        props.fieldType.kind === "DOUBLE"
+          ? (value: string | number | null | undefined) =>
+              value == null ||
+              value === "" ||
+              (String(value).trim() !== "" && Number.isFinite(Number(value))) ||
+              "Må være et tall"
+          : undefined,
+    }),
+    [props.fieldType.nullable, props.fieldType.kind],
+  );
+  const validateOnEdit = useScalarAutosaveValidation(fieldName, rules);
   const fieldState = getFieldState(fieldName, formState);
   const watchedValue = watch(fieldName);
 
@@ -192,31 +215,23 @@ export const AutoSavingTextField = (props: {
           error={fieldState.error?.message}
           inputMode={props.type === "number" ? "numeric" : undefined}
           label={props.fieldType.displayText ?? props.label ?? convertFieldToReadableLabel(fieldName)}
-          onChange={(e) => (e.target.value ? field.onChange(e.target.value) : field.onChange(null))}
+          onChange={(e) => {
+            field.onChange(e.target.value || null);
+            if (validateOnEdit) void trigger(fieldName);
+          }}
           readOnly={props.readOnly}
           size="small"
           step={props.step}
           value={field.value ?? ""}
         />
       )}
-      rules={{
-        required: props.fieldType.nullable ? false : "Må oppgis",
-        pattern: valideringsmoenster(props),
-      }}
+      rules={rules}
     />
   );
 };
 
-function valideringsmoenster(props: {
-  prependName?: string;
-  field: string;
-  fieldType: TScalar;
-  type: "number" | "text";
-  step?: number;
-  timeoutTimer: number;
-  onSubmit?: () => void;
-}) {
-  switch (props.fieldType.kind) {
+function valideringsmoenster(kind: TScalar["kind"]) {
+  switch (kind) {
     case "NUMBER":
       return {
         value: /^\d+$/,
@@ -244,11 +259,21 @@ const ControlledDatePicker = (props: {
   const {
     control,
     getFieldState,
+    trigger,
     watch,
     formState: { defaultValues },
   } = useFormContext();
 
   const fieldName = props.prependName ? `${props.prependName}.${props.field}` : props.field;
+  const invalidDate = useRef(false);
+  const rules = useMemo(
+    () => ({
+      validate: (value: string | null | undefined) =>
+        invalidDate.current ? "Skriv inn en gyldig dato" : props.fieldType.nullable || !!value || "Må oppgis",
+    }),
+    [props.fieldType.nullable],
+  );
+  const validateOnEdit = useScalarAutosaveValidation(fieldName, rules);
   const watchedValue = useWatch({ name: fieldName, control: control });
   const fieldState = getFieldState(fieldName);
 
@@ -278,12 +303,14 @@ const ControlledDatePicker = (props: {
           error={fieldState.error?.message}
           label={props.fieldType.displayText ?? convertFieldToReadableLabel(fieldName)}
           onChange={field.onChange}
+          onValidation={(invalid) => {
+            invalidDate.current = invalid;
+            if (validateOnEdit) void trigger(fieldName);
+          }}
           readOnly={props.readOnly}
         />
       )}
-      rules={{
-        required: props.fieldType.nullable ? false : "Må oppgis",
-      }}
+      rules={rules}
     />
   );
 };
@@ -295,6 +322,7 @@ function DatePickerEditor({
   error,
   defaultValue,
   onChange,
+  onValidation,
   label,
   readOnly,
 }: {
@@ -302,6 +330,7 @@ function DatePickerEditor({
   label: string;
   defaultValue?: string;
   onChange: (newDate: string) => void;
+  onValidation: (invalid: boolean) => void;
   readOnly?: boolean;
 }) {
   const datepicker = useDatepicker({
@@ -309,6 +338,7 @@ function DatePickerEditor({
     onDateChange: (date) => {
       onChange(date ? formatDateWithoutTimezone(date) : "");
     },
+    onValidate: (validation) => onValidation(!validation.isValidDate && !validation.isEmpty),
   });
 
   return (

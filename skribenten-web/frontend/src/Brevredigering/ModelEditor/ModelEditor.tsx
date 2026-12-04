@@ -63,14 +63,24 @@ export const usePartitionedModelSpecification = (brevkode: string, propertyUsage
     [specification, propertyUsage, saksbehandlerValgType],
   );
 
+  const allFields = Object.entries(filteredSpecification ?? {});
   const [optionalFields, requiredFields] = filteredSpecification
-    ? partition(Object.entries(filteredSpecification), (spec) => isFieldNullableOrBoolean(spec[1]))
+    ? partition(allFields, (spec) => isFieldNullableOrBoolean(spec[1]))
     : [[], []];
-  return { status, optionalFields, requiredFields, error };
+  return { status, allFields, optionalFields, requiredFields, error };
+};
+
+export const orderFieldsForEditing = (fields: [string, FieldType][]) => {
+  const [required, optional] = partition(
+    fields,
+    ([, field]) => field.type === "enum" || (!field.nullable && !isBooleanField(field)),
+  );
+  return [...required, ...optional];
 };
 
 export const createFormElementsFromSpecification = (args: {
   specificationFormElements: {
+    allFields: [string, FieldType][];
     optionalFields: [string, FieldType][];
     requiredFields: [string, FieldType][];
   };
@@ -78,7 +88,7 @@ export const createFormElementsFromSpecification = (args: {
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {
-  const optionalFields = args.specificationFormElements.optionalFields.map(([field, fieldType]) => ({
+  const toFormElement = ([field, fieldType]: [string, FieldType]) => ({
     field: field,
     fieldType: fieldType,
     element: (
@@ -92,37 +102,23 @@ export const createFormElementsFromSpecification = (args: {
         submitOnChange={args.readOnly ? undefined : args.submitOnChange}
       />
     ),
-  }));
-
-  const requiredFields = args.specificationFormElements.requiredFields.map(([field, fieldType]) => ({
-    field: field,
-    fieldType: fieldType,
-    element: (
-      <FieldEditor
-        brevkode={args.brevkode}
-        field={field}
-        fieldType={fieldType}
-        key={field}
-        prependedName="saksbehandlerValg"
-        readOnly={args.readOnly}
-        submitOnChange={args.readOnly ? undefined : args.submitOnChange}
-      />
-    ),
-  }));
+  });
 
   return {
-    optionalFields,
-    requiredFields,
+    allFields: orderFieldsForEditing(args.specificationFormElements.allFields).map(toFormElement),
+    optionalFields: args.specificationFormElements.optionalFields.map(toFormElement),
+    requiredFields: args.specificationFormElements.requiredFields.map(toFormElement),
   };
 };
 
 export const SaksbehandlerValgModelEditor = (props: {
   brevkode: string;
   specificationFormElements: {
+    allFields: [string, FieldType][];
     optionalFields: [string, FieldType][];
     requiredFields: [string, FieldType][];
   };
-  fieldsToRender: "required" | "optional";
+  fieldsToRender: "required" | "optional" | "all";
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {
@@ -156,7 +152,7 @@ export const SaksbehandlerValgModelEditor = (props: {
   );
 };
 
-function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
+export function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
   const brevModel = modelSpecification?.letterModelTypeName
     ? modelSpecification.types[modelSpecification.letterModelTypeName]
     : null;
