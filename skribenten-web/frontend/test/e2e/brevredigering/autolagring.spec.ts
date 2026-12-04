@@ -850,6 +850,54 @@ test.describe("autolagring", () => {
     await expect(page.getByText("OSTEKAKE", { exact: true })).toBeVisible();
   });
 
+  test("oppdaterer bare feil for valg som gjenopprettes med redo", async ({ page }) => {
+    const specification = JSON.parse(fs.readFileSync(path.join(fixturesDir, "modelSpecification.json"), "utf-8"));
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    specification.types[valgType].annetValg = {
+      ...specification.types[valgType].ettEllerIngenAvMangeAlternativer,
+      displayText: "Et annet valg",
+    };
+    const startBrev = structuredClone(brev);
+    delete startBrev.saksbehandlerValg.ettEllerIngenAvMangeAlternativer;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+      route.fulfill({ json: startBrev }),
+    );
+    await page.route(
+      "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
+      (route) => route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", (route) =>
+      route.fulfill({ json: { ...startBrev, ...route.request().postDataJSON() } }),
+    );
+
+    await page.goto("/saksnummer/123456/brev/1");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+    const førsteValg = page.getByRole("radiogroup", { name: "Kanskje ta stilling til" });
+    const andreValg = page.getByRole("radiogroup", { name: "Et annet valg" });
+    const rullekake = førsteValg.getByRole("radio", { name: "Rullekake", exact: true });
+
+    await rullekake.check();
+    await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Angre (Undo)" }).click();
+    await expect(rullekake).not.toBeChecked();
+    await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Bli her", exact: true }).click();
+    await expect(førsteValg.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
+    await expect(andreValg.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
+
+    await page.getByRole("button", { name: "Gjør om (Redo)" }).click();
+    await expect(rullekake).toBeChecked();
+    await expect(førsteValg.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(0);
+    await expect(andreValg.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
+  });
+
   test("bevarer teksthistorikk før, mellom og etter valg", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", async (route) => {
       const request: OppdaterBrevRequest = route.request().postDataJSON();

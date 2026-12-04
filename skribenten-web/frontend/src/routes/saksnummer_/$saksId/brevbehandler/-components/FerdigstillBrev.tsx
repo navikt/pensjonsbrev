@@ -17,7 +17,7 @@ import {
 import { matchQuery, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { partition } from "lodash";
+import { isEqual, partition } from "lodash";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -225,6 +225,11 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
       return;
     }
 
+    if (!isEqual(values.valgteBrevSomSkalSendes, form.getValues("valgteBrevSomSkalSendes"))) {
+      setTekstvalgError("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen.");
+      return;
+    }
+
     await Promise.all(
       toSend.map(async (brevInfo) => {
         if (!brevInfo) return;
@@ -320,6 +325,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
                         render={({ field, fieldState }) => (
                           <CheckboxGroup
                             data-testid="ferdigstillbrev-valgte-brev"
+                            disabled={sending}
                             error={fieldState.error?.message}
                             hideLegend
                             legend="Velg brev som skal sendes"

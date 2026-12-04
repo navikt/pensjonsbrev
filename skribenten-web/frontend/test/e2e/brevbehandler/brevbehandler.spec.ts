@@ -72,10 +72,15 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
     await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
     const dialog = page.getByRole("dialog");
+    const valg = dialog.getByRole("checkbox", { name: klarBrev.brevtittel });
+    await expect(valg).toBeEnabled();
+    await expect(valg).toBeChecked();
     await expect(dialog.getByRole("img", { name: "Lukk" })).toBeVisible();
     const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
     await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await kontrollRequest;
+    await expect(valg).toBeDisabled();
+    await expect(valg).toBeChecked();
     await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
     await expect(dialog.getByRole("img", { name: "Lukk" })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -85,6 +90,8 @@ test.describe("Brevbehandler", () => {
     const sendRequest = page.waitForRequest("**/sak/123456/brev/1/pdf/send");
     kontroll.resolve();
     await sendRequest;
+    await expect(valg).toBeDisabled();
+    await expect(valg).toBeChecked();
     await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
@@ -127,6 +134,7 @@ test.describe("Brevbehandler", () => {
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
     await expect(page.getByRole("dialog").getByRole("button", { name: "Avbryt" })).toBeEnabled();
+    await expect(page.getByRole("dialog").getByRole("checkbox", { name: klarBrev.brevtittel })).toBeEnabled();
     await expect(page.getByRole("dialog").getByRole("img", { name: "Lukk" })).toBeVisible();
     expect(sendRequests).toBe(0);
 
@@ -134,6 +142,61 @@ test.describe("Brevbehandler", () => {
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page).toHaveURL(/\/kvittering$/);
     expect(sendRequests).toBe(1);
+  });
+
+  test("avbryter sending når brevutvalget endres ved oppdatering under kontroll", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    const kontroll = Promise.withResolvers<void>();
+    let brevListe = [klarBrev];
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: brevListe }));
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({
+        json: {
+          info: klarBrev,
+          saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
+          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+        },
+      });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
+      sendRequests++;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    const dialog = page.getByRole("dialog");
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await kontrollRequest;
+
+    brevListe = [klarBrev, { ...klarBrev, id: 2, brevtittel: "Nytt brev" }];
+    const oppdatertListe = page.waitForResponse("**/bff/skribenten-backend/sak/123456/brev");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      globalThis.dispatchEvent(new Event("visibilitychange"));
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      globalThis.dispatchEvent(new Event("visibilitychange"));
+      delete (document as { visibilityState?: string }).visibilityState;
+    });
+    await oppdatertListe;
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeDisabled();
+    kontroll.resolve();
+
+    await expect(
+      dialog.getByText("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen."),
+    ).toBeVisible();
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeEnabled();
+    expect(sendRequests).toBe(0);
   });
 
   test("sender arkivert brev på nytt, men kontrollerer andre valgte brev", async ({ page }) => {

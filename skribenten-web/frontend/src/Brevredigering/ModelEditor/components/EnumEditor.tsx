@@ -36,6 +36,7 @@ export const EnumEditor = ({
           }}
           readOnly={readOnly}
           size="small"
+          value={field.value ?? null}
         >
           {spec.values.map((value) => (
             <Radio key={value.value} value={value.value}>
