@@ -9,6 +9,7 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUfo
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradDto.pesysData.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.vedtakFattetDatoEllerIdag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.virkningsdatoTidligereMnd
+import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.legacy.*
@@ -47,6 +48,7 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
     override val kategori = Brevkategori.VEDTAK_ENDRING_OG_REVURDERING
     override val brevkontekst = TemplateDescription.Brevkontekst.VEDTAK
     override val sakstyper = setOf(Sakstype.UFOREP)
+    override val featureToggle = FeatureToggles.okningUforegrad.toggle
 
     override val template = createTemplate(
         languages = languages(Bokmal, Nynorsk),
