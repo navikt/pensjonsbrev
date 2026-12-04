@@ -204,35 +204,37 @@ test.describe("Brevredigering", () => {
   });
 
   test("Blokkerer redigering om brev er reservert av noen andre", async ({ page }) => {
-    await page.goto("/saksnummer/123456/brev/1");
-
-    // Override reservasjon to return opptatt
     await page.route("**/bff/skribenten-backend/brev/1/reservasjon", (route) =>
       route.fulfill({ path: "test/e2e/fixtures/brevreservasjon_opptatt.json", contentType: "application/json" }),
     );
 
+    await page.goto("/saksnummer/123456/brev/1");
     await expect(page.getByText("Brevet er utilgjengelig for deg fordi Hugo Weaving har brevet åpent.")).toBeVisible();
   });
 
   test("Gjenoppta redigering", async ({ page }) => {
-    await page.goto("/saksnummer/123456/brev/1");
-
-    // Override reservasjon to return opptatt
+    let gjenåpnet = false;
     await page.route("**/bff/skribenten-backend/brev/1/reservasjon", (route) =>
-      route.fulfill({ path: "test/e2e/fixtures/brevreservasjon_opptatt.json", contentType: "application/json" }),
+      route.fulfill({
+        path: gjenåpnet
+          ? "test/e2e/fixtures/brevreservasjon_ny_hash.json"
+          : "test/e2e/fixtures/brevreservasjon_opptatt.json",
+        contentType: "application/json",
+      }),
     );
 
+    await page.goto("/saksnummer/123456/brev/1");
     await expect(page.getByText("Brevet er utilgjengelig for deg fordi Hugo Weaving har brevet åpent.")).toBeVisible();
 
-    // Override routes for reopening
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
-      route.fulfill({ path: "test/e2e/fixtures/brevResponse_ny_hash.json", contentType: "application/json" }),
-    );
-    await page.route("**/bff/skribenten-backend/brev/1/reservasjon", (route) =>
-      route.fulfill({ path: "test/e2e/fixtures/brevreservasjon_ny_hash.json", contentType: "application/json" }),
-    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) => {
+      gjenåpnet = true;
+      return route.fulfill({ path: "test/e2e/fixtures/brevResponse_ny_hash.json", contentType: "application/json" });
+    });
 
     await page.getByText("Ja, åpne på nytt").click();
+    await expect(page.getByText("Brevet er utilgjengelig for deg fordi Hugo Weaving har brevet åpent.")).toBeHidden({
+      timeout: 15_000,
+    });
     await expect(page.getByText("Informasjon om saksbehandlingstiden vår med ny hash")).toBeVisible();
   });
 
