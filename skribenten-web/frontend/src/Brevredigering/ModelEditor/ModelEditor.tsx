@@ -87,6 +87,7 @@ export const createFormElementsFromSpecification = (args: {
   brevkode: string;
   submitOnChange?: () => void;
   readOnly?: boolean;
+  includeOptionalNestedChoices?: boolean;
 }) => {
   const toFormElement = ([field, fieldType]: [string, FieldType]) => ({
     field: field,
@@ -96,6 +97,7 @@ export const createFormElementsFromSpecification = (args: {
         brevkode={args.brevkode}
         field={field}
         fieldType={fieldType}
+        includeOptionalNestedChoices={args.includeOptionalNestedChoices}
         key={field}
         prependedName="saksbehandlerValg"
         readOnly={args.readOnly}
@@ -128,6 +130,7 @@ export const SaksbehandlerValgModelEditor = (props: {
     brevkode: props.brevkode,
     submitOnChange: props.submitOnChange,
     readOnly: props.readOnly,
+    includeOptionalNestedChoices: props.fieldsToRender === "all",
   });
 
   if (props.fieldsToRender === "required") {

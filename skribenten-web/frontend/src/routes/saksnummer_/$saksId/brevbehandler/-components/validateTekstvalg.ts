@@ -2,12 +2,50 @@ import { type QueryClient } from "@tanstack/react-query";
 import isEqual from "lodash/isEqual";
 
 import { getBrev, getModelSpecification } from "~/api/brev-queries";
+import { isVisibleNestedFieldForEditing } from "~/Brevredigering/ModelEditor/components/utils";
 import {
   filterModelSpecificationByPropertyUsage,
   findSaksbehandlerValgTypeName,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { hasMissingEnumChoices } from "~/hooks/useBrevEditorWarnings";
 import { type BrevInfo, type BrevResponse } from "~/types/brev";
+import { type FieldType, type ObjectTypeSpecifications } from "~/types/brevbakerTypes";
+
+export function hasMissingNestedEnumChoices(
+  fields: Record<string, FieldType>,
+  values: Record<string, unknown>,
+  types: ObjectTypeSpecifications,
+  ancestors: Set<string> = new Set(),
+): boolean {
+  if (hasMissingEnumChoices(fields, values)) return true;
+
+  for (const [name, field] of Object.entries(fields)) {
+    if (field.type !== "object") continue;
+    const value = values[name];
+    if (field.nullable && value == null) continue;
+
+    const nestedFields = types[field.typeName];
+    if (!nestedFields || ancestors.has(field.typeName)) throw new Error("Kan ikke kontrollere nøstede tekstvalg");
+    if (value != null && (typeof value !== "object" || Array.isArray(value))) {
+      throw new Error("Ugyldige nøstede tekstvalg");
+    }
+
+    const visibleFields = Object.fromEntries(
+      Object.entries(nestedFields).filter(([, nestedField]) => isVisibleNestedFieldForEditing(nestedField)),
+    );
+    if (
+      hasMissingNestedEnumChoices(
+        visibleFields,
+        (value ?? {}) as Record<string, unknown>,
+        types,
+        new Set([...ancestors, field.typeName]),
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export async function hasMissingTekstvalg(queryClient: QueryClient, saksId: string, brevInfo: BrevInfo) {
   const specification = await queryClient.fetchQuery({
@@ -18,7 +56,7 @@ export async function hasMissingTekstvalg(queryClient: QueryClient, saksId: stri
   const valgType = findSaksbehandlerValgTypeName(specification);
   const fields = valgType ? specification.types[valgType] : undefined;
   if (valgType && !fields) throw new Error("Mangler modellspesifikasjon for saksbehandlervalg");
-  if (!fields || !Object.values(fields).some((field) => field.type === "enum")) return false;
+  if (!fields || Object.keys(fields).length === 0) return false;
 
   const cached = queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brevInfo.id));
   const brev = await getBrev.queryFn(saksId, brevInfo.id, false);
@@ -30,5 +68,5 @@ export async function hasMissingTekstvalg(queryClient: QueryClient, saksId: stri
       ? cached?.propertyUsage
       : undefined);
   const relevantFields = filterModelSpecificationByPropertyUsage(fields, usage ?? undefined, valgType) ?? fields;
-  return hasMissingEnumChoices(relevantFields, brev.saksbehandlerValg);
+  return hasMissingNestedEnumChoices(relevantFields, brev.saksbehandlerValg, specification.types);
 }
