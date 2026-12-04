@@ -44,6 +44,38 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  versjonssjekk:
+    name: "Sjekk at versjon er økt for endrede artefakter"
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: "Sjekk versjoner"
+        run: |
+          failed=0
+          check() {
+            version_file=$1; shift
+            git diff --quiet HEAD^1 HEAD -- "$@" && return
+            old=$(git show "HEAD^1:$version_file" | sed -n 's/^version=//p')
+            new=$(sed -n 's/^version=//p' "$version_file")
+            if [ "$old" = "$new" ] || [ "$(printf '%s\n%s\n' "$old" "$new" | sort -V | tail -n1)" != "$new" ]; then
+              echo "::error file=$version_file::Endringer i $* krever at versjonen i $version_file økes (var $old, er $new)"
+              failed=1
+            fi
+          }
+          check gradle/published/brevdata.properties brevbaker/brevdata/src/main brevbaker/brevdata/api
+          check gradle/published/markup.properties brevbaker/markup/model/src/main brevbaker/markup/model/api brevbaker/markup/dsl/src/main brevbaker/markup/dsl/api
+          check gradle/published/brevbaker-api.properties brevbaker/brevbaker-api/src/main brevbaker/brevbaker-api/api
+          check pensjon/pensjon-api-model/gradle.properties pensjon/pensjon-api-model/src/main
+          check alder/alder-api-model/gradle.properties alder/alder-api-model/src/main
+          check ufoere/ufoere-api-model/gradle.properties ufoere/ufoere-api-model/src/main
+          exit $failed
+
   abi:
     name: "Finn endrede artefakter"
     runs-on: ubuntu-latest
@@ -167,7 +199,7 @@ jobs:
 
   klarTilMerge:
     name: "Klar til merge"
-    needs: [ release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
+    needs: [ versjonssjekk, release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     permissions:
