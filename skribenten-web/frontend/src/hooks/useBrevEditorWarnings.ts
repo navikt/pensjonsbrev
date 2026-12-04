@@ -24,7 +24,7 @@ interface UseBrevEditorWarningsParams<FormSchema extends { saksbehandlerValg: Sa
 
 type WarningResult = { kind: WarnModalKind; count?: number } | null;
 
-export const hasMissingEnumChoices = (specification: Record<string, FieldType>, values: SaksbehandlerValg) =>
+export const hasMissingEnumChoices = (specification: Record<string, FieldType>, values: Record<string, unknown>) =>
   Object.entries(specification).some(([key, fieldType]) => {
     if (fieldType.type !== "enum") return false;
     const value = values[key];

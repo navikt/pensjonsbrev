@@ -10,6 +10,7 @@ import {
   convertFieldToReadableLabel,
   getFieldDefaultValue,
   isFieldNullableOrBoolean,
+  isVisibleNestedFieldForEditing,
 } from "~/Brevredigering/ModelEditor/components/utils";
 import { type FieldType } from "~/types/brevbakerTypes";
 
@@ -20,6 +21,7 @@ export const FieldEditor = ({
   fieldType,
   submitOnChange,
   readOnly,
+  includeOptionalNestedChoices,
 }: {
   prependedName?: string;
   brevkode: string;
@@ -27,6 +29,7 @@ export const FieldEditor = ({
   fieldType: FieldType;
   submitOnChange?: () => void;
   readOnly?: boolean;
+  includeOptionalNestedChoices?: boolean;
 }) => {
   switch (fieldType.type) {
     case "object": {
@@ -34,6 +37,7 @@ export const FieldEditor = ({
         <ToggleableObjectEditor
           brevkode={brevkode}
           fieldType={fieldType}
+          includeOptionalNestedChoices={includeOptionalNestedChoices}
           parentFieldName={prependedName ? `${prependedName}.${field}` : field}
           readOnly={readOnly}
           submitOnChange={submitOnChange}
@@ -42,6 +46,7 @@ export const FieldEditor = ({
       ) : (
         <ObjectEditor
           brevkode={brevkode}
+          includeOptionalNestedChoices={includeOptionalNestedChoices}
           parentFieldName={prependedName ? `${prependedName}.${field}` : field}
           readOnly={readOnly}
           submitOnChange={submitOnChange}
@@ -82,6 +87,7 @@ export type ObjectEditorProperties = {
   parentFieldName?: string;
   submitOnChange?: () => void;
   readOnly?: boolean;
+  includeOptionalNestedChoices?: boolean;
 };
 
 export const ObjectEditor = ({
@@ -90,13 +96,18 @@ export const ObjectEditor = ({
   parentFieldName,
   submitOnChange,
   readOnly,
+  includeOptionalNestedChoices,
 }: ObjectEditorProperties) => {
   const { specification: objectTypeSpecification } = useModelSpecification(brevkode, (s) => s.types[typeName]);
 
   return (
     <>
       {Object.entries(objectTypeSpecification ?? {})
-        .filter(([, fieldType]) => !isFieldNullableOrBoolean(fieldType))
+        .filter(([, fieldType]) =>
+          includeOptionalNestedChoices
+            ? isVisibleNestedFieldForEditing(fieldType)
+            : !isFieldNullableOrBoolean(fieldType),
+        )
         .map(([field, fieldType]) => {
           const fieldName = parentFieldName ? `${parentFieldName}.${field}` : field;
           return (
@@ -104,6 +115,7 @@ export const ObjectEditor = ({
               brevkode={brevkode}
               field={fieldName}
               fieldType={fieldType}
+              includeOptionalNestedChoices={includeOptionalNestedChoices}
               key={field}
               readOnly={readOnly}
               submitOnChange={submitOnChange}
@@ -121,6 +133,7 @@ function ToggleableObjectEditor({
   fieldType,
   submitOnChange,
   readOnly,
+  includeOptionalNestedChoices,
 }: ObjectEditorProperties & { parentFieldName: string; fieldType: FieldType }) {
   const {
     formState: { defaultValues },
@@ -158,6 +171,7 @@ function ToggleableObjectEditor({
         >
           <ObjectEditor
             brevkode={brevkode}
+            includeOptionalNestedChoices={includeOptionalNestedChoices}
             parentFieldName={parentFieldName}
             readOnly={readOnly}
             submitOnChange={submitOnChange}
