@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.template.dsl.helpers
 
+import com.google.devtools.ksp.ApiFeatures
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.*
 import com.google.devtools.ksp.symbol.ClassKind.CLASS
@@ -39,7 +40,8 @@ internal class TemplateModelVisitor(
     private val iterableDeclaration: KSType,
     private val logger: KSPLogger,
     private val dependency: KSFile?,
-) : KSDefaultVisitor<SelectorModels, SelectorModels>() {
+    apiFeatures: ApiFeatures,
+) : KSDefaultVisitor<SelectorModels, SelectorModels>(apiFeatures) {
 
     override fun defaultHandler(node: KSNode, data: SelectorModels): SelectorModels {
         throw MissingImplementation("Couldn't process node $node at: ${node.location}", node)

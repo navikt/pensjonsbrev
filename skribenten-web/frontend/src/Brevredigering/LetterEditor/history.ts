@@ -1,9 +1,9 @@
-import { type Patch } from "immer";
+import { applyPatches, type Patch } from "immer";
 
 import { type SaksbehandlerValg } from "~/types/brev";
 import { type EditedLetter } from "~/types/brevbakerTypes";
 
-import { type Focus } from "./model/state";
+import { type Focus, type LetterEditorState } from "./model/state";
 
 export type PatchKind = "TEXT_UPDATE";
 
@@ -69,6 +69,16 @@ export function snapshotPendingEdit(
     patchPath: entry.patches[0]?.path.toString(),
     timestamp: entry.timestamp ?? Date.now(),
   };
+}
+
+/**
+ * Applies a history entry's patches for undo or redo. A selection is kept only when the entry restores one, e.g. the
+ * selection a paste replaced; otherwise it belongs to another part of the letter than the edit that is undone.
+ */
+export function applyHistoryPatches(state: LetterEditorState, patches: Patch[]): LetterEditorState {
+  const restoresSelection = patches.some((patch) => patch.path[0] === "selection");
+  const { selection: _selection, ...withoutSelection } = state;
+  return applyPatches(restoresSelection ? state : withoutSelection, patches);
 }
 
 export interface History {

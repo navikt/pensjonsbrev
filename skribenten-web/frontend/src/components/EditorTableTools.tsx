@@ -1,6 +1,6 @@
 import { TableIcon } from "@navikt/aksel-icons";
 import { Button, HStack, Tooltip } from "@navikt/ds-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
 import InsertTableDialog from "~/Brevredigering/LetterEditor/components/InsertTableDialog";
@@ -10,8 +10,9 @@ import { type Focus } from "~/Brevredigering/LetterEditor/model/state";
 import { tooltipText } from "~/Brevredigering/LetterEditor/utils";
 
 const EditorTableTools = () => {
-  const { editorState, freeze, setEditorState } = useEditor();
+  const { editorState, freeze, setEditorState, focusEditor } = useEditor();
   const [isInsertTableDialogOpen, setIsInsertTableDialogOpen] = useState(false);
+  const focusEditorOnCloseRef = useRef(false);
   const [focusAtOpen, setFocusAtOpen] = useState<Focus | null>(null);
 
   return (
@@ -35,10 +36,18 @@ const EditorTableTools = () => {
         </Tooltip>
       </HStack>
       <InsertTableDialog
-        onCancel={() => setIsInsertTableDialogOpen(false)}
+        onCancel={() => {
+          setIsInsertTableDialogOpen(false);
+          // The dialog returns focus to the toolbar button as it closes, so focus the letter after that.
+          if (focusEditorOnCloseRef.current) {
+            focusEditorOnCloseRef.current = false;
+            focusEditor?.();
+          }
+        }}
         onInsert={(columnCount, rowCount) => {
           const focus = focusAtOpen ?? editorState.focus;
           applyAction(Actions.insertTable, setEditorState, focus, rowCount, columnCount);
+          focusEditorOnCloseRef.current = true;
           setIsInsertTableDialogOpen(false);
         }}
         open={isInsertTableDialogOpen}

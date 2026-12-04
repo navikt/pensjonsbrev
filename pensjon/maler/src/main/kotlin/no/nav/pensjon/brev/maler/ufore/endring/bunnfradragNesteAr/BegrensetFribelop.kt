@@ -132,7 +132,7 @@ private object BegrensetFribelopHeader : OutlinePhrase<LangBokmalNynorsk>() {
     }
 }
 
-private class BegrensetFribelopTekst(private val bunnfradrag: Expression<Kroner>) : OutlinePhrase<LangBokmalNynorsk>() {
+class BegrensetFribelopTekst(private val bunnfradrag: Expression<Kroner>) : OutlinePhrase<LangBokmalNynorsk>() {
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
         paragraph {
             text(

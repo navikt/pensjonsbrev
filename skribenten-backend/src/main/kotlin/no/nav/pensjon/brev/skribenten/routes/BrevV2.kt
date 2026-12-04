@@ -81,7 +81,8 @@ fun Route.sakBrevV2() =
             }
 
             val oppdaterBrev: OppdaterBrevHandler by app.dependencies
-            put<ApiV2.OppdaterBrevRequest> { request ->
+            put {
+                val request = call.receive<ApiV2.OppdaterBrevRequest>()
                 val sak: Fagsak = call.attributes[SakKey]
                 val result = oppdaterBrev(
                     OppdaterBrevHandler.Request(
@@ -95,7 +96,8 @@ fun Route.sakBrevV2() =
                 apiRespondV2(dto2ApiService, result)
             }
 
-            put<EditV2.Letter>("/redigertBrev") { request ->
+            put("/redigertBrev") {
+                val request = call.receive<EditV2.Letter>()
                 val sak: Fagsak = call.attributes[SakKey]
                 val result = oppdaterBrev(
                     OppdaterBrevHandler.Request(
@@ -109,7 +111,8 @@ fun Route.sakBrevV2() =
             }
 
             val endreValgteVedlegg: EndreValgteVedleggHandler by app.dependencies
-            put<Api.ValgteVedleggRequest>("/valgteVedlegg") { request ->
+            put("/valgteVedlegg") {
+                val request = call.receive<Api.ValgteVedleggRequest>()
                 val sak: Fagsak = call.attributes[SakKey]
                 val brev = endreValgteVedlegg(
                     EndreValgteVedleggHandler.Request(
@@ -131,7 +134,8 @@ fun Route.sakBrevV2() =
             }
 
             val diffBrev: DiffBrevHandler by app.dependencies
-            post<EditV2.Letter>("/diff") { request ->
+            post("/diff") {
+                val request = call.receive<EditV2.Letter>()
                 val sak: Fagsak = call.attributes[SakKey]
                 val split = call.request.queryParameters["split"]?.toBoolean() ?: false
                 val result = diffBrev(DiffBrevHandler.Request(call.parameters.brevId(), sak.saksId, VersjonertBrev.V2(request), split))
@@ -153,7 +157,8 @@ fun Route.sakBrevV2() =
                 }
 
                 val endreRedigertVedlegg: EndreRedigertVedleggHandler by app.dependencies
-                put<ApiV2.RedigertVedleggRequest> { request ->
+                put {
+                    val request = call.receive<ApiV2.RedigertVedleggRequest>()
                     val sak: Fagsak = call.attributes[SakKey]
                     val result = endreRedigertVedlegg(
                         EndreRedigertVedleggHandler.Request(
@@ -195,7 +200,8 @@ fun Route.sakBrevV2() =
                 }
 
                 val attesterBrev: AttesterBrevHandler by app.dependencies
-                put<ApiV2.OppdaterAttesteringRequest> { request ->
+                put {
+                    val request = call.receive<ApiV2.OppdaterAttesteringRequest>()
                     val sak: Fagsak = call.attributes[SakKey]
                     val resultat = attesterBrev(
                         AttesterBrevHandler.Request(
@@ -209,7 +215,8 @@ fun Route.sakBrevV2() =
                 }
 
                 val lagreAttestertBrev: LagreAttestertBrevHandler by app.dependencies
-                put<EditV2.Letter>("/redigertBrev") { request ->
+                put("/redigertBrev") {
+                    val request = call.receive<EditV2.Letter>()
                     val sak: Fagsak = call.attributes[SakKey]
                     val resultat = lagreAttestertBrev(
                         LagreAttestertBrevHandler.Request(
@@ -237,7 +244,8 @@ fun Route.sakBrevV2() =
                     }
 
                     val lagreAttestertVedlegg: LagreAttestertVedleggHandler by app.dependencies
-                    put<ApiV2.RedigertVedleggRequest> { request ->
+                    put {
+                        val request = call.receive<ApiV2.RedigertVedleggRequest>()
                         val sak: Fagsak = call.attributes[SakKey]
                         val result = lagreAttestertVedlegg(
                             LagreAttestertVedleggHandler.Request(

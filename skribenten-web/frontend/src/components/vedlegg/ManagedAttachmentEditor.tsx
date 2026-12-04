@@ -12,6 +12,7 @@ import { hentPdfForAttestering, hentPdfForBrev } from "~/api/sak-api-endpoints";
 import {
   countMissingInRenderedBlocks,
   normalizeDocumentForComparison,
+  normalizeTableSeparators,
   text,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { useEditorAutosave } from "~/Brevredigering/LetterEditor/hooks/useEditorAutosave";
@@ -37,7 +38,12 @@ const formatVedleggTitle = (vedlegg: EditAttachment): string =>
  */
 const createVedleggState = (brev: BrevResponse, vedlegg: EditAttachment): LetterEditorState => ({
   info: brev.info,
-  redigertBrev: { title: vedlegg.title, blocks: vedlegg.blocks, deletedBlocks: vedlegg.deletedBlocks },
+  // Like a letter, so a table at the end has a line after it to put the caret on.
+  redigertBrev: normalizeTableSeparators({
+    title: vedlegg.title,
+    blocks: vedlegg.blocks,
+    deletedBlocks: vedlegg.deletedBlocks,
+  }),
   redigertBrevHash: "",
   saksbehandlerValg: {},
   saveStatus: "SAVED",
@@ -119,11 +125,11 @@ const AttachmentEditorSession = (props: AttachmentEditorProps & { initialVedlegg
       save: (state) =>
         lagreRedigerbartVedlegg(saksId, brev.info.id, vedleggId, toVedlegg(state.redigertBrev), redigeringsflate),
       applyLatestResponse: (state, vedleggResponse) => {
-        const savedDocument: EditedDocument = {
+        const savedDocument: EditedDocument = normalizeTableSeparators({
           title: vedleggResponse.title,
           blocks: vedleggResponse.blocks,
           deletedBlocks: vedleggResponse.deletedBlocks,
-        };
+        });
         if (
           isEqual(normalizeDocumentForComparison(state.redigertBrev), normalizeDocumentForComparison(savedDocument))
         ) {

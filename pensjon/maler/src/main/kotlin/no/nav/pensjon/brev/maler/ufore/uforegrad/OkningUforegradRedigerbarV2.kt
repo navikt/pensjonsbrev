@@ -32,7 +32,6 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.ekt
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.gjenlevendetilleggInnvilget
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.nyttGjenlevendetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.vedtakFattetDatoEllerIdag
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.virkFom
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.virkningsdatoTidligereMnd
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vilkarsvurderingFullstendig.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.inntektVedSkadetidspunkt
@@ -121,13 +120,13 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                     )
                     showIf(krav.arsak.isNotAnyOf(Arsak.OMGJ_ETTER_KLAGE, Arsak.OMGJ_ETTER_ANKE)) {
                         text(
-                            bokmal { +"Uføregraden din øker fra " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent fra " + vilkarsvurdering.virkningstidspunkt.format() + ". " },
-                            nynorsk { +"Uføregraden din aukar frå " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent frå " + vilkarsvurdering.virkningstidspunkt.format() + ". " },
+                            bokmal { +"Uføregraden din øker fra " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent fra " + krav.virkFom.format() + ". " },
+                            nynorsk { +"Uføregraden din aukar frå " + forrigeUforegrad.format() + " til " + beregning.uforegrad.format() + " prosent frå " + krav.virkFom.format() + ". " },
                         )
                     }.orShow {
                         text(
-                            bokmal { +"Du har fått medhold i klagen din, og får " + beregning.uforegrad.format() + " prosent uføretrygd fra " + vedtak.virkFom.format() + ". " },
-                            nynorsk { +"Du har fått medhald i klaga di, og får " + beregning.uforegrad.format() + " prosent uføretrygd frå " + vedtak.virkFom.format() + ". " },
+                            bokmal { +"Du har fått medhold i klagen din, og får " + beregning.uforegrad.format() + " prosent uføretrygd fra " + krav.virkFom.format() + ". " },
+                            nynorsk { +"Du har fått medhald i klaga di, og får " + beregning.uforegrad.format() + " prosent uføretrygd frå " + krav.virkFom.format() + ". " },
                         )
                     }
                     showIf(vilkarsvurdering.ungUforResultat.equalTo(VilkarResultat.OPPFYLT)) {
@@ -567,8 +566,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_1)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Fram til dette vil du få arbeidsavklaringspenger." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Fram til dette kjem du til å få arbeidsavklaringspengar." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Fram til dette vil du få arbeidsavklaringspenger." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Fram til dette kjem du til å få arbeidsavklaringspengar." },
                         )
                     }
                     paragraph {
@@ -582,8 +581,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_2)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Arbeidsavklaringspengene utbetales fram til " + fritekst("dato for opphør") + " og uføretrygd utbetales for de gjenstående dagene i " + vilkarsvurdering.virkningstidspunkt.month.format(LocalizedFormatter.MonthFormatter) + "." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Arbeidsavklaringspengane blir betalte ut fram til " + fritekst("Dato for opphør") + ", og uføretrygd blir betalt ut for dei dagane som er att i " + vilkarsvurdering.virkningstidspunkt.month.format(LocalizedFormatter.MonthFormatter) + "." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Arbeidsavklaringspengene utbetales fram til " + fritekst("dato for opphør") + " og uføretrygd utbetales for de gjenstående dagene i " + krav.virkFom.month.format(LocalizedFormatter.MonthFormatter) + "." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Arbeidsavklaringspengane blir betalte ut fram til " + fritekst("Dato for opphør") + ", og uføretrygd blir betalt ut for dei dagane som er att i " + krav.virkFom.month.format(LocalizedFormatter.MonthFormatter) + "." },
                         )
                     }
                 }
@@ -591,8 +590,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_3)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du vil få sykepenger fram til " + fritekst("dato for opphør") + ". I denne måneden får du utbetalt den delen av sykepengene med det beløp som overstiger uføretrygden." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Du får sjukepengar fram til " + fritekst("Dato for opphør") + ". I denne månaden får du utbetalt den delen av sjukepengane som overstig uføretrygda." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du vil få sykepenger fram til " + fritekst("dato for opphør") + ". I denne måneden får du utbetalt den delen av sykepengene med det beløp som overstiger uføretrygden." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Du får sjukepengar fram til " + fritekst("Dato for opphør") + ". I denne månaden får du utbetalt den delen av sjukepengane som overstig uføretrygda." },
                         )
                     }
                 }
@@ -600,8 +599,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_4)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd fra måneden etter at du fyller 18 år." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd frå månaden etter at du fyller 18 år." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd fra måneden etter at du fyller 18 år." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd frå månaden etter at du fyller 18 år." },
                         )
                     }
                 }
@@ -609,8 +608,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Ditt krav ble framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkårene for rett til uføretrygd var oppfylt før dette, kan uføretrygden innvilges opptil tre måneder før denne datoen. " + fritekst("Fritekst") },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Kravet ditt blei framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkåra for rett til uføretrygd var oppfylte før dette, kan vi innvilge uføretrygd opptil tre månader før denne datoen. " + fritekst("Fritekst") },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Ditt krav ble framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkårene for rett til uføretrygd var oppfylt før dette, kan uføretrygden innvilges opptil tre måneder før denne datoen. " + fritekst("Fritekst") },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. Kravet ditt blei framsatt " + krav.kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkåra for rett til uføretrygd var oppfylte før dette, kan vi innvilge uføretrygd opptil tre månader før denne datoen. " + fritekst("Fritekst") },
                         )
                     }
                 }
@@ -618,8 +617,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_13)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + vedtak.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du har rett til uføretrygd fra den måneden vilkårene er oppfylt." },
-                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + vedtak.virkFom.format() + ". Dette kallar vi verknadstidpunktet. Du har rett til uføretrygd frå den månaden vilkåra er oppfylde." },
+                            bokmal { +"Du har fått innvilget økt uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Du har rett til uføretrygd fra den måneden vilkårene er oppfylt." },
+                            nynorsk { +"Du har fått innvilga auka uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidpunktet. Du har rett til uføretrygd frå den månaden vilkåra er oppfylde." },
                         )
                     }
                 }
@@ -815,8 +814,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 showIf(!grunnlag.harVTA) {
                     paragraph {
                         text(
-                            bokmal { +"Fra " + vilkarsvurdering.virkningstidspunkt.format() + " vil du få en ny venteperiode på 2 år med et fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil øke til 1 G. Fribeløpet kan du tjene" },
-                            nynorsk { +"Frå " + vilkarsvurdering.virkningstidspunkt.format() + " vil du få ein ny venteperiode på 2 år med eit fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil auke til 1 G. Fribeløpet kan du tene" },
+                            bokmal { +"Fra " + krav.virkFom.format() + " vil du få en ny venteperiode på 2 år med et fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil øke til 1 G. Fribeløpet kan du tjene" },
+                            nynorsk { +"Frå " + krav.virkFom.format() + " vil du få ein ny venteperiode på 2 år med eit fribeløp på 40 prosent av folketrygdens grunnbeløp (G), før fribeløpet igjen vil auke til 1 G. Fribeløpet kan du tene" },
                         )
                         showIf(beregning.uforegrad.notEqualTo(100)) {
                             text(

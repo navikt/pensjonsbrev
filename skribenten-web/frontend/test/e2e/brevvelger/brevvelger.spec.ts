@@ -9,6 +9,23 @@ test.describe("Brevvelger spec", () => {
     await setupSakStubs(page);
   });
 
+  for (const templateId of ["INFORMASJON_OM_SAKSBEHANDLINGSTID", "PE_IY_05_027"]) {
+    test(`Right panel label rows have equal heights for ${templateId}`, async ({ page }) => {
+      await page.goto(`/saksnummer/123456/brevvelger?templateId=${templateId}`);
+
+      for (const name of ["Mottaker", "Avsenderenhet", "Språk"]) {
+        await expect(page.locator("label").filter({ hasText: new RegExp(`^${name}$`) })).toHaveCSS("height", "20px");
+      }
+
+      const changeRecipientButton = page.getByTestId("toggle-endre-mottaker-modal");
+      await expect(changeRecipientButton).toHaveCSS("height", "20px");
+      await expect(changeRecipientButton).toHaveCSS("padding-left", "8px");
+      await expect(changeRecipientButton).toHaveCSS("padding-right", "8px");
+      await changeRecipientButton.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
+
   test("Søk med saksnummer", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Brevvelger" })).not.toBeVisible();

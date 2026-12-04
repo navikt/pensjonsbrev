@@ -24,7 +24,7 @@ const EndreMottaker = (properties: {
   const mottaker: Nullable<Mottaker> = idTSSEkstern ? { type: "Samhandler", tssId: idTSSEkstern, navn: null } : null;
 
   return (
-    <VStack gap="space-8">
+    <VStack gap="space-4">
       {modalÅpen && (
         <EndreMottakerModal
           error={null}
@@ -53,7 +53,7 @@ const EndreMottaker = (properties: {
           åpen={modalÅpen}
         />
       )}
-      <HStack align="center">
+      <HStack align="center" css={{ "> button": { paddingBlock: "var(--ax-space-0)" } }}>
         <Label size="small">Mottaker</Label>
         <Spacer />
         {idTSSEkstern && (

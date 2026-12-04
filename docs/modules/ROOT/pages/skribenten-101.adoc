@@ -75,6 +75,18 @@ Du kan tilbakestille malen ved å trykke på tilbakestill-knappen. Da vil alle e
 Det er mulig å legge til valgfrie vedlegg i brev. Tilgjengelige vedlegg vises i venstremenyen i Brevbehandler når man klikker på pluss(+)knappen rett til høyre for teksten Vedlegg. Disse kan legges til ved behov.
 
 == Brevbehandler
+
+=== Skal brevet sendes automatisk, eller skal du skrive det ut selv?
+
+* Sentralprint - automatisk utsending
+
+Velg sentralprint når brevet skal sendes gjennom den sentrale utsendingsløsningen (dokumentløsningen). Løsningen velger digital utsending eller papirpost basert på opplysningene mottakeren har registrert i Kontakt- og reservasjonsregisteret (KRR).
+
+* Lokalprint – skriv ut og send selv
+
+Velg lokalprint når du skal sende papirbrevet selv.  Velg «Åpne PDF» i kvitteringen, og skriv ut brevet.
+
+
 === Hvorfor kommer ikke adressen opp i selve brevet?
 Nav har besluttet å bruke konvolutter uten vindu. Vi holder på å undersøke mulige løsninger for Skribenten-brev som må sendes lokalt og som må bruke konvolutter med vindu.
 

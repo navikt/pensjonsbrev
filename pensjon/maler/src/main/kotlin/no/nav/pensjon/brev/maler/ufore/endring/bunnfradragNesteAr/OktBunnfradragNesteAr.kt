@@ -18,6 +18,7 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringGjenlevendetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.endringUforetrygd
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.harBarnetilleggFellesbarn
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.opphorsdato
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.sokerMottarApIlaAret
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.bunnfradragNesteAr.selectors.oktBunnfradragNesteArDto.vedtakVirkFom
@@ -37,6 +38,7 @@ import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorsk
 import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
+import no.nav.pensjon.brev.template.dsl.expression.and
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.expr
 import no.nav.pensjon.brev.template.dsl.expression.format
@@ -46,9 +48,10 @@ import no.nav.pensjon.brev.template.dsl.expression.ifElse
 import no.nav.pensjon.brev.template.dsl.expression.ifNull
 import no.nav.pensjon.brev.template.dsl.expression.isNull
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
-import no.nav.pensjon.brev.template.dsl.expression.lessThan
 import no.nav.pensjon.brev.template.dsl.expression.month
 import no.nav.pensjon.brev.template.dsl.expression.notEqualTo
+import no.nav.pensjon.brev.template.dsl.expression.notNull
+import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.expression.plus
 import no.nav.pensjon.brev.template.dsl.expression.year
 import no.nav.pensjon.brev.template.dsl.text
@@ -105,15 +108,15 @@ object OktBunnfradragNesteAr {
                 showIf(sokerMottarApIlaAret) {
                     paragraph {
                         text(
-                            bokmal { +"Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + vedtakVirkFom.year.format() + " er den faktiske inntekten du har i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
-                            nynorsk { +"Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + vedtakVirkFom.year.format() + " er den faktiske inntekta du har i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
+                            bokmal { +"Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                            nynorsk { +"Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
                         )
                     }
                 }.orIfNotNull(opphorsdato) { dato ->
                     paragraph {
                         text(
-                            bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + vedtakVirkFom.year.format() + " er den faktiske inntekten du har i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
-                            nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekta vi brukar i berekninga for " + vedtakVirkFom.year.format() + " er den faktiske inntekta du har i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
+                            bokmal { +"Fordi uføretrygden din opphører fra " + dato.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " },
+                            nynorsk { +"Fordi uføretrygda di opphøyrer frå " + dato.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + dato.plus(Period.ofMonths(-1)).month.format() + ". " }
                         )
                     }
                 }
@@ -135,8 +138,8 @@ object OktBunnfradragNesteAr {
                 }
                 paragraph {
                     table(header = {
-                        column { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
-                        column(alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
+                        column(columnSpan = 7) { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
+                        column(columnSpan = 3, alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
                     }) {
                         row {
                             cell {
@@ -256,6 +259,34 @@ object OktBunnfradragNesteAr {
                         )
                     }
                 }
+
+                paragraph {
+                    text(
+                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
+                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
+                    )
+                    showIf(begrensningFribelop and (sokerMottarApIlaAret or opphorsdato.notNull())) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                        )
+                    }.orShowIf(begrensningFribelop) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                        )
+                    }.orShowIf(sokerMottarApIlaAret or opphorsdato.notNull()) {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
+                        )
+                    }
+                    text(
+                        bokmal { +"." },
+                        nynorsk { +"." }
+                    )
+                }
+
                 includePhrase(Ufoeretrygd.MeldeFraOmEndringer(vedleggDineRettigheterOgPlikterUfoere))
 
                 showIf(begrensningFribelop) {
@@ -283,71 +314,29 @@ object OktBunnfradragNesteAr {
                     )
                 }
 
-                showIf(endringBarnetillegg.lessThan(0)) {
-                    showIf(endringUforetrygd.greaterThan(0)) {
-                        title1 {
-                            text(
-                                bokmal { +"Endring i barnetillegg" },
-                                nynorsk { +"Endring i barnetillegg" },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Fribeløpsendringen fører til at du får en " },
-                                nynorsk { +"Fribeløpsendringa fører til at du får ei " },
-                            )
-                            text(
-                                bokmal { +"høyere" },
-                                nynorsk { +"høgare" },
-                                FontType.BOLD,
-                            )
-                            text(
-                                bokmal { +" utbetaling av uføretrygd. Uføretrygden regnes med som inntekt når vi beregner barnetillegg. Derfor får du en lavere utbetaling av barnetillegg. Barnetillegg (før skatt) er derfor nå " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                                nynorsk { +" utbetaling av uføretrygd. Uføretrygda blir rekna med som inntekt når vi bereknar barnetillegg. Difor får du ei lågare utbetaling av barnetillegg. Barnetillegg (før skatt) er difor no " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Hvert år i januar justerer vi barnetillegget ditt ut fra uføretrygden din for det nye kalenderåret." },
-                                nynorsk { +"Kvart år i januar justerer vi barnetillegget ditt ut frå uføretrygda di for det nye kalenderåret." },
-                            )
-                        }
-                    }.orShowIf(endringUforetrygd.equalTo(0)) {
-                        title1 {
-                            text(
-                                bokmal { +"Endring i barnetillegg" },
-                                nynorsk { +"Endring i barnetillegg" },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Fribeløpsendringen fører til at barnetillegg for fellesbarn endres. Begge foreldres inntekt og uføretrygd regnes med når vi beregner barnetillegg for felles barn. Derfor får du en lavere utbetaling av barnetillegg." },
-                                nynorsk { +"Fribeløpsendringa fører til at barnetillegg for fellesbarn blir endra. Begge foreldra si inntekt og uføretrygd blir rekna med når vi bereknar barnetillegg for felles barn. Difor får du ei lågare utbetaling av barnetillegg." },
-                            )
-                        }
-                        paragraph {
-                            text(
-                                bokmal { +"Barnetillegg (før skatt) er derfor nå " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                                nynorsk { +"Barnetillegg (før skatt) er difor no " + nettoBarnetillegg.ifNull(Kroner(0)).format() + "." },
-                            )
-                        }
-                    }
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) },
-                        nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) },
-                    )
-                    showIf(begrensningFribelop) {
+                showIf(endringBarnetillegg.notEqualTo(0)) {
+                    title1 {
                         text(
-                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
-                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                            bokmal { +"Endring i barnetillegg" },
+                            nynorsk { +"Endring i barnetillegg" },
                         )
                     }
-                    text(
-                        bokmal { +"." },
-                        nynorsk { +"." }
-                    )
+                    paragraph {
+                        text(
+                            bokmal { +"Inntekten din har betydning for hvor mye du får utbetalt i barnetillegg. Uføretrygden din regnes med som inntekt. " },
+                            nynorsk { +"Inntekta di har betydning for kor mykje du får utbetalt i barnetillegg. Uføretrygda di blir rekna med som inntekt. " }
+                        )
+                        showIf(harBarnetilleggFellesbarn) {
+                            text(
+                                bokmal { +"For fellesbarn bruker vi i tillegg den andre forelderens inntekt når vi beregner størrelsen på barnetillegget. " },
+                                nynorsk { +"For fellesbarn brukar vi i tillegg inntekta til den andre forelderen når vi bereknar storleiken på barnetillegget. " }
+                            )
+                        }
+                        text(
+                            bokmal { +"Inntektene for beregning av barnetillegg er justert slik at de bare gjelder for perioden du får barnetillegg." },
+                            nynorsk { +"Inntektene for berekning av barnetillegg er justert slik at dei berre gjeld for perioden du får barnetillegg." }
+                        )
+                    }
                 }
                 includePhrase(Ufoeretrygd.RettTilAKlage)
                 includePhrase(Ufoeretrygd.RettTilInnsyn)

@@ -8,19 +8,14 @@ import {
   isValidIndex,
   mergeLiteralsIfPossible,
   newLiteral,
+  positionInText,
   removeElements,
+  type TextParent,
   text,
+  textParentAt,
+  withPositionInText,
 } from "~/Brevredigering/LetterEditor/actions/common";
-import {
-  type AnyBlock,
-  type ItemList,
-  type LiteralValue,
-  type ParagraphBlock,
-  TITLE_INDEX,
-  type Title1Block,
-  type Title2Block,
-  type Title3Block,
-} from "~/types/brevbakerTypes";
+import { type AnyBlock, type Content, type ItemList, type LiteralValue, TITLE_INDEX } from "~/types/brevbakerTypes";
 
 import { type Action, withPatches } from "../lib/actions";
 import { type Focus, type ItemContentIndex, type LetterEditorState, type LiteralIndex } from "../model/state";
@@ -31,6 +26,8 @@ import {
   isEmptyItem,
   isItemList,
   isLiteral,
+  isNewLine,
+  isTableCellIndex,
   isTextContent,
 } from "../model/utils";
 
@@ -43,7 +40,10 @@ export const merge: Action<LetterEditorState, [literalIndex: LiteralIndex, targe
   withPatches(mergeRecipe);
 
 export function mergeRecipe(draft: Draft<LetterEditorState>, literalIndex: LiteralIndex, target: MergeTarget) {
-  if (literalIndex.blockIndex === TITLE_INDEX) {
+  // The title and a table cell only join what is next to the caret in their own text. Merging past their start or end
+  // would take in the body, or merge the blocks around the table.
+  if (literalIndex.blockIndex === TITLE_INDEX || isTableCellIndex(literalIndex)) {
+    mergeWithinText(draft, literalIndex, target);
     return;
   }
   if (!isValidIndex(draft.redigertBrev, literalIndex)) {
@@ -123,12 +123,42 @@ export function mergeRecipe(draft: Draft<LetterEditorState>, literalIndex: Liter
   }
 }
 
+/**
+ * Like in a paragraph: Backspace after or Delete before a line break removes it, and Backspace at the start of a literal
+ * joins it with the literal before it.
+ */
+function mergeWithinText(draft: Draft<LetterEditorState>, literalIndex: LiteralIndex, target: MergeTarget) {
+  const parent = textParentAt(draft.redigertBrev, literalIndex);
+  if (!parent) return;
+  const position = positionInText(literalIndex);
+  const neighbourPosition = target === MergeTarget.PREVIOUS ? position - 1 : position + 1;
+  const neighbour = parent.content[neighbourPosition];
+
+  if (isNewLine(neighbour)) {
+    removeElements(neighbourPosition, 1, parent);
+    const firstPosition = target === MergeTarget.PREVIOUS ? position - 2 : position;
+    joinAt(draft, literalIndex, parent, firstPosition);
+  } else if (target === MergeTarget.PREVIOUS && isLiteral(neighbour)) {
+    joinAt(draft, literalIndex, parent, neighbourPosition);
+  }
+}
+
+/** Joins the literals at `position` and the one after it, if possible, and puts the caret where they meet. */
+function joinAt(draft: Draft<LetterEditorState>, literalIndex: LiteralIndex, parent: TextParent, position: number) {
+  const first = parent.content[position];
+  const second = parent.content[position + 1];
+  const atEndOfFirst = isTextContent(first);
+  // Measured before joining, which adds the second literal's text to the first.
+  const cursorPosition = atEndOfFirst ? (isLiteral(first) ? text(first).length : 1) : 0;
+  if (isLiteral(first) && isLiteral(second)) {
+    updateElementsWithPossiblyMergedLiterals(parent, position, first, second);
+  }
+  draft.focus = { ...withPositionInText(literalIndex, atEndOfFirst ? position : position + 1), cursorPosition };
+  draft.saveStatus = "DIRTY";
+}
+
 function updateElementsWithPossiblyMergedLiterals(
-  block:
-    | WritableDraft<Title1Block>
-    | WritableDraft<Title2Block>
-    | WritableDraft<Title3Block>
-    | WritableDraft<ParagraphBlock>,
+  block: { content: Draft<Content[]>; deletedContent: Draft<number[]>; id?: number | null },
   contentIndex: number,
   firstLiteral: WritableDraft<LiteralValue>,
   secondLiteral: WritableDraft<LiteralValue>,

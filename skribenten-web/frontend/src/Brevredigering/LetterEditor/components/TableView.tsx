@@ -29,9 +29,13 @@ const tableStyles = css`
     overflow-wrap: break-word;
     font-weight: var(--ax-font-weight-regular);
     font-size: var(--ax-font-size-medium);
+
+    /* Only in the editor, not in the PDF: lines that show where one cell ends and the next begins. */
+    border-inline: 1px solid var(--ax-border-neutral);
   }
 
   th {
+    border-top: 1px solid var(--ax-border-neutral);
     border-bottom: 2px solid var(--ax-border-focus);
     background: var(--ax-bg-accent-moderate);
     font-weight: var(--ax-font-weight-bold);

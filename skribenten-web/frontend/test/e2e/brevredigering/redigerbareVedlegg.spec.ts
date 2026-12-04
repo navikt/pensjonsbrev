@@ -286,6 +286,67 @@ test.describe("Redigerbare vedlegg", () => {
     });
   });
 
+  test.describe("vedlegg som slutter med en tabell", () => {
+    const celle = (tekst: string, id: number) => ({ id, text: [literal(tekst, id + 1)], deletedContent: [] });
+    const vedleggMedTabellSist = {
+      ...vedlegg,
+      blocks: [
+        ...vedlegg.blocks,
+        {
+          id: 950,
+          type: "PARAGRAPH",
+          editable: true,
+          deletedContent: [],
+          content: [
+            {
+              type: "TABLE",
+              id: 951,
+              deletedRows: [],
+              header: {
+                id: 952,
+                colSpec: [{ id: 953, alignment: "LEFT", span: 1, headerContent: celle("Topp", 954) }],
+              },
+              rows: [{ id: 956, cells: [celle("Celle", 957)] }],
+            },
+          ],
+        },
+      ],
+    };
+
+    for (const [hvordan, kommUnder] of [
+      [
+        "ArrowDown fra siste rad",
+        async (page: import("@playwright/test").Page) => {
+          await page.getByText("Celle", { exact: true }).click();
+          await page.keyboard.press("ArrowDown");
+        },
+      ],
+      [
+        "klikk under tabellen",
+        async (page: import("@playwright/test").Page) => {
+          const tabell = (await page.getByTestId("letter-table").boundingBox())!;
+          await page.mouse.click(tabell.x + 40, tabell.y + tabell.height + 12);
+        },
+      ],
+    ] as const) {
+      test(`${hvordan} gir en linje å skrive på`, async ({ page }) => {
+        await page.route(vedleggUrl(VEDLEGG_ID), (route) => route.fulfill({ json: vedleggMedTabellSist }));
+        await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
+        await expect(page.getByText("Celle", { exact: true })).toBeVisible();
+
+        await kommUnder(page);
+        await page.keyboard.type("Etter tabellen");
+
+        // The text is on its own line directly after the table, not in the table or the text above it.
+        await expect(page.locator(".editor-surface > .PARAGRAPH").last().locator(":scope > [data-literal]")).toHaveText(
+          "Etter tabellen",
+        );
+        await expect(page.getByText(VEDLEGG_BROEDTEKST, { exact: true })).toBeVisible();
+        await expect(page.getByTestId("letter-table").locator("td")).toHaveText("Celle");
+      });
+    }
+  });
+
   test("åpner brevet på brevmal-fanen", async ({ page }) => {
     await page.goto("/saksnummer/123456/brev/1");
 
@@ -598,11 +659,11 @@ test.describe("Redigerbare vedlegg", () => {
       .catch(() => undefined);
 
     await expect.poll(() => lagringer.length, { timeout: 10_000 }).toBe(1);
-    const redigerbarTekst = page.locator("span[contenteditable='true']", { hasText: "AAA" });
+    const redigerbarTekst = page.locator("[data-literal]", { hasText: "AAA" });
     try {
-      await redigerbarTekst.focus();
-      await redigerbarTekst.press("End");
-      await redigerbarTekst.pressSequentially("BBB");
+      await redigerbarTekst.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type("BBB");
     } finally {
       firstSave.resolve();
     }

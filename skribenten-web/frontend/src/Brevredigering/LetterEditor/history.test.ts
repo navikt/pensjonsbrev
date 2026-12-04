@@ -1,14 +1,17 @@
 import { describe, expect, test } from "vitest";
 
+import Actions from "~/Brevredigering/LetterEditor/actions";
 import {
   addHistoryEntry,
+  applyHistoryPatches,
   createLetterSnapshot,
   createSaksbehandlerValgEndretHistoryEntry,
   type History,
   snapshotPendingEdit,
 } from "~/Brevredigering/LetterEditor/history";
-import { type Focus } from "~/Brevredigering/LetterEditor/model/state";
+import { type Focus, type LetterEditorState } from "~/Brevredigering/LetterEditor/model/state";
 import { type EditedLetter } from "~/types/brevbakerTypes";
+import { letter, literal, paragraph } from "~test/support/letterEditorTestUtils";
 
 const brev = (text: string) => ({ text }) as unknown as EditedLetter;
 
@@ -135,5 +138,29 @@ describe("history", () => {
     expect(history.entries).toHaveLength(2);
     expect(history.entries[0].type).toBe("PATCH");
     expect(history.entries[1].type).toBe("SAKSBEHANDLERVALG_ENDRET");
+  });
+
+  test("undo and redo of typing drop a selection left from an earlier edit, and put the caret in the edited text", () => {
+    const initial = letter(paragraph([literal("Første")]), paragraph([literal("Andre")]));
+    const third = { blockIndex: 1, contentIndex: 0 };
+    const typed = Actions.updateContentText({ ...initial, focus: { ...third, cursorPosition: 5 } }, third, "AndreX", 6);
+    const elsewhere: LetterEditorState = {
+      ...typed,
+      focus: { blockIndex: 0, contentIndex: 0, cursorPosition: 2 },
+      selection: {
+        start: { blockIndex: 0, contentIndex: 0, cursorPosition: 0 },
+        end: { blockIndex: 0, contentIndex: 0, cursorPosition: 2 },
+      },
+    };
+    const entry = typed.history.entries[typed.history.entryPointer];
+    if (entry.type !== "PATCH") throw new Error("Expected a patch entry");
+
+    const undone = applyHistoryPatches(elsewhere, entry.inversePatches);
+    expect(undone.focus).toEqual({ ...third, cursorPosition: 5 });
+    expect(undone.selection).toBeUndefined();
+
+    const redone = applyHistoryPatches({ ...undone, selection: elsewhere.selection }, entry.patches);
+    expect(redone.focus).toEqual({ ...third, cursorPosition: 6 });
+    expect(redone.selection).toBeUndefined();
   });
 });

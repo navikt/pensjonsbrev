@@ -510,6 +510,79 @@ class EditLetterWordUnifiedDiffV2Test {
         )
     }
 
+    @Test
+    fun `paragraph split and merge without edits produce no unified diff`() {
+        val whole = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
+        val split = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc ddd") }
+        }
+        assertEquals(UnifiedDiffV2(emptyMap(), emptyMap()), wordDiff.unifiedDiff(whole, split))
+        assertEquals(UnifiedDiffV2(emptyMap(), emptyMap()), wordDiff.unifiedDiff(split, whole))
+    }
+
+    @Test
+    fun `paragraph split with edit shows the change in the new paragraph`() {
+        val old = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
+        val new = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc eee") }
+        }
+        val diff = wordDiff.unifiedDiff(old, new)
+        assertEquals(
+            mapOf(1 to textBlockEdit(inserts = listOf(TextSegment(4, 7)), deletes = listOf(DeletedTextSegment(4, 7, "ddd")))),
+            diff.editedBlocks,
+        )
+        assertEquals(emptyMap<Int, List<EditV2.Block>>(), diff.deletedBlocks)
+    }
+
+    @Test
+    fun `paragraph merge with edit shows the change in the merged paragraph`() {
+        val old = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc ddd") }
+        }
+        val new = editedLetter { paragraph { literal(text = "aaa bbb ccc eee") } }
+        val diff = wordDiff.unifiedDiff(old, new)
+        assertEquals(
+            mapOf(0 to textBlockEdit(inserts = listOf(TextSegment(12, 15)), deletes = listOf(DeletedTextSegment(12, 15, "ddd")))),
+            diff.editedBlocks,
+        )
+        assertEquals(emptyMap<Int, List<EditV2.Block>>(), diff.deletedBlocks)
+    }
+
+    @Test
+    fun `inserted block before a changed block keeps edits at the new block index`() {
+        val old = editedLetter {
+            paragraph { literal(text = "hello world") }
+            paragraph { literal(text = "foo bar") }
+        }
+        val new = editedLetter {
+            paragraph { literal(text = "EXTRA") }
+            paragraph { literal(text = "hello goodbye") }
+            paragraph { literal(text = "foo bar") }
+        }
+        val diff = wordDiff.unifiedDiff(old, new)
+        assertEquals(
+            mapOf(
+                0 to textBlockEdit(inserts = listOf(TextSegment(0, 5))),
+                1 to textBlockEdit(inserts = listOf(TextSegment(6, 13)), deletes = listOf(DeletedTextSegment(6, 11, "world"))),
+            ),
+            diff.editedBlocks,
+        )
+    }
+
+    @Test
+    fun `multiple deleted runs in one text use offsets relative to the unified text`() {
+        val old = editedLetter { paragraph { literal(text = "a x b y c") } }
+        val new = editedLetter { paragraph { literal(text = "a b c") } }
+        val diff = wordDiff.unifiedDiff(old, new)
+        assertEquals(
+            mapOf(0 to textBlockEdit(deletes = listOf(DeletedTextSegment(2, 3, "x"), DeletedTextSegment(5, 6, "y")))),
+            diff.editedBlocks,
+        )
+    }
+
     private fun textBlockEdit(
         inserts: List<TextSegment> = emptyList(),
         deletes: List<DeletedTextSegment> = emptyList(),

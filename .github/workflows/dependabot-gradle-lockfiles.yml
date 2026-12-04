@@ -1,0 +1,95 @@
+name: "Oppdater gradle.lockfile i Dependabot-PR-er"
+on:
+  pull_request:
+    paths:
+      - "gradle/libs.versions.toml"
+      - "gradle/settings/**"
+      - "**/build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/dependabot-gradle-lockfiles.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JavaDistribution: "temurin"
+  JavaVersion: 25
+
+jobs:
+  write-locks:
+    name: "Generer lockfiler"
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          "distribution": ${{ env.JavaDistribution }}
+          "java-version": ${{ env.JavaVersion }}
+      - name: "Skriv lockfiler"
+        run: |
+          ./gradlew --write-locks :brevbaker:brevdata:dependencies :brevbaker:brevdata:publishToMavenLocal
+          ./gradlew --write-locks :brevbaker:markup-model:dependencies :brevbaker:markup-model:publishToMavenLocal
+          ./gradlew --write-locks :brevbaker:markup-dsl:dependencies :brevbaker:markup-dsl:publishToMavenLocal
+          ./gradlew --write-locks :brevbaker:brevbaker-api:dependencies :brevbaker:brevbaker-api:publishToMavenLocal
+          ./gradlew --write-locks :brevbaker:dsl:dependencies :brevbaker:core:dependencies
+      - name: "Lag patch"
+        id: diff
+        run: |
+          git diff --binary -- '*gradle.lockfile' > lockfiles.patch
+          if [ -s lockfiles.patch ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - if: ${{ steps.diff.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lockfiles-patch
+          path: lockfiles.patch
+          retention-days: 1
+
+  # Skilt fra write-locks slik at Gradle/avhengigheter aldri kjører med skrivetilgang.
+  push-locks:
+    name: "Commit lockfiler"
+    needs: write-locks
+    if: ${{ needs.write-locks.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lockfiles-patch
+          path: ${{ runner.temp }}
+      - name: "Commit og push"
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PATCH: ${{ runner.temp }}/lockfiles.patch
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]; then
+            echo "Branchen er endret siden lockfilene ble generert, hopper over."
+            exit 0
+          fi
+          if git apply --numstat "$PATCH" | cut -f3 | grep -Ev '(^|/)gradle\.lockfile$'; then
+            echo "Patchen endrer andre filer enn gradle.lockfile" >&2
+            exit 1
+          fi
+          git apply "$PATCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*gradle.lockfile'
+          git commit -m "Oppdater gradle.lockfile"
+          git push origin "HEAD:$HEAD_REF"

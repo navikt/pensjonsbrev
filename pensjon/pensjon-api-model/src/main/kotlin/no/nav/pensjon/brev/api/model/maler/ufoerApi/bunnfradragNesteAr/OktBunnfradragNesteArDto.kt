@@ -19,6 +19,7 @@ data class OktBunnfradragNesteArDto(
     val nettoGjenlevendetillegg: Kroner?,
     val endringUforetrygd: Kroner,
     val endringBarnetillegg: Kroner,
+    val harBarnetilleggFellesbarn: Boolean,
     val endringGjenlevendetillegg: Kroner,
     val bunnfradrag: Kroner,
     val inntektEtterUforhet: Kroner,

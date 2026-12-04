@@ -46,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
       - name: "Deploy PrometheusRule til prod-gcp"
-        uses: nais/deploy/actions/deploy@6fe576e10c7a325643bad96566bd6cb180a2f782 # v2
+        uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
         env:
           CLUSTER: "prod-gcp"
           RESOURCE: ".nais/plattform-alerts.yaml,pensjon/brevbaker/.nais/alerts.yaml,brevbaker/pdf-bygger/.nais/alerts.yaml,skribenten-backend/.nais/alerts.yaml,skribenten-web/bff/.nais/alerts.yaml"

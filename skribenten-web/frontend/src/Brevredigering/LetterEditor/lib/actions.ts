@@ -1,4 +1,4 @@
-import { type Draft, produceWithPatches } from "immer";
+import { type Draft, type Patch, produceWithPatches } from "immer";
 
 import { addToHistory } from "../history";
 import { type LetterEditorState } from "../model/state";
@@ -38,19 +38,35 @@ export function withPatches<Arguments extends unknown[]>(
   recipe: LetterEditorStateRecipe<Arguments>,
 ): Action<LetterEditorState, Arguments> {
   return (current, ...args) => {
-    const [next, patches, inversePatches] = produceWithPatches(current, (draft) => {
+    const [produced, patches, inversePatches] = produceWithPatches(current, (draft) => {
       recipe(draft, ...args);
     });
 
     if (patches.length === 0) {
-      return next;
+      return produced;
     }
+
+    // A selection the recipe didn't replace no longer matches a changed document. Its removal is part of the history
+    // entry, so undo restores the selection together with the text it covered.
+    const changedDocument = patches.some((patch) => patch.path[0] === "redigertBrev");
+    const clearsSelection =
+      changedDocument && produced.selection !== undefined && produced.selection === current.selection;
+    const next = clearsSelection ? withoutSelection(produced) : produced;
+    const allPatches: Patch[] = clearsSelection ? [...patches, { op: "remove", path: ["selection"] }] : patches;
+    const allInversePatches: Patch[] = clearsSelection
+      ? [{ op: "add", path: ["selection"], value: current.selection }, ...inversePatches]
+      : inversePatches;
 
     const history = next.history ?? { entries: [], entryPointer: -1 };
 
     return {
       ...next,
-      history: addToHistory(history, patches, inversePatches),
+      history: addToHistory(history, allPatches, allInversePatches),
     };
   };
+}
+
+function withoutSelection(state: LetterEditorState): LetterEditorState {
+  const { selection: _selection, ...rest } = state;
+  return rest;
 }
