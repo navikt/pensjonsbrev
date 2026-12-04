@@ -132,6 +132,63 @@ test.describe("attestering", () => {
     await expect(page.getByText("Klar for attestering")).toBeVisible();
   });
 
+  test("kan ikke lukke sendemodalen mens attestanten kontrollerer eller sender brevet", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    const cachedBrev = {
+      ...defaultBrev,
+      saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
+      propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+    };
+    const kontroll = Promise.withResolvers<void>();
+    const sending = Promise.withResolvers<void>();
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
+      route.fulfill({ json: cachedBrev }),
+    );
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({ json: cachedBrev });
+    });
+    const pdfBase64 = readFileSync("test/e2e/fixtures/helloWorldPdf.txt", "base64");
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering/pdf", (route) =>
+      route.fulfill({ json: { pdf: pdfBase64, rendretBrevErEndret: false } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", async (route) => {
+      sendRequests++;
+      await sending.promise;
+      return route.fulfill({ json: { journalpostId: 9908, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/attester/1/forhandsvisning?enhetsId=0001");
+    await page.getByRole("button", { name: "Send brev" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toBeVisible();
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    await dialog.getByRole("button", { name: "Ja, send brevet" }).click();
+    await kontrollRequest;
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    expect(sendRequests).toBe(0);
+
+    const sendRequest = page.waitForRequest("**/sak/123456/brev/1/pdf/send");
+    kontroll.resolve();
+    await sendRequest;
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    sending.resolve();
+    await expect(page).toHaveURL(/\/attester\/1\/kvittering/);
+    expect(sendRequests).toBe(1);
+  });
+
   for (const feil of ["ubesvarte tekstvalg", "feil ved kontroll"] as const) {
     test(`hindrer attestant i å sende ved ${feil} og tillater nytt forsøk`, async ({ page }) => {
       const specification = JSON.parse(

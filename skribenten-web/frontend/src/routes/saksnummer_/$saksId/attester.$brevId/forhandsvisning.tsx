@@ -305,7 +305,15 @@ const SendBrevModal = (props: {
   }
   return (
     <Modal
-      header={{ heading: "Vil du sende brevet?", size: "small" }}
+      header={{
+        heading: "Vil du sende brevet?",
+        size: "small",
+        closeButton: !kontrollererTekstvalg,
+      }}
+      onBeforeClose={() => !sendingRef.current}
+      onCancel={(event) => {
+        if (sendingRef.current) event.preventDefault();
+      }}
       onClose={onClose}
       open={props.åpen}
       portal
