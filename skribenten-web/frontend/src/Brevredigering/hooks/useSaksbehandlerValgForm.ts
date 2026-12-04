@@ -1,4 +1,3 @@
-import get from "lodash/get";
 import isEqual from "lodash/isEqual";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -103,7 +102,8 @@ export function useSaksbehandlerValgForm({
     const currentValg = structuredClone(form.getValues().saksbehandlerValg);
     const hasNewerFormValues =
       !isEqual(currentValg, previousEditorValg.current) && !isEqual(currentValg, defaultValues.saksbehandlerValg);
-    const errorNames = errorFieldNames(errorsRef.current);
+    const errorNames = errorFieldNames(errorsRef.current) as FieldPath<SaksbehandlerValgFormData>[];
+    // Keep errors and submit state so errors shown after Fortsett remain and revalidate on change.
     form.reset(defaultValues, {
       keepDirtyValues: hasNewerFormValues,
       keepErrors: true,
@@ -111,11 +111,8 @@ export function useSaksbehandlerValgForm({
       keepSubmitCount: true,
       keepIsSubmitted: true,
     });
-    const updatedValg = form.getValues().saksbehandlerValg;
-    const changedErrors = errorNames.filter(
-      (name) => !isEqual(get({ saksbehandlerValg: currentValg }, name), get({ saksbehandlerValg: updatedValg }, name)),
-    ) as FieldPath<SaksbehandlerValgFormData>[];
-    if (changedErrors.length > 0) void form.trigger(changedErrors);
+    // Choices applied by the editor (e.g. undo/redo) may resolve or reintroduce errors.
+    if (errorNames.length > 0) void form.trigger(errorNames);
     previousEditorValg.current = defaultValues.saksbehandlerValg;
   }, [defaultValues, form]);
 
