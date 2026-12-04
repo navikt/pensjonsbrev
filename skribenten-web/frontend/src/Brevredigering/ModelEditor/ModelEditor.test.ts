@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   extractRelevantSaksbehandlerValgFields,
   filterModelSpecificationByPropertyUsage,
+  orderFieldsForEditing,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { type FieldType, type PropertyUsage } from "~/types/brevbakerTypes";
 
@@ -35,6 +36,30 @@ describe("extractRelevantSaksbehandlerValgFields", () => {
     );
 
     expect(Array.from(result)).toEqual(["infoOmstillingsstoenad", "gjenlevendeHarBarnUnder18MedAvdoed"]);
+  });
+
+  describe("orderFieldsForEditing", () => {
+    it("places required choices and scalar fields first while retaining order within each group", () => {
+      const fields = [
+        ["nullableToggle", { type: "scalar", kind: "BOOLEAN", nullable: true }],
+        ["optionalText", { type: "scalar", kind: "STRING", nullable: true }],
+        ["nullableEnum", { type: "enum", nullable: true }],
+        ["toggle", { type: "scalar", kind: "BOOLEAN", nullable: false }],
+        ["requiredText", { type: "scalar", kind: "STRING", nullable: false }],
+        ["requiredEnum", { type: "enum", nullable: false }],
+        ["optionalObject", { type: "object", nullable: true }],
+      ] as [string, FieldType][];
+
+      expect(orderFieldsForEditing(fields).map(([name]) => name)).toEqual([
+        "nullableEnum",
+        "requiredText",
+        "requiredEnum",
+        "nullableToggle",
+        "optionalText",
+        "toggle",
+        "optionalObject",
+      ]);
+    });
   });
 
   it("returns an empty set when the SaksbehandlerValg type is missing", () => {
