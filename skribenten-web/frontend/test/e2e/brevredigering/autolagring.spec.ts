@@ -936,6 +936,40 @@ test.describe("autolagring", () => {
     });
   }
 
+  test("tilbakestilling av malen fjerner ugyldig dato og tillater lagring og fortsett", async ({ page }) => {
+    const requests: { frigiReservasjon: string | null; body: OppdaterBrevRequest }[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith("/sak/123456/brev/1") && url.searchParams.has("frigiReservasjon"),
+      async (route) => {
+        const body: OppdaterBrevRequest = route.request().postDataJSON();
+        requests.push({ frigiReservasjon: new URL(route.request().url()).searchParams.get("frigiReservasjon"), body });
+        await route.fulfill({ json: { ...brev, ...body } });
+      },
+    );
+    await page.route("**/bff/skribenten-backend/brev/1/tilbakestill", (route) => route.fulfill({ json: brev }));
+    await page.goto("/saksnummer/123456/brev/1");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+
+    const dato = page.getByLabel("Mottatt søknad");
+    await dato.fill("31.02.2025");
+    await expect(page.getByText("Skriv inn en gyldig dato")).toBeVisible();
+    await page.getByTestId("tilbakestill-mal-button").click();
+    await page.getByRole("button", { name: "Ja, tilbakestill malen" }).click();
+    await expect(dato).toHaveValue("24.07.2024");
+    await expect(page.getByText("Skriv inn en gyldig dato")).toHaveCount(0);
+
+    await page.getByRole("radio", { name: "Rullekake", exact: true }).check();
+    await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
+    await expect.poll(() => requests.length).toBe(1);
+    expect(requests[0].body.saksbehandlerValg.mottattSoeknad).toBe("2024-07-24");
+    expect(requests[0].body.saksbehandlerValg.ettEllerIngenAvMangeAlternativer).toBe("RULLEKAKE");
+    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+    await expect(page).toHaveURL(/brevbehandler/, { timeout: 20_000 });
+    expect(requests.at(-1)?.frigiReservasjon).toBe("true");
+  });
+
   test("tilbakestilling av malen forkaster verdier som venter på feltets debounce", async ({ page }) => {
     const requests: OppdaterBrevRequest[] = [];
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", async (route) => {

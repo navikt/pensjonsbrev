@@ -1,5 +1,5 @@
 import isEqual from "lodash/isEqual";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type FieldValues, type RegisterOptions, useForm } from "react-hook-form";
 
 import { useManagedLetterEditorContext } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
@@ -32,6 +32,7 @@ export function useSaksbehandlerValgForm({
   const form = useForm<SaksbehandlerValgFormData>({ defaultValues });
   // Autosave must check all scalar values without validating untouched fields in the visible form.
   const scalarValidationForm = useForm<FieldValues>();
+  const [resetVersion, setResetVersion] = useState(0);
   const registerScalar = useCallback(
     (name: string, rules: RegisterOptions) => {
       scalarValidationForm.register(name, rules);
@@ -98,9 +99,10 @@ export function useSaksbehandlerValgForm({
       validationRevision.current++;
       previousEditorValg.current = response.saksbehandlerValg;
       form.reset({ saksbehandlerValg: { ...response.saksbehandlerValg } });
+      setResetVersion((version) => version + 1);
     });
     return () => registerLetterResetHandler(null);
   }, [form, registerLetterResetHandler]);
 
-  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar };
+  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar, resetVersion };
 }

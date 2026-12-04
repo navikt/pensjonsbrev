@@ -295,7 +295,17 @@ const SendBrevModal = (props: {
     );
   }
   return (
-    <Modal header={{ heading: "Vil du sende brevet?" }} onClose={onClose} open={props.åpen} portal width={450}>
+    <Modal
+      header={{ heading: "Vil du sende brevet?", closeButton: !kontrollererTekstvalg }}
+      onBeforeClose={() => !sendingRef.current}
+      onCancel={(event) => {
+        if (sendingRef.current) event.preventDefault();
+      }}
+      onClose={onClose}
+      open={props.åpen}
+      portal
+      width={450}
+    >
       <Modal.Body>
         <BodyShort>Du kan ikke angre denne handlingen.</BodyShort>
         {tekstvalgError && (

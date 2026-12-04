@@ -45,6 +45,58 @@ test.describe("Brevbehandler", () => {
     await page.route("**/bff/skribenten-backend/features/foersteside", (route) => route.fulfill({ json: { enabled } }));
   };
 
+  test("kan ikke lukke sendemodalen mens tekstvalg kontrolleres eller brev sendes", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    const kontroll = Promise.withResolvers<void>();
+    const sending = Promise.withResolvers<void>();
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({
+        json: {
+          info: klarBrev,
+          saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
+          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+        },
+      });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", async (route) => {
+      sendRequests++;
+      await sending.promise;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toBeVisible();
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await kontrollRequest;
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    expect(sendRequests).toBe(0);
+
+    const sendRequest = page.waitForRequest("**/sak/123456/brev/1/pdf/send");
+    kontroll.resolve();
+    await sendRequest;
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    sending.resolve();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendRequests).toBe(1);
+  });
+
   test("hindrer sending av klarmarkert brev med ubesvarte tekstvalg", async ({ page }) => {
     const specification = JSON.parse(
       readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
@@ -78,6 +130,8 @@ test.describe("Brevbehandler", () => {
     await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Avbryt" })).toBeEnabled();
+    await expect(page.getByRole("dialog").getByRole("img", { name: "Lukk" })).toBeVisible();
     expect(sendRequests).toBe(0);
 
     valg = { ...valg, utsiktenFraKontoret: "MOT_PARKERINGSPLASSEN" };
