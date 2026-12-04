@@ -123,6 +123,7 @@ object Pesysbrevkoder {
         UT_VEDTAK_REDUKSJONSPROSENT_2026_RED,
         UT_EPS_ENDRING_I_BARNETILLEGG_RED,
         UT_VEDTAK_OKT_BUNNFRADRAG_NESTE_AR_RED,
+        UT_EKSPORT_AV_UFORETRYGD,
         UT_INNTEKT_ALDERSOVERGANG_NESTE_AR_RED;
 
         override fun kode(): String = this.name
