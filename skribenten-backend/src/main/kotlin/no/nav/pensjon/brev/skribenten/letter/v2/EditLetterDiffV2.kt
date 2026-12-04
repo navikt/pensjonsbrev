@@ -2,12 +2,6 @@ package no.nav.pensjon.brev.skribenten.letter.v2
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
-import no.nav.pensjon.brev.skribenten.common.diff.EditScript
-
-interface EditLetterTokenizerV2<Token : Any> {
-    fun tokenize(letter: EditV2.Letter): List<Token>
-    fun <R> parseTokens(editScript: EditScript<Token>, producer: DiffProducerV2<R>): R
-}
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
 @JsonSubTypes(

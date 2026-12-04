@@ -261,4 +261,95 @@ class EditLetterWordDiffV2Test {
         val (inserts) = wordDiff.diff(old, new)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 0, 5)), inserts)
     }
+
+    @Test
+    fun `paragraph split without edits produces no diff`() {
+        val old = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
+        val new = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc ddd") }
+        }
+        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+    }
+
+    @Test
+    fun `paragraph merge without edits produces no diff`() {
+        val old = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc ddd") }
+        }
+        val new = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
+        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+    }
+
+    @Test
+    fun `list item split without edits produces no diff`() {
+        val old = editedLetter { itemList { item { literal(text = "aaa bbb ccc ddd") } } }
+        val new = editedLetter {
+            itemList {
+                item { literal(text = "aaa bbb") }
+                item { literal(text = "ccc ddd") }
+            }
+        }
+        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+    }
+
+    @Test
+    fun `paragraph split with edit reports offsets in each side's own text`() {
+        val old = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
+        val new = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc eee") }
+        }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 4, 7)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), deletes)
+    }
+
+    @Test
+    fun `paragraph merge with edit reports offsets in each side's own text`() {
+        val old = editedLetter {
+            paragraph { literal(text = "aaa bbb") }
+            paragraph { literal(text = "ccc ddd") }
+        }
+        val new = editedLetter { paragraph { literal(text = "aaa bbb ccc eee") } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 4, 7)), deletes)
+    }
+
+    @Test
+    fun `entirely deleted block is reported as deleted`() {
+        val old = editedLetter {
+            paragraph { literal(text = "keep") }
+            paragraph { literal(text = "gone text") }
+        }
+        val new = editedLetter { paragraph { literal(text = "keep") } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(emptyList<DiffSegmentV2>(), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 0, 9)), deletes)
+    }
+
+    @Test
+    fun `leading and repeated whitespace does not shift offsets`() {
+        val old = editedLetter { paragraph { literal(text = " foo  bar") } }
+        val new = editedLetter { paragraph { literal(text = " foo  baz") } }
+        val (inserts, deletes) = wordDiff.diff(old, new)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 9)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 9)), deletes)
+    }
+
+    @Test
+    fun `whitespace only change produces no diff`() {
+        val old = editedLetter { paragraph { literal(text = "foo bar") } }
+        val new = editedLetter { paragraph { literal(text = "foo  bar ") } }
+        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+    }
+
+    @Test
+    fun `font change produces no diff`() {
+        val old = editedLetter { paragraph { literal(text = "foo bar") } }
+        val new = editedLetter { paragraph { literal(text = "foo bar", editedFontType = EditV2.FontType.BOLD) } }
+        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+    }
 }
