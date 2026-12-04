@@ -1666,3 +1666,29 @@ test.describe("LetterEditor root-editable surface", () => {
     await expect(last).toHaveText("Last");
   });
 });
+
+test.describe("LetterEditor Tab between fritekst fields", () => {
+  test("Tab scrolls the next fritekst into view", async ({ page }) => {
+    await setupBrevRoute(
+      page,
+      makeBrevResponse(
+        editedLetter({
+          blocks: [
+            paragraph([_literal({ text: "Første fritekst", tags: [ElementTags.FRITEKST] })]),
+            ...Array.from({ length: 60 }, (_, index) => paragraph([_literal(`Avsnitt ${index + 1}`)])),
+            paragraph([_literal({ text: "Andre fritekst", tags: [ElementTags.FRITEKST] })]),
+          ],
+        }),
+      ),
+    );
+    await navigateToEditor(page);
+    const next = page.locator(".editor-surface [data-literal]", { hasText: "Andre fritekst" });
+    await expect(next).not.toBeInViewport();
+
+    await page.locator(".editor-surface [data-literal]", { hasText: "Første fritekst" }).click();
+    await page.keyboard.press("Tab");
+
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("Andre fritekst");
+    await expect(next).toBeInViewport();
+  });
+});

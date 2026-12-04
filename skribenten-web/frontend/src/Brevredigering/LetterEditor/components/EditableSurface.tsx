@@ -972,6 +972,8 @@ export function EditableSurface({
 
     event.preventDefault();
     selectFullLiteralInModel(targetEl);
+    // Unlike focusing an element, selecting text doesn't scroll, so the next fritekst could be off-screen.
+    revealCaretInScrollContainer(targetEl);
     return true;
   };
 
