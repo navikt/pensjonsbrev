@@ -275,7 +275,11 @@ function insertAtTitle(draft: Draft<LetterEditorState>, insertion: ClipboardInse
     inline = first.content;
     bodyStart = 1;
   }
-  insertParsedElements(draft, inline);
+  // The PDF renders the title as plain text, so pasted formatting is dropped there.
+  insertParsedElements(
+    draft,
+    inline.map((element) => (element.type === "TEXT" ? { ...element, font: FontType.PLAIN } : element)),
+  );
   if (bodyStart === elements.length) return;
 
   splitRecipe(draft, draft.focus, draft.focus.cursorPosition ?? 0);

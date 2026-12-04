@@ -21,19 +21,18 @@ function titledLetter() {
 }
 
 describe("pasting in the document title", () => {
-  test("inline formatting stays in the title when replacing selected text", () => {
+  test("pasted formatting becomes plain text in the title, which the PDF renders unformatted", () => {
     const state = titledLetter();
     const result = Actions.pasteReplacingSelection(
       state,
       { start: { ...titleIndex, cursorPosition: 0 }, end: { ...titleIndex, cursorPosition: 3 } },
-      new MockDataTransfer({ "text/html": "<p><b>New</b></p>" }),
+      new MockDataTransfer({ "text/html": "<p><b>New</b><i>est</i></p>" }),
     );
 
-    expect(result.redigertBrev.title.text.map((run) => text(run))).toEqual(["New", " title"]);
-    expect(result.redigertBrev.title.text[0]).toMatchObject({ id: null, fontType: FontType.BOLD });
-    expect(result.redigertBrev.title.text[1]).toMatchObject({ id: 10 });
+    expect(result.redigertBrev.title.text.map((run) => text(run))).toEqual(["Newest title"]);
+    expect(result.redigertBrev.title.text[0]).toMatchObject({ id: 10, fontType: FontType.PLAIN });
     expect(result.redigertBrev.blocks).toEqual(state.redigertBrev.blocks);
-    expect(result.focus).toEqual({ ...titleIndex, cursorPosition: 3 });
+    expect(result.focus).toEqual({ ...titleIndex, cursorPosition: 6 });
   });
 
   test("multiline plain text preserves blank lines and leaves the title suffix after the paste", () => {
@@ -47,12 +46,9 @@ describe("pasting in the document title", () => {
     expect(result.redigertBrev.blocks.at(-1)).toEqual(state.redigertBrev.blocks[0]);
   });
 
-  test("formatted paragraphs split at the insertion boundary when the first run merges with its neighbour", () => {
+  test("formatted paragraphs put the first line in the title as plain text and the rest in the body", () => {
     const state = titledLetter();
-    state.redigertBrev.title.text = [
-      { ...literal({ id: 10, text: "Old" }), fontType: FontType.BOLD },
-      literal({ id: 11, text: " title" }),
-    ];
+    state.redigertBrev.title.text = [literal({ id: 10, text: "Old" }), literal({ id: 11, text: " title" })];
     const result = Actions.paste(
       state,
       { ...titleIndex, contentIndex: 1 },
@@ -60,8 +56,10 @@ describe("pasting in the document title", () => {
       new MockDataTransfer({ "text/html": "<p><b>!</b></p><p>Next</p>" }),
     );
 
-    expect(result.redigertBrev.title.text).toMatchObject([{ id: 10, editedText: "Old!" }]);
-    expect(result.redigertBrev.title.deletedContent).toEqual([11]);
+    expect(result.redigertBrev.title.text).toMatchObject([
+      { id: 10, editedText: null },
+      { id: 11, editedText: "!", fontType: FontType.PLAIN },
+    ]);
     expect(projectLetter(result)).toEqual(["P: Next title", "P: Old body"]);
     expect(result.focus).toEqual({ blockIndex: 0, contentIndex: 0, cursorPosition: 4 });
   });
