@@ -31,7 +31,11 @@ const BrevmalAlternativer = (props: {
 
       return (
         <VStack gap="space-12">
-          {!props.onlyShowRequired && <Heading size="xsmall">Tekststyring</Heading>}
+          {!props.onlyShowRequired && (
+            <Heading level="3" size="xsmall">
+              Tekststyring
+            </Heading>
+          )}
           <SaksbehandlerValgModelEditor
             brevkode={props.brevkode}
             fieldsToRender={props.onlyShowRequired ? "required" : "all"}

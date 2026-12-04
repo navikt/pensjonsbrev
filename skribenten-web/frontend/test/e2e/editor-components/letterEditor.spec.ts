@@ -162,7 +162,7 @@ async function copyText(page: Page, source: Locator) {
     selection.addRange(range);
   });
   await page.keyboard.press("ControlOrMeta+c");
-  await expect(source).toHaveAttribute("contenteditable", "true");
+  await expect(source).toBeEditable();
 }
 
 // On macOS the native context menu opens on pointerdown and consumes the pointerup.
@@ -181,15 +181,31 @@ async function nativePaste(context: BrowserContext, page: Page) {
   await cdp.detach();
 }
 
+async function expectCaretInsideLiteral(editable: Locator) {
+  await expect
+    .poll(() =>
+      editable.evaluate((element) => {
+        const host = element.closest<HTMLElement>('[contenteditable="true"]');
+        const selection = globalThis.getSelection();
+        return (
+          document.activeElement === host &&
+          !!selection &&
+          selection.rangeCount > 0 &&
+          element.contains(selection.anchorNode)
+        );
+      }),
+    )
+    .toBe(true);
+}
+
 async function expectEditableCaretAtEndAfterMouseMove(page: Page, editable: Locator, pastedText: string) {
   const bounds = await editable.boundingBox();
   if (!bounds) throw new Error("Missing pasted text bounds");
   await page.mouse.move(bounds.x + 2, bounds.y + bounds.height / 2);
   await page.mouse.move(bounds.x + bounds.width + 40, bounds.y + bounds.height / 2);
 
-  await expect(page.locator(".editor-surface")).not.toHaveClass(/is-drag-selecting/);
-  await expect(editable).toHaveAttribute("contenteditable", "true");
-  await expect(editable).toBeFocused();
+  await expect(editable).toBeEditable();
+  await expectCaretInsideLiteral(editable);
   await assertCaret(page, pastedText, pastedText.length, { expectExact: true });
 }
 
@@ -284,7 +300,7 @@ async function insertManualLineBreak(page: Page, text: string, offset: number) {
     const textNode = element.firstChild;
     if (!textNode) throw new Error("Could not find text node");
 
-    element.focus({ preventScroll: true });
+    element.closest<HTMLElement>('[contenteditable="true"]')?.focus({ preventScroll: true });
     const range = document.createRange();
     range.setStart(textNode, caretOffset);
     range.collapse(true);
@@ -335,9 +351,19 @@ async function assertCaret(
   expectedCaretOffset: number,
   precision?: { expectExact: boolean },
 ) {
-  // Verify focused element contains the expected text
-  const focused = page.locator(":focus");
-  await expect(focused).toContainText(expectedContent);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const sel = globalThis.getSelection();
+        if (!sel || sel.rangeCount === 0) return "";
+        const literal = (
+          sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? (sel.anchorNode as Element) : sel.anchorNode?.parentElement
+        )?.closest<HTMLElement>("[data-literal]");
+        const host = literal?.closest<HTMLElement>('[contenteditable="true"]');
+        return host && document.activeElement === host ? (literal?.textContent ?? "") : "";
+      }),
+    )
+    .toContain(expectedContent);
 
   // Check caret offset with tolerance of ±15 to account for font rendering differences
   const actualOffset = await page.evaluate(() => {
@@ -347,7 +373,6 @@ async function assertCaret(
 
   if (process.env.E2E_UI_MODE) {
     console.info("ASSERT");
-    console.info("focused:", await focused.allTextContents());
     console.info(await getCaretDebugInfo(page));
     console.info("expectedContent:", expectedContent);
     console.info("expectedOffset:", expectedCaretOffset);
@@ -538,14 +563,14 @@ test.describe("LetterEditor", () => {
         .poll(async () => {
           return page.evaluate(() => {
             const sel = globalThis.getSelection();
-            if (!sel || sel.rangeCount === 0) return { offset: -1, text: "" };
+            if (!sel || sel.rangeCount === 0) return { offset: -1, isEditable: false };
             return {
               offset: sel.getRangeAt(0).startOffset,
-              text: sel.anchorNode?.parentElement?.getAttribute("contenteditable") ?? "",
+              isEditable: sel.anchorNode?.parentElement?.isContentEditable ?? false,
             };
           });
         })
-        .toEqual({ offset: validCursorPosition, text: "true" });
+        .toEqual({ offset: validCursorPosition, isEditable: true });
 
       // Now set an invalid cursor position (beyond text length) — should not crash
       await setEditorFocus(page, { blockIndex: 0, contentIndex: 2, cursorPosition: invalidCursorPosition });
@@ -607,6 +632,92 @@ test.describe("LetterEditor", () => {
   });
 });
 
+test("undo after pasting over a selection shows the selection, and the next undo moves on to the earlier edit", async ({
+  page,
+}) => {
+  await setupBrevRoute(
+    page,
+    makeBrevResponse(
+      editedLetter({ blocks: [paragraph([_literal("Andre avsnitt.")]), paragraph([_literal("Tredje avsnitt.")])] }),
+    ),
+  );
+  await navigateToEditor(page);
+  const editor = page.locator(".editor-surface");
+  await editor.getByText("Tredje avsnitt.", { exact: true }).click();
+  await page.keyboard.type("TIDLIGERE");
+
+  await page.evaluate(() => {
+    const literal = [...document.querySelectorAll<HTMLElement>("[data-literal]")].find(
+      (element) => element.textContent === "Andre avsnitt.",
+    )!;
+    literal.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+    const range = document.createRange();
+    range.setStart(literal.firstChild!, 0);
+    range.setEnd(literal.firstChild!, 5);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(range);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "Limt inn");
+    literal.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  });
+  await expect(editor.getByText("Limt inn avsnitt.", { exact: true })).toBeVisible();
+  const selected = () => page.evaluate(() => getSelection()?.toString());
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(selected).toBe("Andre");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor.getByText("Tredje avsnitt.", { exact: true })).toBeVisible();
+  await expect.poll(selected).toBe("");
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.anchorNode?.parentElement?.closest("[data-literal]")?.textContent))
+    .toBe("Tredje avsnitt.");
+});
+
+test.describe("LetterEditor undo and redo scroll the caret into view", () => {
+  const caretIsVisible = (page: Page) =>
+    page.evaluate(() => {
+      let container = document.querySelector(".editor")?.parentElement ?? null;
+      while (container && !/auto|scroll/.test(getComputedStyle(container).overflowY)) {
+        container = container.parentElement;
+      }
+      const visible = container!.getBoundingClientRect();
+      const caret = getSelection()!.getRangeAt(0).getBoundingClientRect();
+      return caret.top >= visible.top && caret.bottom <= visible.bottom;
+    });
+  const scrollToTop = (page: Page) =>
+    page.evaluate(() => {
+      let container = document.querySelector(".editor")?.parentElement ?? null;
+      while (container && !/auto|scroll/.test(getComputedStyle(container).overflowY)) {
+        container = container.parentElement;
+      }
+      container!.scrollTop = 0;
+    });
+
+  for (const via of ["keyboard", "toolbar"] as const) {
+    test(`with the ${via}, after scrolling away from the edit`, async ({ page }) => {
+      const blocks = Array.from({ length: 60 }, (_, index) => paragraph([_literal(`Avsnitt ${index} med tekst.`)]));
+      await setupBrevRoute(page, makeBrevResponse(editedLetter({ blocks })));
+      await navigateToEditor(page);
+      const edited = page.getByText("Avsnitt 45 med tekst.", { exact: true });
+      await edited.click();
+      await page.keyboard.type("X");
+
+      await scrollToTop(page);
+      if (via === "keyboard") await page.keyboard.press("ControlOrMeta+z");
+      else await page.getByRole("button", { name: "Angre (Undo)" }).click();
+      await expect(edited).toHaveCount(1);
+      await expect.poll(() => caretIsVisible(page)).toBe(true);
+
+      await scrollToTop(page);
+      if (via === "keyboard") await page.keyboard.press("ControlOrMeta+Shift+z");
+      else await page.getByRole("button", { name: "Gjør om (Redo)" }).click();
+      await expect(edited).toHaveCount(0);
+      await expect.poll(() => caretIsVisible(page)).toBe(true);
+    });
+  }
+});
+
 test.describe("LetterEditor copy and paste within the editor", () => {
   test("a selection across a heading and a paragraph survives mouseup and right-click, and copies in full", async ({
     page,
@@ -650,7 +761,6 @@ test.describe("LetterEditor copy and paste within the editor", () => {
 
     await page.keyboard.press("Escape");
     await paragraphText.click();
-    await expect(paragraphText).toHaveAttribute("contenteditable", "true");
     await page.keyboard.press("End");
     await page.keyboard.type("!");
     await expect(paragraphText).toHaveText("Paragraph to copy!");
@@ -681,9 +791,7 @@ test.describe("LetterEditor copy and paste within the editor", () => {
   }
 
   async function pasteIntoEmptyLine(page: Page) {
-    const emptyLine = page.locator(".editor-surface > .PARAGRAPH:last-child > [data-literal-index]");
-    await emptyLine.focus();
-    await expect(emptyLine).toBeFocused();
+    await page.locator(".editor-surface > .PARAGRAPH:last-child > [data-literal-index]").click();
     await page.keyboard.press("ControlOrMeta+v");
   }
 
@@ -746,7 +854,7 @@ test.describe("LetterEditor copy and paste within the editor", () => {
     await navigateToEditor(page);
 
     await page.evaluate(() => {
-      const literals = document.querySelectorAll(".editor-surface [data-literal-index]");
+      const literals = document.querySelectorAll(".editor-surface > :not(.letter-title) [data-literal-index]");
       const range = document.createRange();
       range.setStart(literals[0].firstChild!, 0);
       range.setEnd(literals[3].firstChild!, 1);
@@ -755,9 +863,7 @@ test.describe("LetterEditor copy and paste within the editor", () => {
     });
     await page.keyboard.press("ControlOrMeta+c");
 
-    const emptyParagraph = page.locator(".editor-surface > .PARAGRAPH:nth-child(3) > [data-literal-index]");
-    await emptyParagraph.focus();
-    await expect(emptyParagraph).toBeFocused();
+    await page.locator(".editor-surface > .PARAGRAPH").nth(1).locator(":scope > [data-literal-index]").click();
     await page.keyboard.press("ControlOrMeta+v");
 
     const pastedHeading = page.locator(".editor-surface > .TITLE2").nth(1);
@@ -804,7 +910,7 @@ test.describe("LetterEditor copy and paste within the editor", () => {
     await page.mouse.up();
     await page.keyboard.press("ControlOrMeta+c");
 
-    const firstTarget = page.locator(".editor-surface > .PARAGRAPH:nth-child(3) > [data-literal-index]");
+    const firstTarget = page.locator(".editor-surface > .PARAGRAPH").nth(2).locator(":scope > [data-literal-index]");
     await firstTarget.click();
     await page.keyboard.press("ControlOrMeta+v");
 
@@ -854,7 +960,7 @@ test.describe("LetterEditor empty-line context menu", () => {
   });
 
   for (const { name, selector } of [
-    { name: "paragraph", selector: ".PARAGRAPH:nth-child(2)" },
+    { name: "paragraph", selector: ":nth-child(2 of .PARAGRAPH)" },
     { name: "heading 1", selector: ".TITLE1" },
     { name: "heading 2", selector: ".TITLE2" },
     { name: "heading 3", selector: ".TITLE3" },
@@ -870,7 +976,7 @@ test.describe("LetterEditor empty-line context menu", () => {
         page,
         context,
       }) => {
-        const source = page.locator(".editor-surface > .PARAGRAPH:first-child > [data-literal-index]");
+        const source = page.locator(".editor-surface > .PARAGRAPH").first().locator(":scope > [data-literal-index]");
         await copyText(page, source);
 
         const line = page.locator(`.editor-surface ${selector}`);
@@ -889,7 +995,7 @@ test.describe("LetterEditor empty-line context menu", () => {
 
         await swallowNextPointerUp(page);
         await page.mouse.click(point.x, point.y, { button: "right" });
-        await expect(editable).toBeFocused();
+        await expectCaretInsideLiteral(editable);
         await expect
           .poll(() =>
             editable.evaluate((element) => {
@@ -910,7 +1016,7 @@ test.describe("LetterEditor empty-line context menu", () => {
         await page.getByRole("button", { name: "Angre (Undo)" }).click();
         await expect(editable).toHaveAttribute("data-empty", "");
         await expect(editable).toHaveCSS("display", "block");
-        await expect(editable).toBeFocused();
+        await expectCaretInsideLiteral(editable);
 
         await page.keyboard.type("x");
         await expect(line).toHaveText("x");
@@ -925,9 +1031,9 @@ test.describe("LetterEditor empty-line context menu", () => {
     page,
     context,
   }) => {
-    const source = page.locator(".editor-surface > .PARAGRAPH:first-child > [data-literal-index]");
+    const source = page.locator(".editor-surface > .PARAGRAPH").first().locator(":scope > [data-literal-index]");
     await copyText(page, source);
-    const editable = page.locator(".editor-surface > .PARAGRAPH:nth-child(2) > [data-literal-index]");
+    const editable = page.locator(".editor-surface > .PARAGRAPH").nth(1).locator(":scope > [data-literal-index]");
 
     await swallowNextPointerUp(page);
     await page.keyboard.down("Control");
@@ -940,6 +1046,261 @@ test.describe("LetterEditor empty-line context menu", () => {
     await page.keyboard.type("!");
     await expect(editable).toHaveText("Copy me!");
   });
+});
+
+test.describe("LetterEditor variables: typing and deleting next to them", () => {
+  test.beforeEach(async ({ page }) => {
+    await setupBrevRoute(
+      page,
+      makeBrevResponse(
+        editedLetter({
+          title: { text: [_literal("Vedtak for "), _variable("Ola")], deletedContent: [] },
+          blocks: [
+            paragraph([_literal("Beløp: "), _variable("500 kr")]),
+            title2(_literal("Om "), _variable("Ola Nordmann")),
+            paragraph([
+              table(
+                [cell(_literal("Beregning")), cell(_literal("Beregning"))],
+                [
+                  row(
+                    cell(_literal("Tekst før "), _variable("1 000 kroner")),
+                    cell(_literal("Før "), _variable("2 000 kroner"), _literal(" etter")),
+                  ),
+                ],
+              ),
+            ]),
+            paragraph([_variable("Kun variabel")]),
+            paragraph([itemList({ items: [item({ content: [_literal("Punkt "), _variable("100 kr")] })] })]),
+          ],
+        }),
+      ),
+    );
+    await navigateToEditor(page);
+  });
+
+  async function clickRightAfterVariable(page: Page, lineElement: Locator) {
+    const variable = (await lineElement.locator("[data-variable]").boundingBox())!;
+    await page.mouse.click(variable.x + variable.width + 1, variable.y + variable.height / 2);
+  }
+
+  const caretLiteralText = (page: Page) =>
+    page.evaluate(() => {
+      const selection = globalThis.getSelection();
+      return selection?.isCollapsed && selection.anchorNode?.nodeType === Node.TEXT_NODE
+        ? selection.anchorNode.parentElement?.closest("[data-literal]")?.textContent
+        : null;
+    });
+
+  for (const { name, line, typed, deleted } of [
+    {
+      name: "that ends a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=0",
+      typed: "Beløp: 500 krXY",
+      deleted: "Beløp: XY",
+    },
+    {
+      name: "that ends a heading",
+      line: ".editor-surface > .TITLE2",
+      typed: "Om Ola NordmannXY",
+      deleted: "Om XY",
+    },
+    {
+      name: "that ends a table cell",
+      line: "[data-testid=table-cell-0-0]",
+      typed: "Tekst før 1 000 kronerXY",
+      deleted: "Tekst før XY",
+    },
+    {
+      name: "with text on both sides in a table cell",
+      line: "[data-testid=table-cell-0-1]",
+      typed: "Før 2 000 kronerXY etter",
+      deleted: "Før XY etter",
+    },
+    { name: "that ends the letter title", line: ".letter-title", typed: "Vedtak for OlaXY", deleted: "Vedtak for XY" },
+    {
+      name: "alone in a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=2",
+      typed: "Kun variabelXY",
+      deleted: "XY",
+    },
+    { name: "that ends a list item", line: ".editor-surface li", typed: "Punkt 100 krXY", deleted: "Punkt XY" },
+  ]) {
+    test(`typing after a variable ${name} puts the text after it`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.type("XY");
+      await expect(lineElement).toHaveText(typed);
+    });
+
+    test(`Backspace after a variable ${name} deletes it and keeps the caret there`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.press("Backspace");
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect.poll(() => caretLiteralText(page)).not.toBeNull();
+
+      await page.keyboard.type("XY");
+      await expect(lineElement).toHaveText(deleted);
+    });
+  }
+
+  for (const { name, line, next } of [
+    {
+      name: "a paragraph",
+      line: ".editor-surface > .PARAGRAPH >> nth=0",
+      next: ".editor-surface > .PARAGRAPH >> nth=1",
+    },
+    { name: "the letter title", line: ".letter-title", next: ".editor-surface > .PARAGRAPH >> nth=0" },
+    { name: "a list item", line: ".editor-surface li >> nth=0", next: ".editor-surface li >> nth=1" },
+  ]) {
+    test(`Enter after a variable that ends ${name} starts a new line after it`, async ({ page }) => {
+      const lineElement = page.locator(line);
+      const before = await lineElement.textContent();
+      await clickRightAfterVariable(page, lineElement);
+
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Z");
+
+      await expect(page.locator(next)).toHaveText("Z");
+      expect((await lineElement.textContent())?.replaceAll("\u200B", "")).toBe(before);
+    });
+  }
+
+  test("Enter after clicking a variable starts a new line after it", async ({ page }) => {
+    const title = page.locator(".letter-title");
+    await title.locator("[data-variable]").click();
+
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Z");
+
+    await expect(page.locator(".editor-surface > .PARAGRAPH").first()).toHaveText("Z");
+    expect((await title.textContent())?.replaceAll("\u200B", "")).toBe("Vedtak for Ola");
+  });
+
+  test("typing before a variable alone in a paragraph puts the text before it", async ({ page }) => {
+    const lineElement = page.locator(".editor-surface > .PARAGRAPH").nth(2);
+    const variable = (await lineElement.locator("[data-variable]").boundingBox())!;
+    await page.mouse.click(variable.x - 2, variable.y + variable.height / 2);
+
+    await page.keyboard.type("XY");
+    await expect(lineElement).toHaveText("XYKun variabel");
+  });
+
+  for (const key of ["Delete", "Backspace"]) {
+    test(`${key} after clicking a variable deletes it, and nothing else`, async ({ page }) => {
+      const title = page.locator(".letter-title");
+      const titleText = await title.textContent();
+      const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
+
+      await lineElement.locator("[data-variable]").click();
+      await page.keyboard.press(key);
+
+      await expect(lineElement.locator("[data-variable]")).toHaveCount(0);
+      await expect(lineElement).toHaveText("Beløp: ");
+      await expect(title).toHaveText(titleText ?? "");
+    });
+  }
+
+  for (const [direction, from, to, expected] of [
+    ["forwards", "Før ", "2 000 kroner", "Før 2 000 kroner"],
+    ["backwards", " etter", "2 000 kroner", "2 000 kroner etter"],
+  ] as const) {
+    test(`shift-clicking a variable extends the selection ${direction} to include it`, async ({ page }) => {
+      const cellElement = page.locator("[data-testid=table-cell-0-1]");
+      const start = cellElement.locator("[data-literal]", { hasText: from });
+      const box = (await start.boundingBox())!;
+      await page.mouse.click(direction === "forwards" ? box.x + 1 : box.x + box.width - 1, box.y + box.height / 2);
+
+      await cellElement.getByText(to, { exact: true }).click({ modifiers: ["Shift"] });
+      await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe(expected);
+
+      await page.keyboard.type("X");
+      await expect(cellElement).toHaveText(direction === "forwards" ? "X etter" : "Før X");
+    });
+  }
+
+  test("shift-clicking a variable selects it from a caret right after it at the end of a paragraph", async ({
+    page,
+  }) => {
+    const lineElement = page.locator(".editor-surface > .PARAGRAPH").first();
+    await clickRightAfterVariable(page, lineElement);
+    // The browser anchors such a caret on the paragraph, after the variable, rather than in a text node.
+    expect(await page.evaluate(() => getSelection()?.anchorNode?.nodeType === Node.ELEMENT_NODE)).toBe(true);
+
+    await lineElement.locator("[data-variable]").click({ modifiers: ["Shift"] });
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("500 kr");
+
+    await page.keyboard.type("X");
+    await expect(lineElement).toHaveText("Beløp: X");
+  });
+
+  test("typing over a selection that starts on a variable replaces the selection", async ({ page }) => {
+    const cellElement = page.locator("[data-testid=table-cell-0-1]");
+    await page.evaluate(() => {
+      const cellNode = document.querySelector("[data-testid=table-cell-0-1]")!;
+      const variable = cellNode.querySelector("[data-variable]")!;
+      const after = [...cellNode.querySelectorAll<HTMLElement>("[data-literal]")].find(
+        (el) => el.textContent === " etter",
+      )!;
+      variable.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+      const range = document.createRange();
+      range.setStartBefore(variable);
+      range.setEnd(after.firstChild!, " etter".length);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("2 000 kroner etter");
+
+    await page.keyboard.type("X");
+    await expect(cellElement).toHaveText("Før X");
+  });
+});
+
+test.describe("LetterEditor mouse selection in lists made with the toolbar", () => {
+  const items = ["Første punkt", "Andre punkt", "Tredje punkt"];
+
+  for (const { name, button, list } of [
+    { name: "bullet list", button: "bullet-list-button", list: "ul" },
+    { name: "numbered list", button: "number-list-button", list: "ol" },
+  ]) {
+    test(`${name}: a drag up from the last item selects all items, and a click right of the text goes to its end`, async ({
+      page,
+    }) => {
+      await setupBrevRoute(page, makeBrevResponse(editedLetter({ blocks: [paragraph([_literal("Innledning")])] })));
+      await navigateToEditor(page);
+      await page.locator(".editor").getByText("Innledning", { exact: true }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.getByTestId(button).click();
+      for (const [index, text] of items.entries()) {
+        if (index > 0) await page.keyboard.press("Enter");
+        await page.keyboard.type(text);
+      }
+
+      const listItems = page.locator(`.editor-surface ${list} > li`);
+      await expect(listItems).toHaveText(items);
+      const last = (await listItems.last().boundingBox())!;
+      const first = (await listItems.first().locator("[data-literal]").boundingBox())!;
+      const from = { x: last.x + last.width / 2, y: last.y + last.height - 2 };
+      const to = { x: first.x + 1, y: first.y + first.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (let step = 1; step <= 10; step++) {
+        await page.mouse.move(from.x + ((to.x - from.x) * step) / 10, from.y + ((to.y - from.y) * step) / 10);
+      }
+      await page.mouse.up();
+      await expect
+        .poll(() => page.evaluate(() => globalThis.getSelection()?.toString().replaceAll(/\s+/g, " ").trim()))
+        .toBe(items.join(" "));
+
+      const second = (await listItems.nth(1).boundingBox())!;
+      await page.mouse.click(second.x + second.width * 0.8, second.y + second.height / 2);
+      await page.keyboard.type("!");
+      await expect(listItems.nth(1)).toHaveText("Andre punkt!");
+    });
+  }
 });
 
 test.describe("LetterEditor text fields", () => {
@@ -986,6 +1347,34 @@ test.describe("LetterEditor text fields", () => {
     await expect(filled).toHaveCSS("text-decoration-line", "none");
   });
 
+  test("arrowing into fritekst selects it, and the next arrow collapses without reselecting", async ({ page }) => {
+    const selectionText = () => page.evaluate(() => globalThis.getSelection()?.toString());
+    await page.locator(".editor").getByText("Tom variabel:", { exact: true }).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(selectionText).toBe("Fyll inn fritekst");
+
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(selectionText).toBe("");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(50);
+    expect(await selectionText()).toBe("");
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(selectionText).toBe("Fyll inn fritekst");
+    await page.keyboard.type("Utfylt");
+    await expect(page.locator(".editor .PARAGRAPH").first()).toHaveText("Utfylt Variabelverdi");
+  });
+
+  test("typing after clicking a variable inserts the text right after the variable", async ({ page }) => {
+    await page.locator(".editor").getByText("Variabelverdi", { exact: true }).click();
+    await page.keyboard.type("X");
+
+    await expect(page.locator(".editor .PARAGRAPH").first()).toHaveText("Fyll inn fritekst VariabelverdiX");
+    await expect(page.locator(".editor .PARAGRAPH").nth(1)).toHaveText("Tom variabel:  slutt");
+  });
+
   test("variables match the gray design while retaining focus and empty-field behavior", async ({ page }, testInfo) => {
     const value = page.locator(".editor").getByText("Variabelverdi", { exact: true });
     await expect(value).toHaveCSS("background-color", "rgb(236, 237, 239)");
@@ -997,7 +1386,7 @@ test.describe("LetterEditor text fields", () => {
     await expect(value).toHaveCSS("border-radius", "2px");
     await expect(value).toHaveCSS("padding-inline-start", "2px");
 
-    const empty = page.locator(".editor .PARAGRAPH").nth(1).locator("[data-literal-index]:not([contenteditable])");
+    const empty = page.locator(".editor .PARAGRAPH").nth(1).locator("[data-variable]");
     await expect(empty).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(empty).toHaveCSS("outline-style", "none");
     await expect(empty).toHaveCSS("padding-inline-start", "0px");
@@ -1089,7 +1478,15 @@ test.describe("LetterEditor scrolling navigation", () => {
    */
   async function largestScrollJumpWhileWalking(page: Page, key: "ArrowDown" | "ArrowUp", until: string) {
     const scrollTop = () => page.locator(".editor").evaluate((element) => element.parentElement?.scrollTop ?? -1);
-    const focusedText = () => page.evaluate(() => document.activeElement?.textContent ?? "");
+    const focusedText = () =>
+      page.evaluate(() => {
+        const sel = globalThis.getSelection();
+        if (!sel || sel.rangeCount === 0) return "";
+        const literal = (
+          sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? (sel.anchorNode as Element) : sel.anchorNode?.parentElement
+        )?.closest<HTMLElement>("[data-literal]");
+        return literal?.textContent ?? "";
+      });
     const containerHeight = await page
       .locator(".editor")
       .evaluate((element) => element.parentElement?.clientHeight ?? -1);
@@ -1143,4 +1540,169 @@ test.describe("LetterEditor scrolling navigation", () => {
       ).toBeLessThan(containerHeight / 4);
     });
   }
+});
+
+test.describe("LetterEditor root-editable surface", () => {
+  test.beforeEach(async ({ page }) => {
+    await setupBrevRoute(
+      page,
+      makeBrevResponse(
+        editedLetter({
+          blocks: [
+            paragraph({
+              id: 1,
+              content: [makeLiteral(11, 1, "Copy me")],
+            }),
+            paragraph({
+              id: 2,
+              content: [
+                makeLiteral(21, 2, "Beløpet er "),
+                makeVariable(22, 2, "12 345 kr"),
+                makeLiteral(23, 2, " per måned."),
+              ],
+            }),
+            paragraph({
+              id: 3,
+              content: [makeLiteral(31, 3, "Siste avsnitt.")],
+            }),
+            paragraph({
+              id: 4,
+              content: [makeLiteral(41, 4, "First "), makeLiteral(42, 4, "Middle "), makeLiteral(43, 4, "Last")],
+            }),
+          ],
+        }),
+      ),
+    );
+    await navigateToEditor(page);
+  });
+
+  test("paragraph margins and side gutters are contentEditable and support right-click native paste", async ({
+    page,
+    context,
+  }) => {
+    const source = page.locator(".editor-surface > .PARAGRAPH").first().locator(":scope > [data-literal]");
+    await copyText(page, source);
+
+    const firstParagraph = page.locator(".editor-surface > .PARAGRAPH").nth(0);
+    const secondParagraph = page.locator(".editor-surface > .PARAGRAPH").nth(1);
+    const surfaceBox = await page.locator(".editor-surface").boundingBox();
+    const firstBox = await firstParagraph.boundingBox();
+    const secondBox = await secondParagraph.boundingBox();
+    expect(surfaceBox && firstBox && secondBox).toBeTruthy();
+
+    const marginPoint = {
+      x: firstBox!.x + 40,
+      y: Math.round((firstBox!.y + firstBox!.height + secondBox!.y) / 2),
+    };
+    const gutterPoint = {
+      x: surfaceBox!.x + 12,
+      y: Math.round(secondBox!.y + secondBox!.height / 2),
+    };
+
+    for (const pt of [marginPoint, gutterPoint]) {
+      expect(
+        await page.evaluate(({ x, y }) => {
+          const el = document.elementFromPoint(x, y);
+          return el instanceof HTMLElement && el.isContentEditable;
+        }, pt),
+      ).toBe(true);
+    }
+
+    await swallowNextPointerUp(page);
+    await page.mouse.click(marginPoint.x, marginPoint.y, { button: "right" });
+    await page.keyboard.press("Escape");
+    await nativePaste(context, page);
+
+    await expect(secondParagraph).toContainText("Copy me");
+  });
+
+  test("drag-selecting across literals and a non-editable variable supports typing replacement and single-step undo", async ({
+    page,
+  }) => {
+    const secondParagraph = page.locator(".editor-surface > .PARAGRAPH").nth(1);
+    const beforeVar = secondParagraph.locator("[data-literal]").nth(0);
+    const afterVar = secondParagraph.locator("[data-literal]").nth(1);
+
+    const startBox = await beforeVar.boundingBox();
+    const endBox = await afterVar.boundingBox();
+    expect(startBox && endBox).toBeTruthy();
+
+    await page.mouse.move(startBox!.x + startBox!.width - 10, startBox!.y + startBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(endBox!.x + 25, endBox!.y + endBox!.height / 2, { steps: 5 });
+    await page.mouse.up();
+
+    const selected = await page.evaluate(() => globalThis.getSelection()?.toString() ?? "");
+    expect(selected).toContain("12 345 kr");
+
+    await page.keyboard.type("X");
+    await expect(secondParagraph.locator("[data-variable]")).toHaveCount(0);
+    await expect(secondParagraph).toContainText("X");
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(secondParagraph.locator("[data-variable]")).toHaveText("12 345 kr");
+    await expect(secondParagraph).toHaveText("Beløpet er 12 345 kr per måned.");
+  });
+
+  test("IME composition inside the root surface reconciles into the model cleanly", async ({ page, context }) => {
+    const target = page.locator(".editor-surface > .PARAGRAPH").nth(2).locator("[data-literal]");
+    await target.click();
+    await page.keyboard.press("End");
+
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.imeSetComposition", {
+      text: " å",
+      selectionStart: 2,
+      selectionEnd: 2,
+    });
+    await cdp.send("Input.insertText", { text: " å" });
+    await cdp.detach();
+
+    await expect(target).toHaveText("Siste avsnitt. å");
+  });
+
+  test("model selection controls boundary typing and triple-click replacement", async ({ page }) => {
+    const fourthParagraph = page.locator(".editor-surface > .PARAGRAPH").nth(3);
+    const first = fourthParagraph.locator("[data-literal]").nth(0);
+    const middle = fourthParagraph.locator("[data-literal]").nth(1);
+    const last = fourthParagraph.locator("[data-literal]").nth(2);
+
+    await setEditorFocus(page, { blockIndex: 3, contentIndex: 1, cursorPosition: 0 });
+    await page.keyboard.type("X");
+    await expect(first).toHaveText("First ");
+    await expect(middle).toHaveText("XMiddle ");
+    await expect(last).toHaveText("Last");
+
+    await middle.click({ clickCount: 3 });
+    await page.keyboard.type("Replaced ");
+    await expect(first).toHaveText("First ");
+    await expect(middle).toHaveText("Replaced ");
+    await expect(last).toHaveText("Last");
+  });
+});
+
+test.describe("LetterEditor Tab between fritekst fields", () => {
+  test("Tab scrolls the next fritekst into view", async ({ page }) => {
+    await setupBrevRoute(
+      page,
+      makeBrevResponse(
+        editedLetter({
+          blocks: [
+            paragraph([_literal({ text: "Første fritekst", tags: [ElementTags.FRITEKST] })]),
+            ...Array.from({ length: 60 }, (_, index) => paragraph([_literal(`Avsnitt ${index + 1}`)])),
+            paragraph([_literal({ text: "Andre fritekst", tags: [ElementTags.FRITEKST] })]),
+          ],
+        }),
+      ),
+    );
+    await navigateToEditor(page);
+    const next = page.locator(".editor-surface [data-literal]", { hasText: "Andre fritekst" });
+    await expect(next).not.toBeInViewport();
+
+    await page.locator(".editor-surface [data-literal]", { hasText: "Første fritekst" }).click();
+    await page.keyboard.press("Tab");
+
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("Andre fritekst");
+    await expect(next).toBeInViewport();
+  });
 });

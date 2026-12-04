@@ -456,9 +456,9 @@ test.describe("deleteSelection across different list types", () => {
 
     await expect(page.locator("ol")).toHaveCount(1);
 
-    // Select all text in the list item and delete
-    await page.locator("ol li span").filter({ hasText: "delete me" }).click();
-    await page.keyboard.press("Control+a");
+    // Select all text in the list item and delete. Select All would select the whole letter, since it is one editor.
+    await page.locator("ol li span").filter({ hasText: "delete me" }).click({ clickCount: 3 });
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe("delete me");
     await page.keyboard.press("Backspace");
 
     // The list should be gone (or have empty item), and surrounding text preserved
