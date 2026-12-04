@@ -150,7 +150,7 @@ private data class TabellInnhold(
                             text(
                                 bokmal { +"AFP Livsvarig del" },
                                 nynorsk { +"AFP Livsvarig del" },
-                                english { +"AFP lifelong part" },
+                                english { +"AFP lifelong amount" },
                             )
                         }
                         cell { includePhrase(KronerText(it)) }
@@ -163,7 +163,7 @@ private data class TabellInnhold(
                             text(
                                 bokmal { +"AFP kronetillegg" },
                                 nynorsk { +"AFP kronetillegg" },
-                                english { +"AFP flat increase" },
+                                english { +"AFP fixed amount" },
                             )
                         }
                         cell { includePhrase(KronerText(it)) }
