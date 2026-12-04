@@ -26,8 +26,7 @@ const BrevmalAlternativer = (props: {
         />
       );
     case "success": {
-      const { optionalFields, requiredFields } = specificationFormElements;
-      if (optionalFields.length === 0 && requiredFields.length === 0) return null;
+      if (specificationFormElements.allFields.length === 0) return null;
 
       return (
         <VStack gap="space-12">

@@ -110,5 +110,7 @@ export const isBooleanField = (field: FieldType) => field.type === "scalar" && f
 
 export const isFieldNullableOrBoolean = (field: FieldType) => field.nullable || isBooleanField(field);
 
+export const isRequiredForEditing = (field: FieldType) => field.type === "enum" || !isFieldNullableOrBoolean(field);
+
 export const isVisibleNestedFieldForEditing = (field: FieldType) =>
-  !isFieldNullableOrBoolean(field) || field.type === "enum" || field.type === "object";
+  isRequiredForEditing(field) || field.type === "object";
