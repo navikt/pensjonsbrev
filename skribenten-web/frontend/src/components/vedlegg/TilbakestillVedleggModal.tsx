@@ -13,7 +13,13 @@ const TilbakestillVedleggModal = (props: {
   });
 
   return (
-    <Modal header={{ heading: "Vil du tilbakestille vedlegget?" }} onClose={props.onClose} open={props.open} portal>
+    <Modal
+      header={{ heading: "Vil du tilbakestille vedlegget?" }}
+      onClose={props.onClose}
+      open={props.open}
+      portal
+      size="small"
+    >
       <Modal.Body>
         <BodyLong>
           Innholdet du har endret eller lagt til i {props.vedleggTitle} vil bli slettet. Vedlegget blir liggende i

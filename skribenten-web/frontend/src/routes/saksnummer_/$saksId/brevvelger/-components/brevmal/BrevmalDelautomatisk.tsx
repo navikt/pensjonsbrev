@@ -173,6 +173,7 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
       onClose={props.onClose}
       open
       portal
+      size="small"
       width="small"
     >
       <Modal.Body>

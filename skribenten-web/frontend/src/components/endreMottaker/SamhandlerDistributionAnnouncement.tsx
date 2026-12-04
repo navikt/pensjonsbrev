@@ -161,6 +161,7 @@ export function SamhandlerDistributionAnnouncement() {
         open={modalOpen}
         portal
         ref={setDialog}
+        size="small"
         width={700}
       >
         <Modal.Body>

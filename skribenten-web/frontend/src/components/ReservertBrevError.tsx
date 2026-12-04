@@ -17,6 +17,7 @@ const ReservertBrevError = ({
         header={{ heading: "Brevet redigeres av noen andre", closeButton: false }}
         onClose={() => {}}
         open={!reservasjon.vellykket}
+        size="small"
         width={478}
       >
         <Modal.Body>

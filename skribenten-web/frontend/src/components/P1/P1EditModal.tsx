@@ -178,7 +178,7 @@ export const P1EditModal = ({ brevId, saksId, open, onClose }: P1EditingModalPro
         data-testid="p1-edit-modal"
         onClose={handleCancel}
         open={open}
-        size="medium"
+        size="small"
       >
         <Modal.Header>
           <Heading size="small">Overstyring av vedlegg - P1 samlet melding om pensjonsvedtak</Heading>

@@ -41,7 +41,7 @@ function AttestForbiddenModal({ reason, onClose }: { reason: AttestForbiddenReas
   }
 
   return (
-    <Modal aria-label={heading} onClose={onClose} open>
+    <Modal aria-label={heading} onClose={onClose} open size="small">
       <Modal.Header>
         <Heading size="large">{heading}</Heading>
       </Modal.Header>

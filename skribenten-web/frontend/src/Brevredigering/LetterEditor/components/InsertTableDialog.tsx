@@ -21,6 +21,7 @@ function InsertTableDialog({ open, onCancel, onInsert }: InsertTableDialogProps)
       header={{ heading: "Sett inn tabell" }}
       onClose={onCancel}
       open={open}
+      size="small"
       width={360}
     >
       <Modal.Body style={{ paddingTop: "0.5rem" }}>
