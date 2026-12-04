@@ -10,6 +10,7 @@ import no.nav.pensjon.brev.maler.fraser.common.Constants.KLAGE_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.KONTAKT_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KLAGEINSTANS
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.SAKSBEHANDLINGSTID_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.fraser.common.Felles.fulltNavn
 import no.nav.pensjon.brev.maler.klagebrev.OversendelsesbrevTilKlageinstansUT.Paragraf.Oversittetklagefrist
@@ -112,7 +113,7 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
             paragraph { text(bokmal { +"Du får melding fra $NAV_KLAGEINSTANS når de har mottatt saken." }) }
             paragraph {
                 text(bokmal {
-                    +"Du finner oversikt over saksbehandlingstidene på $NAV_URL/saksbehandlingstider. "
+                    +"Du finner oversikt over saksbehandlingstidene på $SAKSBEHANDLINGSTID_URL. "
                     +"Du får beskjed fra $NAV_KLAGEINSTANS dersom de trenger mer tid."
                 })
             }
