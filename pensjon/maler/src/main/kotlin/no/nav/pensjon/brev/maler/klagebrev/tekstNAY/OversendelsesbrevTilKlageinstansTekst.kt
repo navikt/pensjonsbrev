@@ -2,6 +2,8 @@ package no.nav.pensjon.brev.maler.klagebrev.tekstNAY
 
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.FastsettelseIFUIEU.FastsettelseInntektValg.*
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.HENSIKTSMESSIG_BEHANDLING_OG_TILTAK
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.KUN_ARBEIDSRETTEDE_TILTAK
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType.*
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmal
@@ -133,88 +135,91 @@ object OversendelsesbrevTilKlageinstansTekst {
         }
     }
 
-    //§ 12-5 Hensiktsmessig behandling og tiltak
-    object HensiktsmessigBehandlingOgTiltak : RedigerbarOutlinePhrase<LangBokmal>() {
+    //§ 12-5 Hensiktsmessig behandling og arbeidsrettede tiltak
+    data class HensiktsmessigBehandlingOgArbeidsrettedeTiltak(
+        val hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg: Expression<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg?>,
+    ) : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
-            paragraph {
-                text(bokmal {
-                    +"Vi viser til klagen av "
-                    +fritekst("dato") + " på vedtak av "
-                    +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi all hensiktsmessig behandling og arbeidsrettede tiltak ikke er forsøkt. "
-                    +"Klagefristen er overholdt."
-                })
-            }
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
+            ifNotNull(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg) {
+                paragraph {
+                    text(bokmal {
+                        +"Vi viser til klagen av "
+                        +fritekst("dato") + " på vedtak av "
+                        +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi "
+                    })
+                    showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                        text(bokmal {
+                            +"all hensiktsmessig behandling og arbeidsrettede tiltak ikke er forsøkt. "
+                        })
+                    }.orShow {
+                        text(bokmal {
+                            +"arbeidsrettede tiltak ikke er forsøkt i tilstrekkelig grad. "
+                        })
+                    }
+                    text(bokmal { +"Klagefristen er overholdt." })
+                }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
+                paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
 
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessig utredning og behandling som kan bedre inntektsmulighetene. "
-                    +"Når vi vurderer om et behandlingstiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
-                    +"Hensiktsmessig behandling innebærer at all behandling som kan bedre funksjonsevnen og mulighetene for å komme i arbeid, "
-                    +"må være forsøkt så langt at det er mulig å ta stilling til om inntektsevnen er varig nedsatt grunnet varig sykdom."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen også ha gjennomført individuelle og hensiktsmessig arbeidsrettede tiltak, "
-                    +"som kan hjelpe for å beholde eller skaffe arbeid. "
-                    +"Man kan bare la være å prøve ut tiltak dersom det er åpenbare grunner til at det ikke vil være hensiktsmessig. "
-                    +"Unntak praktiseres altså strengt."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Siden klager ikke er ferdig behandlet, "
-                    +"er det for tidlig å ta stilling til om inntektsevnen kan bedres ved at klager gjennomfører (ev. ytterligere) arbeidsrettede tiltak."
-                })
-            }
+                includePhrase(ViHarVurdertKlagen)
+                includePhrase(KlagersAnfoersler)
 
-            includePhrase(KlippInnFraVedtak)
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                    title1 { text(bokmal { +"Vurdering av klagen" }) }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessig utredning og behandling som kan bedre inntektsmulighetene. "
+                            +"Når vi vurderer om et behandlingstiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
+                            +"Hensiktsmessig behandling innebærer at all behandling som kan bedre funksjonsevnen og mulighetene for å komme i arbeid, "
+                            +"må være forsøkt så langt at det er mulig å ta stilling til om inntektsevnen er varig nedsatt grunnet varig sykdom."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen også ha gjennomført individuelle og hensiktsmessig arbeidsrettede tiltak, "
+                            +"som kan hjelpe for å beholde eller skaffe arbeid. "
+                            +"Man kan bare la være å prøve ut tiltak dersom det er åpenbare grunner til at det ikke vil være hensiktsmessig. "
+                            +"Unntak praktiseres altså strengt."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Siden klager ikke er ferdig behandlet, "
+                            +"er det for tidlig å ta stilling til om inntektsevnen kan bedres ved at klager gjennomfører (ev. ytterligere) arbeidsrettede tiltak."
+                        })
+                    }
+                }.orShow {
+                    title1 { text(bokmal { +"Vurdering av klagen" }) }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessige arbeidsrettede tiltak som kan bedre inntektsmulighetene. "
+                            +"Med hensiktsmessige arbeidsrettede tiltak menes alle former for arbeidsrettede tiltak som kan øke inntektsevnen og hjelpe personen til å skaffe seg arbeid, øke arbeidsinnsatsen eller beholde lønnet arbeid. "
+                            +"Når vi vurderer om et arbeidsrettet tiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
+                            +"Det kan ses bort fra dette kravet hvis det er åpenbare grunner som tilsier at tiltak ikke er hensiktsmessig. "
+                            +"Arbeidsrettede tiltak skal tilpasses helsen. All avklaring må være gjennomført og avsluttet før uføretrygd kan innvilges."
+                        })
+                    }
+                }
+
+                includePhrase(KlippInnFraVedtak)
+
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(KUN_ARBEIDSRETTEDE_TILTAK)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Vi kan ikke se at det foreligger åpenbare grunner til å utelate et arbeidsrettet tiltak, som kan resultere i en konkret avklaring av klagers inntektsevne. "
+                            +"Vilkårene i folketrygdloven § 12-5 er derfor ikke oppfylt. "
+                            +"Når klager er ferdig avklart mot arbeid, må det tas stilling til hvorvidt vilkårene i folketrygdloven §§ 12-6 og 12-7 er oppfylt."
+                        })
+                    }
+                }
+            }
         }
-    }
 
-    //§ 12-5 Kun arbeidsrettede tiltak
-    object KunArbeidsrettedeTiltak : RedigerbarOutlinePhrase<LangBokmal>() {
-        override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-
-            paragraph {
-                text(bokmal {
-                    +"Vi viser til klagen av "
-                    +fritekst("dato") + " på vedtak av "
-                    +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi arbeidsrettede tiltak ikke er forsøkt i tilstrekkelig grad. "
-                    +"Klagefristen er overholdt."
-                })
-            }
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
-
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessige arbeidsrettede tiltak som kan bedre inntektsmulighetene. "
-                    +"Med hensiktsmessige arbeidsrettede tiltak menes alle former for arbeidsrettede tiltak som kan øke inntektsevnen og hjelpe personen til å skaffe seg arbeid, øke arbeidsinnsatsen eller beholde lønnet arbeid. "
-                    +"Når vi vurderer om et arbeidsrettet tiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
-                    +"Det kan ses bort fra dette kravet hvis det er åpenbare grunner som tilsier at tiltak ikke er hensiktsmessig. "
-                    +"Arbeidsrettede tiltak skal tilpasses helsen. All avklaring må være gjennomført og avsluttet før uføretrygd kan innvilges."
-                })
-            }
-
-            includePhrase(KlippInnFraVedtak)
-
-            paragraph {
-                text(bokmal {
-                    +"Vi kan ikke se at det foreligger åpenbare grunner til å utelate et arbeidsrettet tiltak, som kan resultere i en konkret avklaring av klagers inntektsevne. "
-                    +"Vilkårene i folketrygdloven § 12-5 er derfor ikke oppfylt. "
-                    +"Når klager er ferdig avklart mot arbeid, må det tas stilling til hvorvidt vilkårene i folketrygdloven §§ 12-6 og 12-7 er oppfylt."
-                })
-            }
+        enum class HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg(override val displayText: String, override val rekkefoelge: Int) :
+            SaksbehandlerValgEnum {
+            HENSIKTSMESSIG_BEHANDLING_OG_TILTAK("All hensiktsmessig behandling og arbeidsrettede tiltak ikke forsøkt", 1),
+            KUN_ARBEIDSRETTEDE_TILTAK("Arbeidsrettede tiltak ikke forsøkt i tilstrekkelig grad", 2)
         }
     }
 
