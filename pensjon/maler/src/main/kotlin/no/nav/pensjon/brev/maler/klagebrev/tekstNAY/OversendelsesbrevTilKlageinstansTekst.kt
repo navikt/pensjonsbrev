@@ -137,18 +137,18 @@ object OversendelsesbrevTilKlageinstansTekst {
 
     //§ 12-5 Hensiktsmessig behandling og arbeidsrettede tiltak
     data class HensiktsmessigBehandlingOgArbeidsrettedeTiltak(
-        val hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg: Expression<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg?>,
+        val hensiktsmessigBehandlingOgArbeidsrettedeTiltak: Expression<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg?>,
     ) : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
-            ifNotNull(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg) {
+            ifNotNull(hensiktsmessigBehandlingOgArbeidsrettedeTiltak) {
                 paragraph {
                     text(bokmal {
                         +"Vi viser til klagen av "
                         +fritekst("dato") + " på vedtak av "
                         +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi "
                     })
-                    showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                    showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
                         text(bokmal {
                             +"all hensiktsmessig behandling og arbeidsrettede tiltak ikke er forsøkt. "
                         })
@@ -165,7 +165,7 @@ object OversendelsesbrevTilKlageinstansTekst {
                 includePhrase(ViHarVurdertKlagen)
                 includePhrase(KlagersAnfoersler)
 
-                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
                     title1 { text(bokmal { +"Vurdering av klagen" }) }
                     paragraph {
                         text(bokmal {
@@ -204,7 +204,7 @@ object OversendelsesbrevTilKlageinstansTekst {
 
                 includePhrase(KlippInnFraVedtak)
 
-                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.isOneOf(KUN_ARBEIDSRETTEDE_TILTAK)) {
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(KUN_ARBEIDSRETTEDE_TILTAK)) {
                     paragraph {
                         text(bokmal {
                             +"Vi kan ikke se at det foreligger åpenbare grunner til å utelate et arbeidsrettet tiltak, som kan resultere i en konkret avklaring av klagers inntektsevne. "
