@@ -73,7 +73,7 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
 
         val avslag = saksbehandlervalg("avslag", "Hvis § 12-17 Yrkesskade, velg:").enum<Avslag>()
         val fastsettelseInntekt = saksbehandlervalg("fastsettelseInntekt", "Velg om inntekt er fastsatt før eller etter uførhet:").enum<FastsettelseInntektValg>()
-        val hensiktsmessigBehandlingOgArbeidsrettedeTiltak = saksbehandlervalg("hensiktsmessigBehandlingOgArbeidsrettedeTiltak", "Velg tiltak:").enum<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg>()
+        val hensiktsmessigBehandlingOgArbeidsrettedeTiltak = saksbehandlervalg("hensiktsmessigBehandlingOgArbeidsrettedeTiltak", "Velg avslagsbegrunnelse:").enum<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg>()
         val inntekt = saksbehandlervalg("inntekt", "Velg begrunnelsen for inntektsreduksjon:").enum<ReduksjonPaaGrunnAvInntektValg>()
         val paragraf = saksbehandlervalg("paragraf", "Velg paragraf:").enum<Paragraf>()
         val ufoeretidspunktMedregnes = saksbehandlervalg("ufoeretidspunktMedregnes", "Klager har anført at tid etter uføretidspunktet skal medregnes").bool()
