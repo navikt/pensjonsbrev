@@ -1,6 +1,5 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.fletting
 
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.common.Outcome
@@ -27,9 +26,10 @@ class HentBrevFlettHandler(
             val pesysdata = brevdataService.hentBrevdata(brev)
             val rendretBrev = brevmalService.renderMarkup(brev, pesysdata)
 
-            // TODO: gjer dette utan å endre eksisterande brev
-            brev.mergeRendretBrev(rendretBrev.markup)
-            brev.mergeRendredeVedleggMedUendretHash(brevmalService.renderRedigerteVedlegg(brev, pesysdata))
-            success(brev.tilDto(rendretBrev.letterDataUsage, kanFletteEndringer = false))
+            val flettetBrev = brev.flettMedRendretBrev(rendretBrev.markup)
+            success(
+                brev.tilDto(rendretBrev.letterDataUsage, kanFletteEndringer = false)
+                    .copy(redigertBrev = flettetBrev)
+            )
         }
 }

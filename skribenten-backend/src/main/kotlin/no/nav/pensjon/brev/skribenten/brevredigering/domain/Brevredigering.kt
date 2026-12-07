@@ -78,6 +78,7 @@ interface Brevredigering {
     fun markerSomArkivert(journalpostId: JournalpostId)
     fun attester(avNavIdent: NavIdent, attesterendeSignatur: String)
     fun mergeRendretBrev(rendretBrev: VersjonertMarkup)
+    fun flettMedRendretBrev(rendretBrev: VersjonertMarkup): VersjonertBrev
     fun settRendretBrev(rendretBrev: VersjonertMarkup)
     fun mergeRendredeVedlegg(rendredeVedlegg: Map<VedleggId, VersjonertVedleggMarkup>)
     fun mergeRendredeVedleggMedUendretHash(rendredeVedlegg: Map<VedleggId, VersjonertVedleggMarkup>)
@@ -285,6 +286,11 @@ class BrevredigeringEntity(id: EntityID<BrevId>) : Entity<BrevId>(id), Brevredig
     override fun mergeRendretBrev(rendretBrev: VersjonertMarkup) {
         redigertBrev = redigertBrev.merge(rendretBrev, previousRender = this.rendretBrev)
         settRendretBrev(rendretBrev)
+    }
+
+    override fun flettMedRendretBrev(rendretBrev: VersjonertMarkup): VersjonertBrev {
+        sjekkMarkupVersjon(rendretBrev.markupVersjon)
+        return redigertBrev.merge(rendretBrev, previousRender = this.rendretBrev)
     }
 
     override fun settRendretBrev(rendretBrev: VersjonertMarkup) {
