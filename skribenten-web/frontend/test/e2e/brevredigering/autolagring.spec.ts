@@ -43,55 +43,6 @@ test.describe("autolagring", () => {
     );
   });
 
-  test("lagrer endring av dato-felt automatisk", async ({ page }) => {
-    let capturedBody: Record<string, unknown> | undefined;
-
-    await page.route(
-      (url: URL) => url.pathname.includes("/sak/123456/brev/1") && url.search.includes("frigiReservasjon"),
-      async (route) => {
-        if (route.request().method() === "PUT") {
-          capturedBody = route.request().postDataJSON();
-          await route.fulfill({
-            json: {
-              ...brev,
-              info: { ...brev.info, sistredigert: hurtiglagreTidspunkt },
-              saksbehandlerValg: capturedBody?.saksbehandlerValg,
-            },
-          });
-        } else {
-          await route.fallback();
-        }
-      },
-    );
-
-    await page.goto("/saksnummer/123456/brev/1");
-    await expect(page.getByText("Lagret")).toBeVisible();
-
-    await expect(page.getByLabel("Mottatt søknad")).toBeVisible();
-    await expect(page.getByTestId("datepicker-editor")).toHaveValue("24.07.2024");
-
-    await page.getByTestId("datepicker-editor").click();
-    await page.getByTestId("datepicker-editor").clear();
-    await page.getByTestId("datepicker-editor").fill("10.09.2024");
-
-    await page.waitForResponse(
-      (resp) =>
-        resp.url().includes("/sak/123456/brev/1") &&
-        resp.url().includes("frigiReservasjon") &&
-        resp.request().method() === "PUT",
-    );
-
-    expect(capturedBody).toBeDefined();
-    expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toMatchObject({
-      mottattSoeknad: "2024-09-10",
-      ytelse: "alderspensjon",
-      land: "Spania",
-      svartidUker: "10",
-    });
-
-    await expect(page.getByText("Lagret")).toBeVisible();
-  });
-
   test("lagrer endring av tekst-felt automatisk", async ({ page }) => {
     let capturedBody: Record<string, unknown> | undefined;
 
@@ -129,7 +80,6 @@ test.describe("autolagring", () => {
 
     expect(capturedBody).toBeDefined();
     expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toMatchObject({
-      mottattSoeknad: "2024-07-24",
       ytelse: "Supplerende stønad",
       land: "Spania",
       svartidUker: "10",
@@ -188,13 +138,18 @@ test.describe("autolagring", () => {
 
   for (const undoMethod of ["button", "keyboard"] as const) {
     test(`angrer og gjør om et radiovalg med ${undoMethod}`, async ({ page }) => {
-      const oppdatertBrev = structuredClone(brev);
+      const brevUtenRadiovalg = structuredClone(brev);
+      delete brevUtenRadiovalg.saksbehandlerValg.ettEllerIngenAvMangeAlternativer;
+      const oppdatertBrev = structuredClone(brevUtenRadiovalg);
       oppdatertBrev.redigertBrev.blocks[0].content[3].text = "Valgt tekst";
       oppdatertBrev.saksbehandlerValg = {
-        ...brev.saksbehandlerValg,
+        ...brevUtenRadiovalg.saksbehandlerValg,
         ettEllerIngenAvMangeAlternativer: "RULLEKAKE",
       };
 
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+        route.fulfill({ json: brevUtenRadiovalg }),
+      );
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", (route) =>
         route.request().method() === "PUT" ? route.fulfill({ json: oppdatertBrev }) : route.fallback(),
       );
@@ -222,7 +177,7 @@ test.describe("autolagring", () => {
     });
   }
 
-  test("autolagrer når nullable tekst felter tømmes", async ({ page }) => {
+  test("autolagrer når tekstfelt tømmes", async ({ page }) => {
     let capturedBody: Record<string, unknown> | undefined;
 
     await page.route(
@@ -257,7 +212,6 @@ test.describe("autolagring", () => {
 
     expect(capturedBody).toBeDefined();
     expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toMatchObject({
-      mottattSoeknad: "2024-07-24",
       ytelse: "alderspensjon",
       land: null,
       svartidUker: "10",
@@ -467,66 +421,6 @@ test.describe("autolagring", () => {
     expect(lagringer[2].redigertBrev.signatur.saksbehandlerNavn).toBe("Ny underskrift");
   });
 
-  test("autolagrer ikke før alle avhengige felter er utfylt", async ({ page }) => {
-    let autoSaveCount = 0;
-    let capturedBody: Record<string, unknown> | undefined;
-
-    await page.route(
-      (url: URL) => url.pathname.includes("/sak/123456/brev/1") && url.search.includes("frigiReservasjon"),
-      async (route) => {
-        if (route.request().method() === "PUT") {
-          autoSaveCount++;
-          capturedBody = route.request().postDataJSON();
-          await route.fulfill({
-            json: {
-              ...brev,
-              saksbehandlerValg: capturedBody,
-              info: { ...brev.info, sistredigert: hurtiglagreTidspunkt },
-            },
-          });
-        } else {
-          await route.fallback();
-        }
-      },
-    );
-
-    await page.goto("/saksnummer/123456/brev/1");
-    await expect(page.getByText("Lagret")).toBeVisible();
-    await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
-
-    await page.getByLabel("Inkluder venter svar AFP").click();
-    const uttaksdato = page.getByRole("textbox", { name: "Uttaks dato" });
-    await expect(uttaksdato).toHaveValue("");
-    await uttaksdato.fill("10.09.2024");
-
-    // Verify that autosave has not happened yet
-    expect(autoSaveCount).toBe(0);
-
-    await page.getByLabel("Uttak alderspensjon prosent").click();
-    await page.locator(":focus").pressSequentially("55");
-
-    await page.waitForResponse(
-      (resp) =>
-        resp.url().includes("/sak/123456/brev/1") &&
-        resp.url().includes("frigiReservasjon") &&
-        resp.request().method() === "PUT",
-    );
-
-    expect(autoSaveCount).toBe(1);
-    expect(capturedBody).toBeDefined();
-    expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toEqual({
-      mottattSoeknad: "2024-07-24",
-      ytelse: "alderspensjon",
-      land: "Spania",
-      svartidUker: "10",
-      ettEllerIngenAvMangeAlternativer: "KAKENERLOEGN",
-      inkluderVenterSvarAFP: {
-        uttakAlderspensjonProsent: "55",
-        uttaksDato: "2024-09-10",
-      },
-    });
-  });
-
   test("autolagrer signatur", async ({ page }) => {
     let autoSaveCount = 0;
     let capturedBody: Record<string, unknown> | undefined;
@@ -731,7 +625,7 @@ test.describe("autolagring", () => {
     const specification = JSON.parse(fs.readFileSync(path.join(fixturesDir, "modelSpecification.json"), "utf-8"));
     specification.types[
       "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg"
-    ].ekstraTekstvalg = { type: "scalar", nullable: false, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
+    ].ekstraTekstvalg = { type: "scalar", nullable: true, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
     await page.route(
       "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
       (route) => route.fulfill({ json: specification }),
@@ -809,7 +703,7 @@ test.describe("autolagring", () => {
     const specification = JSON.parse(fs.readFileSync(path.join(fixturesDir, "modelSpecification.json"), "utf-8"));
     specification.types[
       "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg"
-    ].ekstraTekstvalg = { type: "scalar", nullable: false, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
+    ].ekstraTekstvalg = { type: "scalar", nullable: true, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
     await page.route(
       "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
       (route) => route.fulfill({ json: specification }),
@@ -997,7 +891,7 @@ test.describe("autolagring", () => {
       const specification = JSON.parse(fs.readFileSync(path.join(fixturesDir, "modelSpecification.json"), "utf-8"));
       specification.types[
         "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg"
-      ].ekstraTekstvalg = { type: "scalar", nullable: false, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
+      ].ekstraTekstvalg = { type: "scalar", nullable: true, kind: "BOOLEAN", displayText: "Ekstra tekstvalg" };
       await page.route(
         "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
         (route) => route.fulfill({ json: specification }),
@@ -1082,7 +976,7 @@ test.describe("autolagring", () => {
     });
   }
 
-  test("tilbakestilling av malen fjerner ugyldig dato og tillater lagring og fortsett", async ({ page }) => {
+  test("tilbakestilling av malen fjerner en feltfeil og lar brukeren lagre og gå videre", async ({ page }) => {
     const requests: { frigiReservasjon: string | null; body: OppdaterBrevRequest }[] = [];
     await page.route(
       (url) => url.pathname.endsWith("/sak/123456/brev/1") && url.searchParams.has("frigiReservasjon"),
@@ -1098,18 +992,18 @@ test.describe("autolagring", () => {
     await page.clock.install();
     await page.clock.pauseAt(new Date());
 
-    const dato = page.getByLabel("Mottatt søknad");
-    await dato.fill("31.02.2025");
-    await expect(page.getByText("Skriv inn en gyldig dato")).toBeVisible();
+    const svartid = page.getByLabel("Svartid uker");
+    await svartid.fill("abc");
+    await expect(page.getByText("Må være et tall")).toBeVisible();
     await page.getByTestId("tilbakestill-mal-button").click();
     await page.getByRole("button", { name: "Ja, tilbakestill malen" }).click();
-    await expect(dato).toHaveValue("24.07.2024");
-    await expect(page.getByText("Skriv inn en gyldig dato")).toHaveCount(0);
+    await expect(svartid).toHaveValue("10");
+    await expect(page.getByText("Må være et tall")).toHaveCount(0);
 
     await page.getByRole("radio", { name: "Rullekake", exact: true }).check();
     await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
     await expect.poll(() => requests.length).toBe(1);
-    expect(requests[0].body.saksbehandlerValg.mottattSoeknad).toBe("2024-07-24");
+    expect(requests[0].body.saksbehandlerValg.svartidUker).toBe("10");
     expect(requests[0].body.saksbehandlerValg.ettEllerIngenAvMangeAlternativer).toBe("RULLEKAKE");
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
     await expect(page).toHaveURL(/brevbehandler/, { timeout: 20_000 });

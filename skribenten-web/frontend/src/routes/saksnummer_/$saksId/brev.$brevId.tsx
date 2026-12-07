@@ -337,14 +337,13 @@ function RedigerBrev({
   const finalizingRef = useRef(false);
   const restoreFocusFromOutside = useRef(false);
 
-  const { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar, resetVersion } =
-    useSaksbehandlerValgForm({
-      isLocked: () => finalizingRef.current,
-      onBeforeChange: (valg) => {
-        beforeTekstvalgChange(valg, redigertBrev);
-        oppdaterBrevMutation.reset();
-      },
-    });
+  const { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar } = useSaksbehandlerValgForm({
+    isLocked: () => finalizingRef.current,
+    onBeforeChange: (valg) => {
+      beforeTekstvalgChange(valg, redigertBrev);
+      oppdaterBrevMutation.reset();
+    },
+  });
 
   const { getWarning: getWarningForDocument } = useBrevEditorWarnings({
     getMissingInRenderedVedleggCount: documentCoordinator.getMissingInRenderedCount,
@@ -564,7 +563,6 @@ function RedigerBrev({
                           <ScalarAutosaveValidationContext.Provider value={registerScalar}>
                             <BrevmalAlternativer
                               brevkode={brev.info.brevkode}
-                              key={resetVersion}
                               propertyUsage={brev.propertyUsage ?? undefined}
                               readOnly={finalizing || oppdaterBrevMutation.isPending || resetting}
                               submitOnChange={onValgChange}

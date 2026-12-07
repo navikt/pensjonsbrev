@@ -196,12 +196,6 @@ test.describe("Kladd", () => {
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
     await expect(page.locator("select[name=spraak]")).toHaveValue("NB");
 
-    await page.getByLabel("Mottatt søknad").click();
-    await page.locator(":focus").pressSequentially("09.10.2024");
-    await page.getByLabel("Ytelse").click();
-    await page.locator(":focus").pressSequentially("Alderspensjon");
-    await page.getByLabel("Svartid uker").click();
-    await page.locator(":focus").pressSequentially("4");
     await page.getByText("Fortsett").click();
 
     await expect(page.getByText("Vil du bruke eksisterende kladd?")).toBeVisible();
@@ -225,11 +219,7 @@ test.describe("Kladd", () => {
           spraak: "NB",
           avsenderEnhetsId: "4405",
           mottaker: null,
-          saksbehandlerValg: {
-            mottattSoeknad: "2024-10-09",
-            ytelse: "Alderspensjon",
-            svartidUker: "4",
-          },
+          saksbehandlerValg: {},
           vedtaksId: null,
         });
         return route.fulfill({
@@ -266,12 +256,6 @@ test.describe("Kladd", () => {
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
     await expect(page.locator("select[name=spraak]")).toHaveValue("NB");
 
-    await page.getByLabel("Mottatt søknad").click();
-    await page.locator(":focus").pressSequentially("09.10.2024");
-    await page.getByLabel("Ytelse").click();
-    await page.locator(":focus").pressSequentially("Alderspensjon");
-    await page.getByLabel("Svartid uker").click();
-    await page.locator(":focus").pressSequentially("4");
     await page.getByText("Fortsett").click();
 
     await expect(page.getByText("Vil du bruke eksisterende kladd?")).toBeVisible();

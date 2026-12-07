@@ -196,16 +196,15 @@ test.describe("attestering", () => {
       );
       const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
       const enumSpec = specification.types[valgType].denBesteKaken;
-      specification.types[valgType] = { gruppe: { type: "object", nullable: true, typeName: "Gruppe" } };
-      specification.types.Gruppe = { valg: { ...enumSpec, nullable: true } };
+      specification.types[valgType] = { denBesteKaken: enumSpec };
       const info = { ...defaultBrev.info, brevtype: "VEDTAKSBREV" as const };
       const cachedBrev = {
         ...defaultBrev,
         info,
-        saksbehandlerValg: { gruppe: {} },
-        propertyUsage: [{ typeName: valgType, propertyName: "gruppe" }],
+        saksbehandlerValg: {},
+        propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
       };
-      let valg = { gruppe: {} as Record<string, string> };
+      let valg: Record<string, string> = {};
       let kontrollFeiler = feil === "feil ved kontroll";
       let sendRequests = 0;
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
@@ -241,7 +240,7 @@ test.describe("attestering", () => {
       expect(sendRequests).toBe(0);
 
       kontrollFeiler = false;
-      valg = { gruppe: { valg: "RULLEKAKE" } };
+      valg = { denBesteKaken: "RULLEKAKE" };
       await page.getByRole("button", { name: "Ja, send brevet" }).click();
       await expect(page).toHaveURL(/\/attester\/1\/kvittering/);
       expect(sendRequests).toBe(1);
@@ -289,6 +288,58 @@ test.describe("attestering", () => {
     await page.getByRole("button", { name: "Ja, send brevet" }).click();
     await expect(page).toHaveURL(/\/attester\/1\/kvittering/);
     expect(sendRequests).toBe(1);
+  });
+
+  test("sender ikke brevet hvis det ble endret mens tekstvalgene ble kontrollert", async ({ page }) => {
+    const specification = JSON.parse(
+      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
+    );
+    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
+    const cachedBrev = {
+      ...defaultBrev,
+      redigertBrevHash: "hash-1",
+      saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
+      propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
+    };
+    let attesteringRequests = 0;
+    const kontroll = Promise.withResolvers<void>();
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) => {
+      attesteringRequests++;
+      return route.fulfill({
+        json: { ...cachedBrev, redigertBrevHash: attesteringRequests === 1 ? "hash-1" : "hash-2" },
+      });
+    });
+    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
+      route.fulfill({ json: specification }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({ json: cachedBrev });
+    });
+    const pdfBase64 = readFileSync("test/e2e/fixtures/helloWorldPdf.txt", "base64");
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering/pdf", (route) =>
+      route.fulfill({ json: { pdf: pdfBase64, rendretBrevErEndret: false } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
+      sendRequests++;
+      return route.fulfill({ json: { journalpostId: 9908, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/attester/1/forhandsvisning?enhetsId=0001");
+    await page.getByRole("button", { name: "Send brev" }).click();
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    await page.getByRole("button", { name: "Ja, send brevet" }).click();
+    await kontrollRequest;
+
+    const endretBrev = page.waitForResponse("**/sak/123456/brev/1/attestering?reserver=true");
+    await page.evaluate(() => globalThis.dispatchEvent(new Event("visibilitychange")));
+    await endretBrev;
+    kontroll.resolve();
+
+    await expect(page.getByText("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.")).toBeVisible();
+    await expect(page).toHaveURL(/\/attester\/1\/forhandsvisning/);
+    expect(sendRequests).toBe(0);
   });
 
   test("kan attestere, forhåndsvise og sende brev", async ({ page }) => {

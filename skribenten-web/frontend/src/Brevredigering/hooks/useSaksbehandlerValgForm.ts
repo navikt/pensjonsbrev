@@ -1,13 +1,6 @@
 import isEqual from "lodash/isEqual";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  type FieldErrors,
-  type FieldPath,
-  type FieldValues,
-  type RegisterOptions,
-  useForm,
-  useFormState,
-} from "react-hook-form";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type FieldValues, type RegisterOptions, useForm, useFormState } from "react-hook-form";
 
 import { useManagedLetterEditorContext } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 import { type SaksbehandlerValg } from "~/types/brev";
@@ -19,14 +12,6 @@ export interface SaksbehandlerValgFormData {
 // Unset form fields are `undefined` keys, which are dropped when sent; compare the choices as they are sent.
 const isSameValg = (a: SaksbehandlerValg, b: SaksbehandlerValg) =>
   isEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
-
-function errorFieldNames(errors: FieldErrors, prefix = ""): string[] {
-  return Object.entries(errors).flatMap(([key, error]) => {
-    const name = prefix ? `${prefix}.${key}` : key;
-    if (!error) return [];
-    return typeof error.type === "string" ? [name] : errorFieldNames(error as FieldErrors, name);
-  });
-}
 
 /**
  * Keeps the form for tekstvalg and overstyringer in sync with the letter editor. Valid changes are handed to
@@ -50,7 +35,6 @@ export function useSaksbehandlerValgForm({
   errorsRef.current = errors;
   // Autosave must check all scalar values without validating untouched fields in the visible form.
   const scalarValidationForm = useForm<FieldValues>();
-  const [resetVersion, setResetVersion] = useState(0);
   const registerScalar = useCallback(
     (name: string, rules: RegisterOptions) => {
       scalarValidationForm.register(name, rules);
@@ -102,7 +86,9 @@ export function useSaksbehandlerValgForm({
     const currentValg = structuredClone(form.getValues().saksbehandlerValg);
     const hasNewerFormValues =
       !isEqual(currentValg, previousEditorValg.current) && !isEqual(currentValg, defaultValues.saksbehandlerValg);
-    const errorNames = errorFieldNames(errorsRef.current) as FieldPath<SaksbehandlerValgFormData>[];
+    const errorNames = Object.keys(errorsRef.current.saksbehandlerValg ?? {}).map(
+      (key) => `saksbehandlerValg.${key}` as const,
+    );
     // Keep errors and submit state so errors shown after Fortsett remain and revalidate on change.
     form.reset(defaultValues, {
       keepDirtyValues: hasNewerFormValues,
@@ -121,11 +107,10 @@ export function useSaksbehandlerValgForm({
     registerLetterResetHandler((response) => {
       validationRevision.current++;
       previousEditorValg.current = response.saksbehandlerValg;
-      form.reset({ saksbehandlerValg: { ...response.saksbehandlerValg } });
-      setResetVersion((version) => version + 1);
+      form.reset({ saksbehandlerValg: { ...response.saksbehandlerValg } }, { keepFieldsRef: true });
     });
     return () => registerLetterResetHandler(null);
   }, [form, registerLetterResetHandler]);
 
-  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar, resetVersion };
+  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar };
 }

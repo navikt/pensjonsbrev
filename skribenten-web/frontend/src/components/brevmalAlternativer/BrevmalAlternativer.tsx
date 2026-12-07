@@ -1,9 +1,6 @@
 import { Heading, VStack } from "@navikt/ds-react";
 
-import {
-  SaksbehandlerValgModelEditor,
-  usePartitionedModelSpecification,
-} from "~/Brevredigering/ModelEditor/ModelEditor";
+import { SaksbehandlerValgModelEditor, useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { type PropertyUsage } from "~/types/brevbakerTypes";
 
 import { ApiError } from "../ApiError";
@@ -12,34 +9,24 @@ const BrevmalAlternativer = (props: {
   brevkode: string;
   propertyUsage?: PropertyUsage[];
   submitOnChange?: () => void;
-  onlyShowRequired?: boolean;
   readOnly?: boolean;
 }) => {
-  const specificationFormElements = usePartitionedModelSpecification(props.brevkode, props.propertyUsage);
+  const { status, fields, error } = useEditableModelSpecification(props.brevkode, props.propertyUsage);
 
-  switch (specificationFormElements.status) {
+  switch (status) {
     case "error":
-      return (
-        <ApiError
-          error={specificationFormElements.error}
-          title="Feil oppstod ved henting av alternativer for brevmal"
-        />
-      );
+      return <ApiError error={error} title="Feil oppstod ved henting av alternativer for brevmal" />;
     case "success": {
-      if (specificationFormElements.allFields.length === 0) return null;
+      if (fields.length === 0) return null;
 
       return (
         <VStack gap="space-12">
-          {!props.onlyShowRequired && (
-            <Heading level="3" size="xsmall">
-              Tekststyring
-            </Heading>
-          )}
+          <Heading level="3" size="xsmall">
+            Tekststyring
+          </Heading>
           <SaksbehandlerValgModelEditor
-            brevkode={props.brevkode}
-            fieldsToRender={props.onlyShowRequired ? "required" : "all"}
+            fields={fields}
             readOnly={props.readOnly}
-            specificationFormElements={specificationFormElements}
             submitOnChange={props.submitOnChange}
           />
         </VStack>
