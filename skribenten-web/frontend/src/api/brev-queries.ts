@@ -23,9 +23,12 @@ export const getBrevmetadata = {
   queryFn: async () => (await axios.get<LetterMetadata[]>(`${SKRIBENTEN_API_BASE_PATH}/brevmal`)).data,
 };
 
-export async function finnBrevmal(queryClient: QueryClient, templateId: string) {
-  const katalog = await queryClient.query({ ...getBrevmetadata, staleTime: "static" });
-  return katalog.find(({ id }) => id === templateId);
+export function finnBrevmal(queryClient: QueryClient, templateId: string) {
+  return queryClient.query({
+    ...getBrevmetadata,
+    staleTime: "static",
+    select: (katalog) => katalog.find(({ id }) => id === templateId),
+  });
 }
 
 export const brevmalKeys = {
