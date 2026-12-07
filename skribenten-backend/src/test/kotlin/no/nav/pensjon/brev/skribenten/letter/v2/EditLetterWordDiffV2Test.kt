@@ -65,7 +65,7 @@ class EditLetterWordDiffV2Test {
         val old = editedLetter { paragraph { literal(text = "hello") } }
         val new = editedLetter { paragraph { literal(text = "hello world") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
-        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 11)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 5, 11)), inserts)
         assertEquals(emptyList<DiffSegmentV2>(), deletes)
     }
 
@@ -75,7 +75,7 @@ class EditLetterWordDiffV2Test {
         val new = editedLetter { paragraph { literal(text = "hello") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
         assertEquals(emptyList<DiffSegmentV2>(), inserts)
-        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 6, 11)), deletes)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 5, 11)), deletes)
     }
 
     @Test
@@ -263,27 +263,27 @@ class EditLetterWordDiffV2Test {
     }
 
     @Test
-    fun `paragraph split without edits produces no diff`() {
+    fun `paragraph split without edits only reports the removed space`() {
         val old = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
         val new = editedLetter {
             paragraph { literal(text = "aaa bbb") }
             paragraph { literal(text = "ccc ddd") }
         }
-        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+        assertEquals(SplitDiffV2(emptyList(), listOf(DiffSegmentV2(BlockContentIndex(0, 0), 7, 8))), wordDiff.diff(old, new))
     }
 
     @Test
-    fun `paragraph merge without edits produces no diff`() {
+    fun `paragraph merge without edits only reports the added space`() {
         val old = editedLetter {
             paragraph { literal(text = "aaa bbb") }
             paragraph { literal(text = "ccc ddd") }
         }
         val new = editedLetter { paragraph { literal(text = "aaa bbb ccc ddd") } }
-        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+        assertEquals(SplitDiffV2(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 7, 8)), emptyList()), wordDiff.diff(old, new))
     }
 
     @Test
-    fun `list item split without edits produces no diff`() {
+    fun `list item split without edits only reports the removed space`() {
         val old = editedLetter { itemList { item { literal(text = "aaa bbb ccc ddd") } } }
         val new = editedLetter {
             itemList {
@@ -291,7 +291,7 @@ class EditLetterWordDiffV2Test {
                 item { literal(text = "ccc ddd") }
             }
         }
-        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+        assertEquals(SplitDiffV2(emptyList(), listOf(DiffSegmentV2(ItemContentIndex(0, 0, 0), 7, 8))), wordDiff.diff(old, new))
     }
 
     @Test
@@ -303,7 +303,7 @@ class EditLetterWordDiffV2Test {
         }
         val (inserts, deletes) = wordDiff.diff(old, new)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 4, 7)), inserts)
-        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), deletes)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 7, 8), DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), deletes)
     }
 
     @Test
@@ -314,7 +314,7 @@ class EditLetterWordDiffV2Test {
         }
         val new = editedLetter { paragraph { literal(text = "aaa bbb ccc eee") } }
         val (inserts, deletes) = wordDiff.diff(old, new)
-        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), inserts)
+        assertEquals(listOf(DiffSegmentV2(BlockContentIndex(0, 0), 7, 8), DiffSegmentV2(BlockContentIndex(0, 0), 12, 15)), inserts)
         assertEquals(listOf(DiffSegmentV2(BlockContentIndex(1, 0), 4, 7)), deletes)
     }
 
@@ -340,10 +340,16 @@ class EditLetterWordDiffV2Test {
     }
 
     @Test
-    fun `whitespace only change produces no diff`() {
+    fun `whitespace only change is reported`() {
         val old = editedLetter { paragraph { literal(text = "foo bar") } }
         val new = editedLetter { paragraph { literal(text = "foo  bar ") } }
-        assertEquals(SplitDiffV2(emptyList(), emptyList()), wordDiff.diff(old, new))
+        assertEquals(
+            SplitDiffV2(
+                inserts = listOf(DiffSegmentV2(BlockContentIndex(0, 0), 3, 5), DiffSegmentV2(BlockContentIndex(0, 0), 8, 9)),
+                deletes = listOf(DiffSegmentV2(BlockContentIndex(0, 0), 3, 4)),
+            ),
+            wordDiff.diff(old, new),
+        )
     }
 
     @Test
