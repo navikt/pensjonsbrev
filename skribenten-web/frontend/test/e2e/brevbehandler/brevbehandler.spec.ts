@@ -106,7 +106,6 @@ test.describe("Brevbehandler", () => {
       readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
     );
     const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
-    specification.types[valgType].utsiktenFraKontoret.nullable = true;
     let valg: Record<string, string> = { denBesteKaken: "RULLEKAKE" };
     let sendRequests = 0;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
@@ -261,17 +260,19 @@ test.describe("Brevbehandler", () => {
   });
 
   for (const action of ["klarmarkering", "sending"] as const) {
-    test(`hindrer ${action} ved ubesvarte nøstede tekstvalg`, async ({ page }) => {
+    test(`hindrer ${action} ved ubesvarte tekstvalg og lar brukeren prøve igjen`, async ({ page }) => {
       const specification = JSON.parse(
         readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
       );
       const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
       const enumSpec = specification.types[valgType].denBesteKaken;
-      specification.types[valgType] = { gruppe: { type: "object", nullable: true, typeName: "Gruppe" } };
-      specification.types.Gruppe = { indre: { type: "object", nullable: true, typeName: "Indre" } };
-      specification.types.Indre = { valg: { ...enumSpec, nullable: true } };
+      specification.types[valgType] = {
+        denBesteKaken: enumSpec,
+        gruppe: { type: "object", nullable: false, typeName: "Gruppe" },
+      };
+      specification.types.Gruppe = { valg: enumSpec };
       const brev = action === "klarmarkering" ? kladdBrev : klarBrev;
-      let valg = { gruppe: { indre: {} as Record<string, string> } };
+      let valg: Record<string, string> = {};
       let requests = 0;
       await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [brev] }));
       await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
@@ -282,7 +283,10 @@ test.describe("Brevbehandler", () => {
           json: {
             info: brev,
             saksbehandlerValg: valg,
-            propertyUsage: [{ typeName: valgType, propertyName: "gruppe" }],
+            propertyUsage: [
+              { typeName: valgType, propertyName: "denBesteKaken" },
+              { typeName: valgType, propertyName: "gruppe" },
+            ],
           },
         }),
       );
@@ -307,7 +311,7 @@ test.describe("Brevbehandler", () => {
       }
       expect(requests).toBe(0);
 
-      valg = { gruppe: { indre: { valg: "RULLEKAKE" } } };
+      valg = { denBesteKaken: "RULLEKAKE" };
       if (action === "klarmarkering") {
         await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
         await expect(page.getByRole("checkbox", { name: "Brevet er klart for sending" })).toBeChecked();

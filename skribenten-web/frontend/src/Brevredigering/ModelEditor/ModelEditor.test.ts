@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { type EditableField } from "~/Brevredigering/ModelEditor/components/utils";
 import {
   extractRelevantSaksbehandlerValgFields,
   filterModelSpecificationByPropertyUsage,
@@ -39,25 +40,21 @@ describe("extractRelevantSaksbehandlerValgFields", () => {
   });
 
   describe("orderFieldsForEditing", () => {
-    it("places required choices and scalar fields first while retaining order within each group", () => {
-      const fields = [
-        ["nullableToggle", { type: "scalar", kind: "BOOLEAN", nullable: true }],
-        ["optionalText", { type: "scalar", kind: "STRING", nullable: true }],
-        ["nullableEnum", { type: "enum", nullable: true }],
-        ["toggle", { type: "scalar", kind: "BOOLEAN", nullable: false }],
-        ["requiredText", { type: "scalar", kind: "STRING", nullable: false }],
-        ["requiredEnum", { type: "enum", nullable: false }],
-        ["optionalObject", { type: "object", nullable: true }],
-      ] as [string, FieldType][];
+    it("places enum choices first while retaining template order within each group", () => {
+      const fields: [string, EditableField][] = [
+        ["toggle", { type: "scalar", kind: "BOOLEAN", nullable: true }],
+        ["text", { type: "scalar", kind: "STRING", nullable: true }],
+        ["firstEnum", { type: "enum", nullable: true, values: [] }],
+        ["number", { type: "scalar", kind: "NUMBER", nullable: true }],
+        ["secondEnum", { type: "enum", nullable: true, values: [] }],
+      ];
 
       expect(orderFieldsForEditing(fields).map(([name]) => name)).toEqual([
-        "nullableEnum",
-        "requiredText",
-        "requiredEnum",
-        "nullableToggle",
-        "optionalText",
+        "firstEnum",
+        "secondEnum",
         "toggle",
-        "optionalObject",
+        "text",
+        "number",
       ]);
     });
   });
