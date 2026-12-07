@@ -104,6 +104,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
                 provide { opprettBrev }
                 provide { hentBrevInfoHandler }
                 provide { hentBrev }
+                provide { hentBrevFlett }
                 provide { oppdaterBrev }
                 provide { tilbakestillBrev }
                 provide { veksleKlarStatus }
