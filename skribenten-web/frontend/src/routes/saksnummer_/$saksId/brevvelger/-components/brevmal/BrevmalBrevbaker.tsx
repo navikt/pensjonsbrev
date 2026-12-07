@@ -196,9 +196,9 @@ const BrevmalBrevbaker = (props: {
       <Divider />
       <FormProvider {...form}>
         <BrevmalFormWrapper formRef={formRef} onSubmit={handleFormSubmit}>
-          <VStack flexGrow="1" gap="space-32">
-            <VStack gap="space-8">
-              <HStack align="center">
+          <VStack flexGrow="1" gap="space-24">
+            <VStack gap="space-4">
+              <HStack align="center" css={{ "> button": { paddingBlock: "var(--ax-space-0)" } }}>
                 <Label size="small">Mottaker</Label>
                 <Spacer />
                 {mottaker !== null && (
