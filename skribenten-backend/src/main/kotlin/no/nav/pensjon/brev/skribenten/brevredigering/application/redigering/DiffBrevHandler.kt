@@ -112,11 +112,11 @@ class DiffBrevHandler(
     private fun diffV2(rendretBrev: EditV2.Letter, redigertBrev: EditV2.Letter, split: Boolean): ResponseV2 {
         val wordDiff = EditLetterWordDiffV2()
         return if (split) {
-            wordDiff.diff(old = rendretBrev, new = redigertBrev).let { diff ->
+            wordDiff.diff(rendretBrev = rendretBrev, redigertBrev = redigertBrev).let { diff ->
                 ResponseV2.Split(inserts = diff.inserts, deletes = diff.deletes, rendretBrev = rendretBrev)
             }
         } else {
-            wordDiff.unifiedDiff(old = rendretBrev, new = redigertBrev).let { diff ->
+            wordDiff.unifiedDiff(rendretBrev = rendretBrev, redigertBrev = redigertBrev).let { diff ->
                 ResponseV2.Unified(editedBlocks = diff.editedBlocks, deletedBlocks = diff.deletedBlocks)
             }
         }
