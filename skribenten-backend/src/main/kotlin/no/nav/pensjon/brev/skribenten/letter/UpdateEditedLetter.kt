@@ -288,15 +288,26 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
     }
 
     /**
-     * A block kept with [missingFromRenderedPending] because it is edited but absent from the fresh render, is
-     * instead [removedInRenderedPending] if it was in [previousRender] (or already was marked as removed).
+     * Blocks that were in [previousRender] (or already marked as removed) but are absent from the fresh render are marked as
+     * [removedInRenderedPending]: edited blocks kept with [missingFromRenderedPending] are re-marked, and unedited blocks
+     * (dropped by the merge) are re-inserted after the block preceding them in [edited].
      */
-    private fun withRemovedInRendered(blocks: List<Edit.Block>, edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): List<Edit.Block> {
+    private fun withRemovedInRendered(merged: List<Edit.Block>, edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): List<Edit.Block> {
         val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()
-        val removedIds = previousRender?.blocks.orEmpty().mapNotNull { it.id } + edited.blocks.filter { it.decision == removedInRenderedPending }.mapNotNull { it.id }
-        return blocks.map {
-            if (it.decision == missingFromRenderedPending && it.id !in renderedIds && it.id in removedIds) withDecision(it, removedInRenderedPending) else it
+        val removedIds = (previousRender?.blocks.orEmpty() + edited.blocks.filter { it.decision == removedInRenderedPending }).mapNotNull { it.id }.toSet() - renderedIds
+
+        val result = merged.map { if (it.decision == missingFromRenderedPending && it.id in removedIds) withDecision(it, removedInRenderedPending) else it }.toMutableList()
+
+        var insertAt = 0
+        edited.blocks.forEach { block ->
+            val index = result.indexOfFirst { it.id != null && it.id == block.id }
+            if (index >= 0) {
+                insertAt = index + 1
+            } else if (block.id in removedIds) {
+                result.add(insertAt++, withDecision(variableValues.withUpdatedVariables(block), removedInRenderedPending))
+            }
         }
+        return result
     }
 
     private val missingFromRenderedPending = DecisionRequest(DecisionRequest.Type.MISSING_FROM_RENDERED, DecisionRequest.Decision.PENDING)

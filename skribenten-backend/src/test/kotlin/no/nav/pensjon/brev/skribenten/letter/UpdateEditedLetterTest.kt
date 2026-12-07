@@ -569,14 +569,77 @@ class UpdateRenderedLetterTest {
     }
 
     @Test
-    fun `unedited block present in previous render but not in fresh render is removed`() {
+    fun `unedited block present in previous render but not in fresh render is REMOVED_IN_RENDERED at its original position`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))),
+            ParagraphImpl(3, true, listOf(LiteralImpl(31, "Tredje"))),
+        ).toEdit()
+        val next = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),
+            ParagraphImpl(3, true, listOf(LiteralImpl(31, "Tredje"))),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første") }
+            paragraph(id = 2, decision = pendingRemovedInRendered) { literal(id = 21, text = "Andre") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block still missing from fresh render keeps pending REMOVED_IN_RENDERED`() {
+        val previous = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre")))).toEdit()
+        val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))))
+        val edited = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(edited, edited.updateEditedLetter(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block removed from template that reappears follows the template`() {
+        val previous = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre")))).toEdit()
+        val next = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))),
+        )
+        val edited = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+        val expected = editedLetter {
+            paragraph(id = 1, decision = newInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block not in fresh render is removed without a previous render`() {
+        val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))))
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(next.toEdit(), edited.updateEditedLetter(next, previousRender = null))
+    }
+
+    @Test
+    fun `block deleted by saksbehandler and removed from template is not resurrected`() {
         val previous = letter(
             ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),
             ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))),
         ).toEdit()
         val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))))
+        val edited = previous.copy(blocks = previous.blocks.drop(1), deletedBlocks = listOf(1))
 
-        assertEquals(next.toEdit(), previous.updateEditedLetter(next, previousRender = previous))
+        assertEquals(next.toEdit(), edited.updateEditedLetter(next, previousRender = previous))
     }
 
     @Test
