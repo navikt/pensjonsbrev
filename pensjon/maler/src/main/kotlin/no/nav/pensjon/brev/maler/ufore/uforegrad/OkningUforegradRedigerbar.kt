@@ -7,7 +7,6 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.OkningUforegradDto
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.PeriodisertInntektBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradDto.pesysData
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradDto.pesysData.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.vedtakFattetDatoEllerIdag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.virkningsdatoTidligereMnd
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
@@ -39,7 +38,6 @@ import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import java.time.LocalDate
-import java.time.Month
 
 @TemplateModelHelpers
 object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
@@ -928,20 +926,9 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
                         )
                     }
                     text(
-                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. " },
-                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. " },
+                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
+                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
                     )
-                    showIf(pesysData.vedtaksinfo.vedtakFattetDatoEllerIdag.month.notEqualTo(Month.DECEMBER)) {
-                        text(
-                            bokmal { +"Selv om fribeløpet endrer seg beholder du det nåværende bunnfradraget ditt ut inneværende kalenderår. Det nåværende bunnfradraget ditt er " + bunnfradrag.format() + ". " },
-                            nynorsk { +"Sjølv om fribeløpet endrar seg, beheld du det noverande botnfrådraget ditt ut inneverande kalenderår. Det noverande botnfrådraget ditt er " + bunnfradrag.format() + ". " },
-                        )
-                    }.orShow {
-                        text(
-                            bokmal { +"Bunnfradraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                            nynorsk { +"Botnfrådraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                        )
-                    }
                 }
                 showIf(pesysData.fribelopsperioder.isNotEmpty()) {
                     paragraph {
