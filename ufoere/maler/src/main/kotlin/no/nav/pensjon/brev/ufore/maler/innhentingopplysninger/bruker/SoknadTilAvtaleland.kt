@@ -33,7 +33,7 @@ object SoknadTilAvtaleland : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
     override val template = createTemplate(
         languages = languages(Bokmal, Nynorsk),
         letterMetadata = LetterMetadata(
-            displayTitle = "Informasjon med svartid søknad til avtaleland",
+            displayTitle = "Informasjon om søknad til avtaleland",
             distribusjonstype = VIKTIG,
             brevtype = LetterMetadata.Brevtype.INFORMASJONSBREV
         ),
