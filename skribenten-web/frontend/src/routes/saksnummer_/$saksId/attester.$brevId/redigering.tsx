@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
-import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
 import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
@@ -209,7 +208,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     select: (search: Record<string, unknown>) => search?.debug === "true" || search?.debug === true,
   });
 
-  const diffFeatureToggle = useQuery(getFeatureToggle("diff"));
   const [diffMenuElement, setDiffMenuElement] = useState<HTMLDivElement | null>(null);
   const [diffTogglesElement, setDiffTogglesElement] = useState<HTMLDivElement | null>(null);
 
@@ -443,7 +441,9 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                 brevmalPanel={
                   <FormProvider {...form}>
                     <VStack gap="space-32" paddingBlock="space-16 space-0">
-                      <Heading size="small">{props.brev.info.brevtittel}</Heading>
+                      <Heading level="2" size="small">
+                        {props.brev.info.brevtittel}
+                      </Heading>
                       <VStack gap="space-16">
                         <OppsummeringAvMottaker
                           mottaker={props.brev.info.mottaker ?? null}
@@ -491,18 +491,16 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                   >
                     <ManagedLetterEditor
                       diffToggleMenu={
-                        diffFeatureToggle.data?.enabled === true && (
-                          <>
-                            <AttestantDiffMenu
-                              onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
-                              ref={setDiffMenuElement}
-                              status={attestantDiff.status}
-                              toggles={attestantDiff.toggles}
-                              togglesRef={setDiffTogglesElement}
-                            />
-                            <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
-                          </>
-                        )
+                        <>
+                          <AttestantDiffMenu
+                            onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
+                            ref={setDiffMenuElement}
+                            status={attestantDiff.status}
+                            toggles={attestantDiff.toggles}
+                            togglesRef={setDiffTogglesElement}
+                          />
+                          <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
+                        </>
                       }
                       error={error}
                       freeze={freeze}

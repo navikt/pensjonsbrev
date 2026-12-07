@@ -6,9 +6,7 @@ import no.nav.pensjon.brev.template.Language.Nynorsk
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
-import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
-import no.nav.pensjon.brev.template.dsl.expression.year
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
@@ -81,8 +79,8 @@ object OpphorUforetrygd : RedigerbarTemplate<OpphorUforetrygdDto> {
                 }
                 paragraph {
                     text(
-                        bokmal { +"Fordi uføretrygden din opphører, er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. Inntekten vi bruker i beregningen for " + fritekst("opphørsår") + " er den faktiske inntekten du har i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
-                        nynorsk { +"Fordi uføretrygda di opphøyrer, er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. Inntekten vi bruker i berekninga for " + fritekst("opphørsår") + " er den faktiske inntekten du har i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
+                        bokmal { +"Fordi uføretrygden din opphører, er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd. I beregningen bruker vi din forventede inntekt i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
+                        nynorsk { +"Fordi uføretrygda di opphøyrer, er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd. I berekninga brukar vi den forventa inntekta di i " + fritekst("opphørsår") + " til og med " + fritekst("måneden før opphør") + ". " },
                     )
                 }
                 paragraph {

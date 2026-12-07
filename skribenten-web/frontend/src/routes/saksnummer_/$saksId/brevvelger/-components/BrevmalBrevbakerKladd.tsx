@@ -135,11 +135,11 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
         </VStack>
       </VStack>
       <Divider />
-      <VStack gap="space-32">
+      <VStack gap="space-24">
         {erBrevArkivert(props.brev) ? (
           <OppsummeringAvMottaker mottaker={props.brev.mottaker ?? null} saksId={props.saksId} withTitle />
         ) : (
-          <VStack gap="space-8">
+          <VStack gap="space-4">
             {modalÅpen && (
               <EndreMottakerModal
                 error={endreMottakerError}
@@ -150,7 +150,7 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
                 åpen={modalÅpen}
               />
             )}
-            <HStack align="center">
+            <HStack align="center" css={{ "> button": { paddingBlock: "var(--ax-space-0)" } }}>
               <Label size="small">Mottaker</Label>
               <Spacer />
               {props.brev.mottaker !== null && (

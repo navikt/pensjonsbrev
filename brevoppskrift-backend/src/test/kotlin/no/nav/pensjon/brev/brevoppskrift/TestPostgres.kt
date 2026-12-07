@@ -4,8 +4,10 @@ import no.nav.pensjon.brev.brevoppskrift.lagring.DatabaseConfig
 import org.junit.jupiter.api.extension.AfterAllCallback
 import org.junit.jupiter.api.extension.BeforeAllCallback
 import org.junit.jupiter.api.extension.ExtensionContext
+import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.sql.DriverManager
+import java.time.Duration
 import java.util.UUID
 
 class TestPostgres : BeforeAllCallback, AfterAllCallback {
@@ -24,5 +26,6 @@ class TestPostgres : BeforeAllCallback, AfterAllCallback {
 
     companion object {
         fun standalone(): PostgreSQLContainer = PostgreSQLContainer("postgres:18-alpine")
+            .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofSeconds(60)))
     }
 }
