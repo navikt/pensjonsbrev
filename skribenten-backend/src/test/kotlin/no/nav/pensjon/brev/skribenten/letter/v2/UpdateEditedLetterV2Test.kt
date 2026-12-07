@@ -1297,7 +1297,71 @@ class UpdateEditedLetterV2Test {
     }
 
     @Test
-    fun `unedited block present in previous render but not in fresh render is removed`() {
+    fun `unedited block present in previous render but not in fresh render is REMOVED_IN_RENDERED at its original position`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "Første")),
+                paragraph(2, literal(21, "Andre")),
+                paragraph(3, literal(31, "Tredje")),
+            )
+        )
+        val next = letter(
+            paragraph(1, literal(11, "Første")),
+            paragraph(3, literal(31, "Tredje")),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første") }
+            paragraph(id = 2, decision = pendingRemovedInRendered) { literal(id = 21, text = "Andre") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+
+        assertEquals(expected, previous.merge(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block still missing from fresh render keeps pending REMOVED_IN_RENDERED`() {
+        val previous = EditV2.Letter.from(letter(paragraph(2, literal(21, "Andre"))))
+        val next = letter(paragraph(2, literal(21, "Andre")))
+        val edited = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(edited, edited.merge(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block removed from template that reappears follows the template`() {
+        val previous = EditV2.Letter.from(letter(paragraph(2, literal(21, "Andre"))))
+        val next = letter(
+            paragraph(1, literal(11, "Første")),
+            paragraph(2, literal(21, "Andre")),
+        )
+        val edited = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+        val expected = editedLetter {
+            paragraph(id = 1, decision = newInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(expected, edited.merge(next, previousRender = previous))
+    }
+
+    @Test
+    fun `unedited block not in fresh render is removed without a previous render`() {
+        val next = letter(paragraph(2, literal(21, "Andre")))
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+        }
+
+        assertEquals(EditV2.Letter.from(next), edited.merge(next, previousRender = null))
+    }
+
+    @Test
+    fun `block deleted by saksbehandler and removed from template is not resurrected`() {
         val previous = EditV2.Letter.from(
             letter(
                 paragraph(1, literal(11, "Første")),
@@ -1305,8 +1369,9 @@ class UpdateEditedLetterV2Test {
             )
         )
         val next = letter(paragraph(2, literal(21, "Andre")))
+        val edited = previous.copy(blocks = previous.blocks.drop(1), deletedBlocks = listOf(1))
 
-        assertEquals(EditV2.Letter.from(next), previous.merge(next, previousRender = previous))
+        assertEquals(EditV2.Letter.from(next), edited.merge(next, previousRender = previous))
     }
 
     @Test

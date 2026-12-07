@@ -138,20 +138,33 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
             ?: rendered.decision
 
     /**
-     * A block kept with [Block.DecisionRequest.missingFromRenderedPending] because it is edited but absent from the fresh render, is
-     * instead [Block.DecisionRequest.removedInRenderedPending] if it was in [previousRender] (or already was marked as removed).
+     * Blocks that were in [previousRender] (or already marked as removed) but are absent from the fresh render are marked as
+     * [Block.DecisionRequest.removedInRenderedPending]: edited blocks kept with [Block.DecisionRequest.missingFromRenderedPending]
+     * are re-marked, and unedited blocks (dropped by the merge) are re-inserted after the block preceding them in [edited].
      */
-    private fun withRemovedInRendered(blocks: List<Block>, edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?): List<Block> {
+    private fun withRemovedInRendered(merged: List<Block>, edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?): List<Block> {
         val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()
-        val removedIds = previousRender?.blocks.orEmpty().mapNotNull { it.id } +
-            edited.blocks.filter { it.decision == Block.DecisionRequest.removedInRenderedPending }.mapNotNull { it.id }
-        return blocks.map {
-            if (it.decision == Block.DecisionRequest.missingFromRenderedPending && it.id !in renderedIds && it.id in removedIds) {
+        val removedIds = (previousRender?.blocks.orEmpty() + edited.blocks.filter { it.decision == Block.DecisionRequest.removedInRenderedPending })
+            .mapNotNull { it.id }.toSet() - renderedIds
+
+        val result = merged.map {
+            if (it.decision == Block.DecisionRequest.missingFromRenderedPending && it.id in removedIds) {
                 it.withDecision(Block.DecisionRequest.removedInRenderedPending)
             } else {
                 it
             }
+        }.toMutableList()
+
+        var insertAt = 0
+        edited.blocks.forEach { block ->
+            val index = result.indexOfFirst { it.id != null && it.id == block.id }
+            if (index >= 0) {
+                insertAt = index + 1
+            } else if (block.id in removedIds) {
+                result.add(insertAt++, variableValues.withUpdatedVariables(block).withDecision(Block.DecisionRequest.removedInRenderedPending))
+            }
         }
+        return result
     }
 
     /**
