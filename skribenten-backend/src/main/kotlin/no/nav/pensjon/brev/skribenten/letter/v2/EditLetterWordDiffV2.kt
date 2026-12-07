@@ -3,67 +3,69 @@ package no.nav.pensjon.brev.skribenten.letter.v2
 import no.nav.pensjon.brev.skribenten.common.diff.shortestEditScript
 
 /**
- * Word-level diff between two V2 letters, typically the letter as rendered from the template ("old") and the
- * letter as edited by the caseworker ("new").
+ * Word-level diff between two V2 letters: the letter as rendered from the template ("rendret brev") and the
+ * letter as edited by the caseworker ("redigert brev").
  *
  * How it works, in short:
  *  1. Both letters are flattened into token lists (see [LetterTokensV2]): one token for the start of every
  *     element, and one token per word and per run of whitespace.
- *  2. A standard shortest-edit-script diff is run on the words and start tokens. Tokens that are kept by the
- *     diff are "matched" between old and new; the rest are deleted (old only) or inserted (new only).
- *     Whitespace is matched afterwards, next to the kept words (see [Alignment]).
- *  3. The result is presented either as a split diff (inserts marked in new, deletes marked in old) or as a
- *     unified diff, built by walking through both token lists once, in order (see [UnifiedDiffWalk]).
+ *  2. A standard shortest-edit-script diff is run on the words and start tokens. Tokens the diff keeps are
+ *     paired up as unchanged; the rest are deleted (only in rendret brev) or inserted (only in redigert brev).
+ *     Whitespace is paired afterwards, next to the unchanged words (see [Alignment]).
+ *  3. The result is presented either as a split diff (inserts marked in redigert brev, deletes marked in
+ *     rendret brev) or as a unified diff, built by walking through both letters once, in order (see
+ *     [UnifiedDiffWalk]).
  */
 class EditLetterWordDiffV2 {
 
-    fun diff(old: EditV2.Letter, new: EditV2.Letter): SplitDiffV2 = Alignment(old, new).splitDiff()
+    fun diff(rendretBrev: EditV2.Letter, redigertBrev: EditV2.Letter): SplitDiffV2 =
+        Alignment(LetterTokensV2.of(rendretBrev), LetterTokensV2.of(redigertBrev)).splitDiff()
 
-    fun unifiedDiff(old: EditV2.Letter, new: EditV2.Letter): UnifiedDiffV2 = UnifiedDiffWalk(Alignment(old, new)).build()
+    fun unifiedDiff(rendretBrev: EditV2.Letter, redigertBrev: EditV2.Letter): UnifiedDiffV2 =
+        UnifiedDiffWalk(Alignment(LetterTokensV2.of(rendretBrev), LetterTokensV2.of(redigertBrev))).build()
 
     /**
-     * Works out which tokens correspond to each other in the old and new letter.
+     * Works out which tokens are unchanged between rendret and redigert brev, and pairs them up. A token in
+     * rendret brev without a pair was deleted; a token in redigert brev without a pair was inserted.
      *
-     * [oldMatch] and [newMatch] map a token to its matching token on the other side, or -1 if the token
-     * was deleted/inserted.
-     *
-     * Example, old paragraph "Hei du" edited to "Hei dere":
+     * Example, "Hei du" edited to "Hei dere":
      * ```
-     *   token   old                       new
+     *   token   rendret brev              redigert brev
      *   0       Start(BLOCK)        <-->  Start(BLOCK)
      *   1       Start(TEXT)         <-->  Start(TEXT)
      *   2       Text("Hei")         <-->  Text("Hei")
      *   3       Text(" ")           <-->  Text(" ")
      *   4       Text("du")                Text("dere")
      *
-     *   oldMatch = [0, 1, 2, 3, -1]     "du" was deleted
-     *   newMatch = [0, 1, 2, 3, -1]     "dere" was inserted
+     *   "du" is deleted, "dere" is inserted, the rest is unchanged
      * ```
      */
-    internal class Alignment(oldLetter: EditV2.Letter, newLetter: EditV2.Letter) {
-        val old = LetterTokensV2.of(oldLetter)
-        val new = LetterTokensV2.of(newLetter)
-        val oldMatch = IntArray(old.tokens.size) { UNMATCHED }
-        val newMatch = IntArray(new.tokens.size) { UNMATCHED }
+    internal class Alignment(val rendretBrev: LetterTokensV2, val redigertBrev: LetterTokensV2) {
+        private val pairInRedigert = IntArray(rendretBrev.tokens.size) { UNPAIRED }
+        private val pairInRendret = IntArray(redigertBrev.tokens.size) { UNPAIRED }
+
+        fun isDeleted(rendretToken: Int): Boolean = !pairInRedigert.isPaired(rendretToken)
+
+        fun isInserted(redigertToken: Int): Boolean = !pairInRendret.isPaired(redigertToken)
 
         init {
-            // Whitespace is left out of the diff itself. Otherwise a single matching space would count as
-            // much as a matching word, and "foo bar" -> "foo  bar " could keep a space instead of "bar".
+            // Whitespace is left out of the diff itself. Otherwise a single unchanged space would count as
+            // much as an unchanged word, and "foo bar" -> "foo  bar " could keep a space instead of "bar".
             //
-            // The edit script only lists what was deleted and inserted. What is left on each side is the same
-            // sequence of kept tokens, so the n-th kept old token matches the n-th kept new token.
-            val oldTokens = old.tokens.indices.filterNot { old.tokens[it].isWhitespace }
-            val newTokens = new.tokens.indices.filterNot { new.tokens[it].isWhitespace }
-            val script = shortestEditScript(oldTokens.map { old.tokens[it] }, newTokens.map { new.tokens[it] })
-            val deleted = script.deletes.mapTo(HashSet()) { it.position }
-            val inserted = script.inserts.mapTo(HashSet()) { it.position }
-            val keptOld = oldTokens.filterIndexed { position, _ -> position !in deleted }
-            val keptNew = newTokens.filterIndexed { position, _ -> position !in inserted }
-            keptOld.zip(keptNew).forEach { (i, j) -> match(i, j) }
+            // The edit script only lists what was deleted and inserted. What is left in each letter is the same
+            // sequence of unchanged tokens, so the n-th one in rendret brev pairs with the n-th one in redigert brev.
+            val rendretCompared = rendretBrev.tokens.indices.filterNot { rendretBrev.tokens[it].isWhitespace }
+            val redigertCompared = redigertBrev.tokens.indices.filterNot { redigertBrev.tokens[it].isWhitespace }
+            val script = shortestEditScript(rendretCompared.map { rendretBrev.tokens[it] }, redigertCompared.map { redigertBrev.tokens[it] })
+            val deletedPositions = script.deletes.mapTo(HashSet()) { it.position }
+            val insertedPositions = script.inserts.mapTo(HashSet()) { it.position }
+            val unchangedInRendret = rendretCompared.filterIndexed { position, _ -> position !in deletedPositions }
+            val unchangedInRedigert = redigertCompared.filterIndexed { position, _ -> position !in insertedPositions }
+            unchangedInRendret.zip(unchangedInRedigert).forEach { (rendretToken, redigertToken) -> pairUnchanged(rendretToken, redigertToken) }
 
-            slideStartTokens(old, oldMatch, newMatch)
-            slideStartTokens(new, newMatch, oldMatch)
-            matchWhitespaceNextToKeptWords()
+            slideStartTokens(rendretBrev, pairInRedigert, pairInRendret)
+            slideStartTokens(redigertBrev, pairInRendret, pairInRedigert)
+            pairWhitespaceNextToUnchangedWords()
         }
 
         /**
@@ -71,109 +73,113 @@ class EditLetterWordDiffV2 {
          * structure. For start tokens that matters: it may keep the start of an element whose content is all
          * gone, and delete the start of an identical-looking element whose content survived.
          *
-         * When a kept start token is followed by a run of removed tokens that ends with an equal start token,
-         * the match is moved to that later token. The diff stays exactly as short, but now the kept start
-         * belongs to the element that actually holds the following kept content. Going backwards through the
-         * tokens lets a moved text start make room for its block start to move as well.
+         * When an unchanged start token is followed by a run of deleted tokens that ends with an equal start
+         * token, the pair is moved to that later token. The diff stays exactly as short, but now the unchanged
+         * start belongs to the element that actually holds the following unchanged content. Going backwards
+         * through the tokens lets a moved text start make room for its block start to move as well.
          * ```
-         *   old:  Start(TEXT) "alfa"  Start(TEXT) "beta"          new:  Start(TEXT) "beta"
+         *   rendret brev:  Start(TEXT) "alfa"  Start(TEXT) "beta"      redigert brev:  Start(TEXT) "beta"
          *
-         *   before:  Start(TEXT) kept,    "alfa" deleted,  Start(TEXT) deleted,  "beta" kept
-         *   after:   Start(TEXT) deleted, "alfa" deleted,  Start(TEXT) kept,     "beta" kept
+         *   before:  Start(TEXT) unchanged, "alfa" deleted,  Start(TEXT) deleted,    "beta" unchanged
+         *   after:   Start(TEXT) deleted,   "alfa" deleted,  Start(TEXT) unchanged,  "beta" unchanged
          *
-         *   Now the "alfa" text has nothing kept and is shown as a whole deleted text, while the
-         *   "beta" text is matched with the new text.
+         *   Now the "alfa" text has nothing unchanged and is shown as a whole deleted text, while the
+         *   "beta" text is paired with the text in redigert brev.
          * ```
-         * The same is done on the new side, for runs of inserted tokens.
+         * The same is done in redigert brev, for runs of inserted tokens.
          */
-        private fun slideStartTokens(side: LetterTokensV2, match: IntArray, otherMatch: IntArray) {
-            var nextKept = side.tokens.size
-            side.tokens.indices.reversed().filter { match.isMatched(it) }.forEach { kept ->
-                val target = side.slideTarget(kept, nextKept)
+        private fun slideStartTokens(brev: LetterTokensV2, pairInOther: IntArray, pairFromOther: IntArray) {
+            var nextUnchanged = brev.tokens.size
+            brev.tokens.indices.reversed().filter { pairInOther.isPaired(it) }.forEach { unchanged ->
+                val target = brev.slideTarget(unchanged, nextUnchanged)
                 if (target != null) {
-                    otherMatch[match[kept]] = target
-                    match[target] = match[kept]
-                    match[kept] = UNMATCHED
+                    pairFromOther[pairInOther[unchanged]] = target
+                    pairInOther[target] = pairInOther[unchanged]
+                    pairInOther[unchanged] = UNPAIRED
                 }
-                nextKept = target ?: kept
+                nextUnchanged = target ?: unchanged
             }
         }
 
         /**
-         * The token a kept start token at [kept] can slide to: the last non-whitespace token of the unmatched run
-         * that follows it (ending at [nextKept]), if that is an equal start token. Null if there is nothing to slide to.
+         * The token an unchanged start token at [unchanged] can slide to: the last non-whitespace token of the
+         * changed run that follows it (ending at [nextUnchanged]), if that is an equal start token. Null if there
+         * is nothing to slide to.
          */
-        private fun LetterTokensV2.slideTarget(kept: Int, nextKept: Int): Int? {
-            if (!tokens[kept].isStart || nextKept == tokens.size) return null
-            val lastOfRun = (nextKept - 1 downTo kept + 1).firstOrNull { !tokens[it].isWhitespace }
-            return lastOfRun?.takeIf { tokens[it] == tokens[kept] }
+        private fun LetterTokensV2.slideTarget(unchanged: Int, nextUnchanged: Int): Int? {
+            if (!tokens[unchanged].isStart || nextUnchanged == tokens.size) return null
+            val lastOfRun = (nextUnchanged - 1 downTo unchanged + 1).firstOrNull { !tokens[it].isWhitespace }
+            return lastOfRun?.takeIf { tokens[it] == tokens[unchanged] }
         }
 
         /**
-         * Whitespace right before or after a kept word is kept too, if it is the same on both sides and belongs
-         * to the same text as the word. All other whitespace counts as deleted or inserted, so it travels with
-         * the words around it.
+         * Whitespace right before or after an unchanged word is unchanged too, if it is the same in both letters
+         * and belongs to the same text as the word. All other whitespace counts as deleted or inserted, so it
+         * travels with the words around it.
          * ```
-         *   old:  "a    x b"        kept words: "a", "b"
-         *   new:  "a b"
+         *   rendret brev:   "a    x b"        unchanged words: "a", "b"
+         *   redigert brev:  "a b"
          *
          *   after "a":   "    " vs " "   different   -> deleted
-         *   before "b":  " "    vs " "   same        -> kept
+         *   before "b":  " "    vs " "   same        -> unchanged
          *
          *   unified:  a[-    x-] b
          *
-         *   old:  "a b c d"         kept words: "d"       -> only the space before "d" is kept
-         *   new:  "x y z d"         unified:  [-a b c-][+x y z+] d
+         *   rendret brev:   "a b c d"         unchanged words: "d"    -> only the space before "d" is unchanged
+         *   redigert brev:  "x y z d"         unified:  [-a b c-][+x y z+] d
          * ```
          */
-        private fun matchWhitespaceNextToKeptWords() {
-            val keptWords = old.tokens.indices.filter { oldMatch.isMatched(it) && old.tokens[it].isWord }
-            keptWords.forEach { i ->
-                val j = oldMatch[i]
-                for (step in listOf(-1, 1)) {
-                    if (isSameUnmatchedWhitespace(i + step, j + step, old.tokens[i].node, new.tokens[j].node)) match(i + step, j + step)
+        private fun pairWhitespaceNextToUnchangedWords() {
+            val unchangedWords = rendretBrev.tokens.indices.filter { !isDeleted(it) && rendretBrev.tokens[it].isWord }
+            unchangedWords.forEach { rendretWord ->
+                val redigertWord = pairInRedigert[rendretWord]
+                for (offset in listOf(-1, 1)) {
+                    val rendretNeighbour = rendretWord + offset
+                    val redigertNeighbour = redigertWord + offset
+                    if (isSameUnpairedWhitespace(rendretNeighbour, redigertNeighbour, rendretBrev.tokens[rendretWord].element, redigertBrev.tokens[redigertWord].element)) {
+                        pairUnchanged(rendretNeighbour, redigertNeighbour)
+                    }
                 }
             }
         }
 
-        private fun isSameUnmatchedWhitespace(i: Int, j: Int, oldNode: Int, newNode: Int): Boolean {
-            val oldToken = old.tokens.getOrNull(i) ?: return false
-            val newToken = new.tokens.getOrNull(j) ?: return false
-            return oldToken.isWhitespace && oldToken == newToken &&
-                !oldMatch.isMatched(i) && !newMatch.isMatched(j) &&
-                oldToken.node == oldNode && newToken.node == newNode
+        private fun isSameUnpairedWhitespace(rendretToken: Int, redigertToken: Int, rendretText: LetterTokensV2.Element, redigertText: LetterTokensV2.Element): Boolean {
+            val rendret = rendretBrev.tokens.getOrNull(rendretToken) ?: return false
+            val redigert = redigertBrev.tokens.getOrNull(redigertToken) ?: return false
+            return rendret.isWhitespace && rendret == redigert &&
+                isDeleted(rendretToken) && isInserted(redigertToken) &&
+                rendret.element == rendretText && redigert.element == redigertText
         }
 
-        private fun match(i: Int, j: Int) {
-            oldMatch[i] = j
-            newMatch[j] = i
+        private fun pairUnchanged(rendretToken: Int, redigertToken: Int) {
+            pairInRedigert[rendretToken] = redigertToken
+            pairInRendret[redigertToken] = rendretToken
         }
 
         /**
-         * Inserts are marked in the new letter's text and deletes in the old letter's text, each in its own
+         * Inserts are marked in redigert brev's text and deletes in rendret brev's text, each in its own
          * offsets. Neighbouring changed tokens in the same text are joined into one segment.
          * ```
-         *   old:  Hei gamle venn          "gamle" deleted  -> DiffSegmentV2(old index, 4, 9)
-         *             -----
-         *   new:  Hei nye venn            "nye" inserted   -> DiffSegmentV2(new index, 4, 7)
-         *             +++
+         *   rendret brev:   Hei gamle venn     "gamle" deleted  -> DiffSegmentV2(rendret index, 4, 9)
+         *                       -----
+         *   redigert brev:  Hei nye venn       "nye" inserted   -> DiffSegmentV2(redigert index, 4, 7)
+         *                       +++
          * ```
          */
-        fun splitDiff(): SplitDiffV2 = SplitDiffV2(inserts = changedRanges(new, newMatch), deletes = changedRanges(old, oldMatch))
+        fun splitDiff(): SplitDiffV2 = SplitDiffV2(inserts = changedRanges(redigertBrev, ::isInserted), deletes = changedRanges(rendretBrev, ::isDeleted))
 
-        private fun changedRanges(side: LetterTokensV2, match: IntArray): List<DiffSegmentV2> = side.textNodes().flatMap { id ->
-            val node = side.nodes[id]
-            (node.firstToken + 1 until node.endToken)
-                .filterNot { match.isMatched(it) }
+        private fun changedRanges(brev: LetterTokensV2, isChanged: (Int) -> Boolean): List<DiffSegmentV2> = brev.texts().flatMap { text ->
+            (text.firstToken + 1 until text.endToken)
+                .filter(isChanged)
                 .consecutiveRuns()
-                .map { run -> DiffSegmentV2(node.index, side.tokens[run.first].start, side.tokens[run.last].end) }
+                .map { run -> DiffSegmentV2(text.index, brev.tokens[run.first].start, brev.tokens[run.last].end) }
         }
     }
 }
 
-internal const val UNMATCHED = -1
+private const val UNPAIRED = -1
 
-internal fun IntArray.isMatched(token: Int): Boolean = this[token] != UNMATCHED
+private fun IntArray.isPaired(token: Int): Boolean = this[token] != UNPAIRED
 
 /** Groups ascending numbers into runs of consecutive numbers: [1, 2, 3, 5, 6, 9] -> [1..3, 5..6, 9..9]. */
 private fun List<Int>.consecutiveRuns(): List<IntRange> = fold(mutableListOf()) { runs, n ->
