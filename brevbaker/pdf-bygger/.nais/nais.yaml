@@ -35,7 +35,10 @@ spec:
   replicas:
     min: {{minReplicas}}
     max: 150
-    cpuThresholdPercentage: 50
+    scalingStrategy:
+      cpu:
+        thresholdPercentage: 50
+      scaleDownStabilizationWindowSeconds: 300
   prometheus:
     enabled: true
     path: "/metrics"
