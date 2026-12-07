@@ -9,6 +9,8 @@ import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.*
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.KLAGE_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.KONTAKT_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KONTAKTSENTER_OPEN_HOURS
+import no.nav.pensjon.brev.maler.fraser.common.Constants.navKontaktsenterPensjon
 import no.nav.pensjon.brev.maler.fraser.common.Felles.fulltNavn
 import no.nav.pensjon.brev.model.Brevkategori.*
 import no.nav.pensjon.brev.model.format
@@ -115,7 +117,7 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
                         +"Vi ber om at du sender oss opplysningene innen "
                         +fritekst("antall") + " uker fra du mottok dette brevet. "
                         +"Hvis det er nødvendig, kan du få lenger svarfrist ved å kontakte oss. "
-                        +"Du kan enten logge deg inn på $KONTAKT_URL og sende skriftlig forespørsel der, eller ringe oss på telefon 55 55 33 34 hverdager mellom klokken 09.00 og 15.00."
+                        +"Du kan enten logge deg inn på $KONTAKT_URL og sende skriftlig forespørsel der, eller ringe oss på telefon $navKontaktsenterPensjon hverdager mellom kl. $NAV_KONTAKTSENTER_OPEN_HOURS."
                     })
                 }
                 paragraph {
