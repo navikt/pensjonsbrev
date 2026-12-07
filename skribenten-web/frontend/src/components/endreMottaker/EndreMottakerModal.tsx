@@ -115,6 +115,7 @@ export const EndreMottakerModal = (properties: {
       data-testid="endre-mottaker-modal"
       header={{
         closeButton: false,
+        size: "small",
         heading:
           vilAvbryte && form.formState.dirtyFields.manuellAdresse
             ? "Vil du avbryte endring av mottaker?"

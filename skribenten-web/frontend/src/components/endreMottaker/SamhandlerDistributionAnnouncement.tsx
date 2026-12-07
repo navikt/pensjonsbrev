@@ -156,7 +156,7 @@ export function SamhandlerDistributionAnnouncement() {
         // Joyride positions the tour with position: fixed, which an opening animation's transform would offset.
         css={{ "&[open]": { animation: "none" } }}
         data-testid="samhandler-tour-modal"
-        header={{ closeButton: false, heading: "Endre mottaker" }}
+        header={{ closeButton: false, heading: "Endre mottaker", size: "small" }}
         onClose={closeModal}
         open={modalOpen}
         portal

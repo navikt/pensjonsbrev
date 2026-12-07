@@ -289,7 +289,13 @@ export const P1EditModal = ({ brevId, saksId, open, onClose }: P1EditingModalPro
 
               <HStack asChild justify="space-between">
                 <Modal.Footer>
-                  <Button disabled={lagreMutation.isPending} onClick={handleCancel} type="button" variant="tertiary">
+                  <Button
+                    disabled={lagreMutation.isPending}
+                    onClick={handleCancel}
+                    size="small"
+                    type="button"
+                    variant="tertiary"
+                  >
                     Avbryt
                   </Button>
                   <SubmitButton isInitialLoading={isInitialLoading} isLoading={lagreMutation.isPending} />
@@ -323,7 +329,7 @@ interface SubmitButtonProps {
 
 const SubmitButton = ({ isLoading, isInitialLoading }: SubmitButtonProps) => {
   return (
-    <Button disabled={isInitialLoading} loading={isLoading} size="medium" type="submit" variant="primary">
+    <Button disabled={isInitialLoading} loading={isLoading} size="small" type="submit" variant="primary">
       Lagre og lukk
     </Button>
   );

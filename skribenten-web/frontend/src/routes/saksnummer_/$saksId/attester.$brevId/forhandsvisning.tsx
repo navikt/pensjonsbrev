@@ -241,7 +241,7 @@ const SendBrevModal = (props: {
   if (!cachedBrevData) {
     return (
       <Modal
-        header={{ heading: "Vil du sende brevet?" }}
+        header={{ heading: "Vil du sende brevet?", size: "small" }}
         onClose={props.onClose}
         open={props.åpen}
         portal
@@ -252,14 +252,16 @@ const SendBrevModal = (props: {
           <BodyShort>Klarte ikke å hente brev{SOFT_HYPHEN}informasjon - prøv på nytt senere.</BodyShort>
         </Modal.Body>
         <Modal.Footer>
-          <Button onClick={props.onClose}>Lukk</Button>
+          <Button onClick={props.onClose} size="small">
+            Lukk
+          </Button>
         </Modal.Footer>
       </Modal>
     );
   }
   return (
     <Modal
-      header={{ heading: "Vil du sende brevet?" }}
+      header={{ heading: "Vil du sende brevet?", size: "small" }}
       onClose={props.onClose}
       open={props.åpen}
       portal
@@ -271,13 +273,14 @@ const SendBrevModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} type="button" variant="tertiary">
+          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
             Avbryt
           </Button>
           <Button
             disabled={props.pdfStatus !== "ready"}
             loading={sendBrevMutation.isPending || props.pdfStatus === "fetching"}
             onClick={() => sendBrevMutation.mutate()}
+            size="small"
             type="button"
           >
             Ja, send brevet

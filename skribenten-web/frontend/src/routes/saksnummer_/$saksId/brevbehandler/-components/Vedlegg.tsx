@@ -221,7 +221,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         css={css`
           width: 700px;
         `}
-        header={{ heading: "Legg til vedlegg/skjema" }}
+        header={{ heading: "Legg til vedlegg/skjema", size: "small" }}
         onClose={handleCloseModal}
         open={isModalOpen}
         size="small"
@@ -236,10 +236,10 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-8" justify="space-between" width="100%">
-            <Button onClick={handleCloseModal} variant="tertiary">
+            <Button onClick={handleCloseModal} size="small" variant="tertiary">
               Avbryt
             </Button>
-            <Button loading={leggTilVedleggMutation.isPending} onClick={handleLeggTil} variant="primary">
+            <Button loading={leggTilVedleggMutation.isPending} onClick={handleLeggTil} size="small" variant="primary">
               Lagre
             </Button>
           </HStack>

@@ -42,7 +42,7 @@ const EksisterendeKladdModal = (props: {
   const { enhetsId, vedtaksId } = Route.useSearch();
   return (
     <Modal
-      header={{ closeButton: false, heading: "Vil du bruke eksisterende kladd?" }}
+      header={{ closeButton: false, heading: "Vil du bruke eksisterende kladd?", size: "small" }}
       onClose={props.onClose}
       open={props.åpen}
       portal

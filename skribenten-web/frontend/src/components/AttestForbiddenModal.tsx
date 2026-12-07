@@ -43,13 +43,13 @@ function AttestForbiddenModal({ reason, onClose }: { reason: AttestForbiddenReas
   return (
     <Modal aria-label={heading} onClose={onClose} open size="small">
       <Modal.Header>
-        <Heading size="large">{heading}</Heading>
+        <Heading size="small">{heading}</Heading>
       </Modal.Header>
       <Modal.Body>
         <BodyShort>{body}</BodyShort>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onClose} variant="tertiary">
+        <Button onClick={onClose} size="small" variant="tertiary">
           Lukk
         </Button>
       </Modal.Footer>

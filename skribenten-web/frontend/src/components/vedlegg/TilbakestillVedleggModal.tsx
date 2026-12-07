@@ -14,7 +14,7 @@ const TilbakestillVedleggModal = (props: {
 
   return (
     <Modal
-      header={{ heading: "Vil du tilbakestille vedlegget?" }}
+      header={{ heading: "Vil du tilbakestille vedlegget?", size: "small" }}
       onClose={props.onClose}
       open={props.open}
       portal
@@ -28,13 +28,14 @@ const TilbakestillVedleggModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} type="button" variant="tertiary">
+          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
             Nei, behold vedlegget
           </Button>
           <Button
             data-color="danger"
             loading={resetMutation.isPending}
             onClick={() => resetMutation.mutate()}
+            size="small"
             type="button"
             variant="primary"
           >

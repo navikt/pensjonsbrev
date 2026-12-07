@@ -18,7 +18,7 @@ function InsertTableDialog({ open, onCancel, onInsert }: InsertTableDialogProps)
   return (
     <Modal
       data-testid="insert-table-modal"
-      header={{ heading: "Sett inn tabell" }}
+      header={{ heading: "Sett inn tabell", size: "small" }}
       onClose={onCancel}
       open={open}
       size="small"
