@@ -22,9 +22,9 @@ import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageins
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HovedAarsakTilSykdom
-import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.KombinasjonNedsattInntektsevne
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.Medlemskap
-import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntektsevne
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne.NedsattInntektsevneValg
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.OppholdIinstitusjon
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.OversittetKlagefrist
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.ReduksjonAvBarnetillegg
@@ -75,6 +75,7 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
         val fastsettelseInntekt = saksbehandlervalg("fastsettelseInntekt", "Velg om inntekt er fastsatt før eller etter uførhet:").enum<FastsettelseInntektValg>()
         val hensiktsmessigBehandlingOgArbeidsrettedeTiltak = saksbehandlervalg("hensiktsmessigBehandlingOgArbeidsrettedeTiltak", "Velg avslagsbegrunnelse:").enum<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg>()
         val inntekt = saksbehandlervalg("inntekt", "Velg begrunnelsen for inntektsreduksjon:").enum<ReduksjonPaaGrunnAvInntektValg>()
+        val nedsattInntekstsevne = saksbehandlervalg("nedsattInntekstsevne", "Velg inntektsevne:").enum<NedsattInntektsevneValg>()
         val paragraf = saksbehandlervalg("paragraf", "Velg paragraf:").enum<Paragraf>()
         val ufoeretidspunktMedregnes = saksbehandlervalg("ufoeretidspunktMedregnes", "Klager har anført at tid etter uføretidspunktet skal medregnes").bool()
         val ufoertidspunkt = saksbehandlervalg("ufoertidspunkt", "Velg uføretidspunkt:").enum<Ufoertidspunkt>()
@@ -142,9 +143,7 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
             }.orShowIf(paragraf.isOneOf(Paragraf.HovedAarsakTilSykdom)) {
                 includePhrase(HovedAarsakTilSykdom)
             }.orShowIf(paragraf.isOneOf(Paragraf.NedsattInnteksevne)) {
-                includePhrase(NedsattInntektsevne)
-            }.orShowIf(paragraf.isOneOf(Paragraf.KombinasjonNedsattInntektsevne)) {
-                includePhrase(KombinasjonNedsattInntektsevne)
+                includePhrase(NedsattInntekstsevne(nedsattInntekstsevne))
             }.orShowIf(paragraf.isOneOf(Paragraf.Ufoeretidspunkt)) {
                 includePhrase(Ufoeretidspunkt)
             }.orShowIf(paragraf.isOneOf(Paragraf.FastsettelseAvInntekt)) {
@@ -185,22 +184,22 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
             HensiktsmessigBehandlingOgArbeidsrettedeTiltak("§ 12-5 Hensiktsmessig behandling og arbeidsrettede tiltak", 3),
             HovedAarsakTilSykdom("§ 12-6 Hovedårsak til sykdom", 4),
             NedsattInnteksevne("§ 12-7 Nedsatt innteksevne", 5),
-            KombinasjonNedsattInntektsevne("§ 12-7 Kombinasjon nedsatt inntektsevne", 6),
-            Ufoeretidspunkt("§ 12-8 Uføretidspunkt", 7),
-            FastsettelseAvInntekt("§ 12-9 Fastsettelse av Inntekt", 8),
-            FastsettelseUfoeregrad("§ 12-10 Fastsettelse av Uføregrad", 9),
-            BeregningAvUfoeretrygd("§ 12-11 Beregning av uføretrygd", 10),
-            Trygdetid("§ 12-12 Trygdetid", 11),
-            Ungufoer("§ 12-13 Ung ufør", 12),
-            ReduksjonPaaGrunnAvInntekt("§ 12-14 Reduksjon på grunn av inntekt", 13),
-            Barnetillegg("§ 12-15 Barnetillegg", 14),
-            ReduksjonAvBarnetillegg("§ 12-16 Reduksjon av barnetillegg", 15),
-            Yrkesskade("§ 12-17 Yrkesskade", 16),
-            Oppholdsinstitusjon("§ 12-19 Opphold i institusjon", 17),
-            Straffegjennomfoering("§ 12-20 Straffegjennomføring", 18),
-            Virkningstidspunkt("§ 22-12/22-13 Virkningstidspunkt", 19),
-            Tilbakekreving("§ 22-15 Tilbakekreving", 20),
-            EosArtikkel57("EØS-trygdeforordningen artikkel 57 Trygdetid eller botid under ett år", 21),
+            Ufoeretidspunkt("§ 12-8 Uføretidspunkt", 6),
+            FastsettelseAvInntekt("§ 12-9 Fastsettelse av Inntekt", 7),
+            FastsettelseUfoeregrad("§ 12-10 Fastsettelse av Uføregrad", 8),
+            BeregningAvUfoeretrygd("§ 12-11 Beregning av uføretrygd", 9),
+            Trygdetid("§ 12-12 Trygdetid", 10),
+            Ungufoer("§ 12-13 Ung ufør", 11),
+            ReduksjonPaaGrunnAvInntekt("§ 12-14 Reduksjon på grunn av inntekt", 12),
+            Barnetillegg("§ 12-15 Barnetillegg", 13),
+            ReduksjonAvBarnetillegg("§ 12-16 Reduksjon av barnetillegg", 14),
+            Yrkesskade("§ 12-17 Yrkesskade", 15),
+            Oppholdsinstitusjon("§ 12-19 Opphold i institusjon", 16),
+            Straffegjennomfoering("§ 12-20 Straffegjennomføring", 17),
+            Virkningstidspunkt("§ 22-12/22-13 Virkningstidspunkt", 18),
+            Tilbakekreving("§ 22-15 Tilbakekreving", 19),
+            EosArtikkel57("EØS-trygdeforordningen artikkel 57 Trygdetid eller botid under ett år", 20),
+
     }
 }
 

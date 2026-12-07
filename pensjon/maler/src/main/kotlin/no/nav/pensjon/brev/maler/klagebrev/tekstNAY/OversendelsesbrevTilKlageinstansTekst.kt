@@ -4,6 +4,8 @@ import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.FastsettelseIFUIEU.FastsettelseInntektValg.*
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.HENSIKTSMESSIG_BEHANDLING_OG_TILTAK
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.KUN_ARBEIDSRETTEDE_TILTAK
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne.NedsattInntektsevneValg.KOMBINASJON_NEDSATT_INNTEKTSEVNE
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne.NedsattInntektsevneValg.NEDSATT_INNTEKTSEVNE
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType.*
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmal
@@ -261,73 +263,78 @@ object OversendelsesbrevTilKlageinstansTekst {
         }
     }
 
-    //§ 12-7 Nedsatt innteksevne
-    object NedsattInntektsevne : RedigerbarOutlinePhrase<LangBokmal>() {
+    //§ 12-7 Nedsatt innteksevne og kombinasjon nedsatt inntektsevne
+    data class NedsattInntekstsevne(
+        val nedsattInntektsevne: Expression<NedsattInntektsevneValg?>
+    ) : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
             includePhrase(NedsattInntektsevneHvaKlagesakenGjelder)
 
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-7 – nedsatt inntektsevne." }) }
+            ifNotNull(nedsattInntektsevne) {
+                showIf(nedsattInntektsevne.isOneOf(NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-7 – nedsatt inntektsevne." })
+                    }
+                }.orShow {
+                    paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
+                }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
+                includePhrase(ViHarVurdertKlagen)
+                includePhrase(KlagersAnfoersler)
 
-            includePhrase(NedsattInntektsevneVurderingAvKlagen)
-            paragraph {
-                text(bokmal {
-                    +"Inntekt etter uførhet skal fastsettes til den inntekten personen forutsettes å kunne skaffe seg ved å utnytte restinntektsevnen. "
-                    +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
-                    +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
-                    +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av inntekt etter uførhet. "
-                    +"Dette betyr at inntekt etter uførhet kan settes til et høyere nivå enn den faktiske inntekten. "
-                })
+                includePhrase(NedsattInntektsevneVurderingAvKlagen)
+
+                showIf(nedsattInntektsevne.isOneOf(NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt etter uførhet skal fastsettes til den inntekten personen forutsettes å kunne skaffe seg ved å utnytte restinntektsevnen. "
+                            +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
+                            +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
+                            +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av inntekt etter uførhet. "
+                            +"Dette betyr at inntekt etter uførhet kan settes til et høyere nivå enn den faktiske inntekten. "
+                        })
+                    }
+                }
+
+                showIf(nedsattInntektsevne.isOneOf(KOMBINASJON_NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Uføretidspunktet skal som hovedregel fastsettes til det tidspunktet da personens inntektsevne ble varig nedsatt med minst halvparten på grunn av sykdom, skade eller lyte. "
+                            +"Uføretidspunktet er fastsatt til "
+                            +fritekst("dato") + ". "
+                        })
+                        text(bokmal { +fritekst("Hvis uføretidspunktet er påklaget, hent mal fra § 12-8.") })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt før uførhet (IFU) skal fastsettes til vedkommende sin normale årsinntekt i full stilling før uføretidspunktet. "
+                            +"IFU er fastsatt til "
+                            +fritekst("beløp") + " kroner. Oppjustert til i dag utgjør dette "
+                            +fritekst("beløp") + " kroner."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt etter uførhet (IEU) skal fastsettes til den inntekten som vedkommende forutsetter å kunne skaffe seg ved å utnytte restinntektsevnen. "
+                            +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
+                            +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
+                            +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av IEU. "
+                            +"Dette betyr at IEU kan settes til et høyere nivå enn den faktiske inntekten. "
+                            +"IEU er fastsatt til "
+                            +fritekst("beløp") + " kroner."
+                        })
+                    }
+                }
             }
 
             includePhrase(KlippInnFraVedtak)
         }
-    }
 
-    //§ 12-7 Kombinasjon nedsatt inntektsevne
-    object KombinasjonNedsattInntektsevne : RedigerbarOutlinePhrase<LangBokmal>() {
-        override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-
-            includePhrase(NedsattInntektsevneHvaKlagesakenGjelder)
-
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
-
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            includePhrase(NedsattInntektsevneVurderingAvKlagen)
-            paragraph {
-                text(bokmal {
-                    +"Uføretidspunktet skal som hovedregel fastsettes til det tidspunktet da personens inntektsevne ble varig nedsatt med minst halvparten på grunn av sykdom, skade eller lyte. "
-                    +"Uføretidspunktet er fastsatt til "
-                    +fritekst("dato") + ". "
-                })
-                text(bokmal { +fritekst("Hvis uføretidspunktet er påklaget, hent mal fra § 12-8.") })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Inntekt før uførhet (IFU) skal fastsettes til vedkommende sin normale årsinntekt i full stilling før uføretidspunktet. "
-                    +"IFU er fastsatt til "
-                    +fritekst("beløp") + " kroner. Oppjustert til i dag utgjør dette "
-                    +fritekst("beløp") + " kroner."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Inntekt etter uførhet (IEU) skal fastsettes til den inntekten som vedkommende forutsetter å kunne skaffe seg ved å utnytte restinntektsevnen. "
-                    +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
-                    +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
-                    +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av IEU. "
-                    +"Dette betyr at IEU kan settes til et høyere nivå enn den faktiske inntekten. "
-                    +"IEU er fastsatt til "
-                    +fritekst("beløp") + " kroner."
-                })
-            }
-
-            includePhrase(KlippInnFraVedtak)
+        enum class NedsattInntektsevneValg(override val displayText: String, override val rekkefoelge: Int) :
+            SaksbehandlerValgEnum {
+            NEDSATT_INNTEKTSEVNE("Nedsatt inntektsevne", 1),
+            KOMBINASJON_NEDSATT_INNTEKTSEVNE("Kombinasjon nedsatt inntektsevne", 2)
         }
     }
 
