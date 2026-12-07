@@ -280,6 +280,9 @@ object OversendelsesbrevTilKlageinstansTekst {
                     paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
                 }
 
+                includePhrase(ViHarVurdertKlagen)
+                includePhrase(KlagersAnfoersler)
+
                 includePhrase(NedsattInntektsevneVurderingAvKlagen)
 
                 showIf(nedsattInntektsevne.isOneOf(NEDSATT_INNTEKTSEVNE)) {
