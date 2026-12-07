@@ -169,7 +169,6 @@ test.describe("Brevredigering", () => {
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
     expect(requests).toHaveLength(2);
     expect(requests[1].saksbehandlerValg).toEqual({
-      mottattSoeknad: "2024-07-24",
       ytelse: "alderspensjon",
       land: "Mars",
       svartidUker: "10",
@@ -315,9 +314,6 @@ test.describe("Brevredigering", () => {
       spec.types[spec.letterModelTypeName].saksbehandlerValg.typeName = valgType;
       spec.types[valgType] = spec.types[oldValgType];
       delete spec.types[oldValgType];
-      for (const field of Object.values(spec.types[valgType])) {
-        (field as { nullable: boolean }).nullable = true;
-      }
 
       const brev = {
         ...structuredClone(brevResponseTestBrev),
@@ -405,7 +401,6 @@ test.describe("Brevredigering", () => {
 
   test("viser ikke feil før Fortsett selv om tekstvalg lagres", async ({ page }) => {
     const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
-    spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].utsiktenFraKontoret.nullable = true;
     const brev = {
       ...structuredClone(brevResponseTestBrev),
       info: { ...brevResponseTestBrev.info, saksId: 123456 },
@@ -440,13 +435,13 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
   });
 
-  test("validerer bare redigerte skalarfelt og lagrer ikke ugyldige valg", async ({ page }) => {
+  test("sorterer radioknapper først, validerer redigerte tall og lagrer ikke ugyldige valg", async ({ page }) => {
     const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
-    const fields = spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`];
-    fields.utsiktenFraKontoret.nullable = true;
-    fields.antall = { type: "scalar", kind: "NUMBER", nullable: true, displayText: "Antall" };
-    fields.desimaltall = { type: "scalar", kind: "DOUBLE", nullable: true, displayText: "Desimaltall" };
-    fields.annetAntall = { type: "scalar", kind: "NUMBER", nullable: false, displayText: "Et annet antall" };
+    const valgType = `${spec.letterModelTypeName}.SaksbehandlerValg`;
+    spec.types[valgType] = {
+      antall: { type: "scalar", kind: "NUMBER", nullable: true, displayText: "Antall" },
+      ...spec.types[valgType],
+    };
     const brev = {
       ...structuredClone(brevResponseTestBrev),
       info: { ...brevResponseTestBrev.info, saksId: 123456 },
@@ -470,9 +465,8 @@ test.describe("Brevredigering", () => {
       [
         page.getByRole("radiogroup", { name: "Utsikten fra kontoret" }),
         page.getByRole("radiogroup", { name: "Den beste kaken er" }),
-        page.getByRole("textbox", { name: "Et annet antall", exact: true }),
-        page.getByRole("checkbox", { name: "Kaffemaskinens tilgjengelighet" }),
         page.getByRole("textbox", { name: "Antall", exact: true }),
+        page.getByRole("checkbox", { name: "Kaffemaskinens tilgjengelighet" }),
       ].map((field) => field.boundingBox()),
     );
     expect(positions.every((position) => position !== null)).toBe(true);
@@ -480,80 +474,27 @@ test.describe("Brevredigering", () => {
       [...positions].map((position) => position?.y).sort((a, b) => (a ?? 0) - (b ?? 0)),
     );
     await page.clock.install();
-    await page.getByRole("radio", { name: "Mot parkeringsplassen", exact: true }).check();
-    await page.clock.runFor(5000);
-    expect(saves).toHaveLength(0);
-    await expect(page.getByText("Må oppgis")).toHaveCount(0);
     await page.getByRole("textbox", { name: "Antall", exact: true }).fill("abc");
     await expect(page.getByText("Må være et tall")).toBeVisible();
-    await page.getByRole("textbox", { name: "Desimaltall" }).fill("abc");
-    await expect(page.getByText("Må være et tall")).toHaveCount(2);
-    await expect(page.getByText("Må oppgis")).toHaveCount(0);
     await page.clock.runFor(5000);
     expect(saves).toHaveLength(0);
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-    await expect(page.getByText("Må være et tall")).toHaveCount(2);
-    await expect(page.getByText("Må oppgis")).toHaveCount(1);
+    await expect(page.getByText("Må være et tall")).toHaveCount(1);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(saves).toHaveLength(0);
   });
 
-  test("validerer redigert dato umiddelbart uten å lagre en ugyldig dato", async ({ page }) => {
-    const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
-    const fields = spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`];
-    fields.utsiktenFraKontoret.nullable = true;
-    fields.dato = { type: "scalar", kind: "DATE", nullable: true, displayText: "En dato" };
-    fields.annenDato = { type: "scalar", kind: "DATE", nullable: false, displayText: "En annen dato" };
-    const brev = {
-      ...structuredClone(brevResponseTestBrev),
-      info: { ...brevResponseTestBrev.info, saksId: 123456 },
-      saksbehandlerValg: { annenDato: "2025-01-01" },
-    };
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
-      route.fulfill({ json: brev }),
-    );
-    await page.route("**/bff/skribenten-backend/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification", (route) =>
-      route.fulfill({ json: spec }),
-    );
-    const saves: unknown[] = [];
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=*", (route) => {
-      const request = route.request().postDataJSON();
-      saves.push(request);
-      return route.fulfill({ json: { ...brev, ...request } });
-    });
-
-    await page.goto("/saksnummer/123456/brev/1");
-    await page.clock.install();
-    await page.getByRole("textbox", { name: "En dato", exact: true }).fill("31.02.2025");
-    await expect(page.getByText("Skriv inn en gyldig dato")).toBeVisible();
-    await page.getByRole("radio", { name: "Mot parkeringsplassen", exact: true }).check();
-    await page.clock.runFor(5000);
-    expect(saves).toHaveLength(0);
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(0);
-    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-    await expect(page.getByText("Skriv inn en gyldig dato")).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    const save = page.waitForResponse(
-      (response) =>
-        response.url().includes("/sak/123456/brev/1?frigiReservasjon=false") &&
-        response.request().postDataJSON().saksbehandlerValg?.dato === "2025-09-15",
-    );
-    await page.getByRole("textbox", { name: "En dato", exact: true }).fill("15.09.2025");
-    await expect(page.getByText("Skriv inn en gyldig dato")).toHaveCount(0);
-    await page.clock.runFor(5000);
-    await save;
-  });
-
-  for (const errorsIn of ["begge", "Tekstvalg", "Overstyring"]) {
-    test(`viser feil i Tekststyring med ubesvarte valg i ${errorsIn}`, async ({ page }) => {
+  for (const unanswered of ["begge", "utsikten", "kaken"] as const) {
+    test(`viser feil i Tekststyring når ${unanswered === "begge" ? "begge tekstvalg" : unanswered} er ubesvart`, async ({
+      page,
+    }) => {
       const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
-      spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].utsiktenFraKontoret.nullable = true;
       const brev = {
         ...structuredClone(brevResponseTestBrev),
         info: { ...brevResponseTestBrev.info, saksId: 123456 },
         saksbehandlerValg: {
-          ...(errorsIn === "Overstyring" ? { utsiktenFraKontoret: "MOT_PARKERINGSPLASSEN" } : {}),
-          ...(errorsIn === "Tekstvalg" ? { denBesteKaken: "RULLEKAKE" } : {}),
+          ...(unanswered === "kaken" ? { utsiktenFraKontoret: "MOT_PARKERINGSPLASSEN" } : {}),
+          ...(unanswered === "utsikten" ? { denBesteKaken: "RULLEKAKE" } : {}),
         },
       };
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
@@ -573,8 +514,10 @@ test.describe("Brevredigering", () => {
       await page.getByRole("button", { name: "Fortsett", exact: true }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.getByRole("button", { name: "Bli her", exact: true }).click();
-      await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(errorsIn === "begge" ? 2 : 1);
-      if (errorsIn === "begge") {
+      await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(
+        unanswered === "begge" ? 2 : 1,
+      );
+      if (unanswered === "begge") {
         await page.getByRole("button", { name: "Fortsett", exact: true }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
         await page.getByRole("button", { name: "Bli her", exact: true }).click();
@@ -582,18 +525,15 @@ test.describe("Brevredigering", () => {
     });
   }
 
-  test("viser og fjerner feil for enkeltvalg og grupperte valg", async ({ page }) => {
+  test("viser og validerer bare flate, støttede saksbehandlervalg", async ({ page }) => {
     const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
     const fields = spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`];
-    fields.utsiktenFraKontoret.nullable = true;
-    fields.annetTekstvalg = { ...fields.utsiktenFraKontoret, displayText: "Et annet tekstvalg" };
+    fields.dato = { type: "scalar", kind: "DATE", nullable: false, displayText: "En dato" };
+    fields.desimaltall = { type: "scalar", kind: "DOUBLE", nullable: false, displayText: "Desimaltall" };
     fields.gruppe = { type: "object", nullable: false, typeName: "TestGruppe" };
     spec.types.TestGruppe = {
-      valg1: { ...fields.denBesteKaken, nullable: true, displayText: "Første valg i gruppe" },
-      valg2: { ...fields.denBesteKaken, displayText: "Andre valg i gruppe" },
-      nested: { type: "object", nullable: true, typeName: "TestDypGruppe", displayText: "Flere valg" },
+      valg: { ...fields.denBesteKaken, displayText: "Valg i gruppe" },
     };
-    spec.types.TestDypGruppe = { valg: { ...fields.denBesteKaken, nullable: true, displayText: "Dypere valg" } };
     const brev = {
       ...structuredClone(brevResponseTestBrev),
       info: { ...brevResponseTestBrev.info, saksId: 123456 },
@@ -601,9 +541,6 @@ test.describe("Brevredigering", () => {
     };
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
       route.fulfill({ json: brev }),
-    );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/redigerbareVedlegg", (route) =>
-      route.fulfill({ json: [{ vedleggId: "vedlegg-1", tittel: "Et vedlegg" }] }),
     );
     await page.route("**/bff/skribenten-backend/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification", (route) =>
       route.fulfill({ json: spec }),
@@ -613,35 +550,22 @@ test.describe("Brevredigering", () => {
     );
 
     await page.goto("/saksnummer/123456/brev/1");
-    const brevTab = page.getByRole("tab", { name: "Brev", exact: true });
-    await expect(brevTab.locator('[data-color="danger"]')).toHaveCount(0);
+    const utsikt = page.getByRole("radiogroup", { name: "Utsikten fra kontoret" });
+    await expect(utsikt).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "En dato", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Desimaltall", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Valg i gruppe" })).toHaveCount(0);
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: "Bli her", exact: true }).click();
-    await expect(brevTab.locator('[data-color="danger"]')).toHaveCount(0);
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(5);
-
-    await page.getByRole("radiogroup", { name: "Utsikten fra kontoret" }).getByRole("radio").first().check();
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(4);
-    await page.getByRole("radiogroup", { name: "Et annet tekstvalg" }).getByRole("radio").first().check();
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(3);
-    await page.getByRole("radiogroup", { name: "Første valg i gruppe" }).getByRole("radio").first().check();
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
-    await expect(page.getByRole("radiogroup", { name: "Dypere valg" })).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Flere valg" }).check();
-    await expect(page.getByRole("radiogroup", { name: "Dypere valg" })).toBeVisible();
-    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.getByRole("button", { name: "Bli her", exact: true }).click();
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(3);
-    await page.getByRole("radiogroup", { name: "Dypere valg" }).getByRole("radio").first().check();
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
+    await utsikt.getByRole("radio").first().check();
+    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(1);
   });
 
-  for (const startTab of ["Tekstvalg", "Overstyring"] as const) {
-    test(`beholder Tekststyring ved lagring av ${startTab} og varsler om gjenstående feil`, async ({ page }) => {
+  for (const selectedField of ["utsiktenFraKontoret", "denBesteKaken"] as const) {
+    test(`beholder Tekststyring ved lagring av ${selectedField} og varsler om gjenstående feil`, async ({ page }) => {
       const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
-      spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].utsiktenFraKontoret.nullable = true;
       const brev = {
         ...structuredClone(brevResponseTestBrev),
         info: { ...brevResponseTestBrev.info, saksId: 123456 },
@@ -657,7 +581,6 @@ test.describe("Brevredigering", () => {
       const saveBlocked = new Promise<void>((resolve) => {
         releaseSave = resolve;
       });
-      const selectedField = startTab === "Tekstvalg" ? "utsiktenFraKontoret" : "denBesteKaken";
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=*", async (route) => {
         const request = route.request().postDataJSON();
         if (request.saksbehandlerValg?.[selectedField]) await saveBlocked;
@@ -677,7 +600,10 @@ test.describe("Brevredigering", () => {
       const saveRequest = page.waitForRequest(isChoiceSave);
       const saveResponse = page.waitForResponse((response) => isChoiceSave(response.request()));
       await page
-        .getByRole("radio", { name: startTab === "Tekstvalg" ? "Mot parkeringsplassen" : "Rullekake", exact: true })
+        .getByRole("radio", {
+          name: selectedField === "utsiktenFraKontoret" ? "Mot parkeringsplassen" : "Rullekake",
+          exact: true,
+        })
         .check();
       try {
         await saveRequest;
@@ -748,14 +674,9 @@ test.describe("Brevredigering", () => {
     });
   }
 
-  test("viser feltfeil og lar brukeren fortsette etter advarsel om tomme non-nullable enum felt", async ({ page }) => {
-    // Load and modify the model specification
-    const spec = JSON.parse(JSON.stringify(modelSpecificationBrukertestBrevPensjon2025));
-    spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].utsiktenFraKontoret.nullable = false;
-    spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].denBesteKaken.nullable = false;
-
+  test("viser feltfeil og lar brukeren fortsette etter advarsel om ubesvarte tekstvalg", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification", (route) =>
-      route.fulfill({ json: spec }),
+      route.fulfill({ json: modelSpecificationBrukertestBrevPensjon2025 }),
     );
 
     // Load and modify the brev response
@@ -798,50 +719,5 @@ test.describe("Brevredigering", () => {
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
     await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevet kan gjøres klart.")).toBeVisible();
-  });
-
-  test("viser feltfeil og lar brukeren fortsette etter advarsel om tomme nullable enum felt", async ({ page }) => {
-    // Load and modify the model specification
-    const spec = JSON.parse(JSON.stringify(modelSpecificationBrukertestBrevPensjon2025));
-    spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].utsiktenFraKontoret.nullable = true;
-    spec.types[`${spec.letterModelTypeName}.SaksbehandlerValg`].denBesteKaken.nullable = true;
-
-    await page.route("**/bff/skribenten-backend/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification", (route) =>
-      route.fulfill({ json: spec }),
-    );
-
-    // Load and modify the brev response
-    const brev = JSON.parse(JSON.stringify(brevResponseTestBrev));
-    brev.info.saksId = 123456;
-    brev.saksbehandlerValg = {};
-
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
-      route.fulfill({ json: brev }),
-    );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=*", (route) =>
-      route.fulfill({ json: { ...brev, ...route.request().postDataJSON() } }),
-    );
-
-    await page.goto("/saksnummer/123456/brev/1");
-    await expect(page.getByText("Overstyring")).toHaveCount(0);
-
-    // Check all radios are unchecked
-    const radios1 = page.getByText("Utsikten fra kontoret").locator("..").locator('[type="radio"]');
-    const count1 = await radios1.count();
-    for (let i = 0; i < count1; i++) {
-      await expect(radios1.nth(i)).not.toBeChecked();
-    }
-    const radios2 = page.getByText("Den beste kaken er").locator("..").locator('[type="radio"]');
-    const count2 = await radios2.count();
-    for (let i = 0; i < count2; i++) {
-      await expect(radios2.nth(i)).not.toBeChecked();
-    }
-
-    await page.getByText("Fortsett", { exact: true }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brev\/1$/);
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.getByRole("button", { name: "Bli her", exact: true }).click();
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(2);
   });
 });
