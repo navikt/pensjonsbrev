@@ -58,8 +58,8 @@ object EndretUforetrygdPGAInntektNesteArFelles {
             }
             paragraph {
                 table(header = {
-                    column { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
-                    column(alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
+                    column(columnSpan = 7) { text(bokmal { +"Beregning" }, nynorsk { +"Berekning" }) }
+                    column(columnSpan = 3, alignment = RIGHT) { text(bokmal { +"Beløp" }, nynorsk { +"Beløp" }) }
                 })
                 {
                     row {
@@ -271,10 +271,20 @@ object EndretUforetrygdPGAInntektNesteArFelles {
                         nynorsk { +"Vedtaket er gjort etter folketrygdlova §§ 12-15 til 12-16 og 22-12" }
                     )
                 }
-                showIf(data.uforetrygd.begrensningFribelop) {
+                showIf(data.uforetrygd.begrensningFribelop and (data.sokerMottarApIlaAret or data.opphorDato.notNull())) {
+                    text(
+                        bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                        nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                    )
+                }.orShowIf(data.uforetrygd.begrensningFribelop) {
                     text(
                         bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
                         nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                    )
+                }.orShowIf(data.sokerMottarApIlaAret or data.opphorDato.notNull()) {
+                    text(
+                        bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                        nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
                     )
                 }
                 text(
@@ -469,15 +479,15 @@ object EndretUforetrygdPGAInntektNesteArFelles {
 
             paragraph {
                 text(
-                    bokmal {
-                        +"Den årlige inntekten vi vil bruke for deg i beregning av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() +
-                                ". Det gir deg rett til en årlig utbetaling på " + data.totalNettoAr.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". "
-                    },
-                    nynorsk {
-                        +"Den årlege inntekta vi vil bruke for deg i berekninga av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() +
-                                ". Det gir deg rett til ei årleg utbetaling på " + data.totalNettoAr.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". "
-                    }
+                    bokmal { +"Den årlige inntekten vi vil bruke for deg i beregning av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() + ". " },
+                    nynorsk { +"Den årlege inntekta vi vil bruke for deg i berekninga av uføretrygd er " + data.uforetrygd.inntektBruktIAvkortning.format() + ". " }
                 )
+                showIf(data.totalNetto.greaterThan(0)) {
+                    text(
+                        bokmal { +"Det gir deg rett til en månedlig utbetaling før skatt på " + data.totalNetto.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". " },
+                        nynorsk { +"Det gir deg rett til ei månadleg utbetaling før skatt på " + data.totalNetto.format() + " i uføretrygd" + ifElse(harBarnetillegg, " og barnetillegg", "") + ". " }
+                    )
+                }
             }
             showIf(data.uforetrygd.bunnfradrag.lessThan(data.uforetrygd.inntektstak)) {
                 paragraph {

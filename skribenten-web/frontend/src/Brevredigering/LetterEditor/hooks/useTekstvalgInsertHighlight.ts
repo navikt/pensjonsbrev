@@ -99,12 +99,16 @@ export function useTekstvalgInsertHighlight({
 
     const focus = findLastInsertedFocus(redigertBrev, newIds);
     if (focus) {
-      setEditorState((state) =>
-        state.focus.blockIndex === SIGNATURE_FOCUS.blockIndex &&
-        state.focus.contentIndex === SIGNATURE_FOCUS.contentIndex
-          ? state
-          : { ...state, focus },
-      );
+      setEditorState((state) => {
+        if (
+          state.focus.blockIndex === SIGNATURE_FOCUS.blockIndex &&
+          state.focus.contentIndex === SIGNATURE_FOCUS.contentIndex
+        ) {
+          return state;
+        }
+        const { selection: _selection, ...withoutSelection } = state;
+        return { ...withoutSelection, focus };
+      });
     }
 
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
