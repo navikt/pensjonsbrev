@@ -440,8 +440,8 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         assertThat(unified.status).isEqualTo(HttpStatusCode.OK)
         val unifiedDiff = mapper.readValue<DiffBrevHandler.ResponseV2.Unified>(unified.bodyAsText())
         val blockEdit = unifiedDiff.editedBlocks.getValue(0) as UnifiedDiffV2.BlockEdit.TextBlockEdit
-        assertThat(blockEdit.textEdits.getValue(0).inserts).containsExactly(UnifiedDiffV2.TextSegment(0, 6))
-        assertThat(blockEdit.textEdits.getValue(0).deletes).containsExactly(UnifiedDiffV2.DeletedTextSegment(0, 8, "original"))
+        assertThat(blockEdit.textEdits.getValue(0).segments)
+            .containsExactly(UnifiedDiffV2.TextSegment.Deleted("original"), UnifiedDiffV2.TextSegment.Inserted(0, 6))
         assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get("$basePath/v2/${original.info.id}").bodyAsText()).redigertBrev)
             .isEqualTo(original.redigertBrev)
     }

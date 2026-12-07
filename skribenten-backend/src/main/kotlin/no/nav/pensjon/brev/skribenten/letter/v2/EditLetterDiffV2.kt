@@ -113,14 +113,38 @@ data class UnifiedDiffV2(val editedBlocks: Map<Int, BlockEdit>, val deletedBlock
         ) : BlockEdit(Type.TABLE)
     }
 
-    /** A single word-level range within a still-existing piece of text. */
-    data class TextSegment(val startOffset: Int, val endOffset: Int)
+    /**
+     * One piece of a still-existing text in the unified view. [Unchanged] and [Inserted] point into the new
+     * text, and together they cover it from start to end without gaps or overlap. [Deleted] carries text that
+     * only existed in the old letter, shown where it used to be.
+     * ```
+     *   old:  "Hei gamle venn"
+     *   new:  "Hei nye venn"
+     *
+     *   segments:  Unchanged(0, 4)  Deleted("gamle")  Inserted(4, 7)  Unchanged(7, 12)
+     *   renders:   "Hei "           "gamle"           "nye"           " venn"
+     * ```
+     */
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
+    @JsonSubTypes(
+        JsonSubTypes.Type(value = TextSegment.Unchanged::class, name = "UNCHANGED"),
+        JsonSubTypes.Type(value = TextSegment.Inserted::class, name = "INSERTED"),
+        JsonSubTypes.Type(value = TextSegment.Deleted::class, name = "DELETED"),
+    )
+    sealed class TextSegment(val type: Type) {
+        enum class Type {
+            UNCHANGED, INSERTED, DELETED,
+        }
 
-    /** A single word-level range that was removed from a still-existing piece of text, carrying the removed text itself. */
-    data class DeletedTextSegment(val startOffset: Int, val endOffset: Int, val text: String)
+        data class Unchanged(val startOffset: Int, val endOffset: Int) : TextSegment(Type.UNCHANGED)
 
-    /** Word-level edits within a single, still-existing Text (Literal/Variable/NewLine) content node. */
-    data class TextEdit(val inserts: List<TextSegment>, val deletes: List<DeletedTextSegment>)
+        data class Inserted(val startOffset: Int, val endOffset: Int) : TextSegment(Type.INSERTED)
+
+        data class Deleted(val text: String) : TextSegment(Type.DELETED)
+    }
+
+    /** Edits within a single, still-existing Text (Literal/Variable/NewLine) content node, as segments in reading order. */
+    data class TextEdit(val segments: List<TextSegment>)
 
     /**
      * Edits within a content list that only ever holds Text content (TextBlock content, Item content, ColumnSpec
