@@ -51,7 +51,7 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevvelger")({
   loaderDeps: ({ search: { vedtaksId } }) => ({ vedtaksId }),
   loader: async ({ context, params: { saksId }, deps: { vedtaksId } }) => {
     context.queryClient.prefetchQuery(getBrevmetadata);
-    return await context.queryClient.ensureQueryData(getSakContext(saksId, vedtaksId));
+    return await context.queryClient.query({ ...getSakContext(saksId, vedtaksId), staleTime: "static" });
   },
   errorComponent: ({ error }) => <ApiError error={error} title="Klarte ikke hente brevmaler for saken." />,
   component: BrevvelgerPage,

@@ -26,7 +26,7 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
 
     let brevInfo: BrevInfo;
     try {
-      brevInfo = await queryClient.ensureQueryData(getBrevInfo(brevIdNum));
+      brevInfo = await queryClient.query({ ...getBrevInfo(brevIdNum), staleTime: "static" });
     } catch (error) {
       const axiosError = error as AxiosError & {
         forbidReason?: AttestForbiddenReason;
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
       throw error;
     }
 
-    const currentUser = await queryClient.ensureQueryData(getUserInfo);
+    const currentUser = await queryClient.query({ ...getUserInfo, staleTime: "static" });
     const isOriginalCreator = currentUser.navident === brevInfo.opprettetAv.id;
 
     const trackRedirect = (destinasjon: string, rolle?: string) =>
