@@ -492,8 +492,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                         showIf(yrk.inntektVedSkadetidspunktBegrunnelse.isOneOf(STDBEGR_12_17_3_1, STDBEGR_12_17_3_2)) {
                             paragraph {
                                 text(
-                                    bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + yrk.skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
-                                    nynorsk { +"Vi har fastsett skadetidspunktet ditt til " + yrk.skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
+                                    bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + yrk.skadetidspunkt.formatMonthYear() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
+                                    nynorsk { +"Vi har fastsett skadetidspunktet ditt til " + yrk.skadetidspunkt.formatMonthYear() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
                                 )
                                 showIf(yrk.inntektVedSkadetidspunktBegrunnelse.equalTo(STDBEGR_12_17_3_2)) {
                                     text(
