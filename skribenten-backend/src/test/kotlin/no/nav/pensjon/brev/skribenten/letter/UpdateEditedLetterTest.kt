@@ -684,6 +684,17 @@ class UpdateRenderedLetterTest {
     }
 
     @Test
+    fun `pending REMOVED_IN_RENDERED blocks are not included in markup`() {
+        val edited = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "Første") }
+            paragraph(id = 2, decision = pendingMissingFromRendered) { literal(id = 21, text = "Andre") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+
+        assertEquals(listOf(2, 3), edited.toMarkup().blocks.map { it.id })
+    }
+
+    @Test
     fun `no block is NEW_IN_RENDERED without a previous render`() {
         val next = letter(
             ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),

@@ -340,9 +340,12 @@ fun Edit.Letter.toMarkup(): LetterMarkup =
     LetterMarkupImpl(
         title = title.text.toMarkup(),
         sakspart = sakspart,
-        blocks = blocks.map { it.toMarkup() },
+        blocks = blocks.filterNot { it.erFjernetFraMalUtenAvgjoerelse() }.map { it.toMarkup() },
         signatur = signatur,
     )
+
+private fun Edit.Block.erFjernetFraMalUtenAvgjoerelse(): Boolean =
+    decision?.type == Edit.Block.DecisionRequest.Type.REMOVED_IN_RENDERED && decision?.status == Edit.Block.DecisionRequest.Decision.PENDING
 
 fun Edit.Attachment.toMarkup(): LetterMarkup.Attachment =
     LetterMarkupImpl.AttachmentImpl(
