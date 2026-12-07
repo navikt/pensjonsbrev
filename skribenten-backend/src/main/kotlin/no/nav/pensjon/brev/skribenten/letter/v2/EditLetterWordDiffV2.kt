@@ -43,34 +43,24 @@ class EditLetterWordDiffV2 {
     internal class Alignment(oldLetter: EditV2.Letter, newLetter: EditV2.Letter) {
         val old = LetterTokensV2.of(oldLetter)
         val new = LetterTokensV2.of(newLetter)
-        val oldMatch = IntArray(old.tokens.size) { -1 }
-        val newMatch = IntArray(new.tokens.size) { -1 }
+        val oldMatch = IntArray(old.tokens.size) { UNMATCHED }
+        val newMatch = IntArray(new.tokens.size) { UNMATCHED }
 
         init {
             // Whitespace is left out of the diff itself. Otherwise a single matching space would count as
             // much as a matching word, and "foo bar" -> "foo  bar " could keep a space instead of "bar".
             //
-            // The edit script only lists what was deleted and inserted. Walk both token lists side by side,
-            // skipping those, and every pair of tokens left over is a match.
+            // The edit script only lists what was deleted and inserted. What is left on each side is the same
+            // sequence of kept tokens, so the n-th kept old token matches the n-th kept new token.
             val oldTokens = old.tokens.indices.filterNot { old.tokens[it].isWhitespace }
             val newTokens = new.tokens.indices.filterNot { new.tokens[it].isWhitespace }
             val script = shortestEditScript(oldTokens.map { old.tokens[it] }, newTokens.map { new.tokens[it] })
             val deleted = script.deletes.mapTo(HashSet()) { it.position }
             val inserted = script.inserts.mapTo(HashSet()) { it.position }
-            var i = 0
-            var j = 0
-            while (i < oldTokens.size || j < newTokens.size) {
-                when {
-                    i in deleted -> i++
-                    j in inserted -> j++
-                    else -> {
-                        oldMatch[oldTokens[i]] = newTokens[j]
-                        newMatch[newTokens[j]] = oldTokens[i]
-                        i++
-                        j++
-                    }
-                }
-            }
+            val keptOld = oldTokens.filterIndexed { position, _ -> position !in deleted }
+            val keptNew = newTokens.filterIndexed { position, _ -> position !in inserted }
+            keptOld.zip(keptNew).forEach { (i, j) -> match(i, j) }
+
             slideStartTokens(old, oldMatch, newMatch)
             slideStartTokens(new, newMatch, oldMatch)
             matchWhitespaceNextToKeptWords()
@@ -98,19 +88,25 @@ class EditLetterWordDiffV2 {
          */
         private fun slideStartTokens(side: LetterTokensV2, match: IntArray, otherMatch: IntArray) {
             var nextKept = side.tokens.size
-            for (p in side.tokens.indices.reversed()) {
-                if (match[p] < 0) continue
-                var last = nextKept - 1
-                while (last > p && side.tokens[last].isWhitespace) last--
-                if (nextKept < side.tokens.size && last > p && side.tokens[p].isStart && side.tokens[last] == side.tokens[p]) {
-                    otherMatch[match[p]] = last
-                    match[last] = match[p]
-                    match[p] = -1
-                    nextKept = last
-                } else {
-                    nextKept = p
+            side.tokens.indices.reversed().filter { match.isMatched(it) }.forEach { kept ->
+                val target = side.slideTarget(kept, nextKept)
+                if (target != null) {
+                    otherMatch[match[kept]] = target
+                    match[target] = match[kept]
+                    match[kept] = UNMATCHED
                 }
+                nextKept = target ?: kept
             }
+        }
+
+        /**
+         * The token a kept start token at [kept] can slide to: the last non-whitespace token of the unmatched run
+         * that follows it (ending at [nextKept]), if that is an equal start token. Null if there is nothing to slide to.
+         */
+        private fun LetterTokensV2.slideTarget(kept: Int, nextKept: Int): Int? {
+            if (!tokens[kept].isStart || nextKept == tokens.size) return null
+            val lastOfRun = (nextKept - 1 downTo kept + 1).firstOrNull { !tokens[it].isWhitespace }
+            return lastOfRun?.takeIf { tokens[it] == tokens[kept] }
         }
 
         /**
@@ -131,20 +127,26 @@ class EditLetterWordDiffV2 {
          * ```
          */
         private fun matchWhitespaceNextToKeptWords() {
-            for (i in old.tokens.indices) {
+            val keptWords = old.tokens.indices.filter { oldMatch.isMatched(it) && old.tokens[it].isWord }
+            keptWords.forEach { i ->
                 val j = oldMatch[i]
-                if (j < 0 || old.tokens[i].isStart || old.tokens[i].isWhitespace) continue
-                matchIfSameWhitespace(i - 1, j - 1, old.tokens[i].node, new.tokens[j].node)
-                matchIfSameWhitespace(i + 1, j + 1, old.tokens[i].node, new.tokens[j].node)
+                for (step in listOf(-1, 1)) {
+                    if (isSameUnmatchedWhitespace(i + step, j + step, old.tokens[i].node, new.tokens[j].node)) match(i + step, j + step)
+                }
             }
         }
 
-        private fun matchIfSameWhitespace(i: Int, j: Int, oldNode: Int, newNode: Int) {
-            val candidate = i in old.tokens.indices && j in new.tokens.indices && oldMatch[i] < 0 && newMatch[j] < 0
-            if (candidate && old.tokens[i].isWhitespace && old.tokens[i] == new.tokens[j] && old.tokens[i].node == oldNode && new.tokens[j].node == newNode) {
-                oldMatch[i] = j
-                newMatch[j] = i
-            }
+        private fun isSameUnmatchedWhitespace(i: Int, j: Int, oldNode: Int, newNode: Int): Boolean {
+            val oldToken = old.tokens.getOrNull(i) ?: return false
+            val newToken = new.tokens.getOrNull(j) ?: return false
+            return oldToken.isWhitespace && oldToken == newToken &&
+                !oldMatch.isMatched(i) && !newMatch.isMatched(j) &&
+                oldToken.node == oldNode && newToken.node == newNode
+        }
+
+        private fun match(i: Int, j: Int) {
+            oldMatch[i] = j
+            newMatch[j] = i
         }
 
         /**
@@ -161,20 +163,21 @@ class EditLetterWordDiffV2 {
 
         private fun changedRanges(side: LetterTokensV2, match: IntArray): List<DiffSegmentV2> = side.textNodes().flatMap { id ->
             val node = side.nodes[id]
-            val ranges = mutableListOf<DiffSegmentV2>()
-            var start = -1
-            var end = -1
-            for (t in node.firstToken + 1 until node.endToken) {
-                if (match[t] < 0) {
-                    if (start < 0) start = side.tokens[t].start
-                    end = side.tokens[t].end
-                } else if (start >= 0) {
-                    ranges += DiffSegmentV2(node.index, start, end)
-                    start = -1
-                }
-            }
-            if (start >= 0) ranges += DiffSegmentV2(node.index, start, end)
-            ranges
+            (node.firstToken + 1 until node.endToken)
+                .filterNot { match.isMatched(it) }
+                .consecutiveRuns()
+                .map { run -> DiffSegmentV2(node.index, side.tokens[run.first].start, side.tokens[run.last].end) }
         }
     }
+}
+
+internal const val UNMATCHED = -1
+
+internal fun IntArray.isMatched(token: Int): Boolean = this[token] != UNMATCHED
+
+/** Groups ascending numbers into runs of consecutive numbers: [1, 2, 3, 5, 6, 9] -> [1..3, 5..6, 9..9]. */
+private fun List<Int>.consecutiveRuns(): List<IntRange> = fold(mutableListOf()) { runs, n ->
+    val last = runs.lastOrNull()
+    if (last != null && last.last == n - 1) runs[runs.lastIndex] = last.first..n else runs += n..n
+    runs
 }

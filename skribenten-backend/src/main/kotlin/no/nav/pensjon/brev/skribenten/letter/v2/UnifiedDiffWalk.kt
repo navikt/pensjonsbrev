@@ -8,18 +8,32 @@ import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.TextOnlyEdit
 import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2.TextSegment
 
 /** A segment of a new text, plus which old text node it came from if it is deleted text. */
-private class Piece(val segment: TextSegment, val oldNode: Int)
+private class Piece(val segment: TextSegment, val oldNode: Int?)
+
+/** One step of the diff, in reading order. */
+private sealed interface Step {
+    /** A new token that is also in the old letter. */
+    data class Kept(val newToken: Int) : Step
+
+    /** A new token that is not in the old letter. */
+    data class Inserted(val newToken: Int) : Step
+
+    /** An old word or whitespace that is gone. */
+    data class DeletedText(val oldToken: Int) : Step
+
+    /** An old element that is gone together with everything inside it. */
+    data class DeletedNode(val oldNode: Int) : Step
+}
 
 /**
  * Builds the unified view: the new letter, plus what was deleted and where to show it.
  *
- * It walks through the old and new tokens once, in step. At every point there are three cases:
- *  - the old token was deleted: handle it, and move on in the old letter
- *  - otherwise, the new token was inserted: handle it, and move on in the new letter
- *  - otherwise, the two tokens are a kept pair: move on in both
+ * It happens in two parts:
+ *  1. [steps] reads the alignment as a sequence of [Step]s in reading order: kept, inserted, or deleted.
+ *  2. Each step is placed in the new letter: kept and inserted tokens open elements and fill in their
+ *     text, and deleted content goes into the element that is open at that point.
  *
- * Deletes are handled before inserts, so removed text ends up in front of the text that replaced it.
- * Because the walk follows reading order, everything is emitted where it belongs, without having to
+ * Because the steps follow reading order, everything is emitted where it belongs, without having to
  * calculate positions afterwards.
  *
  * Example:
@@ -36,9 +50,6 @@ internal class UnifiedDiffWalk(alignment: EditLetterWordDiffV2.Alignment) {
     private val new = alignment.new
     private val oldMatch = alignment.oldMatch
     private val newMatch = alignment.newMatch
-    private val keptBefore = IntArray(old.tokens.size + 1).also { count ->
-        old.tokens.indices.forEach { count[it + 1] = count[it] + if (oldMatch[it] >= 0) 1 else 0 }
-    }
     private val editedBlocks = mutableMapOf<Int, MutableBlockEdit>()
     private val deletedBlocks = mutableMapOf<Int, MutableList<EditV2.Block>>()
     private val segments = mutableMapOf<Int, MutableList<Piece>>()
@@ -48,31 +59,76 @@ internal class UnifiedDiffWalk(alignment: EditLetterWordDiffV2.Alignment) {
     private val waitingText = mutableMapOf<Pair<Level, Any?>, MutableList<Int>>()
 
     fun build(): UnifiedDiffV2 {
-        var i = 0
-        var j = 0
-        while (i < old.tokens.size || j < new.tokens.size) {
-            when {
-                i < old.tokens.size && oldMatch[i] < 0 -> i = deleted(i)
-                j < new.tokens.size && newMatch[j] < 0 -> newToken(j++, inserted = true)
-                else -> {
-                    newToken(j++, inserted = false)
-                    i++
-                }
+        steps().forEach { step ->
+            when (step) {
+                is Step.Kept -> newToken(step.newToken, inserted = false)
+                is Step.Inserted -> newToken(step.newToken, inserted = true)
+                is Step.DeletedText -> deleteText(step.oldToken)
+                is Step.DeletedNode -> deleteNode(step.oldNode)
             }
         }
         check(waitingNodes.isEmpty() && waitingText.isEmpty()) { "Deleted content without a place in the new letter" }
 
-        segments.forEach { (node, pieces) ->
-            if (pieces.any { it.segment !is TextSegment.Unchanged }) {
+        segments
+            .filterValues { pieces -> pieces.any { it.segment !is TextSegment.Unchanged } }
+            .forEach { (node, pieces) ->
                 val (edit, position) = textOnlyEditFor(new.nodes[node].index)
                 edit.textEdits[position] = TextEdit(pieces.map { it.segment })
             }
-        }
         return UnifiedDiffV2(
             editedBlocks = editedBlocks.mapValues { it.value.build() },
             deletedBlocks = deletedBlocks.mapValues { it.value.toList() },
         )
     }
+
+    /**
+     * Goes through the old and new tokens together, one step at a time:
+     *  - the next old token is unmatched: it was deleted, move on in the old letter
+     *  - otherwise, the next new token is unmatched: it was inserted, move on in the new letter
+     *  - otherwise, the two tokens are a kept pair: move on in both
+     *
+     * Deletes come before inserts, so removed text ends up in front of the text that replaced it.
+     *
+     * An unmatched start token is one of two things:
+     *  - an element with nothing kept inside it: the whole element was deleted, and everything inside it is
+     *    skipped.
+     *  - an element that still has kept content inside it: the element was merged into the one before it
+     *    (e.g. two paragraphs joined). No step is emitted for this yet; this is the place to emit a
+     *    "joined here" step once there is a way to show it.
+     * ```
+     *   old:  P "Hei"  P "Borte"  P "du der"          new:  P "Hei du der"
+     *
+     *   Start(P "Borte")    nothing kept inside    -> DeletedNode
+     *   Start(P "du der")   "du der" is kept       -> merged, no step
+     * ```
+     */
+    private fun steps(): Sequence<Step> = sequence {
+        var i = 0
+        var j = 0
+        while (i < old.tokens.size || j < new.tokens.size) {
+            when {
+                i < old.tokens.size && !oldMatch.isMatched(i) -> {
+                    val token = old.tokens[i]
+                    when {
+                        !token.isStart -> yield(Step.DeletedText(i++))
+                        hasKeptContent(token.node) -> i++
+                        else -> {
+                            yield(Step.DeletedNode(token.node))
+                            i = old.nodes[token.node].endToken
+                        }
+                    }
+                }
+                j < new.tokens.size && !newMatch.isMatched(j) -> yield(Step.Inserted(j++))
+                else -> {
+                    yield(Step.Kept(j++))
+                    i++
+                }
+            }
+        }
+    }
+
+    private fun hasKeptContent(oldNode: Int): Boolean =
+        old.nodes[oldNode].let { node -> (node.firstToken + 1 until node.endToken).any { oldMatch.isMatched(it) } }
 
     /** A kept or inserted new token: a start token opens that element, a text token is added to its text. */
     private fun newToken(j: Int, inserted: Boolean) {
@@ -82,34 +138,6 @@ internal class UnifiedDiffWalk(alignment: EditLetterWordDiffV2.Alignment) {
             inserted -> append(token.node, TextSegment.Inserted(token.start, token.end))
             else -> append(token.node, TextSegment.Unchanged(token.start, token.end))
         }
-    }
-
-    /**
-     * A deleted old token. Returns where to continue in the old letter.
-     *
-     *  - Deleted text goes into the new text it now belongs to.
-     *  - The start of an element with nothing kept inside it: the whole element was deleted. It is placed
-     *    in the new letter, and everything inside it is skipped.
-     *  - The start of an element that still has kept content inside it: the element was merged into the
-     *    one before it (e.g. two paragraphs joined). Nothing is shown for this yet; this is the place to
-     *    emit a "joined here" marker once there is a way to show it.
-     * ```
-     *   old:  P "Hei"  P "Borte"  P "du der"          new:  P "Hei du der"
-     *
-     *   Start(P "Borte")    nothing kept inside    -> whole paragraph shown as deleted
-     *   Start(P "du der")   "du der" is kept       -> merged, nothing shown
-     * ```
-     */
-    private fun deleted(i: Int): Int {
-        val token = old.tokens[i]
-        if (!token.isStart) {
-            deleteText(i)
-            return i + 1
-        }
-        val node = old.nodes[token.node]
-        if (keptBefore[node.endToken] > keptBefore[node.firstToken]) return i + 1
-        deleteNode(token.node)
-        return node.endToken
     }
 
     /**
@@ -131,7 +159,7 @@ internal class UnifiedDiffWalk(alignment: EditLetterWordDiffV2.Alignment) {
      * Adds a segment to a new text, joining it with the previous segment if they are of the same type.
      * Deleted text from different old texts is kept apart, since those texts were not next to each other.
      */
-    private fun append(node: Int, segment: TextSegment, oldNode: Int = -1) {
+    private fun append(node: Int, segment: TextSegment, oldNode: Int? = null) {
         val pieces = segments.getValue(node)
         val previous = pieces.lastOrNull()?.segment
         val joined = when {
@@ -178,7 +206,7 @@ internal class UnifiedDiffWalk(alignment: EditLetterWordDiffV2.Alignment) {
             waitingNodes.getOrPut(parentSlot) { mutableListOf() } += id
             return
         }
-        val key = (lastChildPosition[newParent to node.level] ?: -1) + 1
+        val key = lastChildPosition[newParent to node.level]?.plus(1) ?: 0
         val parentIndex = newParent?.let { new.nodes[it].index }
         when (node.level) {
             Level.BLOCK -> deletedBlocks.getOrPut(key) { mutableListOf() }.add(node.element as EditV2.Block)

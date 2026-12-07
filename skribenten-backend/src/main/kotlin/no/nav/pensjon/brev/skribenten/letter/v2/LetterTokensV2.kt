@@ -64,6 +64,7 @@ internal class LetterTokensV2 private constructor(val tokens: List<Token>, val n
     class Token(val key: Any, val node: Int, val start: Int = 0, val end: Int = 0) {
         val isStart: Boolean get() = key is StartKey
         val isWhitespace: Boolean get() = key is TextKey && key.value.isBlank()
+        val isWord: Boolean get() = key is TextKey && !key.value.isBlank()
 
         override fun equals(other: Any?): Boolean = other is Token && key == other.key
         override fun hashCode(): Int = key.hashCode()
