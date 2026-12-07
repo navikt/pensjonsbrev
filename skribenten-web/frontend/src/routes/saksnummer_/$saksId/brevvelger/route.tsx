@@ -14,7 +14,7 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import Fuse from "fuse.js";
 import { groupBy, partition, sortBy } from "lodash";
 import { useCallback, useMemo, useState } from "react";
@@ -142,10 +142,10 @@ function Brevmaler({
   openAccordions: Record<string, boolean>;
   handleOpenAccordionChange: (categoryKey: string) => void;
 }) {
-  const templateId = useMatch({
+  const templateId = useParams({
     from: "/saksnummer_/$saksId/brevvelger/mal/$maltype/$templateId",
     shouldThrow: false,
-    select: (match) => match.params.templateId,
+    select: (params) => params.templateId,
   });
   const navigate = useNavigate({ from: "/saksnummer/$saksId/brevvelger" });
   const [searchTerm, setSearchTerm] = useState("");
@@ -330,10 +330,10 @@ function Brevmaler({
 }
 
 const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<string, LetterMetadata> }) => {
-  const kladdId = useMatch({
+  const kladdId = useParams({
     from: "/saksnummer_/$saksId/brevvelger/kladd/$kladdId",
     shouldThrow: false,
-    select: (match) => match.params.kladdId,
+    select: (params) => params.kladdId,
   });
   const navigate = useNavigate({ from: Route.fullPath });
   const kladder = props.alleBrevPåSaken.filter(erBrevKladdEllerUnderRedigering);

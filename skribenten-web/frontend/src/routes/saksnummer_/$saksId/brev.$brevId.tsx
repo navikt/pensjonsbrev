@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useMatch, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
@@ -260,10 +260,10 @@ function RedigerBrev({
 }) {
   const navigate = useNavigate({ from: Route.fullPath });
   const { enhetsId } = Route.useSearch();
-  const activeVedlegg = useMatch({
+  const activeVedlegg = useParams({
     from: "/saksnummer_/$saksId/brev/$brevId/vedlegg/$vedleggId",
     shouldThrow: false,
-    select: (match) => match.params.vedleggId,
+    select: (params) => params.vedleggId,
   });
   const editorStartTime = useRef(Date.now());
   const currentUser = useUserInfo();

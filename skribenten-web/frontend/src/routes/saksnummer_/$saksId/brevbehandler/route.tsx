@@ -1,7 +1,7 @@
 import { PlusIcon } from "@navikt/aksel-icons";
 import { Box, Button, Heading, HGrid, HStack, Label, Skeleton, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
@@ -24,10 +24,10 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brevbehandler")({
 function Brevbehandler() {
   const { saksId } = Route.useParams();
   const { enhetsId, vedtaksId } = Route.useSearch();
-  const valgtBrevId = useMatch({
+  const valgtBrevId = useParams({
     from: "/saksnummer_/$saksId/brevbehandler/brev/$brevId",
     shouldThrow: false,
-    select: (match) => match.params.brevId,
+    select: (params) => params.brevId,
   });
   const navigate = useNavigate({ from: Route.fullPath });
   const [modalÅpen, setModalÅpen] = useState<boolean>(false);

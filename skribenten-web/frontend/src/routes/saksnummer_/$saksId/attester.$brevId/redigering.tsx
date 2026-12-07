@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
 import { BodyShort, Box, Button, Heading, Label, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useMatch, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -172,10 +172,10 @@ const VedtakWrapper = () => {
 
 const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => void }) => {
   const navigate = useNavigate({ from: Route.fullPath });
-  const activeVedlegg = useMatch({
+  const activeVedlegg = useParams({
     from: "/saksnummer_/$saksId/attester/$brevId/redigering/vedlegg/$vedleggId",
     shouldThrow: false,
-    select: (match) => match.params.vedleggId,
+    select: (params) => params.vedleggId,
   });
   const { editorState, redigertBrev, setEditorState, saveLetterOperation, registerSaveErrorReset, savePendingChanges } =
     useManagedLetterEditorContext();
