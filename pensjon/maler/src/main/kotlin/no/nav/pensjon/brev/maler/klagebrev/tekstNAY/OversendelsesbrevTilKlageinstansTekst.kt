@@ -525,7 +525,7 @@ object OversendelsesbrevTilKlageinstansTekst {
                     +fritekst("xx/40") + "."
                 })
             }
-            paragraph { text(bokmal { +fritekst("Ved bruk av unntaksreglene, se verktøykassen") }) }
+            paragraph { text(bokmal { +fritekst("Forklar unntaksreglene dersom aktuelt") }) }
 
             includePhrase(KlippInnFraVedtak)
         }
