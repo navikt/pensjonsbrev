@@ -87,6 +87,21 @@ fun Route.sakBrev() =
                 apiRespond(dto2ApiService, brev)
             }.kreverMarkupVersjon(MarkupVersjon.V1)
 
+            get("/flett") {
+                val brevId = call.parameters.brevId()
+                val sak: Fagsak = call.attributes[SakKey]
+
+                val brev = hentBrev(
+                    HentBrevHandler.Request(
+                        brevId = brevId,
+                        saksId = sak.saksId,
+                        reserverForRedigering = false,
+                    )
+                )
+
+                apiRespond(dto2ApiService, brev)
+            }.kreverMarkupVersjon(MarkupVersjon.V1)
+
             val oppdaterBrev: OppdaterBrevHandler by app.dependencies
             val observability: BrevoppdateringObservability by app.dependencies
             put {
