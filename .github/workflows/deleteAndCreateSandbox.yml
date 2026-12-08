@@ -2,7 +2,8 @@ name: 'Delete and create new Sandbox-branch'
 
 on:
   schedule:
-    - cron: "0 5 * * 1"
+    - cron: "0 6 * * 1"
+      timezone: "Europe/Oslo"
   workflow_dispatch:
 
 jobs:
@@ -15,36 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Delete branch
-        uses: dawidd6/action-delete-branch@d1efac9a6f7a9b408d4e8ff663a99c1fbac17b3f # v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branches: sandbox
-          soft_fail: true
-
-      - name: Create branch
-        uses: peterjgrainger/action-create-branch@4b81ce657e255acd677cc6c55c9c763654be3aef # v4.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          branch: 'sandbox'
-
-      - name: Add SANDBOX.md
-        run: 'printf " # This \"dummy\" file belongs to the \"sandbox\" git branch. \n\nDo not move or delete this file! It is here to detect whether changes \nhave been included from the \"sandbox\" git branch or not.\n\nThis is to prevent changes from the sandbox branch to end up\nin the main branch." > .github/SANDBOX.md'
+      - name: Recreate sandbox branch from current ref
         shell: bash
-
-      - name: commit changed files
-        uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8 # v11.1.1
-        with:
-          new_branch: sandbox
-          message: "Created SANDBOX.md"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: push code to sandbox
-        run: git push origin HEAD:sandbox
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sandbox
+          printf " # This \"dummy\" file belongs to the \"sandbox\" git branch. \n\nDo not move or delete this file! It is here to detect whether changes \nhave been included from the \"sandbox\" git branch or not.\n\nThis is to prevent changes from the sandbox branch to end up\nin the main branch." > .github/SANDBOX.md
+          git add .github/SANDBOX.md
+          git commit -m "Created SANDBOX.md"
+          git push --force origin sandbox
 
   call-buildAndDeploySandbox:
     needs: createNewSandbox
