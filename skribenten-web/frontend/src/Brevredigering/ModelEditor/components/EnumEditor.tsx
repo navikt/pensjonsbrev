@@ -4,7 +4,6 @@ import { Controller, useFormContext } from "react-hook-form";
 import { type TEnum } from "~/types/brevbakerTypes";
 
 import { missingEnum } from "../validation";
-import { convertFieldToReadableLabel } from "./utils";
 
 export const EnumEditor = ({
   fieldName,
@@ -27,7 +26,7 @@ export const EnumEditor = ({
         <RadioGroup
           {...field}
           error={fieldState.error?.message}
-          legend={spec.displayText ?? convertFieldToReadableLabel(fieldName)}
+          legend={spec.displayText ?? fieldName}
           name={fieldName}
           onChange={(value) => {
             field.onChange(value);

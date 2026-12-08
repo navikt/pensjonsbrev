@@ -2,7 +2,7 @@ import { Switch, TextField } from "@navikt/ds-react";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 
-import { convertFieldToReadableLabel, type EditableScalar } from "~/Brevredigering/ModelEditor/components/utils";
+import { type EditableScalar } from "~/Brevredigering/ModelEditor/components/utils";
 import { numberRules } from "~/Brevredigering/ModelEditor/validation";
 
 type ScalarEditorProps = {
@@ -48,7 +48,7 @@ const SwitchField = ({ fieldName, fieldType, submitOnChange, readOnly }: ScalarE
             readOnly={readOnly}
             size="small"
           >
-            {fieldType.displayText ?? convertFieldToReadableLabel(fieldName)}
+            {fieldType.displayText ?? fieldName}
           </Switch>
         )}
       />
@@ -88,7 +88,7 @@ const AutoSavingTextField = ({ fieldName, fieldType, submitOnChange, readOnly }:
           autoComplete="off"
           error={fieldState.error?.message}
           inputMode={isNumber ? "numeric" : undefined}
-          label={fieldType.displayText ?? convertFieldToReadableLabel(fieldName)}
+          label={fieldType.displayText ?? fieldName}
           onChange={(e) => {
             field.onChange(e.target.value || null);
             if (isNumber) void trigger(fieldName);
