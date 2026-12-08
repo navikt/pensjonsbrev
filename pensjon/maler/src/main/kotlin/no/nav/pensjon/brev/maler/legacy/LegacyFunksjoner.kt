@@ -124,8 +124,8 @@ fun Expression<PEgruppe10>.aars_trygdetid(): Expression<String> {
 
 fun Expression<PEgruppe10>.ut_ikke(): Expression<String> {
     val erEngelsk = Expression.FromScope.Language.equalTo(English.expr())
-    val erBokmal = Expression.FromScope.Language.equalTo(Nynorsk.expr())
-    val erNynorsk = Expression.FromScope.Language.equalTo(Bokmal.expr())
+    val erBokmal = Expression.FromScope.Language.equalTo(Bokmal.expr())
+    val erNynorsk = Expression.FromScope.Language.equalTo(Nynorsk.expr())
     return ifElse(
         vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggserkull_btsbnetto().equalTo(vedtaksdata_beregningsdata_beregning_beregningytelsekomp_barnetilleggserkull_btsbbrutto()),
         ifElse(erEngelsk,"not ".expr(), ifElse(erBokmal,"ikke ".expr(), ifElse(erNynorsk,"ikkje ".expr(), "".expr()))),
