@@ -14,7 +14,7 @@ export const hasMissingEnumChoices = (specification: Record<string, FieldType>, 
     return value == null || (typeof value === "string" && value.trim().length === 0);
   });
 
-export async function hasMissingTekstvalg(
+export async function kontrollerTekstvalg(
   queryClient: QueryClient,
   saksId: string,
   brevInfo: BrevInfo,
@@ -28,13 +28,19 @@ export async function hasMissingTekstvalg(
   const valgType = findSaksbehandlerValgTypeName(specification);
   const fields = valgType ? specification.types[valgType] : undefined;
   if (valgType && !fields) throw new Error("Mangler modellspesifikasjon for saksbehandlervalg");
-  if (!fields || Object.keys(fields).length === 0) return false;
 
   const cached = cachedBrev ?? queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brevInfo.id));
   const brev = await getBrev.queryFn(saksId, brevInfo.id, false);
+  if (!fields || Object.keys(fields).length === 0) {
+    return { harUbesvarteValg: false, redigertBrevHash: brev.redigertBrevHash };
+  }
+
   const usage = brev.propertyUsage ?? (kanGjenbrukePropertyUsage(cached, brev) ? cached.propertyUsage : undefined);
   const relevantFields = filterModelSpecificationByPropertyUsage(fields, usage ?? undefined, valgType) ?? fields;
-  return hasMissingEnumChoices(relevantFields, brev.saksbehandlerValg);
+  return {
+    harUbesvarteValg: hasMissingEnumChoices(relevantFields, brev.saksbehandlerValg),
+    redigertBrevHash: brev.redigertBrevHash,
+  };
 }
 
 // The cached propertyUsage is only valid for the same, unchanged letter.

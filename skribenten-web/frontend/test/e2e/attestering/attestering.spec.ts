@@ -290,7 +290,7 @@ test.describe("attestering", () => {
     expect(sendRequests).toBe(1);
   });
 
-  test("sender ikke brevet hvis det ble endret mens tekstvalgene ble kontrollert", async ({ page }) => {
+  test("sender ikke en nyere brevversjon enn den attestanten har forhåndsvist", async ({ page }) => {
     const specification = JSON.parse(
       readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
     );
@@ -302,7 +302,7 @@ test.describe("attestering", () => {
       propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
     };
     let attesteringRequests = 0;
-    const kontroll = Promise.withResolvers<void>();
+    let pdfRequests = 0;
     let sendRequests = 0;
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) => {
       attesteringRequests++;
@@ -313,32 +313,32 @@ test.describe("attestering", () => {
     await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
       route.fulfill({ json: specification }),
     );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
-      await kontroll.promise;
-      return route.fulfill({ json: cachedBrev });
-    });
-    const pdfBase64 = readFileSync("test/e2e/fixtures/helloWorldPdf.txt", "base64");
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering/pdf", (route) =>
-      route.fulfill({ json: { pdf: pdfBase64, rendretBrevErEndret: false } }),
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
+      route.fulfill({ json: { ...cachedBrev, redigertBrevHash: "hash-2" } }),
     );
+    const pdfBase64 = readFileSync("test/e2e/fixtures/helloWorldPdf.txt", "base64");
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering/pdf", (route) => {
+      pdfRequests++;
+      return route.fulfill({ json: { pdf: pdfBase64, rendretBrevErEndret: false } });
+    });
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
       sendRequests++;
       return route.fulfill({ json: { journalpostId: 9908, error: null } });
     });
 
     await page.goto("/saksnummer/123456/attester/1/forhandsvisning?enhetsId=0001");
+    await expect(page.getByRole("button", { name: "Send brev" })).toBeEnabled();
     await page.getByRole("button", { name: "Send brev" }).click();
-    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    const kontrollResponse = page.waitForResponse("**/sak/123456/brev/1?reserver=false");
+    const refreshedPdf = page.waitForResponse("**/sak/123456/brev/1/attestering/pdf");
     await page.getByRole("button", { name: "Ja, send brevet" }).click();
-    await kontrollRequest;
+    await kontrollResponse;
 
-    const endretBrev = page.waitForResponse("**/sak/123456/brev/1/attestering?reserver=true");
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("visibilitychange")));
-    await endretBrev;
-    kontroll.resolve();
-
+    await refreshedPdf;
     await expect(page.getByText("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.")).toBeVisible();
     await expect(page).toHaveURL(/\/attester\/1\/forhandsvisning/);
+    expect(attesteringRequests).toBe(2);
+    expect(pdfRequests).toBe(2);
     expect(sendRequests).toBe(0);
   });
 
@@ -353,6 +353,9 @@ test.describe("attestering", () => {
       }
       return route.fallback();
     });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
+      route.fulfill({ json: defaultBrev }),
+    );
 
     await page.goto("/saksnummer/123456/attester/1/redigering");
     await expect(page.getByText("Underskrift")).toBeVisible();
