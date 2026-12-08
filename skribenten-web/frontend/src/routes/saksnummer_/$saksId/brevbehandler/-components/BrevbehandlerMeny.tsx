@@ -29,7 +29,7 @@ import {
   oppdaterFoersteside,
   veksleKlarStatus,
 } from "~/api/sak-api-endpoints";
-import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { useEndreMottaker } from "~/hooks/useEndreMottaker";
@@ -196,7 +196,8 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
       setTekstvalgError(undefined);
       if (klar) {
         try {
-          if (await hasMissingTekstvalg(queryClient, props.saksId, props.brev)) {
+          const kontroll = await kontrollerTekstvalg(queryClient, props.saksId, props.brev);
+          if (kontroll.harUbesvarteValg) {
             setTekstvalgError("Du må svare på alle tekstvalg før brevet kan gjøres klart.");
             return null;
           }

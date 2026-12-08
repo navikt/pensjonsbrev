@@ -8,7 +8,7 @@ import { useState } from "react";
 import { attesteringBrevKeys, getBrevAttestering } from "~/api/brev-queries";
 import { hentPdfForAttestering, sendBrev } from "~/api/sak-api-endpoints";
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
-import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { distribusjonstypeTilText } from "~/components/kvitterteBrev/KvitterteBrevUtils";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
@@ -248,7 +248,16 @@ const SendBrevModal = (props: {
       if (!cachedBrevData || props.pdfStatus !== "ready") return;
       setSendError(undefined);
       try {
-        if (await hasMissingTekstvalg(queryClient, props.saksId, cachedBrevData.info, cachedBrevData)) {
+        const kontroll = await kontrollerTekstvalg(queryClient, props.saksId, cachedBrevData.info, cachedBrevData);
+        if (kontroll.redigertBrevHash !== cachedBrevData.redigertBrevHash) {
+          await queryClient.invalidateQueries({
+            queryKey: attesteringBrevKeys.id(Number(props.brevId)),
+            exact: true,
+          });
+          setSendError("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.");
+          return;
+        }
+        if (kontroll.harUbesvarteValg) {
           setSendError("Brevet mangler svar på tekstvalg. Be saksbehandler fylle dem ut før brevet sendes.");
           return;
         }
