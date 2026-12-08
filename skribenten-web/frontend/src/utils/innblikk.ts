@@ -75,8 +75,8 @@ let identifiedSporing: SporingApi | undefined;
 let identifiedId: string | undefined;
 const MAX_PENDING_EVENTS = 100;
 
-export function captureInnblikkVisit(): InnblikkVisit | undefined {
-  return activeRecorder?.currentVisit();
+export function captureInnblikkVisit(pathname?: string): InnblikkVisit | undefined {
+  return activeRecorder?.currentVisit(pathname);
 }
 
 export const trackEvent = (
@@ -157,14 +157,19 @@ function identify(id: string): void {
 }
 
 function createEventRecorder(resolvePath: ResolveInnblikkPath) {
+  const initialVisit = { url: location.origin + location.pathname, referrer: document.referrer };
   let visit: InnblikkVisit | undefined;
   let timer: { name: RouteDurationEvent; startedAt: number } | undefined;
   let pending: RecordedEvent[] | undefined = [];
   const owned = new WeakSet<InnblikkPayload>();
   let previous: Promise<unknown> = Promise.resolve();
 
-  function contextAt(url = location.origin + location.pathname): InnblikkVisit {
-    return visit?.url === url ? visit : { url, referrer: visit?.url ?? document.referrer };
+  function contextAt(url: string): InnblikkVisit {
+    return visit?.url === url ? visit : { url, referrer: visit?.url ?? initialVisit.referrer };
+  }
+
+  function currentVisit(pathname?: string): InnblikkVisit {
+    return pathname === undefined ? (visit ?? initialVisit) : contextAt(location.origin + pathname);
   }
 
   function send(event: RecordedEvent) {
@@ -188,7 +193,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
     // Keep the SDK's named click events, but discard its timer-based pageviews.
     const recorded = owned.delete(payload);
     if (type === "event" && !payload.name && !recorded) return false as const;
-    const captured = recorded ? payload : { ...payload, ...contextAt() };
+    const captured = recorded ? payload : { ...payload, ...currentVisit() };
     const id = getOrCreateUserId();
     if (type !== "identify" && id) {
       identify(id);
@@ -207,7 +212,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
 
   return {
     preparePayload,
-    currentVisit: () => visit ?? contextAt(),
+    currentVisit,
     recordVisit(publicHref: string, durationEvent?: RouteDurationEvent) {
       // Child visits update the URL and referrer without restarting the parent route's timer.
       if (timer?.name !== durationEvent) {
@@ -228,7 +233,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
       visit = contextAt(url);
       record(visit);
     },
-    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData, eventVisit = contextAt()) {
+    recordNamedEvent(name: InnblikkEventName, data?: InnblikkEventData, eventVisit = currentVisit()) {
       record({
         ...eventVisit,
         name,

@@ -321,6 +321,38 @@ describe("hendelser under lasting av sporingsskriptet", () => {
     return document.getElementById("skribenten-innblikk-sporing") as HTMLScriptElement;
   }
 
+  it("bruker siste fullførte besøk for UI-hendelser mens nettleseren viser neste URL", async () => {
+    resolvePath.mockImplementation(async (value) => value);
+    const script = startLoading();
+    const { received } = installSdk();
+    script.dispatchEvent(new Event("load"));
+    const onVisit = subscribe.mock.calls[0][0];
+    const editor = "/saksnummer/123/brev/1";
+    const next = "/saksnummer/456/brevvelger";
+    onVisit("/personvern");
+    onVisit(editor);
+    history.replaceState(null, "", next);
+
+    trackEvent("tekst limt inn");
+    const editorVisit = { url: location.origin + editor, referrer: `${location.origin}/personvern` };
+    expect(received.mock.lastCall?.[0]).toMatchObject({ name: "tekst limt inn", ...editorVisit });
+    expect(
+      await globalThis.sanitizeSkribentenInnblikkPayload?.("event", {
+        ...payload,
+        url: location.href,
+        name: "klikk i editor",
+      }),
+    ).toMatchObject(editorVisit);
+
+    onVisit(next);
+    trackEvent("brev opprettet");
+    expect(received.mock.lastCall?.[0]).toMatchObject({
+      name: "brev opprettet",
+      url: location.origin + next,
+      referrer: editorVisit.url,
+    });
+  });
+
   it("beholder vedleggets URL og henvisningsside etter ny navigasjon og forsinket skriptlasting", () => {
     const script = startLoading();
     const onVisit = subscribe.mock.calls[0][0];
