@@ -1,7 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.pdf
 
 import no.nav.pensjon.brev.api.model.LetterResponse
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.HentP1DataHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
@@ -14,9 +13,6 @@ import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
-import no.nav.pensjon.brev.skribenten.foerstesidegenerator.PDFMerger
-import no.nav.pensjon.brev.skribenten.letter.updateEditedAttachment
-import no.nav.pensjon.brev.skribenten.letter.updateEditedLetter
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.vedlegg.P1RedigerbarDto
@@ -59,7 +55,7 @@ class BrevPdfService(
         ).let {
             leggVedPDFVedlegg(pdfVedlegg, pesysBrevdata, it, brev)
         }.let { rendretBrev ->
-            if (Features.foersteside.isEnabled() && brev.leggVedFoersteside == true) {
+            if (brev.leggVedFoersteside == true) {
                 genererFoersteside(brev, fagsak, rendretBrev) ?: return Outcome.failure(IngenFoersteside(brev.id.value))
             } else {
                 rendretBrev
@@ -92,13 +88,13 @@ class BrevPdfService(
     // Grunnen til at vi kun sjekker blocks er at det er kun om det er endringer i selve innholdet at saksbehandler trenger å ta stilling til det.
     private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
         brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
-            brev.redigertBrev.updateEditedLetter(rendretBrev.markup).blocks != brev.redigertBrev.blocks
+            brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
         } || rendredeVedleggErEndret(brev, pesysBrevdata)
 
     private suspend fun rendredeVedleggErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
         brevmalService.renderRedigerteVedlegg(brev, pesysBrevdata).any { (vedleggId, rendretVedlegg) ->
             val lagret = brev.hentRedigertVedlegg(vedleggId)
-            lagret != null && lagret.updateEditedAttachment(rendretVedlegg).blocks != lagret.blocks
+            lagret != null && lagret.innholdEndresAv(rendretVedlegg)
         }
 
     private fun leggVedPDFVedlegg(
@@ -133,7 +129,7 @@ class BrevPdfService(
             tema = fagsak.tema,
         )
     )?.asSuccess()?.value?.let { foersteside ->
-        PDFMerger.merge(rendretBrev, foersteside.foersteside)
+        pdfVedleggAppender.leggPaaFoersteside(rendretBrev, foersteside.foersteside)
     }
 
     private fun BrevdataResponse.Data.medP1Data(p1: P1RedigerbarDto): Api.GeneriskBrevdata = brevdata.apply { put(P1_VEDLEGG_KEY, p1) }

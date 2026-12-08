@@ -1,4 +1,13 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering
+
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV2
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
+import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.FeilMarkupVersjonException
+import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
@@ -7,6 +16,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
+import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.Edit.ParagraphContent.Text.Literal
 import no.nav.pensjon.brev.skribenten.letter.editedLetter
 import no.nav.pensjon.brev.skribenten.letter.letter
@@ -16,16 +26,50 @@ import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brev.skribenten.model.VedtaksId
+import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringTestTelemetry
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.BlockImpl.ParagraphImpl
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.LiteralImpl
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.VariableImpl
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
     private val nyttRedigertBrev = editedLetter {
         paragraph(id = 1) { literal(id = 1, text = "red pill", editedText = "blue pill") }
+    }
+
+    @Test
+    suspend fun `oppdateringsscope maaler fasene og bevarer lagrede valg brev og hash`() {
+        BrevoppdateringTestTelemetry().use { telemetry ->
+            val original = opprettBrev().resultOrFail()
+            val choices = SaksbehandlervalgMap().apply { put("valg", SaksbehandlervalgVerdi.Boolean(false)) }
+            val updated = telemetry.observer.observer(false) {
+                oppdaterBrev(original.info.id, nyeSaksbehandlerValg = choices, nyttRedigertbrev = nyttRedigertBrev)
+            }.resultOrFail()
+            val stored = hentBrev(original.info.id).resultOrFail()
+
+            assertThat(stored.saksbehandlerValg).isEqualTo(choices)
+            assertThat(stored.redigertBrev).isEqualTo(updated.redigertBrev)
+            assertThat(stored.redigertBrevHash).isEqualTo(updated.redigertBrevHash)
+            assertThat(brevbakerService.renderMarkupKall).hasSize(2)
+
+            assertThat(telemetry.exporter.finishedSpanItems.map { it.name }).contains(
+                "skribenten.brev.update",
+                "skribenten.brev.update.reservation_transaction",
+                "skribenten.brev.update.reservation_block",
+                "skribenten.brev.update.editing_transaction",
+                "skribenten.brev.update.editing_block",
+                "skribenten.brev.update.apply_values",
+                "skribenten.brev.update.fetch_letter_data",
+                "skribenten.brev.update.render_letter",
+                "skribenten.brev.update.merge_letter",
+                "skribenten.brev.update.render_attachments",
+                "skribenten.brev.update.merge_attachments",
+                "skribenten.brev.update.build_dto",
+            )
+        }
     }
 
     @Test
@@ -48,14 +92,62 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
         )
 
         assertThat(etterSaksbehandlersEndringerOgDeretterEndringIMalen).isSuccess {
-            assertThat(it.redigertBrev.blocks).hasSize(3)
-            assertThat(it.redigertBrev.blocks[0].content).isEqualTo(listOf(Literal(2, text = "red pill", editedText = "blue pill", parentId = 1)))
-            assertThat(it.redigertBrev.blocks[1].content).isEqualTo(listOf(Literal(4, "green pill", parentId = 3)))
-            assertThat(it.redigertBrev.blocks[2].content).isEqualTo(listOf(Literal(6, "red pill", parentId = 5)))
-            assertThat(it.redigertBrev.blocks[0].missingFromTemplate).isTrue
-            assertThat(it.redigertBrev.blocks[1].missingFromTemplate).isNotEqualTo(true)
-            assertThat(it.redigertBrev.blocks[2].missingFromTemplate).isNotEqualTo(true)
+            assertThat(it.redigertBrev.asV1().blocks).hasSize(3)
+            assertThat(it.redigertBrev.asV1().blocks[0].content).isEqualTo(listOf(Literal(2, text = "red pill", editedText = "blue pill", parentId = 1)))
+            assertThat(it.redigertBrev.asV1().blocks[1].content).isEqualTo(listOf(Literal(4, "green pill", parentId = 3)))
+            assertThat(it.redigertBrev.asV1().blocks[2].content).isEqualTo(listOf(Literal(6, "red pill", parentId = 5)))
+            assertThat(it.redigertBrev.asV1().blocks[0].decision?.status).isEqualTo(Edit.Block.DecisionRequest.Decision.PENDING)
+            assertThat(it.redigertBrev.asV1().blocks[1].decision?.type).isEqualTo(Edit.Block.DecisionRequest.Type.NEW_IN_RENDERED)
+            assertThat(it.redigertBrev.asV1().blocks[2].decision?.type).isEqualTo(Edit.Block.DecisionRequest.Type.NEW_IN_RENDERED)
         }
+    }
+
+    @Test
+    suspend fun `kan ikke oppdatere v1-brev med v2-brev`() {
+        val original = opprettBrev(reserverForRedigering = true).resultOrFail()
+
+        assertThrows<FeilMarkupVersjonException> {
+            withPrincipal(saksbehandler1Principal) {
+                oppdaterBrev(
+                    OppdaterBrevHandler.Request(
+                        brevId = original.info.id,
+                        saksId = sak1.saksId,
+                        nyttRedigertbrev = VersjonertMarkup.V2(letterV2()).toEdit(),
+                    )
+                )
+            }
+        }
+        assertThat(hentBrev(original.info.id).resultOrFail().redigertBrev).isEqualTo(original.redigertBrev)
+    }
+
+    @Test
+    suspend fun `kan ikke oppdatere v2-brev med v1-brev`() {
+        stageMarkupV2()
+        val original = opprettBrev(reserverForRedigering = true, markupVersjon = MarkupVersjon.V2).resultOrFail()
+
+        assertThrows<FeilMarkupVersjonException> {
+            oppdaterBrev(brevId = original.info.id, nyttRedigertbrev = letter.toEdit())
+        }
+        assertThat(hentBrev(original.info.id).resultOrFail().redigertBrev).isEqualTo(original.redigertBrev)
+    }
+
+    @Test
+    suspend fun `kan oppdatere v2-brev`() {
+        stageMarkupV2()
+        val original = opprettBrev(reserverForRedigering = true, markupVersjon = MarkupVersjon.V2).resultOrFail()
+        val paragraph = original.redigertBrev.asV2().blocks.single() as EditV2.Block.Paragraph
+        val literal = paragraph.content.single() as EditV2.Text.Literal
+        val redigert = original.redigertBrev.asV2().copy(
+            blocks = listOf(paragraph.copy(content = listOf(literal.copy(editedText = "blue pill")))),
+        )
+
+        val oppdatert = oppdaterBrevV2(brevId = original.info.id, nyttRedigertbrev = redigert)
+
+        assertThat(oppdatert).isSuccess {
+            assertThat(it.redigertBrev.asV2()).isEqualTo(redigert)
+            assertThat(it.redigertBrevHash).isNotEqualTo(original.redigertBrevHash)
+        }
+        assertThat(hentBrev(original.info.id).resultOrFail().redigertBrev.asV2()).isEqualTo(redigert)
     }
 
     @Test
@@ -77,7 +169,7 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(oppdatert).isSuccess {
             assertThat(it.saksbehandlerValg).isNotEqualTo(original.saksbehandlerValg)
-            assertThat(it.redigertBrev).isEqualTo(nyttRedigertBrev)
+            assertThat(it.redigertBrev.asV1()).isEqualTo(nyttRedigertBrev)
         }
     }
 
@@ -111,7 +203,7 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(oppdatert).isSuccess {
             assertThat(it.redigertBrev).isNotEqualTo(original.redigertBrev)
-            assertThat(it.redigertBrev).isEqualTo(original.redigertBrev.updateEditedLetter(freshRender))
+            assertThat(it.redigertBrev.asV1()).isEqualTo(original.redigertBrev.asV1().updateEditedLetter(freshRender, previousRender = letter.toEdit()))
         }
     }
 
@@ -141,7 +233,7 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
         )
 
         assertThat(resultat).isSuccess {
-            assertThat(it.redigertBrev).isEqualTo(nyttRedigertBrev)
+            assertThat(it.redigertBrev.asV1()).isEqualTo(nyttRedigertBrev)
         }
     }
 
@@ -219,14 +311,14 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `kan redigere signatur`() {
         val brev = opprettBrev(reserverForRedigering = true).resultOrFail()
 
-        val redigertSignatur = brev.redigertBrev.withSignaturSaksbehandler("Ny signatur")
+        val redigertSignatur = brev.redigertBrev.asV1().withSignaturSaksbehandler("Ny signatur")
 
         val result = oppdaterBrev(
             brevId = brev.info.id,
             nyttRedigertbrev = redigertSignatur,
         )
         assertThat(result).isSuccess {
-            assertThat(it.redigertBrev.signatur.saksbehandlerNavn).isEqualTo("Ny signatur")
+            assertThat(it.redigertBrev.asV1().signatur.saksbehandlerNavn).isEqualTo("Ny signatur")
         }
     }
 }

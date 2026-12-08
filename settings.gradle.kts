@@ -1,3 +1,12 @@
+pluginManagement {
+    includeBuild("gradle/settings")
+    includeBuild("gradle/build-logic")
+}
+
+plugins {
+    id("dependency-catalogs")
+}
+
 rootProject.name = "pensjonsbrev"
 
 fun publishedVersion(artifact: String): String =
@@ -37,6 +46,7 @@ include("brevbaker:pdf-bygger")
 include("brevbaker:template-model-generator")
 
 include("skribenten-backend")
+include("brevoppskrift-backend")
 
 include("pensjon:brevbaker")
 include("pensjon:maler")

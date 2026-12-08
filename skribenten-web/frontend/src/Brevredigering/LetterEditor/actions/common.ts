@@ -1,4 +1,5 @@
 import { current, type Draft, isDraft, produce } from "immer";
+import { type MouseEvent } from "react";
 
 import { MergeTarget } from "~/Brevredigering/LetterEditor/actions/merge";
 import { updateLiteralText } from "~/Brevredigering/LetterEditor/actions/updateContentText";
@@ -10,6 +11,8 @@ import {
   isParagraph,
   isTableCellIndex,
   isTextContent,
+  isVariable,
+  ZERO_WIDTH_SPACE,
 } from "~/Brevredigering/LetterEditor/model/utils";
 import { type BrevResponse } from "~/types/brev";
 import {
@@ -384,7 +387,7 @@ export function splitMixedListBlock(draft: Draft<LetterEditorState>, blockIndex:
       content: block.content,
       deletedContent: block.deletedContent,
       id: block.id,
-    }) as unknown as Content[];
+    });
     laterRunContents.unshift(removed);
   }
 
@@ -707,7 +710,6 @@ export function newTitle(args: {
     editable: true,
     deletedContent: args.deletedContent ?? [],
     content: args.content,
-    missingFromTemplate: false,
   };
 }
 
@@ -723,7 +725,6 @@ export function newParagraph(args: {
     parentId: args.parentId ?? null,
     editable: true,
     deletedContent: args.deletedContent ?? [],
-    missingFromTemplate: false,
     content: args.content,
   };
 }
@@ -919,20 +920,21 @@ export function breakOutEmptyItem(
         content: itemList.items,
         deletedContent: itemList.deletedItems,
         id: itemList.id,
-      }).map((removed) => current(removed)) as unknown as Item[];
+      }).map((removed) => (isDraft(removed) ? current(removed) : removed));
       afterListContent = [
         newItemList({ listType, editedListType, items: itemsAfter, deletedItems: [...preExistingDeletedItems] }),
       ];
     }
     // The retained list keeps the leading items (and its id).
-    beforeListContent = [current(itemList) as unknown as ItemList];
+    beforeListContent = [isDraft(itemList) ? current(itemList) : itemList];
   } else if (hasItemsAfter) {
     // Empty item was first: the original list now holds only the trailing items; reuse it as-is.
-    afterListContent = [current(itemList) as unknown as ItemList];
+    afterListContent = [isDraft(itemList) ? current(itemList) : itemList];
   }
 
   // Content surrounding the list within the same block becomes its own block on each side.
-  const snapshotContent = current(block.content) as unknown as Content[];
+  // Content created earlier in the same recipe (e.g. by paste) is plain, not a draft.
+  const snapshotContent = isDraft(block.content) ? current(block.content) : block.content;
   const contentBeforeList = snapshotContent.slice(0, contentIndex);
   const contentAfterList = snapshotContent.slice(contentIndex + 1);
 
@@ -1007,16 +1009,93 @@ export function safeIndex(index: number, array: unknown[]) {
 }
 
 export function isValidIndex(letter: EditedDocument, index: LiteralIndex) {
+  return textContentAtIndex(letter, index) !== undefined;
+}
+
+/** The position of an index within its paragraph, list item or table cell. */
+export function positionInText(index: LiteralIndex): number {
+  if (isTableCellIndex(index)) return index.cellContentIndex;
+  if (isItemContentIndex(index)) return index.itemContentIndex;
+  return index.contentIndex;
+}
+
+export function withPositionInText<T extends LiteralIndex>(index: T, position: number): T {
+  if (isTableCellIndex(index)) return { ...index, cellContentIndex: position };
+  if (isItemContentIndex(index)) return { ...index, itemContentIndex: position };
+  return { ...index, contentIndex: position };
+}
+
+export type TextParent = { content: Draft<Content[]>; deletedContent: Draft<number[]>; id: number | null };
+
+/** The paragraph, heading, list item, table cell or letter title an index points into. */
+export function textParentAt(document: Draft<EditedDocument>, index: LiteralIndex): TextParent | undefined {
+  if (index.blockIndex === TITLE_INDEX) {
+    const { title } = document;
+    return { content: title.text, deletedContent: title.deletedContent, id: null };
+  }
+  const block = document.blocks[index.blockIndex];
+  if (!block) return undefined;
+  const content = block.content[index.contentIndex];
+  if (isTableCellIndex(index)) {
+    if (!isTable(content)) return undefined;
+    const cell =
+      index.rowIndex === -1
+        ? content.header.colSpec[index.cellIndex]?.headerContent
+        : content.rows[index.rowIndex]?.cells[index.cellIndex];
+    return cell && { content: cell.text, deletedContent: cell.deletedContent, id: cell.id ?? null };
+  }
+  if (isItemContentIndex(index)) {
+    const item = isItemList(content) ? content.items[index.itemIndex] : undefined;
+    return item && { content: item.content, deletedContent: item.deletedContent, id: item.id ?? null };
+  }
+  return { content: block.content, deletedContent: block.deletedContent, id: block.id ?? null };
+}
+
+export function isValidTextOffset(content: TextContent, offset: number) {
+  return Number.isInteger(offset) && offset >= 0 && offset <= text(content).length;
+}
+
+/**
+ * A caret on a variable is before it at offset 0, and after it otherwise. Moves the caret into the literal on that
+ * side, adding an empty one when there is none, so a split or line break has text to work on. Other carets, and
+ * carets in table cells, which take neither, are returned unchanged.
+ */
+export function literalNextToVariable<T extends LiteralIndex>(
+  draft: Draft<LetterEditorState>,
+  index: T,
+  offset: number,
+): { index: T; offset: number } {
+  const parent = isTableCellIndex(index) ? undefined : textParentAt(draft.redigertBrev, index);
+  const position = positionInText(index);
+  if (!parent || !isVariable(parent.content[position])) return { index, offset };
+  if (offset === 0) {
+    const previous = parent.content[position - 1];
+    if (isLiteral(previous)) return { index: withPositionInText(index, position - 1), offset: text(previous).length };
+    addElements([newLiteral()], position, parent.content, parent.deletedContent);
+    return { index: withPositionInText(index, position), offset: 0 };
+  }
+  if (!isLiteral(parent.content[position + 1])) {
+    addElements([newLiteral()], position + 1, parent.content, parent.deletedContent);
+  }
+  return { index: withPositionInText(index, position + 1), offset: 0 };
+}
+
+export function textContentAtIndex(letter: EditedDocument, index: LiteralIndex): TextContent | undefined {
+  if (index.blockIndex === TITLE_INDEX) {
+    return isBlockContentIndex(index) ? letter.title.text[index.contentIndex] : undefined;
+  }
   const content = letter.blocks[index.blockIndex]?.content[index.contentIndex];
 
   if (isItemList(content) && isItemContentIndex(index)) {
-    return content.items[index.itemIndex]?.content[index.itemContentIndex] !== undefined;
+    return content.items[index.itemIndex]?.content[index.itemContentIndex];
   } else if (isTable(content) && isTableCellIndex(index)) {
-    return index.rowIndex >= 0
-      ? content.rows[index.rowIndex]?.cells[index.cellIndex]?.text[index.cellContentIndex] !== undefined
-      : content.header.colSpec[index.cellIndex]?.headerContent?.text[index.cellContentIndex] !== undefined;
+    const cell =
+      index.rowIndex === -1
+        ? content.header.colSpec[index.cellIndex]?.headerContent
+        : content.rows[index.rowIndex]?.cells[index.cellIndex];
+    return cell?.text[index.cellContentIndex];
   } else {
-    return isTextContent(content) && isBlockContentIndex(index);
+    return isTextContent(content) && isBlockContentIndex(index) ? content : undefined;
   }
 }
 
@@ -1056,7 +1135,7 @@ export function normalizeDeletedArrays(obj: unknown): unknown {
 }
 
 export function normalizeDocumentForComparison(obj: unknown): unknown {
-  const withoutNulls = JSON.parse(JSON.stringify(obj, (_, value) => (value === null ? undefined : value)));
+  const withoutNulls = JSON.parse(JSON.stringify(obj, (_key, value) => (value === null ? undefined : value)));
   return normalizeDeletedArrays(withoutNulls);
 }
 
@@ -1211,24 +1290,57 @@ export function findFirstUneditedFritekstFocus(letter: EditedDocument): Focus | 
   );
 }
 
-export const countMissingFromTemplateBlocks = (letter: EditedDocument): number => {
-  return letter.blocks.filter((block) => block.missingFromTemplate).length;
+export const isMissingInRendered = (block: AnyBlock): boolean =>
+  block.decision?.type === "MISSING_FROM_RENDERED" && block.decision.status === "PENDING";
+
+export const countMissingInRenderedBlocks = (letter: EditedDocument): number => {
+  return letter.blocks.filter(isMissingInRendered).length;
 };
 
 export function getBlockClassName(
   block: AnyBlock,
   isFlashHighlighted: boolean,
-  showMissingFromTemplate: boolean,
+  showMissingInRendered: boolean,
 ): string {
   const classNames: string[] = [block.type];
   if (isFlashHighlighted) {
     classNames.push("inserted-flash-block");
   }
-  if (block.missingFromTemplate && showMissingFromTemplate) {
-    classNames.push("missing-from-template-block");
+  if (isMissingInRendered(block) && showMissingInRendered) {
+    classNames.push("missing-in-rendered-block");
   }
   return classNames.join(" ");
 }
 
 export const base64ToPdfBlob = (b64: string) =>
   new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "application/pdf" });
+
+/**
+ * Cell literals are inline, so an empty one is only 1ch wide and browsers don't reliably move the caret into it
+ * when the click lands in the rest of the cell. Focuses the literal of an empty cell on such clicks.
+ */
+export function focusEmptyCellOnClick(event: MouseEvent<HTMLTableElement>) {
+  const cell = event.target as HTMLElement;
+  if (event.button !== 0 || (cell.tagName !== "TD" && cell.tagName !== "TH")) return;
+  const selection = globalThis.getSelection();
+  const host = cell.closest<HTMLElement>('[contenteditable="true"]');
+  if (!selection?.isCollapsed) return;
+  if (!host && cell.contains(document.activeElement)) return;
+  if (
+    host &&
+    document.activeElement === host &&
+    selection.anchorNode &&
+    cell.contains(selection.anchorNode) &&
+    selection.anchorNode.nodeType === Node.TEXT_NODE
+  ) {
+    return;
+  }
+  if (cell.textContent?.replaceAll(ZERO_WIDTH_SPACE, "") !== "") return;
+
+  const literal = cell.querySelector<HTMLElement>("[data-literal],[data-literal-index][contenteditable=true]");
+  const textNode = literal?.firstChild;
+  if (textNode?.nodeType !== Node.TEXT_NODE) return;
+
+  (host ?? literal)?.focus({ preventScroll: true });
+  selection.collapse(textNode, textNode.textContent?.length ?? 0);
+}

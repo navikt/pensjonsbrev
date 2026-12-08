@@ -6,18 +6,18 @@ import no.nav.pensjon.brev.api.model.TemplateDescription.Brevkontekst.*
 import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.*
-import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.FeatureToggles
+import no.nav.pensjon.brev.maler.fraser.common.Constants.KLAGE_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.KONTAKT_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KONTAKTSENTER_OPEN_HOURS
+import no.nav.pensjon.brev.maler.fraser.common.Constants.navKontaktsenterPensjon
 import no.nav.pensjon.brev.maler.fraser.common.Felles.fulltNavn
-import no.nav.pensjon.brev.maler.klagebrev.KlageOrienteringOmSaksbehandlingstidPE.Klageren.*
 import no.nav.pensjon.brev.model.Brevkategori.*
 import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType.BOLD
 import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
-import no.nav.pensjon.brev.template.dsl.expression.equalTo
-import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brev.template.saksbehandlervalg
@@ -47,8 +47,9 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
 
 
     ) {
-        val klageren = saksbehandlervalg("klageren", "Velg hvem som er Klageren:").enum<Klageren>()
-        val foreloepigVedtak = saksbehandlervalg("foreloepigVedtak", "Velg om det klages på et foreløpig vedtak (utland)").bool()
+        val harFullmektig = saksbehandlervalg("harFullmektig", "Klageren har fullmektig").bool()
+        val foreloepigVedtak = saksbehandlervalg("foreloepigVedtak", "Det klages på et foreløpig vedtak (utland)").bool()
+        val opplysninger = saksbehandlervalg("opplysninger", "Innhente opplysninger/dokumentasjon").bool()
 
         title { text(bokmal { +"Klage - " + fritekst("ytelse") + " - orientering om saksbehandlingstid" }) }
 
@@ -56,18 +57,17 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
 
             paragraph {
                 text(bokmal { +"Klageren: " }, BOLD)
-                showIf(klageren.isOneOf(BRUKER)) {
-                    text(bokmal { +felles.bruker.fulltNavn() + " " })
-                    text(bokmal { +felles.bruker.foedselsnummer.format() })
-                }.orShowIf(klageren.isOneOf(VERGEFULLMEKTIG)) {
-                    text(bokmal { +fritekst("navn / fødselsnummer") })
-                }.orShowIf(klageren.isOneOf(ADVOKATFULLMEKTIG)) {
-                    text(bokmal { +fritekst("navn / firmanavn / organisasjonsnummer") })
+                text(bokmal { +felles.bruker.fulltNavn() + " " })
+                text(bokmal { +felles.bruker.foedselsnummer.format() })
+            }
+            showIf(harFullmektig) {
+                paragraph {
+                    text(bokmal { +"Representert ved fullmektig: " }, BOLD)
+                    text(bokmal { +fritekst("Fullmektigs navn") })
                 }
             }
-
             paragraph {
-                text(bokmal { +"Klagemotpart: " })
+                text(bokmal { +"Klagemotpart: " }, BOLD)
                 text(bokmal { +"Nav familie- og pensjonsytelser" })
             }
 
@@ -80,7 +80,7 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
             }
 
             title1 { text(bokmal { +"Behandlingstid" }) }
-            showIf(foreloepigVedtak.equalTo(true)) {
+            showIf(foreloepigVedtak) {
                 paragraph {
                     text(bokmal {
                         +"Det påklagede vedtaket er et foreløpig vedtak. "
@@ -98,6 +98,36 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
                 }
             }
 
+            showIf(opplysninger) {
+                title1 { text(bokmal { +"Du må sende oss opplysninger" }) }
+                paragraph {
+                    text(bokmal {
+                        +"For å kunne ta stilling til klagen din, "
+                        +fritekst("beskriv hva vi har behov for av opplysninger/dokumentasjon") + "."
+                    })
+                }
+                paragraph {
+                    text(bokmal {
+                        +"Du kan logge deg inn på $KONTAKT_URL og sende skriftlig melding der. "
+                        +"Hvis du ønsker å ettersende dokumentasjon, kan du gå til $KLAGE_URL og trykke på " + quoted("Ettersend dokumentasjon") + " for det saken gjelder."
+                    })
+                }
+                paragraph {
+                    text(bokmal {
+                        +"Vi ber om at du sender oss opplysningene innen "
+                        +fritekst("antall") + " uker fra du mottok dette brevet. "
+                        +"Hvis det er nødvendig, kan du få lenger svarfrist ved å kontakte oss. "
+                        +"Du kan enten logge deg inn på $KONTAKT_URL og sende skriftlig forespørsel der, eller ringe oss på telefon $navKontaktsenterPensjon hverdager mellom kl. $NAV_KONTAKTSENTER_OPEN_HOURS."
+                    })
+                }
+                paragraph {
+                    text(bokmal {
+                        +"Hvis du ikke sender oss de nødvendige opplysningene innen fristen, vil klagen bli behandlet med grunnlag i "
+                        +fritekst("de opplysningene / den dokumentasjonen") + " vi har."
+                    })
+                }
+            }
+
             title1 { text(bokmal { +"Meld fra om endringer" }) }
             paragraph {
                 text(bokmal {
@@ -106,11 +136,5 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
                 })
             }
         }
-    }
-
-    enum class Klageren(override val displayText: String, override val rekkefoelge: Int) : SaksbehandlerValgEnum {
-        BRUKER("Bruker", 1),
-        VERGEFULLMEKTIG("Verge/Fullmektig", 2),
-        ADVOKATFULLMEKTIG("Advokatfirma/Fullmektig", 3)
     }
 }

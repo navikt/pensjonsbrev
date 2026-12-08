@@ -6,7 +6,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.HentBre
 import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.HentBrevForAlleSakerService
 import no.nav.pensjon.brev.skribenten.ExternalApiConfig
 import no.nav.pensjon.brev.api.model.TemplateDescription
-import no.nav.pensjon.brev.skribenten.SkribentenConfig
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MottakerType
 import no.nav.pensjon.brev.skribenten.common.Outcome
@@ -19,18 +18,18 @@ import no.nav.pensjon.brev.skribenten.routes.toLanguageCode
 import no.nav.pensjon.brev.skribenten.services.toApi
 import org.slf4j.LoggerFactory
 
+interface ExternalApiSettings {
+    val externalApi: ExternalApiConfig
+}
+
 class ExternalAPIService(
-    config: ExternalApiConfig,
+    config: ExternalApiSettings,
     private val hentBrevForAlleSaker: HentBrevForAlleSakerService,
     private val brevmalService: BrevmalService,
     private val opprettBrevHandler: OpprettBrevService,
 ) {
 
-    @Suppress("unused") // Brukes av ktor-di
-    constructor(config: SkribentenConfig, hentBrevForAlleSaker: HentBrevForAlleSakerService, brevmalService: BrevmalService, opprettBrevHandler: OpprettBrevHandler) :
-            this(config.services.externalApi, hentBrevForAlleSaker, brevmalService, opprettBrevHandler)
-
-    private val skribentenWebUrl = config.skribentenWebUrl
+    private val skribentenWebUrl = config.externalApi.skribentenWebUrl
 
     companion object {
         private val logger = LoggerFactory.getLogger(ExternalAPIService::class.java)
@@ -84,7 +83,8 @@ class ExternalAPIService(
             poststed = poststed!!,
             adresselinje1 = adresselinje1,
             adresselinje2 = adresselinje2,
-            adresselinje3 = adresselinje3
+            adresselinje3 = adresselinje3,
+            manueltAdressertTil = manueltAdressertTil,
         )
 
         MottakerType.UTENLANDSK_ADRESSE -> ExternalAPI.OverstyrtMottaker.UtenlandskAdresse(
@@ -92,7 +92,29 @@ class ExternalAPIService(
             adresselinje1 = adresselinje1!!,
             adresselinje2 = adresselinje2,
             adresselinje3 = adresselinje3,
-            landkode = landkode!!
+            landkode = landkode!!,
+            manueltAdressertTil = manueltAdressertTil,
+        )
+    }
+
+    private fun ExternalAPI.OverstyrtMottaker.toDto(): Dto.Mottaker = when (this) {
+        is ExternalAPI.OverstyrtMottaker.Samhandler -> Dto.Mottaker.samhandler(tssId)
+        is ExternalAPI.OverstyrtMottaker.NorskAdresse -> Dto.Mottaker.norskAdresse(
+            navn = navn,
+            postnummer = postnummer,
+            poststed = poststed,
+            adresselinje1 = adresselinje1,
+            adresselinje2 = adresselinje2,
+            adresselinje3 = adresselinje3,
+            manueltAdressertTil = manueltAdressertTil ?: Dto.Mottaker.ManueltAdressertTil.BRUKER,
+        )
+        is ExternalAPI.OverstyrtMottaker.UtenlandskAdresse -> Dto.Mottaker.utenlandskAdresse(
+            navn = navn,
+            adresselinje1 = adresselinje1,
+            adresselinje2 = adresselinje2,
+            adresselinje3 = adresselinje3,
+            landkode = landkode,
+            manueltAdressertTil = manueltAdressertTil ?: Dto.Mottaker.ManueltAdressertTil.BRUKER,
         )
     }
 
@@ -106,7 +128,8 @@ class ExternalAPIService(
                 avsenderEnhetsId = request.avsenderEnhetsId,
                 saksbehandlerValg = request.saksbehandlerValg ?: SaksbehandlervalgMap(),
                 statiskFagsystemBrevdata = request.statiskFagsystemBrevdata,
-                reserverForRedigering = request.reserverForRedigering ?: true
+                reserverForRedigering = request.reserverForRedigering ?: true,
+                mottaker = request.overstyrtMottaker?.toDto(),
             )
         )
 }

@@ -1,5 +1,12 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
+
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
+import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertMarkup
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
+import no.nav.brev.BrevLandmodell.Landkode
 
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
@@ -26,11 +33,27 @@ import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 
 class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
+
+    @Test
+    suspend fun `kan opprette brev med markup v2`() {
+        val markup = letterV2(MarkupV2.paragraph(1, MarkupV2.literal(1, "red pill")))
+        brevbakerService.renderMarkupV2Resultat = { markup }
+
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2)
+
+        assertThat(brev).isSuccess {
+            assertThat(it.info.markupVersjon).isEqualTo(MarkupVersjon.V2)
+            assertThat(it.redigertBrev).isEqualTo(VersjonertMarkup.V2(markup).toEdit())
+            assertThat(transaction { BrevredigeringEntity[it.info.id].markupVersjon }).isEqualTo(MarkupVersjon.V2)
+        }
+    }
 
     @Test
     suspend fun `kan opprette brev`() {
@@ -40,7 +63,7 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(brevbakerService.renderMarkupKall.first()).isEqualTo(Testbrevkoder.INFORMASJONSBREV to LanguageCode.ENGLISH)
         assertThat(brev).isSuccess {
             assertThat(it.info.brevkode.kode()).isEqualTo(Testbrevkoder.INFORMASJONSBREV.kode())
-            assertThat(it.redigertBrev).isEqualTo(letter.toEdit())
+            assertThat(it.redigertBrev.asV1()).isEqualTo(letter.toEdit())
         }
     }
 
@@ -49,8 +72,8 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev(reserverForRedigering = true)
 
         assertThat(brev).isSuccess {
-            assertThat(it.redigertBrev.signatur).isNotNull
-            assertThat(it.redigertBrev.signatur.saksbehandlerNavn).isEqualTo(saksbehandler1Principal.fullName)
+            assertThat(it.redigertBrev.asV1().signatur).isNotNull
+            assertThat(it.redigertBrev.asV1().signatur.saksbehandlerNavn).isEqualTo(saksbehandler1Principal.fullName)
             assertThat(it.info.opprettetAv).isEqualTo(saksbehandler1Principal.navIdent)
         }
     }
@@ -126,7 +149,27 @@ class OpprettBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(brev).isSuccess {
             assertThat(it.info.mottaker).isEqualTo(mottaker)
-            assertThat(it.redigertBrev.sakspart.annenMottakerNavn).isEqualTo(mottaker.navn?.value)
+            assertThat(it.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(mottaker.navn?.value)
+            assertThat(transaction { BrevredigeringEntity[it.info.id].mottaker }).isEqualTo(mottaker)
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Dto.Mottaker.ManueltAdressertTil::class, names = ["BRUKER", "ANNEN"])
+    suspend fun `lagrer adresseringsvalg og setter riktig navn for utenlandsk mottaker`(adressertTil: Dto.Mottaker.ManueltAdressertTil) {
+        val mottaker = Dto.Mottaker.utenlandskAdresse(
+            navn = Navn("Test Mottaker"),
+            adresselinje1 = Adresselinje("Adresse 1"),
+            adresselinje2 = null,
+            adresselinje3 = null,
+            landkode = Landkode("SE"),
+            manueltAdressertTil = adressertTil,
+        )
+
+        assertThat(opprettBrev(mottaker = mottaker)).isSuccess {
+            assertThat(it.info.mottaker).isEqualTo(mottaker)
+            assertThat(transaction { BrevredigeringEntity[it.info.id].mottaker }).isEqualTo(mottaker)
+            assertThat(it.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(if (adressertTil == ANNEN) mottaker.navn?.value else null)
         }
     }
 

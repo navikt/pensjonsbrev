@@ -17,12 +17,18 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.*
 import no.nav.pensjon.brev.skribenten.vedlegg.P1RedigerbarDto
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import no.nav.pensjon.brev.skribenten.common.asSuccess
 import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.toDto
+import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
+import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Companion.fase
+import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Fase
 import no.nav.pensjon.brev.skribenten.services.Dto2ApiService
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 
@@ -79,27 +85,29 @@ fun Route.sakBrev() =
                 )
 
                 apiRespond(dto2ApiService, brev)
-            }
+            }.kreverMarkupVersjon(MarkupVersjon.V1)
 
             val oppdaterBrev: OppdaterBrevHandler by app.dependencies
+            val observability: BrevoppdateringObservability by app.dependencies
             put {
-                val request = call.receive<Api.OppdaterBrevRequest>()
-                val brevId = call.parameters.brevId()
                 val frigiReservasjon = call.request.queryParameters["frigiReservasjon"].toBoolean()
-                val sak: Fagsak = call.attributes[SakKey]
-
-                val result = oppdaterBrev(
-                    OppdaterBrevHandler.Request(
-                        brevId = brevId,
-                        saksId = sak.saksId,
-                        nyeSaksbehandlerValg = request.saksbehandlerValg,
-                        nyttRedigertbrev = request.redigertBrev,
-                        frigiReservasjon = frigiReservasjon,
+                observability.observer(frigiReservasjon) {
+                    val request = fase(Fase.REQUEST) { call.receive<Api.OppdaterBrevRequest>() }
+                    val brevId = call.parameters.brevId()
+                    val sak: Fagsak = call.attributes[SakKey]
+                    val result = oppdaterBrev(
+                        OppdaterBrevHandler.Request(
+                            brevId = brevId,
+                            saksId = sak.saksId,
+                            nyeSaksbehandlerValg = request.saksbehandlerValg,
+                            nyttRedigertbrev = VersjonertBrev.V1(request.redigertBrev),
+                            frigiReservasjon = frigiReservasjon,
+                        )
                     )
-                )
-
-                apiRespond(dto2ApiService, result)
-            }
+                    apiRespond(dto2ApiService, result)
+                    result
+                }
+            }.kreverMarkupVersjon(MarkupVersjon.V1)
 
             // TODO: fjern når frontend er oppdatert til å bruke endreValgteVedlegg-endepunktet
             val endreValgteVedlegg: EndreValgteVedleggHandler by app.dependencies
@@ -121,7 +129,7 @@ fun Route.sakBrev() =
                     val brev = hentBrev(HentBrevHandler.Request(brevId = brevId, saksId = sak.saksId, reserverForRedigering = false))
                     apiRespond(dto2ApiService, brev)
                 }
-            }
+            }.kreverMarkupVersjon(MarkupVersjon.V1)
 
             val endreDistribusjonstype: EndreDistribusjonstypeHandler by app.dependencies
             put("/distribusjon") {
@@ -154,7 +162,7 @@ fun Route.sakBrev() =
                 )
 
                 apiRespond(dto2ApiService, brev)
-            }
+            }.kreverMarkupVersjon(MarkupVersjon.V1)
 
             route("/redigerbareVedlegg") {
                 val hentRedigerbareVedlegg: HentRedigerbareVedleggHandler by app.dependencies
@@ -179,8 +187,8 @@ fun Route.sakBrev() =
                             HentRedigertVedleggHandler.Request(brevId = brevId, saksId = sak.saksId, vedleggId = vedleggId)
                         )
 
-                        respondOutcome(dto2ApiService, result) { respond(it) }
-                    }
+                        respondOutcome(dto2ApiService, result) { respond(it.asV1()) }
+                    }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                     val endreRedigertVedlegg: EndreRedigertVedleggHandler by app.dependencies
                     put {
@@ -194,12 +202,12 @@ fun Route.sakBrev() =
                                 brevId = brevId,
                                 saksId = sak.saksId,
                                 vedleggId = vedleggId,
-                                redigertVedlegg = request.redigertVedlegg,
+                                redigertVedlegg = VersjonertVedlegg.V1(request.redigertVedlegg),
                             )
                         )
 
-                        respondOutcome(dto2ApiService, result) { respond(it) }
-                    }
+                        respondOutcome(dto2ApiService, result) { respond(it.asV1()) }
+                    }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                     val tilbakestillRedigertVedlegg: TilbakestillRedigertVedleggHandler by app.dependencies
                     delete {
@@ -211,8 +219,8 @@ fun Route.sakBrev() =
                             TilbakestillRedigertVedleggHandler.Request(brevId = brevId, saksId = sak.saksId, vedleggId = vedleggId)
                         )
 
-                        respondOutcome(dto2ApiService, result) { respond(it) }
-                    }
+                        respondOutcome(dto2ApiService, result) { respond(it.asV1()) }
+                    }.kreverMarkupVersjon(MarkupVersjon.V1)
                 }
             }
 
@@ -311,7 +319,7 @@ fun Route.sakBrev() =
                     )
 
                     apiRespond(dto2ApiService, resultat)
-                }
+                }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                 val attesterBrev: AttesterBrevHandler by app.dependencies
                 put {
@@ -324,13 +332,13 @@ fun Route.sakBrev() =
                         AttesterBrevHandler.Request(
                             brevId = brevId,
                             saksId = sak.saksId,
-                            nyttRedigertbrev = request.redigertBrev,
+                            nyttRedigertbrev = VersjonertBrev.V1(request.redigertBrev),
                             frigiReservasjon = frigiReservasjon,
                         )
                     )
 
                     apiRespond(dto2ApiService, resultat)
-                }
+                }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                 val lagreAttestertBrev: LagreAttestertBrevHandler by app.dependencies
                 put<Edit.Letter>("/redigertBrev") { request ->
@@ -342,13 +350,13 @@ fun Route.sakBrev() =
                         LagreAttestertBrevHandler.Request(
                             brevId = brevId,
                             saksId = sak.saksId,
-                            nyttRedigertbrev = request,
+                            nyttRedigertbrev = VersjonertBrev.V1(request),
                             frigiReservasjon = frigiReservasjon,
                         )
                     )
 
                     apiRespond(dto2ApiService, resultat)
-                }
+                }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                 val hentEllerOpprettAttesteringPdf: HentEllerOpprettAttesteringPdfHandler by app.dependencies
                 get("/pdf") {
@@ -385,8 +393,8 @@ fun Route.sakBrev() =
                                 HentRedigertVedleggAttesteringHandler.Request(brevId = brevId, saksId = sak.saksId, vedleggId = vedleggId)
                             )
 
-                            respondOutcome(dto2ApiService, result) { respond(it) }
-                        }
+                            respondOutcome(dto2ApiService, result) { respond(it.asV1()) }
+                        }.kreverMarkupVersjon(MarkupVersjon.V1)
 
                         val lagreAttestertVedlegg: LagreAttestertVedleggHandler by app.dependencies
                         put<Api.RedigertVedleggRequest> { request ->
@@ -399,12 +407,12 @@ fun Route.sakBrev() =
                                     brevId = brevId,
                                     saksId = sak.saksId,
                                     vedleggId = vedleggId,
-                                    redigertVedlegg = request.redigertVedlegg,
+                                    redigertVedlegg = VersjonertVedlegg.V1(request.redigertVedlegg),
                                 )
                             )
 
-                            respondOutcome(dto2ApiService, result) { respond(it) }
-                        }
+                            respondOutcome(dto2ApiService, result) { respond(it.asV1()) }
+                        }.kreverMarkupVersjon(MarkupVersjon.V1)
                     }
                 }
             }

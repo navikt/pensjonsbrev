@@ -4,6 +4,7 @@ import { ActionMenu } from "@navikt/ds-react";
 import React, { useState } from "react";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
+import { focusEmptyCellOnClick } from "~/Brevredigering/LetterEditor/actions/common";
 import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDiffContext";
 import { DeletedCellContentAt, DeletedCellsAt, DeletedRowsAt } from "~/Brevredigering/LetterEditor/diff/DeletedMarkup";
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
@@ -28,9 +29,13 @@ const tableStyles = css`
     overflow-wrap: break-word;
     font-weight: var(--ax-font-weight-regular);
     font-size: var(--ax-font-size-medium);
+
+    /* Only in the editor, not in the PDF: lines that show where one cell ends and the next begins. */
+    border-inline: 1px solid var(--ax-border-neutral);
   }
 
   th {
+    border-top: 1px solid var(--ax-border-neutral);
     border-bottom: 2px solid var(--ax-border-focus);
     background: var(--ax-bg-accent-moderate);
     font-weight: var(--ax-font-weight-bold);
@@ -102,9 +107,11 @@ const TableView: React.FC<{
 
   return (
     <>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Kun museklikk utenfor teksten; tastatur når cellene via Tab og piltaster */}
       <table
         css={tableStyles}
         data-testid="letter-table"
+        onClick={focusEmptyCellOnClick}
         onContextMenu={(e) => {
           e.preventDefault();
           if (diffHash !== undefined) {

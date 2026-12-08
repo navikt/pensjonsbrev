@@ -3,10 +3,21 @@ import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
+import { type UnifiedLetterDiff } from "~/Brevredigering/LetterEditor/diff/diffModel";
 import { type BrevResponse } from "~/types/brev";
 import { type AnyBlock, ElementTags, ListType } from "~/types/brevbakerTypes";
 import { setupSakStubs } from "~test/e2e/support/helpers";
-import { cell, item, itemList, literal, paragraph, row, table } from "~test/support/letterEditorTestUtils";
+import {
+  cell,
+  item,
+  itemList,
+  literal,
+  paragraph,
+  row,
+  table,
+  title1,
+  variable,
+} from "~test/support/letterEditorTestUtils";
 
 const dialogName = "Vil du tilbakestille brevmalen?";
 const editorFixture: BrevResponse = JSON.parse(
@@ -48,6 +59,23 @@ function tableBlocks(): AnyBlock[] {
   ];
 }
 
+async function expectSelectionInLiteral(locator: ReturnType<Page["locator"]>) {
+  await expect
+    .poll(() =>
+      locator.evaluate((element) => {
+        const host = element.closest<HTMLElement>('[contenteditable="true"]');
+        const selection = globalThis.getSelection();
+        return (
+          document.activeElement === host &&
+          !!selection &&
+          selection.rangeCount > 0 &&
+          element.contains(selection.anchorNode)
+        );
+      }),
+    )
+    .toBe(true);
+}
+
 async function openTableEditor(page: Page) {
   await openEditor(page, tableBlocks());
   const letterTable = page.getByTestId("letter-table");
@@ -55,7 +83,7 @@ async function openTableEditor(page: Page) {
   await expect(letterTable.getByRole("columnheader")).toHaveText(["Opplysning", "Verdi"]);
   await expect(letterTable.locator("tbody tr")).toHaveCount(2);
   await expect(letterTable.getByRole("cell")).toHaveText(["Land", "Spania", "Svartid", "10 uker"]);
-  await expect(page.getByTestId("table-cell-0-0").locator("span[contenteditable=true]")).toBeEditable();
+  await expect(page.getByTestId("table-cell-0-0").locator("[data-literal]")).toBeEditable();
 }
 
 async function expectNoAxeViolations(page: Page, testInfo: TestInfo) {
@@ -129,11 +157,50 @@ test.describe("Letter editor accessibility", () => {
       await expectNoAxeViolations(page, testInfo);
     });
 
+    test("fritekst and variable fields in paragraphs, lists and tables", async ({ page }, testInfo) => {
+      await openEditor(page, [
+        paragraph([
+          literal("Vanlig tekst "),
+          literal({ text: "Fritekst i avsnitt", tags: [ElementTags.FRITEKST] }),
+          variable("Variabel i avsnitt"),
+        ]),
+        paragraph([
+          itemList({
+            items: [
+              item(literal({ text: "Fritekst i liste", tags: [ElementTags.FRITEKST] }), variable("Variabel i liste")),
+            ],
+          }),
+        ]),
+        paragraph([
+          table(
+            [cell(literal("Opplysning"))],
+            [
+              row(
+                cell(
+                  literal({ text: "Fritekst i tabell", tags: [ElementTags.FRITEKST] }),
+                  variable("Variabel i tabell"),
+                ),
+              ),
+            ],
+          ),
+        ]),
+      ]);
+      await page.getByText("Vanlig tekst", { exact: true }).click();
+      await expect(page.getByText("Fritekst i tabell", { exact: true })).toBeVisible();
+      await expect(page.getByText("Variabel i tabell", { exact: true })).toBeVisible();
+      await expectNoAxeViolations(page, testInfo);
+    });
+
     const placeholder = "Fyll inn fritekst";
     for (const scenario of [
       {
         name: "the title when there is no fritekst",
         blocks: listBlocks(ListType.PUNKTLISTE),
+        expectTitle: true,
+      },
+      {
+        name: "the title when the letter starts with a variable",
+        blocks: [paragraph([variable("1 000 kr"), literal(" utbetales")])],
         expectTitle: true,
       },
       {
@@ -173,9 +240,9 @@ test.describe("Letter editor accessibility", () => {
         await expect(editor).toHaveCSS("outline-style", "none");
         await page.keyboard.press("Tab");
         const entry = scenario.expectTitle
-          ? page.locator(".editor .letter-title span[contenteditable=true]").first()
+          ? page.locator(".editor .letter-title [data-literal]").first()
           : page.getByText(placeholder, { exact: true });
-        await expect(entry).toBeFocused();
+        await expectSelectionInLiteral(entry);
         await expect(editor).toHaveCSS("outline-style", "solid");
         await expect(editor).toHaveCSS("outline-width", "2px");
         await expect(editor).toHaveCSS("outline-offset", "-2px");
@@ -184,7 +251,7 @@ test.describe("Letter editor accessibility", () => {
           await page.keyboard.press("End");
           await page.keyboard.type("!");
           await expect(entry).toHaveText(`${originalText}!`);
-          await expect(entry).toBeFocused();
+          await expectSelectionInLiteral(entry);
           await expect(editor).toHaveCSS("outline-style", "solid");
           await page.keyboard.press("Backspace");
           await expect(entry).toHaveText(originalText ?? "");
@@ -193,14 +260,11 @@ test.describe("Letter editor accessibility", () => {
           await page.keyboard.press("Shift+Tab");
           await expect(resetButton).toBeFocused();
           await page.keyboard.press("Tab");
-          await expect(entry).toBeFocused();
+          await expectSelectionInLiteral(entry);
           await expect(editor).toHaveCSS("outline-style", "solid");
         } else {
           await expect.poll(() => page.evaluate(() => globalThis.getSelection()?.toString())).toBe(placeholder);
-          await expect(page.locator(".editor .letter-title span[contenteditable=true]").first()).toHaveAttribute(
-            "tabindex",
-            "-1",
-          );
+          await expect(page.locator(".editor-surface")).toBeFocused();
         }
       });
     }
@@ -226,6 +290,69 @@ test.describe("Letter editor accessibility", () => {
     });
   });
 
+  test.describe("Attestant diff", () => {
+    test("text contrast in changes and the legend", async ({ page }, testInfo) => {
+      const addedText = "Tekst som er lagt til";
+      const removedText = "Tekst som er slettet";
+      const response = structuredClone(editorFixture);
+      response.redigertBrev.blocks = [paragraph([literal(addedText)])];
+      const diff: UnifiedLetterDiff = {
+        type: "UNIFIED",
+        editedBlocks: {
+          0: {
+            contentEdits: {
+              0: {
+                type: "TEXT",
+                edit: {
+                  inserts: [{ startOffset: 0, endOffset: addedText.length }],
+                  deletes: [{ startOffset: 0, endOffset: removedText.length, text: removedText }],
+                },
+              },
+            },
+            deletedContent: {},
+          },
+        },
+        deletedBlocks: {
+          1: [
+            title1(literal("Slettet overskrift")),
+            paragraph([literal("Slettet avsnitt")]),
+            paragraph([itemList({ items: [item(literal("Slettet listepunkt"))] })]),
+            paragraph([table([cell(literal("Slettet kolonne"))], [row(cell(literal("Slettet tabelltekst")))])]),
+          ],
+        },
+      };
+      await page.route("**/bff/skribenten-backend/me/nyhetsvarsel", (route) =>
+        route.fulfill({ json: { settAnnonsen: [], gjennomfoertOmvisningen: ["diff-toggles"] } }),
+      );
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
+        route.fulfill({ json: response }),
+      );
+      await page.route("**/bff/skribenten-backend/brev/1/diff", (route) => route.fulfill({ json: diff }));
+      await page.goto("/saksnummer/123456/attester/1/redigering");
+      await page.getByRole("checkbox", { name: "Marker tekst som er lagt til" }).check();
+      await page.getByRole("checkbox", { name: "Vis slettet tekst" }).check();
+      await expect(page.locator(".editor [data-diff-insertion]")).toHaveText(addedText);
+      await expect(page.locator(".editor [data-diff-deletion]")).toHaveText(removedText);
+      await expect(page.locator(".editor [data-diff-deleted-block]")).toHaveCount(4);
+      await page.getByRole("button", { name: "Slik vises endringer" }).click();
+      await expect(page.getByText("Slik vises ord som er lagt til manuelt", { exact: true })).toBeVisible();
+      await expect(page.getByText("Slik vises ord som er slettet manuelt", { exact: true })).toBeVisible();
+
+      const contrast = await new AxeBuilder({ page })
+        .include(".attestant-diff-inserted")
+        .include(".attestant-diff-deleted")
+        .withRules(["color-contrast"])
+        .analyze();
+      expect(contrast.violations).toEqual([]);
+      expect(contrast.incomplete).toEqual([]);
+      expect(contrast.passes).toHaveLength(1);
+      await testInfo.attach("diff-tekstkontrast", {
+        body: JSON.stringify(contrast.passes, null, 2),
+        contentType: "application/json",
+      });
+    });
+  });
+
   test.describe("Tables", () => {
     test("table with headers and editable cells", async ({ page }, testInfo) => {
       await openTableEditor(page);
@@ -236,11 +363,11 @@ test.describe("Letter editor accessibility", () => {
       await openTableEditor(page);
       const editor = page.locator(".editor");
       const cellText = (rowIndex: number, cellIndex: number) =>
-        page.getByTestId(`table-cell-${rowIndex}-${cellIndex}`).locator("span[contenteditable=true]");
+        page.getByTestId(`table-cell-${rowIndex}-${cellIndex}`).locator("[data-literal]");
 
       await cellText(0, 0).click();
       await page.keyboard.press("Tab");
-      await expect(cellText(0, 1)).toBeFocused();
+      await expectSelectionInLiteral(cellText(0, 1));
       await expect(editor).toHaveCSS("outline-style", "none");
 
       await cellText(1, 1).click();

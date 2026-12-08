@@ -1,6 +1,7 @@
 import { css } from "@emotion/react";
 
-import { text as textOf } from "~/Brevredigering/LetterEditor/actions/common";
+import { fontTypeOf, text as textOf } from "~/Brevredigering/LetterEditor/actions/common";
+import { BlockHeading } from "~/Brevredigering/LetterEditor/components/BlockHeading";
 import {
   useDeletedBlocks,
   useDeletedCellContent,
@@ -15,6 +16,7 @@ import {
   type AnyBlock,
   type Cell,
   type Content,
+  FontType,
   type Item,
   ListType,
   type Row,
@@ -26,20 +28,6 @@ import {
  * looked at: they are never part of `editorState.redigertBrev`, are not editable, and are skipped by
  * the caret utilities since they carry no `contenteditable`.
  */
-
-const deletedTextStyle = css`
-  color: var(--ax-text-danger);
-  background: var(--ax-bg-danger-moderate);
-  border-radius: var(--ax-radius-2);
-  font-weight: var(--ax-font-weight-bold);
-  text-decoration-line: line-through;
-`;
-
-const deletedBlockStyle = css`
-  ${deletedTextStyle};
-  background: none;
-  text-decoration-line: none;
-`;
 
 const deletedTableStyle = css`
   width: 100%;
@@ -58,8 +46,17 @@ const deletedTableStyle = css`
 
 const DeletedText = ({ content }: { content: TextContent }) => {
   if (content.type === "NEW_LINE") return <br />;
+  const fontType = fontTypeOf(content);
   return (
-    <span css={deletedTextStyle} data-diff-deleted>
+    <span
+      className="attestant-diff-deleted"
+      contentEditable={false}
+      css={{
+        ...(fontType === FontType.BOLD && { fontWeight: "bold" }),
+        ...(fontType === FontType.ITALIC && { fontStyle: "italic" }),
+      }}
+      data-diff-deleted
+    >
       {textOf(content)}
     </span>
   );
@@ -72,7 +69,7 @@ const DeletedTextNodes = ({ content }: { content: TextContent[] }) => {
 };
 
 const DeletedTable = ({ table }: { table: Extract<Content, { type: "TABLE" }> }) => (
-  <table css={deletedTableStyle} data-diff-deleted>
+  <table contentEditable={false} css={deletedTableStyle} data-diff-deleted>
     <thead>
       <tr>
         {table.header.colSpec.map((col, colIndex) => (
@@ -98,7 +95,7 @@ const DeletedContentNode = ({ content }: { content: Content }) => {
     case "ITEM_LIST": {
       const ListTag = effectiveListType(content) === ListType.PUNKTLISTE ? "ul" : "ol";
       return (
-        <ListTag data-diff-deleted>
+        <ListTag contentEditable={false} data-diff-deleted>
           <DeletedItems items={content.items} />
         </ListTag>
       );
@@ -122,7 +119,7 @@ const DeletedContentNodes = ({ content }: { content: Content[] }) => {
 const DeletedItems = ({ items }: { items: Item[] }) => {
   if (items.length === 0) return null;
   return items.map((item, index) => (
-    <li data-diff-deleted key={index}>
+    <li contentEditable={false} data-diff-deleted key={index}>
       <DeletedTextNodes content={item.content} />
     </li>
   ));
@@ -132,7 +129,7 @@ const DeletedItems = ({ items }: { items: Item[] }) => {
 const DeletedRows = ({ rows }: { rows: Row[] }) => {
   if (rows.length === 0) return null;
   return rows.map((row, index) => (
-    <tr data-diff-deleted key={index}>
+    <tr contentEditable={false} data-diff-deleted key={index}>
       <DeletedCells cells={row.cells} />
     </tr>
   ));
@@ -144,7 +141,7 @@ export const DeletedCells = ({ cells, asHeader = false }: { cells: Cell[]; asHea
   const CellTag = asHeader ? "th" : "td";
   return cells.map((cell, index) => {
     return (
-      <CellTag data-diff-deleted key={index} scope={asHeader ? "col" : undefined}>
+      <CellTag contentEditable={false} data-diff-deleted key={index} scope={asHeader ? "col" : undefined}>
         <DeletedTextNodes content={cell.text} />
       </CellTag>
     );
@@ -155,8 +152,10 @@ export const DeletedCells = ({ cells, asHeader = false }: { cells: Cell[]; asHea
 const DeletedBlocks = ({ blocks }: { blocks: AnyBlock[] }) => {
   if (blocks.length === 0) return null;
   return blocks.map((block, index) => (
-    <div className={block.type} contentEditable={false} css={deletedBlockStyle} data-diff-deleted-block key={index}>
-      <DeletedContentNodes content={block.content} />
+    <div className={block.type} contentEditable={false} data-diff-deleted-block key={index}>
+      <BlockHeading type={block.type}>
+        <DeletedContentNodes content={block.content} />
+      </BlockHeading>
     </div>
   ));
 };

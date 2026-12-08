@@ -84,7 +84,10 @@ test.describe("Redigerbare vedlegg", () => {
     };
     const markertVedlegg = {
       ...vedlegg,
-      blocks: vedlegg.blocks.map((block) => ({ ...block, missingFromTemplate: true })),
+      blocks: vedlegg.blocks.map((block) => ({
+        ...block,
+        decision: { type: "MISSING_FROM_RENDERED", status: "PENDING" },
+      })),
     };
 
     test.beforeEach(async ({ page }) => {
@@ -130,7 +133,10 @@ test.describe("Redigerbare vedlegg", () => {
         route.fulfill({
           json: {
             ...annetVedlegg,
-            blocks: annetVedlegg.blocks.map((block) => ({ ...block, missingFromTemplate: true })),
+            blocks: annetVedlegg.blocks.map((block) => ({
+              ...block,
+              decision: { type: "MISSING_FROM_RENDERED", status: "PENDING" },
+            })),
           },
         }),
       );
@@ -159,19 +165,17 @@ test.describe("Redigerbare vedlegg", () => {
       expect(hentinger).toBe(0);
     });
 
-    for (const missingFromTemplate of [true, false]) {
-      test(`bruker lokalt antall for lukket vedlegg med missingFromTemplate=${missingFromTemplate}`, async ({
-        page,
-      }) => {
-        let serverVedlegg = missingFromTemplate ? markertVedlegg : vedlegg;
+    for (const missingInRendered of [true, false]) {
+      test(`bruker lokalt antall for lukket vedlegg med missingInRendered=${missingInRendered}`, async ({ page }) => {
+        let serverVedlegg = missingInRendered ? markertVedlegg : vedlegg;
         await page.route(vedleggUrl(VEDLEGG_ID), (route) => route.fulfill({ json: serverVedlegg }));
         await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
         await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
         await page.getByRole("tab", { name: "Brevmal" }).click();
-        serverVedlegg = missingFromTemplate ? vedlegg : markertVedlegg;
+        serverVedlegg = missingInRendered ? vedlegg : markertVedlegg;
         await page.getByRole("button", { name: "Fortsett", exact: true }).click();
 
-        if (missingFromTemplate) {
+        if (missingInRendered) {
           await expect(page.getByRole("dialog")).toContainText("Du må velge om du vil beholde eller slette 1 avsnitt");
         } else {
           await expect(page).toHaveURL(/brevbehandler/);
@@ -217,7 +221,7 @@ test.describe("Redigerbare vedlegg", () => {
 
     test("teller avsnitt i både brev og vedlegg", async ({ page }) => {
       const markertBrev = structuredClone(utfyltBrev);
-      markertBrev.redigertBrev.blocks[0].missingFromTemplate = true;
+      markertBrev.redigertBrev.blocks[0].decision = { type: "MISSING_FROM_RENDERED", status: "PENDING" };
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
         route.fulfill({ json: markertBrev }),
       );
@@ -232,7 +236,7 @@ test.describe("Redigerbare vedlegg", () => {
       test(`${handling} fjerner vedleggsvarselet uten å vente på autolagring`, async ({ page }) => {
         await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
         await page.getByRole("button", { name: handling, exact: true }).click();
-        await expect(page.locator(".missing-from-template-block")).toHaveCount(0);
+        await expect(page.locator(".missing-in-rendered-block")).toHaveCount(0);
         await page.getByRole("button", { name: "Fortsett", exact: true }).click();
 
         await expect(page).toHaveURL(/brevbehandler/);
@@ -242,7 +246,7 @@ test.describe("Redigerbare vedlegg", () => {
 
     test("attestant ser verken markering, Behold, Slett eller avsnittsvarsel", async ({ page }) => {
       const attestantBrev = structuredClone(utfyltBrev);
-      attestantBrev.redigertBrev.blocks[0].missingFromTemplate = true;
+      attestantBrev.redigertBrev.blocks[0].decision = { type: "MISSING_FROM_RENDERED", status: "PENDING" };
       attestantBrev.redigertBrev.signatur.attesterendeSaksbehandlerNavn = "Attestant";
       await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
         route.fulfill({ json: attestantBrev }),
@@ -267,11 +271,11 @@ test.describe("Redigerbare vedlegg", () => {
 
       await page.goto(`/saksnummer/123456/attester/1/redigering?vedlegg=${VEDLEGG_ID}`);
       await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
-      await expect(page.locator(".missing-from-template-block")).toHaveCount(0);
+      await expect(page.locator(".missing-in-rendered-block")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Behold", exact: true })).toBeHidden();
       await expect(page.getByRole("button", { name: "Slett", exact: true })).toBeHidden();
       await page.getByRole("tab", { name: "Brevmal" }).click();
-      await expect(page.locator(".missing-from-template-block")).toHaveCount(0);
+      await expect(page.locator(".missing-in-rendered-block")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Behold", exact: true })).toBeHidden();
       await expect(page.getByRole("button", { name: "Slett", exact: true })).toBeHidden();
       await page.getByRole("textbox", { name: "Underskrift" }).fill("Attestant");
@@ -280,6 +284,67 @@ test.describe("Redigerbare vedlegg", () => {
       await expect(page).toHaveURL(/attester\/1\/forhandsvisning/);
       await expect(page.getByRole("dialog")).toBeHidden();
     });
+  });
+
+  test.describe("vedlegg som slutter med en tabell", () => {
+    const celle = (tekst: string, id: number) => ({ id, text: [literal(tekst, id + 1)], deletedContent: [] });
+    const vedleggMedTabellSist = {
+      ...vedlegg,
+      blocks: [
+        ...vedlegg.blocks,
+        {
+          id: 950,
+          type: "PARAGRAPH",
+          editable: true,
+          deletedContent: [],
+          content: [
+            {
+              type: "TABLE",
+              id: 951,
+              deletedRows: [],
+              header: {
+                id: 952,
+                colSpec: [{ id: 953, alignment: "LEFT", span: 1, headerContent: celle("Topp", 954) }],
+              },
+              rows: [{ id: 956, cells: [celle("Celle", 957)] }],
+            },
+          ],
+        },
+      ],
+    };
+
+    for (const [hvordan, kommUnder] of [
+      [
+        "ArrowDown fra siste rad",
+        async (page: import("@playwright/test").Page) => {
+          await page.getByText("Celle", { exact: true }).click();
+          await page.keyboard.press("ArrowDown");
+        },
+      ],
+      [
+        "klikk under tabellen",
+        async (page: import("@playwright/test").Page) => {
+          const tabell = (await page.getByTestId("letter-table").boundingBox())!;
+          await page.mouse.click(tabell.x + 40, tabell.y + tabell.height + 12);
+        },
+      ],
+    ] as const) {
+      test(`${hvordan} gir en linje å skrive på`, async ({ page }) => {
+        await page.route(vedleggUrl(VEDLEGG_ID), (route) => route.fulfill({ json: vedleggMedTabellSist }));
+        await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
+        await expect(page.getByText("Celle", { exact: true })).toBeVisible();
+
+        await kommUnder(page);
+        await page.keyboard.type("Etter tabellen");
+
+        // The text is on its own line directly after the table, not in the table or the text above it.
+        await expect(page.locator(".editor-surface > .PARAGRAPH").last().locator(":scope > [data-literal]")).toHaveText(
+          "Etter tabellen",
+        );
+        await expect(page.getByText(VEDLEGG_BROEDTEKST, { exact: true })).toBeVisible();
+        await expect(page.getByTestId("letter-table").locator("td")).toHaveText("Celle");
+      });
+    }
   });
 
   test("åpner brevet på brevmal-fanen", async ({ page }) => {
@@ -560,6 +625,7 @@ test.describe("Redigerbare vedlegg", () => {
   test("lagrer endringer skrevet mens Fortsett-lagringen pågår før brevet lagres", async ({ page }) => {
     const lagringer: string[] = [];
     const hendelser: string[] = [];
+    const firstSave = Promise.withResolvers<void>();
 
     await page.route(vedleggUrl(VEDLEGG_ID), async (route) => {
       if (route.request().method() !== "PUT") {
@@ -568,9 +634,7 @@ test.describe("Redigerbare vedlegg", () => {
       const redigertVedlegg = route.request().postDataJSON().redigertVedlegg;
       lagringer.push(JSON.stringify(redigertVedlegg));
       hendelser.push(`vedlegg-${lagringer.length}`);
-      if (lagringer.length === 1) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
+      if (lagringer.length === 1) await firstSave.promise;
       return route.fulfill({ json: redigertVedlegg });
     });
 
@@ -595,10 +659,14 @@ test.describe("Redigerbare vedlegg", () => {
       .catch(() => undefined);
 
     await expect.poll(() => lagringer.length, { timeout: 10_000 }).toBe(1);
-    const redigerbarTekst = page.locator("span[contenteditable='true']", { hasText: "AAA" });
-    await redigerbarTekst.focus();
-    await redigerbarTekst.press("End");
-    await redigerbarTekst.pressSequentially("BBB");
+    const redigerbarTekst = page.locator("[data-literal]", { hasText: "AAA" });
+    try {
+      await redigerbarTekst.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type("BBB");
+    } finally {
+      firstSave.resolve();
+    }
 
     await expect(page).toHaveURL(/brevbehandler/, { timeout: 20_000 });
     expect(lagringer).toHaveLength(2);

@@ -63,8 +63,11 @@ export function withDeleted<T extends AnyBlock>(block: T, deletedContent: number
   return { ...block, deletedContent };
 }
 
-export function withMissingFromTemplate<T extends AnyBlock>(block: T, missingFromTemplate = true): T {
-  return { ...block, missingFromTemplate };
+export function withMissingInRendered<T extends AnyBlock>(block: T, missingInRendered = true): T {
+  return {
+    ...block,
+    decision: missingInRendered ? { type: "MISSING_FROM_RENDERED", status: "PENDING" } : null,
+  };
 }
 
 type TitleArgs = { id?: Nullable<number>; content: TextContent[] };
@@ -80,7 +83,6 @@ function makeTitle<T extends "TITLE1" | "TITLE2" | "TITLE3">(
   type: T;
   deletedContent: number[];
   content: TextContent[];
-  missingFromTemplate: boolean;
 } {
   if ("content" in contentOrArgs && !("text" in contentOrArgs)) {
     const args = contentOrArgs as TitleArgs;
@@ -92,7 +94,6 @@ function makeTitle<T extends "TITLE1" | "TITLE2" | "TITLE3">(
       type,
       deletedContent: [],
       content: withParent(args.content, id),
-      missingFromTemplate: false,
     };
   }
   const id = randomId();
@@ -104,7 +105,6 @@ function makeTitle<T extends "TITLE1" | "TITLE2" | "TITLE3">(
     type,
     deletedContent: [],
     content: withParent(content, id),
-    missingFromTemplate: false,
   };
 }
 

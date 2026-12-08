@@ -15,12 +15,17 @@ internal class TemplateModelHelpersAnnotationProcessorProvider : SymbolProcessor
         TemplateModelHelpersAnnotationProcessor(environment.codeGenerator, environment.logger)
 }
 
-internal fun <T : KSNode, R> Iterable<T>.foldAccept(initial: R, visitor: KSVisitor<R, R>) =
+internal fun <T : KSNode, R> Iterable<T>.foldAccept(initial: R, visitor: KSVisitorNext<R, R>) =
     fold(initial) { acc, node ->
         node.accept(visitor, acc)
     }
 
 internal class TemplateModelHelpersAnnotationProcessor(private val codeGenerator: CodeGenerator, private val logger: KSPLogger) : SymbolProcessor {
+
+    override val apiFeatures = buildApiFeatures {
+        enableBackingFields = false
+        enableContextParameters = false
+    }
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         val hasModelDeclaration = resolver.getClassDeclarationByName<HasModel<*>>()?.asStarProjectedType()
@@ -33,7 +38,7 @@ internal class TemplateModelHelpersAnnotationProcessor(private val codeGenerator
         return try {
             val (validSymbols, invalidSymbols) = resolver.getSymbolsWithAnnotation(ANNOTATION_NAME).toList()
                 .also { logger.info("Processing annotated symbols: $it") }
-                .partition { it.validate() }
+                .partition { it.validate(apiFeatures = apiFeatures) }
 
             val selectors = validSymbols.foldAccept(SelectorModels(), TemplateModelHelpersTargetVisitor(hasModelDeclaration, iterableDeclaration))
 
@@ -53,7 +58,7 @@ internal class TemplateModelHelpersAnnotationProcessor(private val codeGenerator
     inner class TemplateModelHelpersTargetVisitor(
         private val hasModelType: KSType,
         private val iterableDeclaration: KSType,
-    ) : KSDefaultVisitor<SelectorModels, SelectorModels>() {
+    ) : KSDefaultVisitor<SelectorModels, SelectorModels>(this@TemplateModelHelpersAnnotationProcessor.apiFeatures) {
         private val hasModelTypeParameter = hasModelType.declaration.typeParameters.first { it.simpleName.asString() == HAS_MODEL_TYPE_PARAMETER_NAME }
 
         override fun defaultHandler(node: KSNode, data: SelectorModels): SelectorModels {
@@ -65,7 +70,7 @@ internal class TemplateModelHelpersAnnotationProcessor(private val codeGenerator
                 logger.warn("Cannot determine source file for @$ANNOTATION_NAME annotated class: generated selectors will not have dependencies", classDeclaration)
             }
 
-            val modelVisitor = TemplateModelVisitor(iterableDeclaration, logger, classDeclaration.containingFile)
+            val modelVisitor = TemplateModelVisitor(iterableDeclaration, logger, classDeclaration.containingFile, apiFeatures)
 
             val className = classDeclaration.simpleName.asString()
             val additionalModels = classDeclaration.getAdditionalModelsFromAnnotation().toList()
@@ -102,7 +107,7 @@ internal class TemplateModelHelpersAnnotationProcessor(private val codeGenerator
             return searchTypeHierarchyForModelType(propertyType.toString(), property.type)
                 .resolve()
                 .declaration
-                .accept(TemplateModelVisitor(iterableDeclaration, logger, property.containingFile), data)
+                .accept(TemplateModelVisitor(iterableDeclaration, logger, property.containingFile, apiFeatures), data)
         }
 
         private fun KSAnnotated.getAdditionalModelsFromAnnotation(): Sequence<KSClassDeclaration> {

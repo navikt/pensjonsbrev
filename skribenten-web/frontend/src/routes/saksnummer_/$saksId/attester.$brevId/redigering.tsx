@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
-import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
 import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
@@ -43,9 +42,9 @@ import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOn
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
+import { trackEvent } from "~/utils/innblikk";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 import { queryFold } from "~/utils/tanstackUtils";
-import { trackEvent } from "~/utils/umami";
 
 const attesteringSearchSchema = baseSearchSchema.extend({
   vedlegg: z.coerce.string().optional(),
@@ -217,7 +216,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     select: (search: Record<string, unknown>) => search?.debug === "true" || search?.debug === true,
   });
 
-  const diffFeatureToggle = useQuery(getFeatureToggle("diff"));
   const [diffMenuElement, setDiffMenuElement] = useState<HTMLDivElement | null>(null);
   const [diffTogglesElement, setDiffTogglesElement] = useState<HTMLDivElement | null>(null);
 
@@ -319,7 +317,7 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
   });
 
   const { getWarning } = useBrevEditorWarnings({
-    warnAboutMissingFromTemplate: false,
+    warnAboutMissingInRendered: false,
     brevkode: props.brev.info.brevkode,
     form,
     redigertBrev: redigertBrev,
@@ -386,13 +384,11 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
       spraak: props.brev.info.spraak,
       varighetSekunder,
       varighetMinutter: Math.round(varighetSekunder / 60),
-      enhetsId: props.brev.info.avsenderEnhet.enhetNr,
     });
     trackEvent("brev attestert", {
       brevId: props.brev.info.id,
       brevkode: props.brev.info.brevkode,
       spraak: props.brev.info.spraak,
-      enhetsId: props.brev.info.avsenderEnhet.enhetNr,
     });
     navigate({
       to: "/saksnummer/$saksId/attester/$brevId/forhandsvisning",
@@ -455,7 +451,9 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                 brevmalPanel={
                   <FormProvider {...form}>
                     <VStack gap="space-32" paddingBlock="space-16 space-0">
-                      <Heading size="small">{props.brev.info.brevtittel}</Heading>
+                      <Heading level="2" size="small">
+                        {props.brev.info.brevtittel}
+                      </Heading>
                       <VStack gap="space-16">
                         <OppsummeringAvMottaker
                           mottaker={props.brev.info.mottaker ?? null}
@@ -503,18 +501,16 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                   >
                     <ManagedLetterEditor
                       diffToggleMenu={
-                        diffFeatureToggle.data?.enabled === true && (
-                          <>
-                            <AttestantDiffMenu
-                              onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
-                              ref={setDiffMenuElement}
-                              status={attestantDiff.status}
-                              toggles={attestantDiff.toggles}
-                              togglesRef={setDiffTogglesElement}
-                            />
-                            <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
-                          </>
-                        )
+                        <>
+                          <AttestantDiffMenu
+                            onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
+                            ref={setDiffMenuElement}
+                            status={attestantDiff.status}
+                            toggles={attestantDiff.toggles}
+                            togglesRef={setDiffTogglesElement}
+                          />
+                          <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
+                        </>
                       }
                       error={error}
                       freeze={freeze}

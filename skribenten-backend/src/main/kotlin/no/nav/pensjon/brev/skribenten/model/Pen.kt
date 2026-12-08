@@ -101,7 +101,8 @@ object Pen {
         val enhetsId: EnhetId,
         val pdf: ByteArray,
         val eksternReferanseId: String,
-        val mottaker: Mottaker?
+        val mottaker: Mottaker?,
+        val vedtaksId: VedtaksId? = null,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -117,6 +118,7 @@ object Pen {
             if (!pdf.contentEquals(other.pdf)) return false
             if (eksternReferanseId != other.eksternReferanseId) return false
             if (mottaker != other.mottaker) return false
+            if (vedtaksId != other.vedtaksId) return false
 
             return true
         }
@@ -129,7 +131,8 @@ object Pen {
             result = 31 * result + enhetsId.hashCode()
             result = 31 * result + pdf.contentHashCode()
             result = 31 * result + eksternReferanseId.hashCode()
-            result = 31 * result + mottaker.hashCode()
+            result = 31 * result + (mottaker?.hashCode() ?: 0)
+            result = 31 * result + (vedtaksId?.hashCode() ?: 0)
             return result
         }
 
@@ -188,6 +191,7 @@ object Pen {
         "INNHENTE_OPPLYSNINGER" to "Innhente opplysninger",
         "KLAGE_OG_ANKE" to "Klage og anke",
         "LEVEATTEST" to "Leveattest",
+        "LOVENDRINGER" to "Lovendringer",
         "OMSORGSOPPTJENING" to "Omsorgsopptjening",
         "POSTERINGSGRUNNLAG" to "Posteringsgrunnlag",
         "SLUTTBEHANDLING" to "Sluttbehandling",
@@ -195,7 +199,8 @@ object Pen {
         "VARSEL" to "Varsel",
         "VEDTAK_EKSPORT" to "Vedtak - eksport",
         "VEDTAK_ENDRING_OG_REVURDERING" to "Vedtak - endring og revurdering",
-        "VEDTAK_FLYTTE_MELLOM_LAND" to "Vedtak - flytte mellom land"
+        "VEDTAK_FLYTTE_MELLOM_LAND" to "Vedtak - flytte mellom land",
+        "VEDTAK_OPPHOER_AVSLAG" to "Vedtak - opphør/avslag"
     )
 
     fun finnVisningstekst(brevkategori: IBrevkategori) = brevkategoriTilVisningstekst[brevkategori.kode]

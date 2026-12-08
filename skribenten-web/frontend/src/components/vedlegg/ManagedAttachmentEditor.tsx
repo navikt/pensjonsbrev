@@ -10,8 +10,9 @@ import {
 } from "~/api/redigerbareVedlegg-endpoints";
 import { hentPdfForAttestering, hentPdfForBrev } from "~/api/sak-api-endpoints";
 import {
-  countMissingFromTemplateBlocks,
+  countMissingInRenderedBlocks,
   normalizeDocumentForComparison,
+  normalizeTableSeparators,
   text,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { useEditorAutosave } from "~/Brevredigering/LetterEditor/hooks/useEditorAutosave";
@@ -37,7 +38,12 @@ const formatVedleggTitle = (vedlegg: EditAttachment): string =>
  */
 const createVedleggState = (brev: BrevResponse, vedlegg: EditAttachment): LetterEditorState => ({
   info: brev.info,
-  redigertBrev: { title: vedlegg.title, blocks: vedlegg.blocks, deletedBlocks: vedlegg.deletedBlocks },
+  // Like a letter, so a table at the end has a line after it to put the caret on.
+  redigertBrev: normalizeTableSeparators({
+    title: vedlegg.title,
+    blocks: vedlegg.blocks,
+    deletedBlocks: vedlegg.deletedBlocks,
+  }),
   redigertBrevHash: "",
   saksbehandlerValg: {},
   saveStatus: "SAVED",
@@ -85,7 +91,7 @@ export const ManagedAttachmentEditor = (props: AttachmentEditorProps) => {
 const AttachmentEditorSession = (props: AttachmentEditorProps & { initialVedlegg: EditAttachment }) => {
   const { saksId, brev, vedleggId, redigeringsflate } = props;
   const queryClient = useQueryClient();
-  const { registerVedleggSave, registerReset, registerVedleggMissingFromTemplate } = useActiveDocument();
+  const { registerVedleggSave, registerReset, registerVedleggMissingInRendered } = useActiveDocument();
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [vedleggMeta, setVedleggMeta] = useState({ includeSakspart: props.initialVedlegg.includeSakspart });
 
@@ -119,11 +125,11 @@ const AttachmentEditorSession = (props: AttachmentEditorProps & { initialVedlegg
       save: (state) =>
         lagreRedigerbartVedlegg(saksId, brev.info.id, vedleggId, toVedlegg(state.redigertBrev), redigeringsflate),
       applyLatestResponse: (state, vedleggResponse) => {
-        const savedDocument: EditedDocument = {
+        const savedDocument: EditedDocument = normalizeTableSeparators({
           title: vedleggResponse.title,
           blocks: vedleggResponse.blocks,
           deletedBlocks: vedleggResponse.deletedBlocks,
-        };
+        });
         if (
           isEqual(normalizeDocumentForComparison(state.redigertBrev), normalizeDocumentForComparison(savedDocument))
         ) {
@@ -139,11 +145,11 @@ const AttachmentEditorSession = (props: AttachmentEditorProps & { initialVedlegg
       },
     });
 
-  const missingFromTemplateCount = countMissingFromTemplateBlocks(editorState.redigertBrev);
+  const missingInRenderedCount = countMissingInRenderedBlocks(editorState.redigertBrev);
   useEffect(() => {
-    registerVedleggMissingFromTemplate(vedleggId, missingFromTemplateCount);
-    return () => registerVedleggMissingFromTemplate(vedleggId, null);
-  }, [registerVedleggMissingFromTemplate, vedleggId, missingFromTemplateCount]);
+    registerVedleggMissingInRendered(vedleggId, missingInRenderedCount);
+    return () => registerVedleggMissingInRendered(vedleggId, null);
+  }, [registerVedleggMissingInRendered, vedleggId, missingInRenderedCount]);
 
   useEffect(() => {
     registerVedleggSave(savePendingChanges);

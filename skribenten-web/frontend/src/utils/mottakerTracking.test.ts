@@ -6,13 +6,13 @@ const trackMock = vi.fn();
 
 beforeEach(() => {
   trackMock.mockClear();
-  globalThis.umami = { track: trackMock };
+  globalThis.sporing = { identify: vi.fn(), track: trackMock };
 });
 
 const sisteKall = () => trackMock.mock.calls.at(-1) as [string, Record<string, unknown>];
 
 describe("trackMottakerClick", () => {
-  it("hasher saksId før den sendes til Umami", async () => {
+  it("hasher saksId før den sendes til Innblikk", async () => {
     await trackMottakerClick("endre mottaker klikket", "brevbehandler", "12345678");
 
     const [eventName, data] = sisteKall();
@@ -43,9 +43,9 @@ describe("trackMottakerClick", () => {
   });
 
   it("sender med øvrige felter fra eventData", async () => {
-    await trackMottakerClick("endre mottaker klikket", "brevbehandler", "12345678", { enhetsId: "4405" });
+    await trackMottakerClick("endre mottaker klikket", "brevbehandler", "12345678", { kilde: "brevmeny" });
 
-    expect(sisteKall()[1].enhetsId).toBe("4405");
+    expect(sisteKall()[1].kilde).toBe("brevmeny");
   });
 
   it("sender aldri saksId i klartekst når hashingen feiler", async () => {

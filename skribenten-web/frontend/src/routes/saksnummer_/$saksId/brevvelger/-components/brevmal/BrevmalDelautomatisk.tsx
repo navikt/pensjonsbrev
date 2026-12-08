@@ -12,7 +12,7 @@ import { Divider } from "~/components/Divider";
 import { useSendtBrev } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
 import { type LetterMetadata, type OrderExstreamLetterRequest, type SpraakKode } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
-import { trackEvent } from "~/utils/umami";
+import { trackEvent } from "~/utils/innblikk";
 
 import { Route, type SubmitTemplateOptions } from "../../route";
 import EndreMottaker from "../endreMottaker/EndreMottaker";
@@ -64,7 +64,6 @@ export default function BrevmalDelautomatisk({
         brevtittel: letterTemplate.name,
         brevsystem: "delautomatisk",
         dokumentkategori: letterTemplate.dokumentkategoriCode || undefined,
-        enhetsId: variables.enhetsId,
       });
       addDelautomatiskBrevResult({
         status: "success",

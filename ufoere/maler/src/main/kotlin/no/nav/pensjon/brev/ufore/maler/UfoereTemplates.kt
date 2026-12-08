@@ -15,9 +15,9 @@ import no.nav.pensjon.brev.ufore.maler.hvilenderett.HvilendeRettInfo4Aar
 import no.nav.pensjon.brev.ufore.maler.hvilenderett.HvilendeRettMidlertidigOppHoer
 import no.nav.pensjon.brev.ufore.maler.hvilenderett.HvilendeRettOppHoer
 import no.nav.pensjon.brev.ufore.maler.hvilenderett.HvilendeRettVarselOpphoer
-import no.nav.pensjon.brev.ufore.maler.info.InfoEndretUforetrygdPgaInntekt
-import no.nav.pensjon.brev.ufore.maler.info.InfobrevLovendringer2026
+import no.nav.pensjon.brev.ufore.maler.info.*
 import no.nav.pensjon.brev.ufore.maler.innhentingopplysninger.*
+import no.nav.pensjon.brev.ufore.maler.innhentingopplysninger.bruker.*
 import no.nav.pensjon.brev.ufore.maler.lovendringer2026.*
 import no.nav.pensjon.brev.ufore.maler.simulering.SimuleringUforetrygd
 import no.nav.pensjon.brev.ufore.maler.svartid.OrienteringOmSaksbehandlingstidAuto
@@ -82,18 +82,21 @@ object UfoereTemplates : AllTemplates {
         Naeringsinntekter,
         FlereOpplysningerFirmaInntekt,
         NySivilstand,
-        SoknadBarnetilleggFosterForelder,
-        SoknadBarnetilleggUtland,
         TrukketKlage,
         UtsattKlagefrist,
         FlereOpplysningerGenerell,
+        UforetrygdNavBerOmDokumentasjon,
         OppgittSamboer,
-        EktefelleUtland,
         AntattDod,
+        InnhentingAvOpplysninger,
+        InnhentingAvOpplysningerLege,
+        InnhentingAvBotidsopplysninger,
+        ForesporselTrygdetidSendtLand,
         HvilendeRettInfo4Aar,
         HvilendeRettOppHoer,
         HvilendeRettVarselOpphoer,
         HvilendeRettMidlertidigOppHoer,
+        Honnorkort,
         VarselOmLavereMinstesatsS,
         VarselOmLavereReduksjonsprosentRedigerbar,
         VarselOmOktMinsteIFURedigerbar,
@@ -101,6 +104,13 @@ object UfoereTemplates : AllTemplates {
         SimuleringUforetrygd,
         OrienteringOmSaksbehandlingstidRedigerbar,
         UtsendelseTilUtlandRedigerbar,
+        EOSLegeerklaering,
+        EOSSkjemaFraBruker,
+        SoknadTilAvtaleland,
+        KravSendtUtland,
+        UfoeretrygdForeloepigEksportvurdering,
+        AvkallPaUforetrygd,
+        OpphorUforetrygd,
     )
 
     override fun hentAlltidValgbareVedlegg(): Set<AlltidValgbartVedlegg<*>> = setOf(

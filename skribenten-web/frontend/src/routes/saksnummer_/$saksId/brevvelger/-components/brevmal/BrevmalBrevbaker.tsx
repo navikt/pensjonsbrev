@@ -16,8 +16,8 @@ import { type LetterMetadata, type SpraakKode } from "~/types/apiTypes";
 import { type BrevInfo, type BrevResponse, type Mottaker, type SaksbehandlerValg } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
 import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
+import { trackEvent } from "~/utils/innblikk";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
-import { trackEvent } from "~/utils/umami";
 
 import { Route, type SubmitTemplateOptions } from "../../route";
 import BrevmalFormWrapper from "./components/BrevmalFormWrapper";
@@ -126,7 +126,6 @@ const BrevmalBrevbaker = (props: {
         brevtittel: props.letterTemplate.name,
         brevsystem: "brevbaker",
         brevtype: response.info.brevtype,
-        enhetsId: response.info.avsenderEnhet.enhetNr,
       });
       queryClient.setQueryData(getBrev.queryKey(response.info.id), response);
       return navigate({
@@ -195,9 +194,9 @@ const BrevmalBrevbaker = (props: {
       <Divider />
       <FormProvider {...form}>
         <BrevmalFormWrapper formRef={formRef} onSubmit={handleFormSubmit}>
-          <VStack flexGrow="1" gap="space-32">
-            <VStack gap="space-8">
-              <HStack align="center">
+          <VStack flexGrow="1" gap="space-24">
+            <VStack gap="space-4">
+              <HStack align="center" css={{ "> button": { paddingBlock: "var(--ax-space-0)" } }}>
                 <Label size="small">Mottaker</Label>
                 <Spacer />
                 {mottaker !== null && (

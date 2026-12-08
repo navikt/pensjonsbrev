@@ -9,6 +9,23 @@ test.describe("Brevvelger spec", () => {
     await setupSakStubs(page);
   });
 
+  for (const templateId of ["INFORMASJON_OM_SAKSBEHANDLINGSTID", "PE_IY_05_027"]) {
+    test(`Right panel label rows have equal heights for ${templateId}`, async ({ page }) => {
+      await page.goto(`/saksnummer/123456/brevvelger?templateId=${templateId}`);
+
+      for (const name of ["Mottaker", "Avsenderenhet", "Språk"]) {
+        await expect(page.locator("label").filter({ hasText: new RegExp(`^${name}$`) })).toHaveCSS("height", "20px");
+      }
+
+      const changeRecipientButton = page.getByTestId("toggle-endre-mottaker-modal");
+      await expect(changeRecipientButton).toHaveCSS("height", "20px");
+      await expect(changeRecipientButton).toHaveCSS("padding-left", "8px");
+      await expect(changeRecipientButton).toHaveCSS("padding-right", "8px");
+      await changeRecipientButton.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
+
   test("Søk med saksnummer", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Brevvelger" })).not.toBeVisible();
@@ -42,9 +59,10 @@ test.describe("Brevvelger spec", () => {
   });
 
   test("Favoritter", async ({ page }) => {
+    let favourites: string[] = [];
     await page.route("**/bff/skribenten-backend/me/favourites", (route) => {
       if (route.request().method() === "GET") {
-        return route.fulfill({ json: [] });
+        return route.fulfill({ json: favourites });
       }
       return route.fallback();
     });
@@ -57,20 +75,22 @@ test.describe("Brevvelger spec", () => {
     await page.getByText("Informasjon om saksbehandlingstid").click();
 
     // Set up POST intercept to verify request body, and update GET to return 1 favourite
-    let postBody: unknown;
     await page.route("**/bff/skribenten-backend/me/favourites", async (route) => {
       if (route.request().method() === "POST") {
-        postBody = route.request().postData();
+        favourites = ["INFORMASJON_OM_SAKSBEHANDLINGSTID"];
         return route.fulfill({ json: {} });
       }
       if (route.request().method() === "GET") {
-        return route.fulfill({ json: ["INFORMASJON_OM_SAKSBEHANDLINGSTID"] });
+        return route.fulfill({ json: favourites });
       }
       return route.fallback();
     });
 
+    const addFavoriteRequest = page.waitForRequest(
+      (request) => request.url().includes("/bff/skribenten-backend/me/favourites") && request.method() === "POST",
+    );
     await page.getByTestId("add-favorite-button").click();
-    expect(postBody).toBe("INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    expect((await addFavoriteRequest).postData()).toBe("INFORMASJON_OM_SAKSBEHANDLINGSTID");
 
     await expect(page.locator(".aksel-accordion__item").filter({ hasText: "Favoritter" })).toHaveCount(1);
     // Should exist 2 elements in DOM
@@ -78,20 +98,22 @@ test.describe("Brevvelger spec", () => {
     await expect(page.locator("p:visible").filter({ hasText: "Informasjon om saksbehandlingstid" })).toHaveCount(1);
 
     // Set up DELETE intercept, and update GET to return empty favourites
-    let deleteBody: unknown;
     await page.route("**/bff/skribenten-backend/me/favourites", async (route) => {
       if (route.request().method() === "DELETE") {
-        deleteBody = route.request().postData();
+        favourites = [];
         return route.fulfill({ json: {} });
       }
       if (route.request().method() === "GET") {
-        return route.fulfill({ json: [] });
+        return route.fulfill({ json: favourites });
       }
       return route.fallback();
     });
 
+    const deleteFavoriteRequest = page.waitForRequest(
+      (request) => request.url().includes("/bff/skribenten-backend/me/favourites") && request.method() === "DELETE",
+    );
     await page.getByTestId("remove-favorite-button").click();
-    expect(deleteBody).toBe("INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    expect((await deleteFavoriteRequest).postData()).toBe("INFORMASJON_OM_SAKSBEHANDLINGSTID");
 
     await expect(page.locator(".aksel-accordion__item").filter({ hasText: "Favoritter" })).toHaveCount(0);
   });
@@ -212,6 +234,8 @@ test.describe("Brevvelger spec", () => {
     await page.getByTestId("brevmal-search").pressSequentially("E 001");
     await page.getByTestId("brevmal-button").filter({ hasText: "E 001" }).click();
 
+    await expect(page.locator("select[name=landkode]")).toHaveValue("NOR");
+    await page.locator("select[name=landkode]").selectOption("");
     await page.getByTestId("order-letter").click();
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
 
@@ -225,8 +249,8 @@ test.describe("Brevvelger spec", () => {
 
     await expect(
       page.getByTestId("mottaker-text-textfield").locator("..").locator(".aksel-error-message"),
-    ).toBeVisible();
-    await page.getByTestId("mottaker-text-textfield").pressSequentially("Haaland");
+    ).not.toBeVisible();
+    await page.getByTestId("mottaker-text-textfield").fill("Haaland");
     await expect(
       page.getByTestId("mottaker-text-textfield").locator("..").locator(".aksel-error-message"),
     ).not.toBeVisible();

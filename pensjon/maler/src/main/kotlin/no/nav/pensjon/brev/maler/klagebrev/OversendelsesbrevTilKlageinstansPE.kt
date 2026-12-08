@@ -31,7 +31,7 @@ object OversendelsesbrevTilKlageinstansPE : RedigerbarTemplate<EmptyRedigerbarBr
     override val template = createTemplate(
         languages = languages(Language.Bokmal),
         letterMetadata = LetterMetadata(
-            displayTitle = "Klage - oversendelse til Nav Klageinstans",
+            displayTitle = "Klage - oversendelse til Nav klageinstans",
             distribusjonstype = LetterMetadata.Distribusjonstype.VIKTIG,
             brevtype = LetterMetadata.Brevtype.INFORMASJONSBREV,
         )
@@ -42,8 +42,8 @@ object OversendelsesbrevTilKlageinstansPE : RedigerbarTemplate<EmptyRedigerbarBr
 
             paragraph {
                 text(bokmal {
-                    +"Vi har den "
-                    +fritekst("dato") + " mottatt klagen din på vedtaket om "
+                    +"Vi mottok den "
+                    +fritekst("dato") + " klagen din på vedtaket om "
                     +fritekst("ytelse") + " av den "
                     +fritekst("dato") + ". "
                     +"Etter en ny vurdering har vi kommet til at vedtaket ikke skal endres. "
