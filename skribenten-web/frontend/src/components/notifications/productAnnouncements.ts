@@ -47,7 +47,7 @@ export const EDITOR_IMPROVEMENTS_ANNOUNCEMENT: ProductAnnouncement = {
   publishedAt: "2026-12-07",
   title: "Enklere å redigere brev i Skribenten",
   description:
-    "Vi har gjort flere forbedringer i redigeringsflaten, blant annet innen tekstmarkering, tekstformatering, klipping, kopiering, innliming, hurtigtaster m.m. Dette gir en enklere og mer naturlig skriveopplevelse.",
+    "Vi har gjort flere forbedringer i redigeringsflaten, blant annet innen tekstmarkering, tekstformatering, klipping, kopiering, innliming, hurtigtaster m.m. Disse endringene gir en bedre redigeringsopplevelse.",
   documentationUrl: "https://navikt.github.io/pensjonsbrev/docs/main/skribenten-101.html#_brevredigering",
 };
 
