@@ -1,15 +1,9 @@
 import { Switch, TextField } from "@navikt/ds-react";
-import { useContext, useEffect, useMemo } from "react";
-import { Controller, type RegisterOptions, useFormContext } from "react-hook-form";
+import { useEffect } from "react";
+import { Controller, useFormContext } from "react-hook-form";
 
 import { convertFieldToReadableLabel, type EditableScalar } from "~/Brevredigering/ModelEditor/components/utils";
-import { ScalarAutosaveValidationContext } from "~/Brevredigering/ModelEditor/validation";
-
-function useScalarAutosaveValidation(name: string, rules: RegisterOptions) {
-  const registerScalar = useContext(ScalarAutosaveValidationContext);
-  useEffect(() => registerScalar?.(name, rules), [name, registerScalar, rules]);
-  return registerScalar !== undefined;
-}
+import { numberRules } from "~/Brevredigering/ModelEditor/validation";
 
 type ScalarEditorProps = {
   fieldName: string;
@@ -70,11 +64,7 @@ const AutoSavingTextField = ({ fieldName, fieldType, submitOnChange, readOnly }:
   const { getFieldState, watch, formState, trigger } = useFormContext();
 
   const isNumber = fieldType.kind === "NUMBER";
-  const rules = useMemo(
-    () => ({ pattern: isNumber ? { value: /^\d+$/, message: "Må være et tall" } : undefined }),
-    [isNumber],
-  );
-  const validateOnEdit = useScalarAutosaveValidation(fieldName, rules);
+  const rules = isNumber ? numberRules : undefined;
   const fieldState = getFieldState(fieldName, formState);
   const watchedValue = watch(fieldName);
 
@@ -101,7 +91,7 @@ const AutoSavingTextField = ({ fieldName, fieldType, submitOnChange, readOnly }:
           label={fieldType.displayText ?? convertFieldToReadableLabel(fieldName)}
           onChange={(e) => {
             field.onChange(e.target.value || null);
-            if (validateOnEdit) void trigger(fieldName);
+            if (isNumber) void trigger(fieldName);
           }}
           readOnly={readOnly}
           size="small"

@@ -1,13 +1,18 @@
-import { createContext } from "react";
-import { type FieldErrors, type RegisterOptions } from "react-hook-form";
+import { type FieldErrors } from "react-hook-form";
 
 import { type SaksbehandlerValgFormData } from "~/Brevredigering/hooks/useSaksbehandlerValgForm";
+import { type SaksbehandlerValg } from "~/types/brev";
 
 export const missingEnum = "missingEnum";
 
-export const ScalarAutosaveValidationContext = createContext<
-  ((name: string, rules: RegisterOptions) => () => void) | undefined
->(undefined);
+const numberPattern = /^\d+$/;
+export const numberRules = { pattern: { value: numberPattern, message: "Må være et tall" } };
+
+export const hasInvalidNumber = (numberFields: string[], valg: SaksbehandlerValg) =>
+  numberFields.some((field) => {
+    const value = valg[field];
+    return typeof value === "string" && value !== "" && !numberPattern.test(value);
+  });
 
 export function hasOnlyMissingEnums({
   saksbehandlerValg,

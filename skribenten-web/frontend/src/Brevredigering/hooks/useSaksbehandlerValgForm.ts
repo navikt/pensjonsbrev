@@ -1,7 +1,8 @@
 import isEqual from "lodash/isEqual";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { type FieldValues, type RegisterOptions, useForm, useFormState } from "react-hook-form";
+import { useEffect, useMemo, useRef } from "react";
+import { useForm, useFormState } from "react-hook-form";
 
+import { hasInvalidNumber } from "~/Brevredigering/ModelEditor/validation";
 import { useManagedLetterEditorContext } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 import { type SaksbehandlerValg } from "~/types/brev";
 
@@ -19,9 +20,12 @@ const isSameValg = (a: SaksbehandlerValg, b: SaksbehandlerValg) =>
  * reset) are written back to the form without overwriting values the user has changed since.
  */
 export function useSaksbehandlerValgForm({
+  numberFields,
   isLocked,
   onBeforeChange,
 }: {
+  /** Autosave skips changes while any of these fields holds an invalid number. */
+  numberFields: string[];
   /** While locked, e.g. during the final submit, form changes are not handed to the editor. */
   isLocked: () => boolean;
   onBeforeChange: (valg: SaksbehandlerValg) => void;
@@ -33,22 +37,10 @@ export function useSaksbehandlerValgForm({
   const { errors } = useFormState({ control: form.control });
   const errorsRef = useRef(errors);
   errorsRef.current = errors;
-  // Autosave must check all scalar values without validating untouched fields in the visible form.
-  const scalarValidationForm = useForm<FieldValues>();
-  const registerScalar = useCallback(
-    (name: string, rules: RegisterOptions) => {
-      scalarValidationForm.register(name, rules);
-      return () => scalarValidationForm.unregister(name);
-    },
-    [scalarValidationForm],
-  );
-
-  // Only the latest validation may update the editor; an older one could otherwise apply outdated values.
-  const validationRevision = useRef(0);
   const previousEditorValg = useRef(editorValg);
 
   const applyValgChange = (updatedValg: SaksbehandlerValg) => {
-    if (isEqual(updatedValg, form.getValues().saksbehandlerValg) && !isSameValg(updatedValg, editorValg)) {
+    if (!isSameValg(updatedValg, editorValg)) {
       onBeforeChange(updatedValg);
       updateSaksbehandlerValg(updatedValg);
     }
@@ -56,30 +48,14 @@ export function useSaksbehandlerValgForm({
 
   const onValgChange = () => {
     if (isLocked()) return;
-    const revision = ++validationRevision.current;
     const updatedValg = structuredClone(form.getValues().saksbehandlerValg);
-    scalarValidationForm.reset({ saksbehandlerValg: updatedValg }, { keepFieldsRef: true });
-    scalarValidationForm.trigger().then((isValid) => {
-      if (
-        !isLocked() &&
-        isValid &&
-        revision === validationRevision.current &&
-        isEqual(updatedValg, form.getValues().saksbehandlerValg)
-      ) {
-        applyValgChange(updatedValg);
-      }
-    });
+    if (!hasInvalidNumber(numberFields, updatedValg)) applyValgChange(updatedValg);
   };
 
   const flushPendingChange = (valg: SaksbehandlerValg): boolean => {
-    validationRevision.current++;
     if (!isEqual(valg, form.getValues().saksbehandlerValg)) return false;
     applyValgChange(valg);
     return true;
-  };
-
-  const cancelPendingChange = () => {
-    validationRevision.current++;
   };
 
   useEffect(() => {
@@ -105,12 +81,11 @@ export function useSaksbehandlerValgForm({
   useEffect(() => {
     // Resetting to the template discards choices that are still only in the form, e.g. awaiting a field debounce.
     registerLetterResetHandler((response) => {
-      validationRevision.current++;
       previousEditorValg.current = response.saksbehandlerValg;
       form.reset({ saksbehandlerValg: { ...response.saksbehandlerValg } }, { keepFieldsRef: true });
     });
     return () => registerLetterResetHandler(null);
   }, [form, registerLetterResetHandler]);
 
-  return { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar };
+  return { form, onValgChange, flushPendingChange };
 }

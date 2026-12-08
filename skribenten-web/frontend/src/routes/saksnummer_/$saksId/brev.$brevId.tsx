@@ -18,7 +18,8 @@ import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
 import { useTekstvalgInsertHighlight } from "~/Brevredigering/LetterEditor/hooks/useTekstvalgInsertHighlight";
 import { InsertedTekstValgHighlightProvider } from "~/Brevredigering/LetterEditor/InsertedTekstValgHighlight";
 import { RedigeringsflateProvider } from "~/Brevredigering/LetterEditor/RedigeringsflateContext";
-import { hasOnlyMissingEnums, ScalarAutosaveValidationContext } from "~/Brevredigering/ModelEditor/validation";
+import { useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
+import { hasOnlyMissingEnums } from "~/Brevredigering/ModelEditor/validation";
 import { ApiError } from "~/components/ApiError";
 import ArkivertBrev from "~/components/ArkivertBrev";
 import BrevmalAlternativer from "~/components/brevmalAlternativer/BrevmalAlternativer";
@@ -312,7 +313,14 @@ function RedigerBrev({
   const finalizingRef = useRef(false);
   const restoreFocusFromOutside = useRef(false);
 
-  const { form, onValgChange, flushPendingChange, cancelPendingChange, registerScalar } = useSaksbehandlerValgForm({
+  const { fields: saksbehandlerValgFields } = useEditableModelSpecification(
+    brev.info.brevkode,
+    brev.propertyUsage ?? undefined,
+  );
+  const { form, onValgChange, flushPendingChange } = useSaksbehandlerValgForm({
+    numberFields: saksbehandlerValgFields
+      .filter(([, field]) => field.type === "scalar" && field.kind === "NUMBER")
+      .map(([name]) => name),
     isLocked: () => finalizingRef.current,
     onBeforeChange: (valg) => {
       beforeTekstvalgChange(valg, redigertBrev);
@@ -380,7 +388,6 @@ function RedigerBrev({
     const alreadyPrepared = preparedSubmitRef.current;
     preparedSubmitRef.current = false;
     if (finalizingRef.current && !alreadyPrepared) return;
-    cancelPendingChange();
     if (!alreadyPrepared) {
       finalizingRef.current = true;
       setFinalizing(true);
@@ -530,14 +537,12 @@ function RedigerBrev({
                               (event.target.type === "checkbox" || event.target.type === "radio");
                           }}
                         >
-                          <ScalarAutosaveValidationContext.Provider value={registerScalar}>
-                            <BrevmalAlternativer
-                              brevkode={brev.info.brevkode}
-                              propertyUsage={brev.propertyUsage ?? undefined}
-                              readOnly={finalizing || oppdaterBrevMutation.isPending || resetting}
-                              submitOnChange={onValgChange}
-                            />
-                          </ScalarAutosaveValidationContext.Provider>
+                          <BrevmalAlternativer
+                            brevkode={brev.info.brevkode}
+                            propertyUsage={brev.propertyUsage ?? undefined}
+                            readOnly={finalizing || oppdaterBrevMutation.isPending || resetting}
+                            submitOnChange={onValgChange}
+                          />
                         </div>
                         <UnderskriftTextField
                           of="Saksbehandler"
