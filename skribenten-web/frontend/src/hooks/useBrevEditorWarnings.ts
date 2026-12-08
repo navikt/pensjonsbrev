@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { type UseFormReturn } from "react-hook-form";
 
 import {
@@ -6,10 +6,7 @@ import {
   countUneditedFritekstPlaceholders,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { type WarnModalKind } from "~/Brevredigering/LetterEditor/components/warnModal";
-import {
-  filterModelSpecificationByPropertyUsage,
-  useModelSpecificationForm,
-} from "~/Brevredigering/ModelEditor/ModelEditor";
+import { useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { hasMissingEnumChoices } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { type SaksbehandlerValg } from "~/types/brev";
 import { type EditedDocument, type PropertyUsage } from "~/types/brevbakerTypes";
@@ -33,22 +30,17 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
   warnAboutMissingInRendered = true,
   getMissingInRenderedVedleggCount,
 }: UseBrevEditorWarningsParams<FormSchema>) {
-  const { status, specification, saksbehandlerValgType } = useModelSpecificationForm(brevkode);
-
-  const filteredSpecification = useMemo(
-    () => filterModelSpecificationByPropertyUsage(specification, propertyUsage, saksbehandlerValgType),
-    [specification, propertyUsage, saksbehandlerValgType],
-  );
+  const { status, fields } = useEditableModelSpecification(brevkode, propertyUsage);
 
   const hasMissingRequiredSaksbehandlerValg = useCallback(
     (valg?: SaksbehandlerValg): boolean => {
-      if (status !== "success" || !filteredSpecification) return false;
+      if (status !== "success") return false;
 
       const values = valg ?? form.getValues()?.saksbehandlerValg ?? {};
 
-      return hasMissingEnumChoices(filteredSpecification, values);
+      return hasMissingEnumChoices(Object.fromEntries(fields), values);
     },
-    [form, filteredSpecification, status],
+    [fields, form, status],
   );
 
   const numberOfUneditedFritekstPlaceholders = useCallback(
