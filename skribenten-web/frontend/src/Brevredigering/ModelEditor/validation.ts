@@ -6,12 +6,24 @@ import { type SaksbehandlerValg } from "~/types/brev";
 export const missingEnum = "missingEnum";
 
 const numberPattern = /^\d+$/;
-export const numberRules = { pattern: { value: numberPattern, message: "Må være et tall" } };
+const maxInt = 2_147_483_647;
+const maxIntMessage = "Må være et heltall mellom 0 og 2 147 483 647";
+
+const isValidNumber = (value: unknown) =>
+  typeof value === "number"
+    ? Number.isInteger(value) && value >= 0 && value <= maxInt
+    : typeof value === "string" && numberPattern.test(value) && Number(value) <= maxInt;
+
+export const numberRules = {
+  pattern: { value: numberPattern, message: "Må være et tall" },
+  validate: (value: unknown) =>
+    value == null || value === "" || !numberPattern.test(String(value)) || Number(value) <= maxInt || maxIntMessage,
+};
 
 export const hasInvalidNumber = (numberFields: string[], valg: SaksbehandlerValg) =>
   numberFields.some((field) => {
     const value = valg[field];
-    return typeof value === "string" && value !== "" && !numberPattern.test(value);
+    return value != null && value !== "" && !isValidNumber(value);
   });
 
 export function hasOnlyMissingEnums({
