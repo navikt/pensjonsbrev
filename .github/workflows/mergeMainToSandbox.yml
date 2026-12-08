@@ -37,6 +37,8 @@ jobs:
       checks: "write"
       id-token: "write"
       packages: "write"
+      statuses: "write"
+      pull-requests: "write"
     secrets: inherit
     uses: ./.github/workflows/brevbaker.yml
     with:
