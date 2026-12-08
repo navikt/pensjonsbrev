@@ -3,6 +3,11 @@ name: .deploy.yaml
 on:
   workflow_call:
     inputs:
+      branch:
+        description: 'Branch to check out'
+        required: false
+        type: string
+        default: main
       image:
         description: 'Image to deploy'
         required: true
@@ -33,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.branch }}
           persist-credentials: false
       - name: Deploy to ${{ inputs.cluster }}
         uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
