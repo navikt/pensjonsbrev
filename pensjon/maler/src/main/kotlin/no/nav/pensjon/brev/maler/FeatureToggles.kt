@@ -45,6 +45,7 @@ enum class FeatureToggles(private val key: String) {
     okningUforegrad("okninguforegrad"),
     okningUforegradV2("okninguforegrad.v2"),
     epsEndringIBarnetillegg("epsEndringIBarnetillegg"),
+    endringUforetrygdV2("endringuforetrygd.v2"),
     infoSaksbehandlingstid("infoSaksbehandlingstid");
 
 

@@ -69,6 +69,7 @@ import no.nav.pensjon.brev.maler.ufore.diverse.OmregningUfoerepensjonTilUfoeretr
 import no.nav.pensjon.brev.maler.ufore.diverse.VedtakBlankMalRedigerbar
 import no.nav.pensjon.brev.maler.ufore.diverse.VedtakOmEtterbetalingOpphor2026Redigerbar
 import no.nav.pensjon.brev.maler.ufore.endring.EndringUforetrygdRedigerbar
+import no.nav.pensjon.brev.maler.ufore.endring.EndringUforetrygdRedigerbarV2
 import no.nav.pensjon.brev.maler.ufore.endring.OktBunnfradragNesteArRedigerbar
 import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.InntektOgAldersovergangNesteArAuto
 import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.InntektOgAldersovergangNesteArRedigerbar
@@ -156,6 +157,7 @@ object ProductionTemplates : AllTemplates {
         EndretUfoeretrygdPGAInntektRedigerbar,
         EndretUforetrygdPGAInntektNesteArRedigerbar,
         EndringUforetrygdRedigerbar,
+        EndringUforetrygdRedigerbarV2,
         ForespoerselOmDokumentasjonAvBotidINorgeEtterlatte,
         InformasjonOmGjenlevenderettigheter,
         InformasjonOmSaksbehandlingstid,

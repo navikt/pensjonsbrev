@@ -57,6 +57,7 @@ import no.nav.pensjon.brev.maler.ufore.endring.EndretUfoeretrygdPGAInntektAuto
 import no.nav.pensjon.brev.maler.ufore.endring.EndretUforetrygdPGAInntektNesteArAuto
 import no.nav.pensjon.brev.maler.ufore.endring.EndretUforetrygdPGAInntektNesteArRedigerbar
 import no.nav.pensjon.brev.maler.ufore.endring.EndringUforetrygdRedigerbar
+import no.nav.pensjon.brev.maler.ufore.endring.EndringUforetrygdRedigerbarV2
 import no.nav.pensjon.brev.maler.ufore.endring.OktBunnfradragNesteArRedigerbar
 import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.InntektOgAldersovergangNesteArAuto
 import no.nav.pensjon.brev.maler.ufore.endring.bunnfradragNesteAr.InntektOgAldersovergangNesteArRedigerbar
@@ -123,6 +124,7 @@ object Fixtures : LetterDataFactory {
             OktBunnfradragNesteArAuto::class -> createOktBunnfradragNesteArDto() as T
             EndretUforetrygdPGAOpptjeningLegacy::class -> createEndretUforetrygdPGAOpptjeningLegacyDto() as T
             EndringUforetrygdRedigerbar::class -> createEndringUfoeretrygdDto() as T
+            EndringUforetrygdRedigerbarV2::class -> createEndringUfoeretrygdV2Dto() as T
             EtteroppgjoerEtterbetalingAutoLegacy::class -> createEtteroppgjoerEtterbetalingAuto() as T
             FeilBelopInntekstendringsbrev.FeilBelopInntekstendringsbrev::class -> EmptyAutobrevdata as T
             FeilBelopInntekstendringsbrev_AvkortetTil0.FeilBelopInntekstendringsbrev_AvkortetTil0::class -> EmptyAutobrevdata as T
