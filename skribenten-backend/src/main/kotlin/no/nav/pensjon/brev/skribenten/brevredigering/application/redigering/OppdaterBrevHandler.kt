@@ -71,7 +71,7 @@ class OppdaterBrevHandler(
                     valgEndret,
                 )
                 // Valg kan ikke rendres mot en endret mal, så de lagrede valgene beholdes og returneres til frontend.
-                // TODO: Her skal vi nok kaste exception når frontend er oppdatert så vi normalt ikke skal havne her
+                // TODO: Her skal vi nok returnere funksjonell feil (via outcome) når frontend er oppdatert så vi normalt ikke skal havne her
                 brev.saksbehandlerValg = forrigeSaksbehandlerValg
                 success(fase(Fase.DTO) { brev.tilDto(kanFletteEndringer = false) })
             }
