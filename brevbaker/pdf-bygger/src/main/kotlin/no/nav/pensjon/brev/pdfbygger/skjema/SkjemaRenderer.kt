@@ -186,6 +186,7 @@ class SkjemaRenderer(
         input.addClass("skjema-input").attr("name", path).attr("data-path", path).attr("data-type", dataType(spec))
         spec.maxLength?.let { input.attr("maxlength", it.toString()) }
         spec.maxLines?.let { input.attr("data-max-lines", it.toString()) }
+        spec.maxLineLength?.let { input.attr("data-max-line-length", it.toString()) }
         paakrevd(input, spec, path)
         when {
             spec.pattern != null -> input.attr("pattern", spec.pattern.regex).attr("title", spec.pattern.message)

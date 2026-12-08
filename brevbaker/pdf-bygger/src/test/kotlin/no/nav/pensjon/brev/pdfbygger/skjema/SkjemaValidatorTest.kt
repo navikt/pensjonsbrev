@@ -39,12 +39,14 @@ class SkjemaValidatorTest {
             trygdede = gyldig.trygdede.copy(etternavn = "x".repeat(61)),
             personnummer = E001Skjema.Personnummer(senderInstitusjon = "123"),
             diverse = "a\nb\nc\nd",
+            mottakerInstitusjon = E001Skjema.Institusjon(adresse = "x".repeat(71) + "\nkort"),
         )
         assertEquals(
             setOf(
                 "trygdede.etternavn" to "Maks 60 tegn",
                 "personnummer.senderInstitusjon" to "Fødselsnummer må være 11 siffer",
                 "diverse" to "Maks 3 linjer",
+                "mottakerInstitusjon.adresse" to "Maks 70 tegn per linje",
             ),
             feil(modell),
         )

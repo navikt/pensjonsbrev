@@ -16,6 +16,10 @@ annotation class MaxLines(val value: Int)
 
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
+annotation class MaxLineLength(val value: Int)
+
+@Target(AnnotationTarget.FIELD)
+@Retention(AnnotationRetention.RUNTIME)
 annotation class Pattern(val regex: String, val message: String = "Ugyldig format")
 
 @Target(AnnotationTarget.FIELD)
@@ -45,6 +49,7 @@ data class FeltSpec(
     val readonly: Boolean = false,
     val maxLength: Int? = null,
     val maxLines: Int? = null,
+    val maxLineLength: Int? = null,
     val pattern: Pattern? = null,
     val capacity: Int? = null,
     val options: List<EnumOption> = emptyList(),
@@ -78,6 +83,7 @@ class SkjemaModellSpec private constructor(val felter: Map<String, FeltSpec>) {
                         readonly = readonly,
                         maxLength = felt.getAnnotation(MaxLength::class.java)?.value,
                         maxLines = felt.getAnnotation(MaxLines::class.java)?.value,
+                        maxLineLength = felt.getAnnotation(MaxLineLength::class.java)?.value,
                         pattern = felt.getAnnotation(Pattern::class.java),
                         capacity = felt.getAnnotation(Capacity::class.java)?.value,
                         options = if (type == FeltType.ENUM) enumOptions(felt.type) else emptyList(),

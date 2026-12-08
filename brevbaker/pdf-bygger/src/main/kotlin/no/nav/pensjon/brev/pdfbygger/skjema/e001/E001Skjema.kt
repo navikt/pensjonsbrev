@@ -2,6 +2,7 @@ package no.nav.pensjon.brev.pdfbygger.skjema.e001
 
 import no.nav.pensjon.brev.pdfbygger.skjema.DisplayName
 import no.nav.pensjon.brev.pdfbygger.skjema.MaxLength
+import no.nav.pensjon.brev.pdfbygger.skjema.MaxLineLength
 import no.nav.pensjon.brev.pdfbygger.skjema.MaxLines
 import no.nav.pensjon.brev.pdfbygger.skjema.Pattern
 import no.nav.pensjon.brev.pdfbygger.skjema.Readonly
@@ -23,7 +24,7 @@ data class E001Skjema(
     val forsoergede: Forsoerget = Forsoerget(),
     val anmodning: Anmodning = Anmodning(),
     val endredeForutsetninger: EndredeForutsetninger = EndredeForutsetninger(),
-    @MaxLength(300) @MaxLines(3) val diverse: String? = null,
+    @MaxLength(300) @MaxLines(3) @MaxLineLength(100) val diverse: String? = null,
     val utfyllendeInstitusjon: UtfyllendeInstitusjon = UtfyllendeInstitusjon(),
     @Readonly val delB: DelB = DelB(),
 ) {
@@ -57,7 +58,7 @@ data class E001Skjema(
     data class Institusjon(
         @MaxLength(70) val navn: String? = null,
         @MaxLength(30) val nummer: String? = null,
-        @MaxLength(140) @MaxLines(2) val adresse: String? = null,
+        @MaxLength(140) @MaxLines(2) @MaxLineLength(70) val adresse: String? = null,
     )
 
     data class Trygdede(
@@ -125,14 +126,14 @@ data class E001Skjema(
     data class UtfyllendeInstitusjon(
         @MaxLength(60) val betegnelse: String? = null,
         @MaxLength(30) val nummer: String? = null,
-        @MaxLength(120) @MaxLines(2) val adresse: String? = null,
+        @MaxLength(120) @MaxLines(2) @MaxLineLength(60) val adresse: String? = null,
         val dato: LocalDate? = null,
     )
 
     data class DelB(
         val svar: Svar = Svar(),
         val avslag: Svar = Svar(),
-        @MaxLines(3) val diverse: String? = null,
+        @MaxLines(3) @MaxLineLength(100) val diverse: String? = null,
         val mottattDato: LocalDate? = null,
         val bekreftelseDato: LocalDate? = null,
         val institusjon: UtfyllendeInstitusjon = UtfyllendeInstitusjon(),

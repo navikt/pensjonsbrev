@@ -119,6 +119,7 @@ class SkjemaRendererTest {
                 assertEquals(spec.required && iListe, felt.hasAttr("data-required"), "data-required $path")
                 assertEquals(spec.maxLength?.toString() ?: "", felt.attr("maxlength"), "maxlength $path")
                 assertEquals(spec.maxLines?.toString() ?: "", felt.attr("data-max-lines"), "data-max-lines $path")
+                assertEquals(spec.maxLineLength?.toString() ?: "", felt.attr("data-max-line-length"), "data-max-line-length $path")
                 spec.pattern?.let { assertEquals(it.regex, felt.attr("pattern"), "pattern $path") }
             }
             val paakrevde = definisjon.spec.bladfelter().filter { it.required && !it.readonly }.map { it.path }.toSet()

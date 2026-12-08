@@ -54,6 +54,7 @@ object SkjemaValidator {
         if (tekst != null) {
             felt.maxLength?.takeIf { tekst.length > it }?.let { feil += "Maks $it tegn" }
             felt.maxLines?.takeIf { tekst.lines().size > it }?.let { feil += "Maks $it linjer" }
+            felt.maxLineLength?.takeIf { maks -> tekst.lines().any { it.length > maks } }?.let { feil += "Maks $it tegn per linje" }
             felt.pattern?.takeIf { !Regex(it.regex).matches(tekst) }?.let { feil += it.message }
             if (felt.type == FeltType.ENUM && felt.options.none { it.value == tekst }) {
                 feil += "Ugyldig valg"
