@@ -223,6 +223,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(sendBrev(brev, principal = attestant1Principal)).isSuccess {
             assertThat(it.journalpostId?.id).isEqualTo(bestillBrevresponse.journalpostId?.id)
         }
+        assertThat(penService.utfoerteSendBrevKall.single().first.vedtaksId).isEqualTo(VedtaksId(1))
     }
 
     @Test
