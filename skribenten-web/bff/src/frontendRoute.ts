@@ -18,6 +18,7 @@ function setupViteMode(server: Express) {
       return next();
     }
 
+    // /vite-on brukes bare lokalt og i Q2, så Vite-modus trenger bare CSP-regler for utviklingssporing.
     const policy = new ViteModeCspPolicy(String(res.getHeader("content-security-policy") ?? ""));
     const tracker = new Set(["https://cdn.nav.no/team-researchops/sporing/sporing-dev.js"]);
     policy.addToDirective("script-src", tracker);

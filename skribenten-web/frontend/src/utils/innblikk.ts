@@ -244,6 +244,7 @@ function createEventRecorder(resolvePath: ResolveInnblikkPath) {
 }
 
 function getInnblikkConfig() {
+  // Vi bruker Vite lokalt og i Q2, ikke i produksjon. Utviklere har ikke tilgang til produksjonsmiljøet.
   if (import.meta.env.DEV) {
     return { websiteId: "85abe8ab-e9d6-4179-b727-9c856715343f", hostUrl: DEV_PROXY, referrerPolicy: "q2" };
   }
