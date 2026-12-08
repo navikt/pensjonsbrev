@@ -4,6 +4,9 @@ on:
   push:
     branches-ignore:
       - 'sandbox'
+  pull_request:
+    branches-ignore:
+      - 'sandbox'
 
 jobs:
   detectSandboxCommits:
