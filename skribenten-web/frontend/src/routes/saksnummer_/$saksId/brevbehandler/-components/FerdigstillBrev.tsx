@@ -23,7 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-endpoints";
-import { hasMissingTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
@@ -214,7 +214,11 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     setSendError(undefined);
     try {
       const missing = await Promise.all(
-        toSend.map((brev) => !erBrevArkivert(brev) && hasMissingTekstvalg(queryClient, properties.sakId, brev)),
+        toSend.map(async (brev) => {
+          if (erBrevArkivert(brev)) return false;
+          const kontroll = await kontrollerTekstvalg(queryClient, properties.sakId, brev);
+          return kontroll.harUbesvarteValg;
+        }),
       );
       if (missing.some(Boolean)) {
         setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
