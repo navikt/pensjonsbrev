@@ -69,6 +69,7 @@ dependencies {
     implementation(publishedLibs.markup.model)
     implementation(project(":brevbaker:serialization"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.jsoup)
 
     testImplementation(libs.bundles.junit)
     testImplementation(ktorLibs.server.testHost) {

@@ -1,0 +1,289 @@
+@page {
+    size: A4;
+    margin: 0;
+}
+
+:root {
+    --skjema-font: "Liberation Sans", Arial, Helvetica, sans-serif;
+    --skjema-font-size: 8pt;
+    --skjema-line-height: 4.6mm;
+    --skjema-fill-bg: #dce8f7;
+    --skjema-border: 1px solid #000;
+    --skjema-underline: 1px dashed #000;
+    --skjema-page-padding: 12mm 19mm;
+    --skjema-label-width: 30mm;
+    --skjema-nr-width: 7mm;
+    --skjema-check-size: 4.2mm;
+    --skjema-focus: #0067c5;
+    --skjema-error: #c30000;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body.skjema {
+    font-family: var(--skjema-font);
+    font-size: var(--skjema-font-size);
+    line-height: 1.2;
+    color: #000;
+}
+
+.skjema-page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    padding: var(--skjema-page-padding);
+    background: #fff;
+    break-after: page;
+    page-break-after: always;
+}
+
+.skjema-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+}
+
+@media screen {
+    body.skjema {
+        background: #e6e6e6;
+        padding: 6mm 0;
+    }
+
+    .skjema-page {
+        margin: 0 auto 6mm;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+}
+
+.skjema-field {
+    display: inline-block;
+    vertical-align: bottom;
+    width: var(--skjema-width, 100%);
+    height: var(--skjema-line-height);
+    line-height: var(--skjema-line-height);
+    background-color: var(--skjema-fill-bg);
+    border-bottom: var(--skjema-underline);
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.skjema-value {
+    display: block;
+    height: 100%;
+    padding: 0 1mm;
+    overflow: hidden;
+}
+
+.skjema-input {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 1mm;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+}
+
+select.skjema-input {
+    padding: 0;
+}
+
+.skjema-input:focus {
+    outline: 2px solid var(--skjema-focus);
+    outline-offset: -2px;
+    background: #fff;
+}
+
+.skjema-input:user-invalid,
+.skjema-input[aria-invalid] {
+    box-shadow: inset 0 0 0 1px var(--skjema-error);
+}
+
+.skjema-input:disabled {
+    cursor: not-allowed;
+}
+
+.skjema-textarea {
+    height: calc(var(--skjema-lines, 3) * var(--skjema-line-height));
+    white-space: pre-wrap;
+    border-bottom: 0;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(var(--skjema-line-height) - 1px),
+        #000 calc(var(--skjema-line-height) - 1px),
+        #000 var(--skjema-line-height)
+    );
+}
+
+.skjema-textarea .skjema-value {
+    white-space: pre-wrap;
+}
+
+textarea.skjema-input {
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+}
+
+.skjema-static {
+    background: none;
+    border-bottom: 0;
+}
+
+.skjema-field.skjema-option,
+.skjema-field.skjema-checkbox,
+.skjema-field.skjema-radio {
+    width: auto;
+    height: auto;
+    background: none;
+    border-bottom: 0;
+    line-height: 1.2;
+    overflow: visible;
+}
+
+.skjema-radio {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2mm 5mm;
+}
+
+.skjema-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5mm;
+}
+
+.skjema-check {
+    display: inline-block;
+    flex: none;
+    width: var(--skjema-check-size);
+    height: var(--skjema-check-size);
+    line-height: var(--skjema-check-size);
+    text-align: center;
+    border: var(--skjema-border);
+    background-color: var(--skjema-fill-bg);
+}
+
+.skjema-check input {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+
+.skjema-check input:checked::after {
+    content: "X";
+    display: block;
+    text-align: center;
+    line-height: calc(var(--skjema-check-size) - 2px);
+}
+
+.skjema-check input:focus {
+    outline: 2px solid var(--skjema-focus);
+}
+
+.skjema-fill .skjema-readonly {
+    background-color: #eee;
+}
+
+.skjema-section {
+    margin-top: var(--skjema-section-gap, 4mm);
+    break-inside: avoid;
+}
+
+.skjema-section-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 2mm;
+}
+
+.skjema-nr {
+    display: inline-block;
+    min-width: 5.5mm;
+    height: 5mm;
+    line-height: 5mm;
+    padding: 0 0.8mm;
+    border: var(--skjema-border);
+    border-bottom: 0;
+    text-align: center;
+    font-weight: bold;
+    font-size: 9pt;
+}
+
+.skjema-title {
+    padding-bottom: 0.5mm;
+}
+
+.skjema-section-body {
+    border: var(--skjema-border);
+    padding: 1mm 1mm 1.5mm 0;
+}
+
+.skjema-row {
+    display: flex;
+    align-items: flex-end;
+    min-height: var(--skjema-line-height);
+    gap: 1mm;
+}
+
+.skjema-row-nr {
+    flex: none;
+    width: var(--skjema-nr-width);
+    padding-left: 0.8mm;
+}
+
+.skjema-row-label {
+    flex: none;
+    width: var(--skjema-label-width);
+    white-space: nowrap;
+}
+
+.skjema-row-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.skjema-note {
+    font-size: 6pt;
+}
+
+.skjema-box {
+    border: var(--skjema-border);
+    min-height: 15mm;
+}
+
+.skjema-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.skjema-table th,
+.skjema-table td {
+    border: var(--skjema-border);
+    padding: 0;
+    height: var(--skjema-line-height);
+    text-align: left;
+    font-weight: normal;
+}
+
+.skjema-table td .skjema-field {
+    border-bottom: 0;
+}

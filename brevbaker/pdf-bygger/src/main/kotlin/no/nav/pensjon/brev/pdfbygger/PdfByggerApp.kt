@@ -25,6 +25,11 @@ import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
+import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
+import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
+import no.nav.pensjon.brev.pdfbygger.skjema.standardSkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRendererV2
@@ -54,14 +59,18 @@ private val logger = LoggerFactory.getLogger("no.nav.pensjon.brev.pdfbygger.PdfB
 @Suppress("unused")
 fun Application.module() {
     try {
-        setUp(TypstCompileService())
+        setUp(TypstCompileService(), WeasyPrintService())
     } catch (e: Exception) {
         logger.error(e.message, e)
         throw e
     }
 }
 
-internal fun Application.setUp(typstCompileService: TypstCompileService) {
+internal fun Application.setUp(
+    typstCompileService: TypstCompileService,
+    weasyPrintService: WeasyPrintService = WeasyPrintService(),
+    skjemaRegistry: SkjemaRegistry = standardSkjemaRegistry,
+) {
     monitor.subscribe(ApplicationStopPreparing) {
         it.log.info("Application preparing to shutdown gracefully")
     }
@@ -132,6 +141,8 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
                 }
                 handleResult(result, call.application.environment.log)
             }
+
+            skjemaRoutes(skjemaRegistry, SkjemaRenderer(), weasyPrintService, objectMapper)
         }
 
         get("/isAlive") {

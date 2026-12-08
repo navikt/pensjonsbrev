@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+import sys
+from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
+
+from weasyprint.pdf import VARIANTS
+from weasyprint.pdf.metadata import NS, DocumentMetadata
+from weasyprint.pdf.pdfa import pdfa
+
+RDF = NS['rdf']
+EXTENSION = 'http://www.aiim.org/pdfa/ns/extension/'
+SCHEMA = 'http://www.aiim.org/pdfa/ns/schema#'
+PROPERTY = 'http://www.aiim.org/pdfa/ns/property#'
+register_namespace('pdfaExtension', EXTENSION)
+register_namespace('pdfaSchema', SCHEMA)
+register_namespace('pdfaProperty', PROPERTY)
+
+original_generate_rdf_metadata = DocumentMetadata.generate_rdf_metadata
+
+
+def text_element(parent, tag, text):
+    SubElement(parent, tag).text = text
+
+
+def generate_rdf_metadata_with_pdfua(self, variant, version, conformance):
+    rdf = fromstring(original_generate_rdf_metadata(self, variant, version, conformance))
+    rdf.find(f'{{{RDF}}}Description').attrib[f'{{{NS["pdfuaid"]}}}part'] = '1'
+
+    description = SubElement(rdf, f'{{{RDF}}}Description', {f'{{{RDF}}}about': ''})
+    schemas = SubElement(SubElement(description, f'{{{EXTENSION}}}schemas'), f'{{{RDF}}}Bag')
+    schema = SubElement(schemas, f'{{{RDF}}}li', {f'{{{RDF}}}parseType': 'Resource'})
+    text_element(schema, f'{{{SCHEMA}}}schema', 'PDF/UA Universal Accessibility Schema')
+    text_element(schema, f'{{{SCHEMA}}}namespaceURI', NS['pdfuaid'])
+    text_element(schema, f'{{{SCHEMA}}}prefix', 'pdfuaid')
+    properties = SubElement(SubElement(schema, f'{{{SCHEMA}}}property'), f'{{{RDF}}}Seq')
+    part = SubElement(properties, f'{{{RDF}}}li', {f'{{{RDF}}}parseType': 'Resource'})
+    text_element(part, f'{{{PROPERTY}}}name', 'part')
+    text_element(part, f'{{{PROPERTY}}}valueType', 'Integer')
+    text_element(part, f'{{{PROPERTY}}}category', 'internal')
+    text_element(part, f'{{{PROPERTY}}}description', 'Indicates which part of ISO 14289 standard is followed')
+    return tostring(rdf)
+
+
+def pdfa3a_ua1(pdf, document, page_streams, attachments, compress):
+    DocumentMetadata.generate_rdf_metadata = generate_rdf_metadata_with_pdfua
+    pdfa(pdf, document, page_streams, attachments, compress, version=3, variant='A')
+
+
+VARIANTS['pdf/a-3a-ua-1'] = (pdfa3a_ua1, VARIANTS['pdf/a-3a'][1])
+
+from weasyprint.__main__ import main
+
+sys.argv[0] = 'weasyprint'
+main()

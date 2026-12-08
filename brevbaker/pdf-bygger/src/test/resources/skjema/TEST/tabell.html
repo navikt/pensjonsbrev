@@ -1,0 +1,13 @@
+<skjema-page repeat-for="perioder">
+    <table class="skjema-table">
+        <thead><tr><th>Fra</th><th>Beløp</th><th>Land</th></tr></thead>
+        <tbody>
+            <tr data-repeat="perioder">
+                <td><skjema-date path="fra"/></td>
+                <td><skjema-number path="beloep" unit="kr"/></td>
+                <td><skjema-select path="land"/></td>
+            </tr>
+        </tbody>
+    </table>
+    <p>Navn: <skjema-static path="navn"/></p>
+</skjema-page>

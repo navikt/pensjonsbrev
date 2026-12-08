@@ -1,0 +1,226 @@
+:root {
+    --skjema-page-padding: 11mm 18mm 10mm 19mm;
+    --skjema-label-width: 32mm;
+}
+
+.e001-ef {
+    margin: 0;
+    font-weight: bold;
+    text-align: center;
+    font-size: 8pt;
+    line-height: 1.25;
+    width: 45mm;
+}
+
+.e001-ef-stor {
+    width: auto;
+    margin-top: 8mm;
+}
+
+.e001-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10mm;
+}
+
+.e001-kodeboks {
+    display: inline-block;
+    border: 1px solid #000;
+    font-family: "Liberation Serif", "Times New Roman", serif;
+    font-weight: bold;
+    font-size: 11pt;
+    padding: 1.5mm 3mm;
+    min-width: 17mm;
+    text-align: center;
+}
+
+.e001-kode-liten {
+    margin-top: 6mm;
+}
+
+.e001-veiledning {
+    margin: 6mm 0 0 128mm;
+    font-weight: bold;
+    width: 30mm;
+}
+
+.e001-kodelinje {
+    display: flex;
+    align-items: flex-start;
+    gap: 3mm;
+    margin: 4mm 0 0 128mm;
+}
+
+.e001-landboks {
+    min-width: 8mm;
+    padding: 1mm;
+}
+
+.e001-land.skjema-field {
+    width: 6mm;
+    background: none;
+    border-bottom: 0;
+    text-align: center;
+}
+
+.e001-fotnote {
+    font-size: 6pt;
+    font-weight: bold;
+}
+
+.e001-valg {
+    display: grid;
+    grid-template-columns: 82mm 22mm auto;
+    margin-top: 8mm;
+}
+
+.e001-formaal,
+.e001-angaaende {
+    display: flex;
+    flex-direction: column;
+    gap: 3mm;
+}
+
+.e001-angaaende-tekst {
+    align-self: start;
+    margin-top: 17mm;
+}
+
+.e001-forordning {
+    margin-top: 10mm;
+    text-align: center;
+    font-style: italic;
+    font-size: 9pt;
+}
+
+.e001-ingress {
+    margin: 1mm 0 0;
+    font-style: italic;
+    font-size: 7pt;
+}
+
+.e001-del {
+    font-family: "Liberation Serif", "Times New Roman", serif;
+    font-size: 9pt;
+    margin: 5mm 0 0;
+}
+
+.e001-kort {
+    --skjema-width: 28mm;
+}
+
+.e001-bred-etikett {
+    --skjema-label-width: 55mm;
+}
+
+.e001-smal-etikett {
+    --skjema-label-width: 14mm;
+}
+
+.e001-halv {
+    --skjema-label-width: 85mm;
+}
+
+.e001-innrykk .skjema-row-nr,
+.e001-uten-nr .skjema-row-nr {
+    width: 13mm;
+}
+
+.e001-inline-seksjon .skjema-section-head {
+    border: 1px solid #000;
+    border-left: 0;
+    padding-right: 1mm;
+}
+
+.e001-inline-seksjon .skjema-nr {
+    border-bottom: 1px solid #000;
+}
+
+.e001-inline-seksjon .skjema-section-body {
+    display: none;
+}
+
+.e001-statsborgerskap {
+    flex: 1;
+    --skjema-width: auto;
+    margin-left: 10mm;
+}
+
+.e001-to-kolonner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 6mm;
+    row-gap: 1mm;
+    margin: 1mm 0;
+}
+
+.e001-to-kolonner .skjema-row {
+    --skjema-label-width: 24mm;
+}
+
+.e001-seksjon-9 .skjema-section-head {
+    gap: 6mm;
+}
+
+.e001-henvisning {
+    display: flex;
+    align-items: center;
+    gap: 5mm;
+    margin: 1mm 0 3mm 4mm;
+}
+
+.e001-seksjon-9 .skjema-row,
+.e001-seksjon-9 + .skjema-section .skjema-row {
+    margin-top: 1mm;
+}
+
+.e001-svarlinje {
+    display: flex;
+    align-items: flex-end;
+    gap: 3mm;
+    margin: 2mm 0 2mm 8mm;
+}
+
+.e001-hoeyre {
+    justify-content: flex-end;
+}
+
+.e001-stempel-signatur {
+    display: grid;
+    grid-template-columns: 1fr 70mm;
+    margin-top: 4mm;
+    min-height: 14mm;
+}
+
+.e001-dato-signatur .skjema-row {
+    margin-bottom: 3mm;
+}
+
+.e001-signatur.skjema-box {
+    min-height: 0;
+    height: var(--skjema-line-height);
+    border: 0;
+    border-bottom: 1px solid #000;
+}
+
+.e001-fotnoter-tittel {
+    text-align: center;
+    font-size: 8pt;
+    margin: 0 0 3mm;
+}
+
+.e001-fire-sider {
+    text-align: center;
+    margin: 0 0 5mm;
+}
+
+.e001-fotnotetabell {
+    border-collapse: collapse;
+    font-size: 7.5pt;
+}
+
+.e001-fotnotetabell td {
+    vertical-align: top;
+    padding: 0 2mm 2.5mm 0;
+}

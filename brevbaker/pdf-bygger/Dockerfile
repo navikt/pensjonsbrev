@@ -11,6 +11,26 @@ RUN curl -sSLO "https://github.com/typst/typst/releases/download/v${TYPST_VERSIO
     && echo "${TYPST_HASH}  typst-x86_64-unknown-linux-musl.tar.xz" | sha256sum -c - \
     && tar -xJf typst-x86_64-unknown-linux-musl.tar.xz --strip-components=1
 
+FROM --platform=linux/amd64 eclipse-temurin:25-jre AS skjema-poc
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/weasyprint \
+    && /opt/weasyprint/bin/pip install --no-cache-dir weasyprint==70.0
+COPY containerFiles/weasyprint/weasyprint-pdfaua /app/weasyprint/weasyprint-pdfaua
+ENV WEASYPRINT_CMD="/app/weasyprint/weasyprint-pdfaua"
+ENV PATH="/opt/weasyprint/bin:${PATH}"
+ENV PATH="/app/typst/:${PATH}"
+ENV TZ="Europe/London"
+EXPOSE 8080
+COPY --from=assets /typst/typst /app/typst/typst
+COPY --from=assets /usr/share/fonts/truetype/noto /usr/share/fonts/truetype/noto
+COPY containerFiles/typst /app/typst
+COPY containerFiles/fonts /app/typst/fonts
+COPY --exclude=*pdf-bygger-*.jar build/install/pdf-bygger/lib /app/lib
+COPY build/install/pdf-bygger/lib/pdf-bygger-*.jar /app/lib
+WORKDIR /app
+ENTRYPOINT ["java", "-cp", "/app/lib/*", "no.nav.pensjon.brev.pdfbygger.PdfByggerAppKt"]
+
 # --- Stage 2: Final Runtime
 FROM --platform=linux/amd64 europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25
 ENV PATH="/app/typst/:${PATH}"

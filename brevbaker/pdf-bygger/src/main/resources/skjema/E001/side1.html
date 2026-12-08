@@ -1,0 +1,62 @@
+<skjema-page class="e001-side1">
+    <h1 class="e001-ef e001-ef-stor">DE EUROPEISKE FELLESKAP<br>Forordninger om trygd<br>EØS*</h1>
+    <div class="e001-veiledning">Se veiledning på siste side</div>
+    <div class="e001-kodelinje">
+        <span class="e001-kodeboks">E001</span>
+        <span class="e001-kodeboks e001-landboks"><skjema-text path="landkode" class="e001-land"/></span>
+        <small class="e001-fotnote">(1)</small>
+    </div>
+
+    <div class="e001-valg">
+        <div class="e001-formaal">
+            <skjema-option path="formaal" value="ANMODNING_OM_OPPLYSNINGER"/>
+            <skjema-option path="formaal" value="MEDDELELSE_AV_OPPLYSNINGER"/>
+            <skjema-option path="formaal" value="ANMODNING_OM_BLANKETTER"/>
+            <skjema-option path="formaal" value="PAAMINNELSE"/>
+        </div>
+        <div class="e001-angaaende-tekst">angående</div>
+        <div class="e001-angaaende">
+            <skjema-option path="angaaende" value="ARBEIDSTAKER"/>
+            <skjema-option path="angaaende" value="SELVSTENDIG_NAERINGSDRIVENDE"/>
+            <skjema-option path="angaaende" value="GRENSEARBEIDER"/>
+            <skjema-option path="angaaende" value="PENSJONIST"/>
+            <skjema-option path="angaaende" value="PENSJONSSOEKER"/>
+            <skjema-option path="angaaende" value="ARBEIDSLOES"/>
+            <skjema-option path="angaaende" value="FORSOERGET"/>
+        </div>
+    </div>
+
+    <div class="e001-forordning">Forordn. 1408/71: Art. 84</div>
+    <p class="e001-ingress">Institusjonen som sender blanketten fyller ut del A i to eksemplarer som sendes til mottakerinstitusjonen. Denne institusjonen fyller ut del B og sender ett eksemplar tilbake til den institusjon som har sendt blanketten. Blanketten brukes som tillegg til de øvrige blanketter eller til utveksling av informasjon på områder som ikke allerede er dekket av blanketter. Den skal ikke brukes i stedet for blanketter i andre serier.</p>
+
+    <h2 class="e001-del">Del A</h2>
+
+    <skjema-section nr="1" title="Den institusjon som blanketten skal sendes til">
+        <skjema-row nr="1.1" label="Navn"><skjema-text path="mottakerInstitusjon.navn"/></skjema-row>
+        <skjema-row nr="1.2" label="Institusjonens nummer"><skjema-text path="mottakerInstitusjon.nummer"/></skjema-row>
+        <skjema-row nr="1.3" label="Adresse"><skjema-textarea path="mottakerInstitusjon.adresse"/></skjema-row>
+    </skjema-section>
+
+    <skjema-section nr="2" title="Opplysninger angående den trygdede" note="2">
+        <skjema-row nr="2.1" label="Etternavn" note="3"><skjema-text path="trygdede.etternavn"/></skjema-row>
+        <skjema-row nr="2.2" label="Fornavn" note="4"><skjema-text path="trygdede.fornavn"/></skjema-row>
+        <skjema-row nr="2.3" label="Tidligere navn"><skjema-text path="trygdede.tidligereNavn"/></skjema-row>
+        <skjema-row nr="2.4" label="Kjønn" note="5"><skjema-select path="trygdede.kjoenn" class="e001-kort"/></skjema-row>
+    </skjema-section>
+
+    <skjema-section nr="3" class="e001-inline-seksjon">
+        <skjema-head><span class="skjema-title">Statsborgerskap <small class="skjema-note">(6)</small></span><skjema-text path="statsborgerskap" class="e001-statsborgerskap"/></skjema-head>
+    </skjema-section>
+
+    <skjema-section nr="4" title="Fødsel">
+        <skjema-row nr="4.1" label="Fødselsdato" note="7" class="e001-bred-etikett"><skjema-date path="foedsel.foedselsdato"/></skjema-row>
+        <skjema-row nr="4.2" label="Fødested" note="8" class="e001-bred-etikett"><skjema-text path="foedsel.foedested"/></skjema-row>
+        <skjema-row nr="4.3" label="Provins, departement eller fylke" note="9" class="e001-bred-etikett"><skjema-text path="foedsel.provins"/></skjema-row>
+        <skjema-row nr="4.4" label="Land" note="10" class="e001-bred-etikett"><skjema-text path="foedsel.land"/></skjema-row>
+    </skjema-section>
+
+    <skjema-section nr="5" title="Personnummer" note="11">
+        <skjema-row nr="5.1" label="i den institusjon som sender blanketten:" class="e001-bred-etikett"><skjema-text path="personnummer.senderInstitusjon"/></skjema-row>
+        <skjema-row nr="5.2" label="i den institusjon som blanketten sendes til:" class="e001-bred-etikett"><skjema-text path="personnummer.mottakerInstitusjon"/></skjema-row>
+    </skjema-section>
+</skjema-page>
