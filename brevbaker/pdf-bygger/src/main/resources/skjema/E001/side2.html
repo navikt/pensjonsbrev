@@ -1,31 +1,33 @@
 <skjema-page>
     <skjema-include src="header.html"/>
 
-    <skjema-section nr="6" title="Adresse:">
-        <skjema-row><skjema-text path="adresse.adresse"/></skjema-row>
-        <skjema-row label="Phone:" class="e001-smal-etikett"><skjema-text path="adresse.telefon"/></skjema-row>
+    <skjema-section nr="6" title="Adresse:" style="--skjema-line-height: 5.8mm">
+        <skjema-row class="e001-innrykk"><skjema-text path="adresse.adresse"/></skjema-row>
+        <skjema-row label="Phone:" class="e001-etikett-i-felt" style="--skjema-label-width: 11mm"><skjema-text path="adresse.telefon"/></skjema-row>
     </skjema-section>
 
-    <skjema-section nr="7" title="Opplysninger vedrørende journalen">
-        <skjema-row nr="7.1" label="Stønadstype:" class="e001-halv"><skjema-text path="journal.stoenadstype"/></skjema-row>
-        <skjema-row nr="7.2" label="Journalnummer i den institusjon som sender blanketten:" class="e001-halv"><skjema-text path="journal.journalnummerSender"/></skjema-row>
-        <skjema-row nr="7.3" label="Journalnummer i den institusjon som blanketten sendes til:" class="e001-halv"><skjema-text path="journal.journalnummerMottaker"/></skjema-row>
+    <skjema-section nr="7" title="Opplysninger vedrørende journalen" style="--skjema-label-width: 78.6mm; --skjema-line-height: 5mm">
+        <skjema-row nr="7.1" label="Stønadstype:"><skjema-text path="journal.stoenadstype"/></skjema-row>
+        <skjema-row nr="7.2" label="Journalnummer i den institusjon som sender blanketten:"><skjema-text path="journal.journalnummerSender"/></skjema-row>
+        <skjema-row nr="7.3" label="Journalnummer i den institusjon som blanketten sendes til:"><skjema-text path="journal.journalnummerMottaker"/></skjema-row>
     </skjema-section>
 
-    <skjema-section nr="8" title="Forsørgede" note="12">
+    <skjema-section nr="8" title="Forsørgede" note="12" style="--skjema-label-width: 31.5mm">
         <skjema-row nr="8.1" label="Etternavn" note="3"><skjema-text path="forsoergede.etternavn"/></skjema-row>
         <skjema-row nr="8.2" label="Fornavn" note="4"><skjema-text path="forsoergede.fornavn"/></skjema-row>
         <skjema-row nr="8.3" label="Tidligere navn"><skjema-text path="forsoergede.tidligereNavn"/></skjema-row>
         <div class="e001-to-kolonner">
-            <skjema-row nr="8.4" label="Fødested" note="8"><skjema-text path="forsoergede.foedested"/></skjema-row>
-            <skjema-row label="Fødselsdato" class="e001-uten-nr"><skjema-date path="forsoergede.foedselsdato"/></skjema-row>
-            <skjema-row nr="8.5" label="Kjønn"><skjema-select path="forsoergede.kjoenn" class="e001-kort"/></skjema-row>
-            <skjema-row label="Statsborgerskap" note="6" class="e001-uten-nr"><skjema-text path="forsoergede.statsborgerskap"/></skjema-row>
+            <skjema-row nr="8.4" label="Fødested" note="8" style="--skjema-line-height: 4.6mm"/>
+            <skjema-row label="Fødselsdato" class="e001-hoeyre-kolonne" style="--skjema-line-height: 4.6mm"/>
+            <skjema-row class="e001-innrykk"><skjema-text path="forsoergede.foedested"/></skjema-row>
+            <skjema-row class="e001-innrykk e001-uten-nr"><skjema-date path="forsoergede.foedselsdato"/></skjema-row>
+            <skjema-row nr="8.5" label="Kjønn"><skjema-select path="forsoergede.kjoenn"/></skjema-row>
+            <skjema-row label="Statsborgerskap" note="6" class="e001-hoeyre-kolonne" style="--skjema-label-width: 34.6mm"><skjema-text path="forsoergede.statsborgerskap"/></skjema-row>
         </div>
-        <skjema-row nr="8.6" label="Personnummer" note="11"/>
-        <skjema-row label="i den institusjonen som sender blanketten" class="e001-bred-etikett e001-innrykk"><skjema-text path="forsoergede.personnummerSender"/></skjema-row>
-        <skjema-row label="i den institusjonen som blanketten sendes til" class="e001-bred-etikett e001-innrykk"><skjema-text path="forsoergede.personnummerMottaker"/></skjema-row>
-        <skjema-row nr="8.7" label="Adresse"><skjema-text path="forsoergede.adresse"/></skjema-row>
+        <skjema-row nr="8.6" label="Personnummer" note="11" style="--skjema-line-height: 5.8mm"/>
+        <skjema-row label="i den institusjonen som sender blanketten" class="e001-innrykk-etikett" style="--skjema-label-width: 75.5mm; --skjema-line-height: 5.8mm"><skjema-text path="forsoergede.personnummerSender"/></skjema-row>
+        <skjema-row label="i den institusjonen som blanketten sendes til" class="e001-innrykk-etikett" style="--skjema-label-width: 75.5mm; --skjema-line-height: 5.8mm"><skjema-text path="forsoergede.personnummerMottaker"/></skjema-row>
+        <skjema-row nr="8.7" label="Adresse" class="e001-adresse" style="margin-top: -0.8mm; --skjema-line-height: 5.2mm"><skjema-textarea path="forsoergede.adresse"/></skjema-row>
     </skjema-section>
 
     <skjema-section nr="9" class="e001-seksjon-9">
@@ -36,14 +38,14 @@
         <div class="e001-henvisning">
             <span>Med henvisning til personen nevnt i felt</span>
             <skjema-checkbox path="anmodning.gjelderFelt2">2</skjema-checkbox>
-            <skjema-checkbox path="anmodning.gjelderFelt8">8, vennligst oversend</skjema-checkbox>
+            <skjema-checkbox path="anmodning.gjelderFelt8">8,&nbsp;&nbsp;&nbsp; vennligst oversend</skjema-checkbox>
         </div>
-        <skjema-row nr="9.1"><skjema-checkbox path="anmodning.blanketter">følgende blankett(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="anmodning.blankettListe"/></skjema-row>
-        <skjema-row nr="9.2"><skjema-checkbox path="anmodning.dokumenter">følgende dokument(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="anmodning.dokumentListe"/></skjema-row>
-        <skjema-row nr="9.3"><skjema-checkbox path="anmodning.opplysninger">følgende opplysning(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="anmodning.opplysningListe"/></skjema-row>
-        <skjema-row nr="9.4" label="Årsak" class="e001-smal-etikett"><skjema-text path="anmodning.aarsak"/></skjema-row>
+        <skjema-row nr="9.1" class="e001-avkryssing"><skjema-checkbox path="anmodning.blanketter">følgende blankett(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="anmodning.blankettListe"/></skjema-row>
+        <skjema-row nr="9.2" class="e001-avkryssing"><skjema-checkbox path="anmodning.dokumenter">følgende dokument(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="anmodning.dokumentListe"/></skjema-row>
+        <skjema-row nr="9.3" class="e001-avkryssing"><skjema-checkbox path="anmodning.opplysninger">følgende opplysning(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="anmodning.opplysningListe"/></skjema-row>
+        <skjema-row nr="9.4" label="Årsak" style="--skjema-nr-width: 12.7mm; --skjema-label-width: 11.8mm; --skjema-line-height: 4.5mm"><skjema-text path="anmodning.aarsak"/></skjema-row>
     </skjema-section>
 </skjema-page>

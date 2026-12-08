@@ -101,7 +101,7 @@ data class E001Skjema(
         @MaxLength(30) val statsborgerskap: String? = null,
         @Pattern("[0-9]{11}", "Fødselsnummer må være 11 siffer") val personnummerSender: String? = null,
         @MaxLength(30) val personnummerMottaker: String? = null,
-        @MaxLength(80) val adresse: String? = null,
+        @MaxLength(160) @MaxLines(2) @MaxLineLength(80) val adresse: String? = null,
     )
 
     data class Anmodning(

@@ -2,46 +2,47 @@
     <skjema-include src="header.html"/>
 
     <skjema-section nr="14">
-        <div class="e001-svarlinje">
+        <div class="e001-svarlinje" style="width: 127.9mm">
             <span>Som svar på Deres henvendelse av</span>
-            <skjema-text path="delB.avslag.henvendelseAv" class="e001-kort"/>
+            <skjema-text path="delB.avslag.henvendelseAv" class="e001-henvendelse"/>
             <span>Dato</span>
-            <skjema-date path="delB.avslag.dato" class="e001-kort"/>
+            <skjema-date path="delB.avslag.dato" style="--skjema-width: 29.7mm"/>
         </div>
-        <div class="e001-svarlinje">beklager vi å måtte meddele at det ikke er mulig å oversende</div>
-        <skjema-row nr="14.1"><skjema-checkbox path="delB.avslag.blanketter">følgende blankett(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="delB.avslag.blankettListe"/></skjema-row>
-        <skjema-row nr="14.2"><skjema-checkbox path="delB.avslag.dokumenter">følgende dokument(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="delB.avslag.dokumentListe"/></skjema-row>
-        <skjema-row nr="14.3"><skjema-checkbox path="delB.avslag.opplysninger">følgende opplysning(er)</skjema-checkbox></skjema-row>
-        <skjema-row class="e001-innrykk"><skjema-text path="delB.avslag.opplysningListe"/></skjema-row>
+        <div class="e001-svarlinje e001-beklager">beklager vi å måtte meddele at det ikke er mulig å oversende</div>
+        <skjema-row nr="14.1" class="e001-avkryssing"><skjema-checkbox path="delB.avslag.blanketter">følgende blankett(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="delB.avslag.blankettListe"/></skjema-row>
+        <skjema-row nr="14.2" class="e001-avkryssing"><skjema-checkbox path="delB.avslag.dokumenter">følgende dokument(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="delB.avslag.dokumentListe"/></skjema-row>
+        <skjema-row nr="14.3" class="e001-avkryssing"><skjema-checkbox path="delB.avslag.opplysninger">følgende opplysning(er)</skjema-checkbox></skjema-row>
+        <skjema-row class="e001-liste"><skjema-text path="delB.avslag.opplysningListe"/></skjema-row>
     </skjema-section>
 
-    <skjema-section nr="15" title="Diverse">
+    <skjema-section nr="15" title="Diverse" style="--skjema-line-height: 5.8mm">
         <skjema-row class="e001-innrykk"><skjema-textarea path="delB.diverse"/></skjema-row>
     </skjema-section>
 
-    <skjema-section nr="16" title="Endrede forutsetninger. Følgende endringer har funnet sted:">
-        <div class="e001-svarlinje">
+    <skjema-section nr="16" title="Endrede forutsetninger. Følgende endringer har funnet sted:" style="margin-top: 4.7mm">
+        <div class="e001-svarlinje e001-bekreftelse">
+            <span class="skjema-check"></span>
             <span>Vi bekrefter herved mottakelsen av Deres blankett, oversendt den</span>
-            <skjema-date path="delB.mottattDato" class="e001-kort"/>
+            <skjema-date path="delB.mottattDato" style="--skjema-width: 23.3mm"/>
             <span>med opplysninger nevnt i felt 10</span>
         </div>
-        <div class="e001-svarlinje e001-hoeyre">
+        <div class="e001-svarlinje e001-bekreftelse-dato">
             <span>Dato</span>
-            <skjema-date path="delB.bekreftelseDato" class="e001-kort"/>
+            <skjema-date path="delB.bekreftelseDato"/>
         </div>
     </skjema-section>
 
-    <skjema-section nr="17" title="Institusjonen som fyller ut del B">
+    <skjema-section nr="17" title="Institusjonen som fyller ut del B" style="--skjema-label-width: 43.4mm">
         <skjema-row nr="17.1" label="Betegnelse"><skjema-text path="delB.institusjon.betegnelse"/></skjema-row>
         <skjema-row nr="17.2" label="Institusjonens nummer"><skjema-text path="delB.institusjon.nummer"/></skjema-row>
-        <skjema-row nr="17.3" label="Adresse"><skjema-textarea path="delB.institusjon.adresse"/></skjema-row>
-        <div class="e001-stempel-signatur">
-            <skjema-row nr="17.4" label="Stempel" class="e001-stempel"/>
-            <div class="e001-dato-signatur">
-                <skjema-row nr="17.5" label="Dato" class="e001-smal-etikett"><skjema-date path="delB.institusjon.dato"/></skjema-row>
-                <skjema-row nr="17.6" label="Signatur" class="e001-smal-etikett"><skjema-box class="e001-signatur"/></skjema-row>
+        <skjema-row nr="17.3" label="Adresse" class="e001-adresse" style="--skjema-line-height: 5.8mm"><skjema-textarea path="delB.institusjon.adresse"/></skjema-row>
+        <div class="e001-stempel-signatur" style="min-height: 18.3mm">
+            <skjema-row nr="17.4" label="Stempel"/>
+            <div class="e001-dato-signatur" style="--e001-signaturbredde: 51.7mm">
+                <skjema-row nr="17.5" label="Dato"><skjema-date path="delB.institusjon.dato"/></skjema-row>
+                <skjema-row nr="17.6" label="Signatur" style="--skjema-line-height: 7.3mm"><skjema-box class="e001-signatur" style="width: 46.9mm"/></skjema-row>
             </div>
         </div>
     </skjema-section>

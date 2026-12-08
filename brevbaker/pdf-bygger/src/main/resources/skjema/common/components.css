@@ -69,6 +69,8 @@ body.skjema {
     height: var(--skjema-line-height);
     line-height: var(--skjema-line-height);
     background-color: var(--skjema-fill-bg);
+    background-image: var(--skjema-field-pattern, none);
+    background-size: var(--skjema-field-pattern-width, auto) var(--skjema-line-height);
     border-bottom: var(--skjema-underline);
     overflow: hidden;
     white-space: nowrap;
@@ -118,13 +120,13 @@ select.skjema-input {
     height: calc(var(--skjema-lines, 3) * var(--skjema-line-height));
     white-space: pre-wrap;
     border-bottom: 0;
-    background-image: repeating-linear-gradient(
+    background-image: var(--skjema-field-pattern, repeating-linear-gradient(
         to bottom,
         transparent 0,
         transparent calc(var(--skjema-line-height) - 1px),
         #000 calc(var(--skjema-line-height) - 1px),
         #000 var(--skjema-line-height)
-    );
+    ));
 }
 
 .skjema-textarea .skjema-value {
@@ -262,6 +264,8 @@ textarea.skjema-input {
 }
 
 .skjema-row-content {
+    display: flex;
+    align-items: flex-end;
     flex: 1;
     min-width: 0;
 }
