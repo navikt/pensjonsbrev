@@ -7,6 +7,10 @@ on:
     paths-ignore:
       - 'README.md'
 
+concurrency:
+  group: sandbox-build-and-deploy
+  queue: max
+
 jobs:
   mergeMainToSandbox:
     permissions:

@@ -6,6 +6,10 @@ on:
       timezone: "Europe/Oslo"
   workflow_dispatch:
 
+concurrency:
+  group: sandbox-build-and-deploy
+  queue: max
+
 jobs:
   createNewSandbox:
     permissions:
