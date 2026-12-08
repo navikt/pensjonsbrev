@@ -1679,6 +1679,50 @@ test.describe("LetterEditor root-editable surface", () => {
     await expect(middle).toHaveText("Replaced ");
     await expect(last).toHaveText("Last");
   });
+
+  test("preserves selection when drag-selecting from letter text and releasing inside signature or user info, while blank-space click still moves caret to end", async ({
+    page,
+  }) => {
+    const titleLiteral = page.locator(".editor-surface .letter-title [data-literal]").first();
+    const lastLiteral = page.locator(".editor-surface > .PARAGRAPH").last().locator("[data-literal]").last();
+    const signature = page.getByTestId("brev-editor-saksbehandler").first();
+    const userInfo = page.locator(".editor").getByText("Fødselsnummer:");
+
+    const titleBox = await titleLiteral.boundingBox();
+    const lastBox = await lastLiteral.boundingBox();
+    const signatureBox = await signature.boundingBox();
+    const userInfoBox = await userInfo.boundingBox();
+    expect(titleBox && lastBox && signatureBox && userInfoBox).toBeTruthy();
+
+    await page.mouse.move(titleBox!.x + 5, titleBox!.y + titleBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(signatureBox!.x + 15, signatureBox!.y + signatureBox!.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    const forwardSelected = await page.evaluate(() => globalThis.getSelection()?.toString() ?? "");
+    expect(forwardSelected).toContain("Copy me");
+    expect(forwardSelected).toContain("First Middle Last");
+
+    await lastLiteral.click();
+    await page.keyboard.press("End");
+
+    await page.mouse.move(lastBox!.x + lastBox!.width - 2, lastBox!.y + lastBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(userInfoBox!.x + 15, userInfoBox!.y + userInfoBox!.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    const backwardSelected = await page.evaluate(() => globalThis.getSelection()?.toString() ?? "");
+    expect(backwardSelected).toContain("Copy me");
+    expect(backwardSelected).toContain("First Middle Last");
+
+    const editorBox = await page.locator(".editor").boundingBox();
+    expect(editorBox).toBeTruthy();
+    await page.mouse.click(editorBox!.x + editorBox!.width / 2, editorBox!.y + editorBox!.height - 6);
+
+    await expect.poll(() => page.evaluate(() => globalThis.getSelection()?.isCollapsed)).toBe(true);
+    await page.keyboard.type("!");
+    await expect(lastLiteral).toHaveText("Last!");
+  });
 });
 
 test.describe("LetterEditor Tab between fritekst fields", () => {
