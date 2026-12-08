@@ -37,6 +37,8 @@ import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadAvslagDTO
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadAvslagRedigerbartUtfallDTO
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadBeregningRedigerbartVedlegg
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadInformasjonDoedsfallDto
+import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadForlengetInnvilgelseDTO
+import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadForlengetInnvilgelseRedigerbartUtfallDTO
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadInnhentingAvOpplysningerDTO
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadInntektsjusteringVedtakDTO
 import no.nav.pensjon.etterlatte.fixtures.createOmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfallDTO
@@ -80,6 +82,7 @@ import no.nav.pensjon.etterlatte.maler.klage.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.aktivitetsplikt.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.avslag.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.etteroppgjoer.*
+import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.forlenget.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.informasjon.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.inntektsjustering.*
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.innvilgelse.*
@@ -137,6 +140,8 @@ object Fixtures : LetterDataFactory {
             OmstillingsstoenadInntektsjusteringVarsel::class -> createOmstillingsstoenadInntektsjusteringVedtakDTO() as T
             OmstillingsstoenadInntektsjusteringVedtak::class -> createOmstillingsstoenadInntektsjusteringVedtakDTO() as T
             OmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfall::class -> createOmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfallDTO() as T
+            OmstillingsstoenadForlengetInnvilgelse::class -> createOmstillingsstoenadForlengetInnvilgelseDTO() as T
+            OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfall::class -> createOmstillingsstoenadForlengetInnvilgelseRedigerbartUtfallDTO() as T
             TilbakekrevingFerdig::class -> createTilbakekrevingFerdigDTO() as T
             TilbakekrevingInnhold::class -> createTilbakekrevingRedigerbartBrevDTO() as T
             EtteroppgjoerForhaandsvarsel::class -> createEtteroppgjoerForhaandsvarselBrevDTO() as T
