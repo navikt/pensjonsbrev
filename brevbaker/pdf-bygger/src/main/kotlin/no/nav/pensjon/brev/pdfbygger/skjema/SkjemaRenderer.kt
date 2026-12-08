@@ -185,13 +185,19 @@ class SkjemaRenderer(
         }
         input.addClass("skjema-input").attr("name", path).attr("data-path", path).attr("data-type", dataType(spec))
         spec.maxLength?.let { input.attr("maxlength", it.toString()) }
-        if (spec.required) input.attr("required", true)
+        spec.maxLines?.let { input.attr("data-max-lines", it.toString()) }
+        paakrevd(input, spec, path)
         when {
             spec.pattern != null -> input.attr("pattern", spec.pattern.regex).attr("title", spec.pattern.message)
             spec.type == FeltType.NUMBER -> input.attr("pattern", "-?[0-9]+([.,][0-9]+)?").attr("title", "Må være et tall")
         }
         e.attr("unit").takeIf { it.isNotBlank() }?.let { wrapper.attr("data-unit", it) }
         return wrapper.appendChild(input)
+    }
+
+    private fun paakrevd(input: Element, spec: FeltSpec, path: String) {
+        if (!spec.required) return
+        if (path.contains('[')) input.attr("data-required", true) else input.attr("required", true)
     }
 
     private fun sjekkType(tag: String, spec: FeltSpec) {
@@ -219,7 +225,9 @@ class SkjemaRenderer(
         val boks = Element("span").addClass("skjema-check")
         if (fill) {
             boks.appendElement("input").attr("type", "radio").attr("name", path).attr("data-path", path)
-                .attr("data-type", "enum").attr("value", opsjon.value).also { if (opsjon.value == valgt) it.attr("checked", true) }
+                .attr("data-type", "enum").attr("value", opsjon.value)
+                .also { if (opsjon.value == valgt) it.attr("checked", true) }
+                .also { paakrevd(it, spec, path) }
         } else {
             if (visning == Visning.FILL) boks.addClass("skjema-readonly")
             if (opsjon.value == valgt) boks.text("X")
@@ -239,7 +247,9 @@ class SkjemaRenderer(
         val krysset = verdi == "true"
         if (fill) {
             boks.appendElement("input").attr("type", "checkbox").attr("name", path).attr("data-path", path)
-                .attr("data-type", "boolean").also { if (krysset) it.attr("checked", true) }
+                .attr("data-type", "boolean")
+                .also { if (krysset) it.attr("checked", true) }
+                .also { paakrevd(it, spec, path) }
         } else {
             if (visning == Visning.FILL) boks.addClass("skjema-readonly")
             if (krysset) boks.text("X")

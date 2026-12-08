@@ -200,6 +200,11 @@ textarea.skjema-input {
     outline: 2px solid var(--skjema-focus);
 }
 
+.skjema-check input:user-invalid,
+.skjema-check input[aria-invalid] {
+    outline: 2px solid var(--skjema-error);
+}
+
 .skjema-fill .skjema-readonly {
     background-color: #eee;
 }

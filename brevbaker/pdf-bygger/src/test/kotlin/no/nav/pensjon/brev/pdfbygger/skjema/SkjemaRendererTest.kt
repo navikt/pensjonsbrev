@@ -104,6 +104,31 @@ class SkjemaRendererTest {
     }
 
     @Test
+    fun `alle valideringsregler i modellen finnes som attributter i fill-html`() {
+        listOf(
+            E001Definisjon to E001Skjema(),
+            TestSkjemaDefinisjon to TestSkjema(perioder = listOf(TestSkjema.Periode())),
+        ).forEach { (definisjon, modell) ->
+            val felter = render(definisjon, modell, Visning.FILL).select("input[data-path], select[data-path], textarea[data-path]")
+            assertTrue(felter.isNotEmpty())
+            felter.forEach { felt ->
+                val path = felt.attr("data-path")
+                val spec = definisjon.spec.spec(path)!!
+                val iListe = path.contains('[')
+                assertEquals(spec.required && !iListe, felt.hasAttr("required"), "required $path")
+                assertEquals(spec.required && iListe, felt.hasAttr("data-required"), "data-required $path")
+                assertEquals(spec.maxLength?.toString() ?: "", felt.attr("maxlength"), "maxlength $path")
+                assertEquals(spec.maxLines?.toString() ?: "", felt.attr("data-max-lines"), "data-max-lines $path")
+                spec.pattern?.let { assertEquals(it.regex, felt.attr("pattern"), "pattern $path") }
+            }
+            val paakrevde = definisjon.spec.bladfelter().filter { it.required && !it.readonly }.map { it.path }.toSet()
+            val merket = felter.filter { it.hasAttr("required") || it.hasAttr("data-required") }
+                .map { SkjemaModellSpec.normaliser(it.attr("data-path")) }.toSet()
+            assertEquals(paakrevde, merket)
+        }
+    }
+
+    @Test
     fun `ukjent path i mal feiler`() {
         val definisjon = object : SkjemaDefinisjon<TestSkjema>("TEST", "x", TestSkjema::class.java, listOf("side1.html")) {}
         val renderer = SkjemaRenderer { sti -> if (sti.endsWith("side1.html")) "<skjema-page><skjema-text path=\"finnesIkke\"/></skjema-page>" else "" }
