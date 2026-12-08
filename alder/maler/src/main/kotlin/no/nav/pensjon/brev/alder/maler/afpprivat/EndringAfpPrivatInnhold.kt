@@ -8,6 +8,8 @@ import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorskEnglish
 import no.nav.pensjon.brev.template.OutlinePhrase
+import no.nav.pensjon.brev.template.RedigerbarOutlinePhrase
+import no.nav.pensjon.brev.template.RedigerbarPhraseBrevdata
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.text
@@ -17,7 +19,7 @@ import java.time.LocalDate
 /**
  * Gjenbrukbare fraser for vedtak om endring av AFP i privat sektor.
  *
- * Brukes av [VedtakEndringAFPEndretOpptjeningAuto]. Frasene inneholder kun tekst;
+ * Brukes av [VedtakEndringAFPEndretOpptjeningAuto] og [VedtakEndringAFPEndretOpptjening]. Frasene inneholder kun tekst;
  * visningslogikken ligger i malen.
  */
 object EndringAfpPrivatInnhold {
@@ -237,6 +239,47 @@ object EndringAfpPrivatInnhold {
                     },
                     english {
                         +"You will receive a back payment of pension from " + forsteEtterbetalingsDato.format() + ". " +
+                            "The back payment will normally be paid within seven working days. " +
+                            "We may deduct tax and benefits you have received from, for example, Nav or occupational pension schemes. " +
+                            "This may delay your back payment. " +
+                            "Occupational pension schemes have a nine-week deadline to request deductions from the back payment. " +
+                            "You can check any deductions in your payment statement at $MINSIDE_URL."
+                    },
+                )
+            }
+        }
+    }
+
+
+    object EtterbetalingRedigerbar : RedigerbarOutlinePhrase<LangBokmalNynorskEnglish>() {
+        override fun OutlineOnlyScope<LangBokmalNynorskEnglish, RedigerbarPhraseBrevdata>.template() {
+            title2 {
+                text(
+                    bokmal { +"Etterbetaling" },
+                    nynorsk { +"Etterbetaling" },
+                    english { +"Back payment" },
+                )
+            }
+            paragraph {
+                text(
+                    bokmal {
+                        +"Du får etterbetalt pensjon fra " + fritekst("dato") + ". " +
+                            "Etterbetalingen vil vanligvis bli utbetalt i løpet av sju virkedager. " +
+                            "Vi kan trekke fra skatt og ytelser du har fått fra for eksempel Nav eller tjenestepensjonsordninger. " +
+                            "Derfor kan etterbetalingen din bli forsinket. " +
+                            "Tjenestepensjonsordninger har ni ukers frist på å kreve trekk i etterbetalingen. " +
+                            "Du kan sjekke eventuelle trekk i utbetalingsmeldingen på $MINSIDE_URL."
+                    },
+                    nynorsk {
+                        +"Du får etterbetalt pensjon frå " + fritekst("dato") + ". " +
+                            "Etterbetalinga vil vanlegvis bli utbetalt i løpet av 7 vyrkedagar. " +
+                            "Vi kan trekke frå skatt og ytingar du har fått frå til dømes Nav eller tenestepensjonsordningar. " +
+                            "Derfor kan etterbetalinga di bli forsinka. " +
+                            "Tenestepensjonsordningar har 9 vekers frist på å krevje trekk i etterbetalinga. " +
+                            "Du kan sjekke eventuelle trekk i utbetalingsmeldinga på $MINSIDE_URL."
+                    },
+                    english {
+                        +"You will receive a back payment of pension from " + fritekst("dato") + ". " +
                             "The back payment will normally be paid within seven working days. " +
                             "We may deduct tax and benefits you have received from, for example, Nav or occupational pension schemes. " +
                             "This may delay your back payment. " +

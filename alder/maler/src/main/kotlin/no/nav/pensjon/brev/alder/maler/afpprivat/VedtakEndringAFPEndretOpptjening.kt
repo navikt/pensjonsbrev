@@ -21,8 +21,6 @@ import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndre
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.belopEndring
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.borINorge
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.endretOpptjening
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.forsteEtterbetalingsDato
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.harEtterbetaling
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.maanedligPensjonFoerSkattAFP
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.opptjeningType
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.virkFom
@@ -36,6 +34,7 @@ import no.nav.pensjon.brev.template.dsl.expression.greaterThan
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
+import no.nav.pensjon.brev.template.saksbehandlervalg
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 
@@ -64,6 +63,8 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                     brevtype = LetterMetadata.Brevtype.VEDTAKSBREV,
                 ),
         ) {
+            val etterbetaling = saksbehandlervalg("etterbetaling", "Hvis etterbetaling").bool()
+
             title {
                 text(
                     bokmal { +"Vi har beregnet din AFP i privatsektor på nytt" },
@@ -99,10 +100,8 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                 includePhrase(EndringAfpPrivatInnhold.Utbetalingstidspunkt)
                 includePhrase(EndringAfpPrivatInnhold.HjemmelAfpTilskottsloven6)
 
-                showIf(pesysData.harEtterbetaling) {
-                    ifNotNull(pesysData.forsteEtterbetalingsDato) {
-                        includePhrase(EndringAfpPrivatInnhold.Etterbetaling(it))
-                    }
+                showIf(etterbetaling) {
+                    includePhrase(EndringAfpPrivatInnhold.EtterbetalingRedigerbar)
                 }
                 includePhrase(EndringAfpPrivatInnhold.Arbeidsinntekt)
                 includePhrase(EndringAfpPrivatInnhold.Skatt(pesysData.borINorge, pesysData.afpPrivatBeregningGjeldende.kompensasjonstillegg))

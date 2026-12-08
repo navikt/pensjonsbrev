@@ -20,7 +20,5 @@ data class VedtakEndringAFPEndretOpptjeningDto(
         val endretOpptjening: OpptjeningInfo,
         val maanedligPensjonFoerSkattAFP: MaanedligPensjonFoerSkattAFPDto?,
         val borINorge: Boolean,
-        val harEtterbetaling: Boolean,
-        val forsteEtterbetalingsDato: LocalDate?,
     ) : FagsystemBrevdata
 }
