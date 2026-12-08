@@ -2,7 +2,7 @@ import { ArrowCirclepathReverseIcon, PencilIcon } from "@navikt/aksel-icons";
 import { BodyShort, Button, HStack, Label, Modal, Spacer, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { createBrev, getBrev } from "~/api/brev-queries";
@@ -19,7 +19,8 @@ import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
 import { trackEvent } from "~/utils/innblikk";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
-import { Route, type SubmitTemplateOptions } from "../../route";
+import { Route } from "../../route";
+import { useBrevvelger } from "../BrevvelgerContext";
 import BrevmalFormWrapper from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
 import SelectEnhet from "./components/SelectEnhet";
@@ -84,7 +85,6 @@ const BrevmalBrevbaker = (props: {
     enhetsId: string;
   };
   saksId: string;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -160,10 +160,10 @@ const BrevmalBrevbaker = (props: {
     })(event);
   };
 
-  const { setOnFormSubmitClick } = props;
-  useEffect(() => {
+  const { registerSubmit } = useBrevvelger();
+  useLayoutEffect(() => {
     if (harEksisterendeKladd) {
-      setOnFormSubmitClick({
+      return registerSubmit({
         onClick: () => {
           form.trigger().then((isValid) => {
             if (isValid) {
@@ -172,10 +172,9 @@ const BrevmalBrevbaker = (props: {
           });
         },
       });
-    } else {
-      setOnFormSubmitClick({ onClick: () => formRef.current?.requestSubmit() });
     }
-  }, [setOnFormSubmitClick, harEksisterendeKladd, form]);
+    return registerSubmit({ onClick: () => formRef.current?.requestSubmit() });
+  }, [registerSubmit, harEksisterendeKladd, form]);
 
   return (
     <VStack flexGrow="1" gap="space-16">

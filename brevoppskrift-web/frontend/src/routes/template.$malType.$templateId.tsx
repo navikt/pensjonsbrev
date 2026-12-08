@@ -45,9 +45,10 @@ export const Route = createFileRoute("/template/$malType/$templateId")({
       throw notFound();
     }
     const description = await context.queryClient
-      .ensureQueryData({
+      .query({
         queryKey: getTemplateDescription.queryKey(params.malType, params.templateId),
         queryFn: () => getTemplateDescription.queryFn(params.malType, params.templateId),
+        staleTime: "static",
       })
       .catch(notFoundOn404);
 
@@ -70,9 +71,10 @@ export const Route = createFileRoute("/template/$malType/$templateId")({
 
     const language = languageIsValid && deps.language ? deps.language : defaultLanguage;
 
-    const documentation = await context.queryClient.ensureQueryData({
+    const documentation = await context.queryClient.query({
       queryKey: getTemplateDocumentation.queryKey(params.malType, params.templateId, language),
       queryFn: () => getTemplateDocumentation.queryFn(params.malType, params.templateId, language),
+      staleTime: "static",
     });
 
     return { documentation, description };
