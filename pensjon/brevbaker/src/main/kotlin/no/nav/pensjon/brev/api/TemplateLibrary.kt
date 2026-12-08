@@ -20,6 +20,7 @@ class TemplateLibraryImpl<Kode : Brevkode<Kode>, out T : BrevTemplate<BrevbakerB
 
     override fun listTemplatekeys() = templates.filterValues { it.isVisibleInBrevvelger() }.keys
 
+    // Sjekker med vilje ikke mot funksjonsbryter her, for å åpne for å hente ut kladder basert på malen sjøl om vi ikke ønsker nye kladder basert på malen
     override fun getTemplate(kode: Kode): BrevTemplate<BrevbakerBrevdata, out Brevkode<*>>? = templates[kode.kode()]
 
     private fun T.isVisibleInBrevvelger() =
