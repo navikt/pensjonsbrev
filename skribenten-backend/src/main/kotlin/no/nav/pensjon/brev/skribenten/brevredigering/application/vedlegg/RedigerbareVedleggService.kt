@@ -25,7 +25,7 @@ class RedigerbareVedleggService(
         val pesysdata = brevdataService.hentBrevdata(brev)
         val kanIkkeFlettes = if (mergeMotMal) {
             val rendredeVedlegg = brevmalService.renderRedigerteVedlegg(brev, pesysdata)
-            if (Features.alltidOppdaterKladd.isEnabled()) {
+            if (!Features.kunFlettVedUendretMal.isEnabled()) {
                 brev.mergeRendredeVedlegg(rendredeVedlegg)
                 emptySet()
             } else {
@@ -102,7 +102,7 @@ class RedigerbareVedleggService(
         vedleggId: VedleggId,
         malVedlegg: VersjonertVedleggMarkup,
     ): Boolean =
-        Features.alltidOppdaterKladd.isEnabled() || brev.harUendretVedleggmal(vedleggId, malVedlegg.stableHashCode)
+        !Features.kunFlettVedUendretMal.isEnabled() || brev.harUendretVedleggmal(vedleggId, malVedlegg.stableHashCode)
 
     private suspend fun renderMal(brev: BrevredigeringEntity, vedleggId: VedleggId): VersjonertVedleggMarkup? =
         brevmalService.renderRedigerbartVedlegg(brev, brevdataService.hentBrevdata(brev), vedleggId)

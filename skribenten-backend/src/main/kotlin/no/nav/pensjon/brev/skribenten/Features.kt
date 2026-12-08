@@ -57,7 +57,7 @@ object Features {
     val visAutobrev = UnleashToggle("visAutobrev")
     val markupV2 = UnleashToggle("markupV2")
     val nyhetsvarsling = UnleashToggle("nyhetsvarsling")
-    val alltidOppdaterKladd = UnleashToggle("alltidOppdaterKladd")
+    val kunFlettVedUendretMal = UnleashToggle("kunFlettVedUendretMal")
 
     var toggleService: FeatureToggleService? = null
         private set

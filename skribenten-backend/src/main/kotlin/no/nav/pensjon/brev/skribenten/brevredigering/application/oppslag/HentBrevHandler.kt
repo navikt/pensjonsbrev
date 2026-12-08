@@ -31,11 +31,11 @@ class HentBrevHandler(
                 val pesysdata = brevdataService.hentBrevdata(brev)
                 val rendretBrev = brevmalService.renderMarkup(brev, pesysdata)
 
-                val alltidOppdaterKladd = Features.alltidOppdaterKladd.isEnabled()
+                val kunFlettVedUendretMal = Features.kunFlettVedUendretMal.isEnabled()
 
-                if (alltidOppdaterKladd || brev.harUendretBrevmal(rendretBrev.stableHashCode)) {
+                if (!kunFlettVedUendretMal || brev.harUendretBrevmal(rendretBrev.stableHashCode)) {
                     brev.mergeRendretBrev(rendretBrev.markup)
-                    if (alltidOppdaterKladd) {
+                    if (!kunFlettVedUendretMal) {
                         brev.mergeRendredeVedlegg(brevmalService.renderRedigerteVedlegg(brev, pesysdata))
                     } else {
                         brev.mergeRendredeVedleggMedUendretHash(brevmalService.renderRedigerteVedlegg(brev, pesysdata))

@@ -221,6 +221,7 @@ abstract class BrevredigeringHandlerTestBase {
         init {
             KrypteringService.init("ZBn9yGLDluLZVVGXKZxvnPun3kPQ2ccF")
             Features.override(UnleashToggle("må sørge for at det finnes en FeatureToggleService"), false)
+            Features.override(Features.kunFlettVedUendretMal, true)
             initADGroups()
         }
 

@@ -90,22 +90,22 @@ class BrevPdfService(
     // Grunnen til at vi kun sjekker blocks er at det er kun om det er endringer i selve innholdet at saksbehandler trenger å ta stilling til det.
     // Endringer som ikke kan flettes inn fordi malen er endret, skal ikke gi beskjed om oppdatering.
     private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean {
-        val alltidOppdaterKladd = Features.alltidOppdaterKladd.isEnabled()
+        val kunFlettVedUendretMal = Features.kunFlettVedUendretMal.isEnabled()
         return brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
-            (alltidOppdaterKladd || brev.harUendretBrevmal(rendretBrev.stableHashCode)) &&
+            (!kunFlettVedUendretMal || brev.harUendretBrevmal(rendretBrev.stableHashCode)) &&
                 brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
-        } || rendredeVedleggErEndret(brev, pesysBrevdata, alltidOppdaterKladd)
+        } || rendredeVedleggErEndret(brev, pesysBrevdata, kunFlettVedUendretMal)
     }
 
     private suspend fun rendredeVedleggErEndret(
         brev: BrevredigeringEntity,
         pesysBrevdata: BrevdataResponse.Data,
-        alltidOppdaterKladd: Boolean,
+        kunFlettVedUendretMal: Boolean,
     ): Boolean =
         brevmalService.renderRedigerteVedlegg(brev, pesysBrevdata).any { (vedleggId, rendretVedlegg) ->
             val lagret = brev.hentRedigertVedlegg(vedleggId)
             lagret != null &&
-                (alltidOppdaterKladd || brev.harUendretVedleggmal(vedleggId, rendretVedlegg.stableHashCode)) &&
+                (!kunFlettVedUendretMal || brev.harUendretVedleggmal(vedleggId, rendretVedlegg.stableHashCode)) &&
                 lagret.innholdEndresAv(rendretVedlegg)
         }
 
