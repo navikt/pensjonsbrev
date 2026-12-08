@@ -53,7 +53,7 @@ object VedtakFeilutbetaltBeloepTilbakekrevesIkke : RedigerbarTemplate<VedtakFeil
 
         val forhandsvarselSendt = saksbehandlervalg("forhandsvarselSendt", "Forhåndsvarsel sendt").bool()
         val paragraf2215AndrePunktum = saksbehandlervalg("paragraf2215AndrePunktum", "Folketrygdloven § 22-15 første ledd andre setning").bool()
-        val kravFallBort = saksbehandlervalg("kravFallBort", "Krav reduseres eller faller bort").bool()
+        val kravFallBort = saksbehandlervalg("kravFallBort", "Noe av beløpet i behold").bool()
         val belopetIkkeIBehold = saksbehandlervalg("belopetIkkeIBehold", "Beløp er ikke i behold").bool()
 
         val sakTypeText = sakstype.ubestemtForm()
