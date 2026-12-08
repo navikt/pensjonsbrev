@@ -251,7 +251,7 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
         stagePdf("pdf med foersteside".encodeToByteArray())
 
         assertThat(hentEllerOpprettPdf(brev)).isSuccess {
-            assertThat(it.document.pdf).isEqualTo("pdf med foersteside".encodeToByteArray())
+            assertThat(it.document.pdf).isEqualTo("pdf med foersteside".encodeToByteArray() + "førsteside".encodeToByteArray())
         }
     }
 
@@ -321,6 +321,7 @@ class HentEllerOpprettPdfHandlerTest : BrevredigeringHandlerTestBase() {
                 ),
                 pdfVedleggAppender = object : PDFVedleggAppender {
                     override fun leggPaaVedlegg(pdfCompilationOutput: ByteArray, vedlegg: List<() -> PDDocument>) = pdfCompilationOutput
+                    override fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray) = brev + foersteside
                 }
             ),
         )
