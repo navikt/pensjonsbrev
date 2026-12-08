@@ -435,7 +435,7 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
   });
 
-  test("sorterer radioknapper først, validerer redigerte tall og lagrer ikke ugyldige valg", async ({ page }) => {
+  test("sorterer radioknapper først og validerer tall innenfor Int-området", async ({ page }) => {
     const spec = structuredClone(modelSpecificationBrukertestBrevPensjon2025);
     const valgType = `${spec.letterModelTypeName}.SaksbehandlerValg`;
     spec.types[valgType] = {
@@ -482,6 +482,17 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Må være et tall")).toHaveCount(1);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(saves).toHaveLength(0);
+
+    await page.getByRole("textbox", { name: "Antall", exact: true }).fill("2147483648");
+    await expect(page.getByText("Må være et heltall mellom 0 og 2 147 483 647")).toBeVisible();
+    await page.clock.runFor(5000);
+    expect(saves).toHaveLength(0);
+
+    await page.getByRole("textbox", { name: "Antall", exact: true }).fill("2147483647");
+    await expect(page.getByText("Må være et heltall mellom 0 og 2 147 483 647")).toHaveCount(0);
+    await page.clock.runFor(5000);
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ saksbehandlerValg: { antall: "2147483647" } });
   });
 
   for (const unanswered of ["begge", "utsikten", "kaken"] as const) {
