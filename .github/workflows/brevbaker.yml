@@ -154,7 +154,7 @@ jobs:
 
   deployBrevbakerToDev:
     name: "Deploy brevbaker to dev"
-    if: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' || inputs.branch == 'sandbox' }}
+    if: ${{ inputs.branch == 'sandbox' }}
     uses: ./.github/workflows/.deploy.yaml
     secrets: inherit
     needs: [resolveRevision, runIntegrationTests, buildBrevbaker, salsa-brevbaker]
