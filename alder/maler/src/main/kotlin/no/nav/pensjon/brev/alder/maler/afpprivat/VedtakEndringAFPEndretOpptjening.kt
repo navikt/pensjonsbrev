@@ -101,7 +101,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                 includePhrase(EndringAfpPrivatInnhold.HjemmelAfpTilskottsloven6)
 
                 showIf(etterbetaling) {
-                    includePhrase(EndringAfpPrivatInnhold.EtterbetalingRedigerbar)
+                    includePhrase(EndringAfpPrivatInnhold.Etterbetaling(pesysData.virkFom))
                 }
                 includePhrase(EndringAfpPrivatInnhold.Arbeidsinntekt)
                 includePhrase(EndringAfpPrivatInnhold.Skatt(pesysData.borINorge, pesysData.afpPrivatBeregningGjeldende.kompensasjonstillegg))
