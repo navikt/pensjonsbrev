@@ -98,7 +98,7 @@ object VedtakEndringAFPEndretOpptjeningAuto :
                 }
                 includePhrase(EndringAfpPrivatInnhold.Klage)
                 includePhrase(RettigheterPersonopplysninger)
-                includePhrase(HarDuSpoersmaal.alder)
+                includePhrase(HarDuSpoersmaal.afpPrivat)
             }
 
             includeAttachmentIfNotNull(

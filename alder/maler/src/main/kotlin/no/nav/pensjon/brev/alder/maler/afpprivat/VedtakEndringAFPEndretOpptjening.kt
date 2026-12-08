@@ -107,7 +107,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                 includePhrase(EndringAfpPrivatInnhold.Skatt(pesysData.borINorge, pesysData.afpPrivatBeregningGjeldende.kompensasjonstillegg))
                 includePhrase(EndringAfpPrivatInnhold.Klage)
                 includePhrase(RettigheterPersonopplysninger)
-                includePhrase(HarDuSpoersmaal.alder)
+                includePhrase(HarDuSpoersmaal.afpPrivat)
             }
 
             includeAttachmentIfNotNull(
