@@ -12,10 +12,11 @@ RUN curl -sSLO "https://github.com/typst/typst/releases/download/v${TYPST_VERSIO
     && tar -xJf typst-x86_64-unknown-linux-musl.tar.xz --strip-components=1
 
 FROM --platform=linux/amd64 eclipse-temurin:25-jre AS skjema-poc
+COPY containerFiles/weasyprint/requirements.txt /tmp/weasyprint-requirements.txt
 RUN apt-get update && apt-get install -y --no-install-recommends python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/weasyprint \
-    && /opt/weasyprint/bin/pip install --no-cache-dir weasyprint==70.0
+    && /opt/weasyprint/bin/pip install --no-cache-dir -r /tmp/weasyprint-requirements.txt
 COPY containerFiles/weasyprint/weasyprint-pdfaua /app/weasyprint/weasyprint-pdfaua
 ENV WEASYPRINT_CMD="/app/weasyprint/weasyprint-pdfaua"
 ENV PATH="/opt/weasyprint/bin:${PATH}"

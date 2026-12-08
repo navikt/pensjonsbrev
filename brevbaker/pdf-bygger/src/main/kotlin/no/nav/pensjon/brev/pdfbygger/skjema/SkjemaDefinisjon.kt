@@ -25,5 +25,7 @@ class SkjemaRegistry(definisjoner: List<SkjemaDefinisjon<*>>) {
 
     fun hent(id: String): SkjemaDefinisjon<*>? = skjema[id]
 
+    val definisjoner: Collection<SkjemaDefinisjon<*>> get() = skjema.values
+
     fun alle(): List<SkjemaInfo> = skjema.values.map { SkjemaInfo(it.id, it.tittel) }
 }

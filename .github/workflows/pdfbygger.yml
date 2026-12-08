@@ -151,6 +151,13 @@ jobs:
         with:
           "distribution": ${{ env.JavaDistribution }}
           "java-version": ${{ env.JavaVersion }}
+      - name: "Install WeasyPrint for skjema"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation
+          python3 -m venv "$RUNNER_TEMP/weasyprint"
+          "$RUNNER_TEMP/weasyprint/bin/pip" install --no-cache-dir -r brevbaker/pdf-bygger/containerFiles/weasyprint/requirements.txt
+          echo "$RUNNER_TEMP/weasyprint/bin" >> "$GITHUB_PATH"
       - name: "run integration tests"
         run: |
           ./gradlew :brevbaker:brevdata:publishToMavenLocal
@@ -160,6 +167,7 @@ jobs:
           ./gradlew :brevbaker:pdf-bygger:integrationTest
         env:
           "PDF_BYGGER_IMAGE": "ghcr.io/navikt/pensjonsbrev/pdf-bygger:${{ github.sha }}"
+          "WEASYPRINT_CMD": "${{ github.workspace }}/brevbaker/pdf-bygger/containerFiles/weasyprint/weasyprint-pdfaua"
           "TESTCONTAINERS_REUSE_ENABLE": "true"
       - name: Publish Test Report
         if: ${{ always() }}
