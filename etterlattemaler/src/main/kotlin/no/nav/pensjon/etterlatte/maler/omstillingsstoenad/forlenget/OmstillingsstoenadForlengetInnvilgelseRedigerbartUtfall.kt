@@ -24,6 +24,7 @@ data class OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfallData(
     val tilOgMed: LocalDate,
     val harUtbetaling: Boolean,
     val beregning: OmstillingsstoenadBeregning,
+    val tidligereFamiliepleier: Boolean = false,
 )
 
 data class OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfallDTO(
@@ -63,7 +64,7 @@ object OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfall :
                     ),
                 )
                 includePhrase(Vedtak.BegrunnelseForVedtaket)
-                includePhrase(OmstillingsstoenadForlengetFraser.BegrunnelseForVedtaket)
+                includePhrase(OmstillingsstoenadForlengetFraser.BegrunnelseForVedtaket(data.tidligereFamiliepleier))
             }
         }
 }

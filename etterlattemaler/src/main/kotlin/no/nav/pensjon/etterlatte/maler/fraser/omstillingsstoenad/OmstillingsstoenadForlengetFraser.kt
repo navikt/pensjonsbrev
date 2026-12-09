@@ -5,6 +5,8 @@ import no.nav.pensjon.brev.template.LangBokmalNynorskEnglish
 import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.format
+import no.nav.pensjon.brev.template.dsl.expression.ifElse
+import no.nav.pensjon.brev.template.dsl.expression.plus
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.etterlatte.maler.OmstillingsstoenadBeregning
 import no.nav.pensjon.etterlatte.maler.fraser.common.Constants
@@ -40,22 +42,27 @@ object OmstillingsstoenadForlengetFraser {
         }
     }
 
-    object BegrunnelseForVedtaket : OutlinePhrase<LangBokmalNynorskEnglish>() {
+    data class BegrunnelseForVedtaket(
+        val tidligereFamiliepleier: Expression<Boolean>,
+    ) : OutlinePhrase<LangBokmalNynorskEnglish>() {
         override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
             paragraph {
                 text(
-                    bokmal { +"Du kan som hovedregel få omstillingsstønad i 3 år etter dødsfallet. Stønaden kan " +
-                            "forlenges med inntil 2 år hvis du tar utdanning som er nødvendig og hensiktsmessig, " +
+                    bokmal { +"Du kan som hovedregel få omstillingsstønad i 3 år etter " +
+                            ifElse(tidligereFamiliepleier, "at pleieforholdet opphørte", "dødsfallet") +
+                            ". Stønaden kan forlenges med inntil 2 år hvis du tar utdanning som er nødvendig og hensiktsmessig, " +
                             "eller har behov for tiltak for å komme i arbeid. For å få forlenget stønaden, må " +
                             "periodene være sammenhengende. Tiltak eller utdanning må være i minst 50 prosent av " +
                             "full tid." },
-                    nynorsk { +"Du kan som hovudregel få omstillingsstønad i 3 år etter dødsfallet. Stønaden kan " +
-                            "forlengjast med inntil 2 år dersom du tek utdanning som er nødvendig og føremålstenleg, " +
+                    nynorsk { +"Du kan som hovudregel få omstillingsstønad i 3 år etter " +
+                            ifElse(tidligereFamiliepleier, "at pleieforholdet opphøyrde", "dødsfallet") +
+                            ". Stønaden kan forlengjast med inntil 2 år dersom du tek utdanning som er nødvendig og føremålstenleg, " +
                             "eller har behov for tiltak for å kome i arbeid. For å få forlengd stønaden må " +
                             "periodane vere samanhengande. Tiltaket eller utdanninga må vere på minst 50 prosent " +
                             "av full tid." },
-                    english { +"As a general rule, you can receive adjustment allowance for 3 years after the " +
-                            "death. The allowance can be extended by up to 2 years if you are taking education " +
+                    english { +"As a general rule, you can receive adjustment allowance for 3 years after " +
+                            ifElse(tidligereFamiliepleier, "the care period ended", "the death") +
+                            ". The allowance can be extended by up to 2 years if you are taking education " +
                             "that is necessary and appropriate, or if you need measures to help you get into work. " +
                             "To have the allowance extended, the periods must be continuous. The measure or " +
                             "education must be at least 50 per cent of full time." },
