@@ -8,7 +8,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { FeatureAnnouncement } from "~/components/featureAnnouncement/FeatureAnnouncement";
 
 import { NotificationBell } from "./NotificationBell";
-import { DIFF_TOGGLES_ANNOUNCEMENT, listedUntil, type ProductAnnouncement } from "./productAnnouncements";
+import {
+  DIFF_TOGGLES_ANNOUNCEMENT,
+  EDITOR_IMPROVEMENTS_ANNOUNCEMENT,
+  listedUntil,
+  type ProductAnnouncement,
+} from "./productAnnouncements";
 
 const { fetchAcknowledgedMock, acknowledgeMock, fetchSeenMock, markSeenMock } = vi.hoisted(() => ({
   fetchAcknowledgedMock: vi.fn(),
@@ -241,6 +246,25 @@ describe("<NotificationBell />", () => {
     expect(screen.getByRole("heading", { name: DIFF_TOGGLES_ANNOUNCEMENT.title })).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Se hvordan" })).toBeNull();
     expect(screen.getByRole("link", { name: /^Les mer\s*\(åpnes i ny fane\)$/ })).not.toBeNull();
+  });
+
+  test("viser nyheten om forbedringer i brevredigeringen uten «Se hvordan» og med «Les mer»-lenke", async () => {
+    vi.setSystemTime(setHours(parseISO(EDITOR_IMPROVEMENTS_ANNOUNCEMENT.publishedAt), 12));
+    const user = userEvent.setup();
+    renderWithQueryClient(<NotificationBell />);
+    await waitFor(() => expect(dot()).not.toBeNull());
+
+    await user.click(bell());
+
+    const item = newsItem(EDITOR_IMPROVEMENTS_ANNOUNCEMENT.title);
+    expect(within(item).getByText("09.12.2026")).not.toBeNull();
+    expect(within(item).getByText(EDITOR_IMPROVEMENTS_ANNOUNCEMENT.description)).not.toBeNull();
+    expect(within(item).queryByRole("button", { name: "Se hvordan" })).toBeNull();
+    const link = within(item).getByRole("link", {
+      name: /^Les mer\s*\(åpnes i ny fane\)$/,
+      description: EDITOR_IMPROVEMENTS_ANNOUNCEMENT.title,
+    });
+    expect(link.getAttribute("href")).toBe(EDITOR_IMPROVEMENTS_ANNOUNCEMENT.documentationUrl);
   });
 
   test("markerer nyheten som sett når klokken åpnes før statusen er hentet", async () => {
