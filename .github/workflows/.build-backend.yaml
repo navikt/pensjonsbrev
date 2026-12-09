@@ -11,6 +11,10 @@ on:
         description: "Image suffix"
         required: true
         type: string
+      image_tag:
+        description: "Additional image tag"
+        required: false
+        type: string
       path:
         description: "Path to build"
         required: true
@@ -107,6 +111,7 @@ jobs:
         with:
           team: pensjonsbrev
           image_suffix: ${{ inputs.image_suffix }}
+          tag: ${{ inputs.image_tag }}
           pull: true
           docker_context: ./${{ inputs.path }}
           dockerfile: ${{ inputs.path }}/Dockerfile

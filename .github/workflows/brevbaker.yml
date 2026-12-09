@@ -96,7 +96,8 @@ jobs:
     secrets: inherit
     with:
       branch: ${{ inputs.branch || github.ref }}
-      image_suffix: brevbaker
+      image_suffix: ${{ inputs.branch == 'sandbox' && 'brevbaker-sandbox' || 'brevbaker' }}
+      image_tag: ${{ inputs.branch == 'sandbox' && format('sandbox-{0}-{1}', github.run_id, github.run_attempt) || '' }}
       path: pensjon/brevbaker
       target: brevbaker
       gradleTarget: pensjon:brevbaker
