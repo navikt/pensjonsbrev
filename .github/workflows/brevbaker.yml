@@ -74,25 +74,11 @@ permissions:
   id-token: write
 
 jobs:
-  resolveRevision:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      revision: ${{ steps.checkout.outputs.commit }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-        with:
-          ref: ${{ inputs.branch || github.sha }}
-          persist-credentials: false
-
   buildBrevbaker:
     uses: ./.github/workflows/.build-backend.yaml
-    needs: resolveRevision
     secrets: inherit
     with:
-      branch: ${{ needs.resolveRevision.outputs.revision }}
+      branch: ${{ inputs.branch || github.sha }}
       image_suffix: brevbaker
       path: pensjon/brevbaker
       target: brevbaker
@@ -112,7 +98,6 @@ jobs:
 
   runIntegrationTests:
     name: "Integration tests"
-    needs: resolveRevision
     runs-on: ubuntu-latest-16-cores
     permissions:
       statuses: write
@@ -122,7 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.resolveRevision.outputs.revision }}
+          ref: ${{ inputs.branch || github.sha }}
           persist-credentials: false
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
@@ -157,10 +142,9 @@ jobs:
     if: ${{ inputs.branch == 'sandbox' }}
     uses: ./.github/workflows/.deploy.yaml
     secrets: inherit
-    needs: [resolveRevision, runIntegrationTests, buildBrevbaker, salsa-brevbaker]
+    needs: [runIntegrationTests, buildBrevbaker, salsa-brevbaker]
     with:
       branch: ${{ inputs.branch || github.ref }}
-      revision: ${{ needs.resolveRevision.outputs.revision }}
       cluster: "dev-gcp"
       resource: "pensjon/brevbaker/.nais/unleash-api-token-dev-q2.yaml,pensjon/brevbaker/.nais/nais.yaml"
       image: ${{needs.buildBrevbaker.outputs.image}}
@@ -170,10 +154,9 @@ jobs:
     name: "Deploy brevbaker to production"
     uses: ./.github/workflows/.deploy.yaml
     secrets: inherit
-    needs: [resolveRevision, runIntegrationTests, buildBrevbaker, salsa-brevbaker]
+    needs: [runIntegrationTests, buildBrevbaker, salsa-brevbaker]
     with:
       branch: ${{ inputs.branch || github.ref }}
-      revision: ${{ needs.resolveRevision.outputs.revision }}
       cluster: "prod-gcp"
       resource: "pensjon/brevbaker/.nais/unleash-api-token-prod.yaml,pensjon/brevbaker/.nais/nais.yaml"
       image: ${{needs.buildBrevbaker.outputs.image}}
