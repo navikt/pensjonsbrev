@@ -74,7 +74,8 @@ Du kan legge til overskrift ved å markere tekst eller trykke midt i en setning,
 
 ==== Hvilke formateringsalternativer har jeg?
 
-Du kan enten gjøre tekst fet eller kursiv. De kan ikke kombineres. Utover det har du tre overskriftsnivåer, vanlig tekst og kulepunkter. Fet og kursiv formatering kan brukes på tvers av flere avsnitt uten å påvirke overskriftene.
+Du kan enten gjøre tekst fet eller kursiv. De kan ikke kombineres. Utover det har du tre overskriftsnivåer, vanlig tekst og kulepunkter. Fet og kursiv formatering kan brukes på tvers av flere avsnitt uten å påvirke overskriftene. 
+<<hurtigtaster,Se hurtigtaster for formatering>>
 
 ==== Hvordan legger jeg til og redigerer tabeller?
 
@@ -181,6 +182,9 @@ Du legger til signaturen din ved å klikke på underskrift i venstremenyen, og s
 
 === Brevet inneholder feil/mangler, og jeg vil sende det tilbake til saksbehandler
 Lukk brevet i Skribenten. Saksbehandler kan da åpne brevet igjen og fortsette å redigere.
+
+
+[[hurtigtaster]] == Hurtigtaster
 
 == Hurtigtaster
 
