@@ -43,8 +43,7 @@ jobs:
       packages: "write"
       statuses: "write"
       pull-requests: "write"
-    secrets:
-      GRADLEKEY: ${{ secrets.GRADLEKEY }}
-    uses: $/.github/workflows/brevbaker.yml
+    secrets: inherit
+    uses: ./.github/workflows/brevbaker.yml
     with:
       branch: 'sandbox'
