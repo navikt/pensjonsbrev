@@ -487,9 +487,14 @@ test.describe("Brevredigering", () => {
     await page.clock.runFor(5000);
     expect(saves).toHaveLength(0);
 
+    const autosave = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" && response.url().endsWith("/sak/123456/brev/1?frigiReservasjon=false"),
+    );
     await page.getByRole("textbox", { name: "Antall", exact: true }).fill("2147483647");
     await expect(page.getByText("Må være et heltall mellom 0 og 2 147 483 647")).toHaveCount(0);
     await page.clock.runFor(5000);
+    await autosave;
     expect(saves).toHaveLength(1);
     expect(saves[0]).toMatchObject({ saksbehandlerValg: { antall: "2147483647" } });
   });
