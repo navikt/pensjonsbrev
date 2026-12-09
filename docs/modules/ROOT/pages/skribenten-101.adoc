@@ -188,6 +188,12 @@ Lukk brevet i Skribenten. Saksbehandler kan da åpne brevet igjen og fortsette �
 | Aksjon | Snarvei
 
 | Gå til neste fritekstfelt | Tab
+| Markere hele teksten | Ctrl + A
+| Markere ett ord | dobbeltklikk på ordet
+| Slette ord bakover | Ctrl + Backspace
+| Slette ord fremover | Ctrl + Delete
+| Markere deler av teksten | Shift + klikk hvor du vil ende seleksjonen
+| Slette grå boks/variabler | klikk på feltet og tast Delete eller Backspace
 | Kopier | Ctrl+C
 | Lim inn | Ctrl+V
 | Gjør tekst til overskrift 1 | Alt+1
