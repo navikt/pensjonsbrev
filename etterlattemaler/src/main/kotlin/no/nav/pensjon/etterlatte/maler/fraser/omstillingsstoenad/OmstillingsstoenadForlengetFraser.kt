@@ -6,7 +6,6 @@ import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.expression.ifElse
-import no.nav.pensjon.brev.template.dsl.expression.plus
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.etterlatte.maler.OmstillingsstoenadBeregning
 import no.nav.pensjon.etterlatte.maler.fraser.common.Constants
@@ -49,7 +48,7 @@ object OmstillingsstoenadForlengetFraser {
             paragraph {
                 text(
                     bokmal { +"Du kan som hovedregel få omstillingsstønad i 3 år etter " +
-                            ifElse(tidligereFamiliepleier, "at pleieforholdet opphørte", "dødsfallet") +
+                            ifElse(tidligereFamiliepleier, "at pleieforholdet ble avsluttet", "dødsfallet") +
                             ". Stønaden kan forlenges med inntil 2 år hvis du tar utdanning som er nødvendig og hensiktsmessig, " +
                             "eller har behov for tiltak for å komme i arbeid. For å få forlenget stønaden, må " +
                             "periodene være sammenhengende. Tiltak eller utdanning må være i minst 50 prosent av " +
@@ -160,8 +159,8 @@ object OmstillingsstoenadForlengetFraser {
                 list {
                     item {
                         text(
-                            bokmal { +"du endrer, avbryter eller reduserer omfanget av utdanningen eller tiltaket ditt" },
-                            nynorsk { +"du endrar, avbryt eller reduserer omfanget av utdanninga eller tiltaket ditt" },
+                            bokmal { +"du endrer, avbryter eller reduserer omfanget av utdanningen din eller tiltaket ditt" },
+                            nynorsk { +"du endrar, avbryt eller reduserer omfanget av utdanninga di eller tiltaket ditt" },
                             english { +"you change, discontinue or reduce the scope of your education or measure" },
                         )
                     }
@@ -210,7 +209,7 @@ object OmstillingsstoenadForlengetFraser {
                     item {
                         text(
                             bokmal { +"du får felles barn med ny samboer" },
-                            nynorsk { +"du får felles barn med ny sambuar" },
+                            nynorsk { +"du får barn med ny sambuar" },
                             english { +"you have a child with a new cohabiting partner" },
                         )
                     }
@@ -282,6 +281,41 @@ object OmstillingsstoenadForlengetFraser {
                     english { +"If you have been overpaid because you did not report a change in your income or " +
                             "personal circumstances, you will usually have to repay the money. It is therefore " +
                             "important that you keep track of payments from Nav yourself and report any errors." },
+                )
+            }
+        }
+    }
+
+    object AvslagVedtak : OutlinePhrase<LangBokmalNynorskEnglish>() {
+        override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
+            paragraph {
+                text(
+                    bokmal { +"Vi har behandlet søknaden din om forlenget omstillingsstønad. Søknaden er avslått." },
+                    nynorsk { +"Vi har behandla søknaden din om forlenga omstillingsstønad. Søknaden er avslått." },
+                    english { +"We have processed your application for an extension of your adjustment allowance. " +
+                            "Your application has been rejected." },
+                )
+            }
+        }
+    }
+
+    object AvslagBegrunnelse : OutlinePhrase<LangBokmalNynorskEnglish>() {
+        override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
+            paragraph {
+                text(
+                    bokmal { +"(Utfall jamfør tekstbibliotek)" },
+                    nynorsk { +"(Utfall jamfør tekstbibliotek)" },
+                    english { +"(Utfall jamfør tekstbibliotek)" },
+                )
+            }
+            paragraph {
+                text(
+                    bokmal { +"Vedtaket er gjort etter bestemmelsene om omstillingsstønad i folketrygdloven " +
+                            "§ 17-5 andre ledd." },
+                    nynorsk { +"Vedtaket er fatta etter føresegnene om omstillingsstønad i folketrygdlova " +
+                            "§ 17-5 andre ledd." },
+                    english { +"This decision has been made pursuant to the provisions regarding adjustment " +
+                            "allowance in the National Insurance Act – section 17-5, second paragraph." },
                 )
             }
         }

@@ -142,6 +142,8 @@ object Fixtures : LetterDataFactory {
             OmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfall::class -> createOmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfallDTO() as T
             OmstillingsstoenadForlengetInnvilgelse::class -> createOmstillingsstoenadForlengetInnvilgelseDTO() as T
             OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfall::class -> createOmstillingsstoenadForlengetInnvilgelseRedigerbartUtfallDTO() as T
+            OmstillingsstoenadForlengetAvslag::class -> createOmstillingsstoenadAvslagDTO() as T
+            OmstillingsstoenadForlengetAvslagRedigerbartUtfall::class -> createManueltBrevDTO() as T
             TilbakekrevingFerdig::class -> createTilbakekrevingFerdigDTO() as T
             TilbakekrevingInnhold::class -> createTilbakekrevingRedigerbartBrevDTO() as T
             EtteroppgjoerForhaandsvarsel::class -> createEtteroppgjoerForhaandsvarselBrevDTO() as T
