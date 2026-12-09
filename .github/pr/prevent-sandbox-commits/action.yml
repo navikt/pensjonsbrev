@@ -1,0 +1,18 @@
+name: Prevent sandbox commits
+description: Reject sandbox pull requests to main and changes carrying the sandbox marker
+runs:
+  using: composite
+  steps:
+    - name: Reject sandbox pull requests to main
+      if: github.base_ref == 'main' && github.head_ref == 'sandbox' && github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      run: |
+        echo "::error::The sandbox branch must not be merged into main."
+        exit 1
+    - name: Check for the sandbox marker
+      shell: bash
+      run: |
+        if [[ -f .github/SANDBOX.md ]]; then
+          echo "::error::The changes include .github/SANDBOX.md, which belongs only on sandbox."
+          exit 1
+        fi

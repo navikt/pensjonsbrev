@@ -5,6 +5,7 @@ on:
     branches-ignore:
       - 'sandbox'
   pull_request:
+    types: [opened, reopened, synchronize, edited]
     branches-ignore:
       - 'sandbox'
 
@@ -19,13 +20,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check whether there are commits from the sandbox branch in this branch
-        shell: bash
-        run: |
-          FILE=.github/SANDBOX.md
-          if test -f "$FILE"; then
-              echo "The SANDBOX.md file exists. This is an indication that code from the sandbox branch has been merged into a non-sandbox branch, which is prohibited."
-              exit 1
-          else
-              echo "No sandbox commits detected in this branch. All is good!"
-          fi
+      - uses: ./.github/pr/prevent-sandbox-commits
