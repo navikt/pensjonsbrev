@@ -19,6 +19,10 @@ on:
         description: "Branch to check out"
         required: false
         type: string
+    outputs:
+      version:
+        description: "Published sandbox version"
+        value: ${{ jobs.release.outputs.version }}
 
 env:
   JavaDistribution: "temurin"
@@ -30,6 +34,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      version: ${{ steps.sandbox-release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +84,7 @@ jobs:
           ./gradlew -Pversion=$version $tasks -Dorg.gradle.configuration-cache=false
           echo "Released version: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
       - name: "Release sandbox maven artifacts"
+        id: sandbox-release
         if: ${{ inputs.branch == 'sandbox' && inputs.changes == 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -88,3 +95,4 @@ jobs:
           version="sandbox-${{ github.run_id }}-${{ github.run_attempt }}"
           ./gradlew "-Pversion=$version" $tasks -Dorg.gradle.configuration-cache=false
           echo "Sandbox API models: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$version" >> "$GITHUB_OUTPUT"

@@ -38,6 +38,22 @@ jobs:
           git commit -m "Created SANDBOX.md"
           git push --force origin sandbox
 
+  notifySandboxReset:
+    name: "Varsle om tilbakestilt sandbox"
+    needs: createNewSandbox
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send Slack-varsel
+        shell: bash
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SANDBOX_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg url "$RUN_URL" \
+            '{text: "Sandbox er tilbakestilt til main. Endringer som fortsatt skal testes, må merges inn på nytt.\n<\($url)|Se kjøringen>"}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
   call-buildAndDeploySandbox:
     needs: createNewSandbox
     permissions:

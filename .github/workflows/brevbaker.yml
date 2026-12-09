@@ -169,6 +169,25 @@ jobs:
       image: ${{needs.buildBrevbaker.outputs.image}}
       vars: "pensjon/brevbaker/.nais/dev.yaml"
 
+  notifySandboxDeploy:
+    name: "Varsle om sandbox-deploy"
+    needs: [publishSandboxApiModels, deployBrevbakerToDev]
+    if: ${{ !cancelled() && inputs.branch == 'sandbox' && needs.deployBrevbakerToDev.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send Slack-varsel
+        shell: bash
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SANDBOX_WEBHOOK_URL }}
+          API_MODEL_VERSION: ${{ needs.publishSandboxApiModels.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          jq -n --arg version "$API_MODEL_VERSION" --arg url "$RUN_URL" --arg workflow "$WORKFLOW" \
+            '{text: "Brevbaker fra sandbox er deployet til dev.\nAPI-modellversjon: `\($version)`\n<\($url)|\($workflow)>"}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
   deployBrevbakerToProduction:
     name: "Deploy brevbaker to production"
     uses: ./.github/workflows/.deploy.yaml
