@@ -16,7 +16,8 @@
       "søknadOversendesTilUtlandet": {
         "type": "scalar",
         "nullable": true,
-        "kind": "BOOLEAN"
+        "kind": "BOOLEAN",
+        "displayText": "Søknaden oversendes til utlandet"
       }
     },
     "no.nav.pensjon.brev.api.model.maler.EmptyBrevdata": {}

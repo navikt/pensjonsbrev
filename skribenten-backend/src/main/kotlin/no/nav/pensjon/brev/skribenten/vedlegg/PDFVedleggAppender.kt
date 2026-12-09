@@ -11,6 +11,8 @@ interface PDFVedleggAppender {
         pdfCompilationOutput: ByteArray,
         vedlegg: List<() -> PDDocument>,
     ): ByteArray
+
+    fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray): ByteArray
 }
 
 class PDFVedleggAppenderImpl : PDFVedleggAppender {
@@ -18,6 +20,8 @@ class PDFVedleggAppenderImpl : PDFVedleggAppender {
         pdfCompilationOutput: ByteArray,
         vedlegg: List<() -> PDDocument>,
     ): ByteArray = PDFMerger.merge(pdfCompilationOutput, vedlegg)
+
+    override fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray): ByteArray = PDFMerger.merge(brev, foersteside)
 }
 
 val vedleggsliste = mapOf(

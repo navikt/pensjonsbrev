@@ -182,7 +182,7 @@ const AnnouncementItem = ({
       <BodyShort as="time" dateTime={announcement.publishedAt} size="small">
         {formatStringDate(announcement.publishedAt)}
       </BodyShort>
-      <Heading id={titleId} level="3" size="xsmall">
+      <Heading id={titleId} level="3" size="small">
         {announcement.title}
       </Heading>
       <BodyShort size="small">{announcement.description}</BodyShort>

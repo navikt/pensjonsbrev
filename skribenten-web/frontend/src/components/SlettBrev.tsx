@@ -69,11 +69,13 @@ const SlettBrevModal = (properties: {
     <Modal
       header={{
         closeButton: false,
+        size: "small",
         heading: !slett.isSuccess ? (properties.texts?.heading ?? "Vil du slette brevet?") : "Brevet er slettet",
       }}
       onClose={properties.onClose}
       open={properties.åpen}
       portal
+      size="small"
       width={450}
     >
       <Modal.Body>
@@ -86,7 +88,13 @@ const SlettBrevModal = (properties: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button disabled={slett.isPending} onClick={properties.onClose} type="button" variant="secondary">
+          <Button
+            disabled={slett.isPending}
+            onClick={properties.onClose}
+            size="small"
+            type="button"
+            variant="secondary"
+          >
             {slett.isSuccess ? "Avbryt" : (properties.texts?.buttonNo ?? "Nei, behold brevet")}
           </Button>
           {!slett.isSuccess ? (
@@ -94,13 +102,14 @@ const SlettBrevModal = (properties: {
               data-color="danger"
               loading={slett.isPending}
               onClick={() => slett.mutate()}
+              size="small"
               type="button"
               variant="primary"
             >
               {properties.texts?.buttonYes ?? "Ja, slett brevet"}
             </Button>
           ) : (
-            <Button onClick={() => properties.onSlettSuccess()} type="button" variant="primary">
+            <Button onClick={() => properties.onSlettSuccess()} size="small" type="button" variant="primary">
               Gå til brevbehandler
             </Button>
           )}

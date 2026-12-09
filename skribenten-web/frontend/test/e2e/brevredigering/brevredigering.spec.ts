@@ -65,7 +65,7 @@ test.describe("Brevredigering", () => {
     expect(requestCount).toBe(4);
     await expect(page.getByRole("button", { name: "Gå til brevvelger" })).toBeVisible();
     await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 
   test("kan gå til brevvelger når henting av brev feiler", async ({ page }) => {
@@ -80,7 +80,7 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("En feil skjedde ved henting av brev")).toBeVisible({ timeout: 15_000 });
     expect(requestCount).toBe(4);
     await page.getByRole("button", { name: "Gå til brevvelger" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger\/kladd\/1(?:\?|$)/);
   });
 
   test("Autolagrer etter redigering", async ({ page }) => {
@@ -166,7 +166,7 @@ test.describe("Brevredigering", () => {
     await page.getByLabel("Underskrift").fill("Det nye saksbehandlernavnet");
 
     await page.getByText("Fortsett", { exact: true }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     expect(requests).toHaveLength(2);
     expect(requests[1].saksbehandlerValg).toEqual({
       ytelse: "alderspensjon",
@@ -198,7 +198,7 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
 
     await page.getByText("Fortsett", { exact: true }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     expect(frigiReservasjon).toEqual(["true"]);
   });
 
@@ -377,7 +377,7 @@ test.describe("Brevredigering", () => {
           route.fulfill({ json: brev }),
         );
         await page.getByRole("button", { name: "Fortsett til brevbehandler", exact: true }).click();
-        await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+        await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
         expect(releases).toHaveLength(1);
         const klar = page.getByRole("checkbox", { name: "Brevet er klart for sending" });
         await klar.click();
@@ -394,7 +394,7 @@ test.describe("Brevredigering", () => {
       await page.getByRole("radio", { name: "Rullekake", exact: true }).check();
       await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(0);
       await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-      await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+      await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
       expect(releases).toHaveLength(1);
     });
   }
@@ -426,7 +426,6 @@ test.describe("Brevredigering", () => {
     );
     await page.getByRole("radio", { name: "Mot parkeringsplassen", exact: true }).check();
     await save;
-    await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(0);
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
@@ -660,7 +659,7 @@ test.describe("Brevredigering", () => {
         return route.fulfill({ json: brev });
       });
 
-      await page.goto(`/saksnummer/123456/brev/1${startTab === "Vedlegg" ? "?vedlegg=vedlegg-1" : ""}`);
+      await page.goto(`/saksnummer/123456/brev/1${startTab === "Vedlegg" ? "/vedlegg/vedlegg-1" : ""}`);
       await expect(page.getByRole("tab", { name: "Brev", exact: true })).toBeVisible();
       await expect(page.getByRole("tab", { name: /Tekstvalg|Overstyring/ })).toHaveCount(0);
       if (startTab === "Vedlegg") {
@@ -727,7 +726,7 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Obligatorisk: du må velge et alternativ")).toBeVisible();
     await page.getByRole("button", { name: "Fortsett", exact: true }).click();
     await page.getByRole("button", { name: "Fortsett til brevbehandler" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevet kan gjøres klart.")).toBeVisible();
   });

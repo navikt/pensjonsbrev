@@ -22,7 +22,8 @@ test.describe("Oppretter brevbakerbrev", () => {
     const modelSpecResponsePromise = page.waitForResponse(
       (r) => r.url().includes("/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification") && r.status() === 200,
     );
-    await page.goto("saksnummer/123456/brevvelger?templateId=INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    await page.goto("/saksnummer/123456/brevvelger/mal/exstream/INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    await expect(page).toHaveURL(/\/mal\/brevbaker\/INFORMASJON_OM_SAKSBEHANDLINGSTID$/);
     await modelSpecResponsePromise;
     await expect(page.locator("select[name=spraak]")).toBeVisible();
     await expect(page.getByLabel("Ytelse")).toHaveCount(0);
@@ -106,10 +107,11 @@ test.describe("Oppretter brevbakerbrev", () => {
       return route.fallback();
     });
 
-    await page.goto("/saksnummer/123456/brevvelger?templateId=UT_ORIENTERING_OM_SAKSBEHANDLINGSTID");
+    await page.goto("/saksnummer/123456/brevvelger/mal/brevbaker/UT_ORIENTERING_OM_SAKSBEHANDLINGSTID");
 
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
     await expect(page.locator("select[name=spraak]")).toHaveValue("NB");
+    await expect(page.getByRole("checkbox", { name: "Søknaden oversendes til utlandet" })).toHaveCount(0);
 
     const createLetterRequest = page.waitForRequest(
       (request) => request.url().includes("/bff/skribenten-backend/sak/123456/brev") && request.method() === "POST",
@@ -183,7 +185,7 @@ test.describe("Oppretter brevbakerbrev", () => {
     const modelSpecResponsePromise = page.waitForResponse(
       (r) => r.url().includes("/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification") && r.status() === 200,
     );
-    await page.goto("/saksnummer/123456/brevvelger?templateId=BRUKERTEST_BREV_PENSJON_2025");
+    await page.goto("/saksnummer/123456/brevvelger/mal/brevbaker/BRUKERTEST_BREV_PENSJON_2025");
     await modelSpecResponsePromise;
 
     await expect(page.getByRole("heading", { name: "Brevvelger" })).toBeVisible();

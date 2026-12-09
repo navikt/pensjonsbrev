@@ -8,6 +8,58 @@ test.describe("Kladd", () => {
     await setupSakStubs(page);
   });
 
+  test("markerer riktig kladd etter omdirigering, ved direkte innlasting og ved bytte", async ({ page }) => {
+    const brevvelger = "/saksnummer/123456/brevvelger";
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({
+        json: [brevInfo({ id: 1, brevtittel: "Første kladd" }), brevInfo({ id: 2, brevtittel: "Andre kladd" })],
+      }),
+    );
+    const første = page.getByRole("button", { name: /Første kladd/ });
+    const andre = page.getByRole("button", { name: /Andre kladd/ });
+
+    await page.goto(`${brevvelger}?brevId=2`);
+    await expect(page).toHaveURL(`${brevvelger}/kladd/2`);
+    await expect(andre).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Andre kladd" })).toBeVisible();
+
+    await page.goto(`${brevvelger}/kladd/1`);
+    await expect(første).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Første kladd" })).toBeVisible();
+    await andre.click();
+    await expect(andre).toHaveAttribute("aria-current", "page");
+    await expect(første).not.toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: "Andre kladd" })).toBeVisible();
+  });
+
+  test("beholder søket ved panelbytte og fjerner Fortsett når ingen er valgt", async ({ page }) => {
+    const brevvelger = "/saksnummer/123456/brevvelger";
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({ json: [brevInfo({ id: 42, brevtittel: "Testkladd" })] }),
+    );
+    await page.goto(brevvelger);
+    const search = page.getByTestId("brevmal-search");
+    const mal = page.getByRole("button", { name: "E 001 - Anmodning om opplysninger" });
+    const kladd = page.getByRole("button", { name: /Testkladd/ });
+    const fortsett = page.getByRole("button", { name: "Fortsett" });
+    await search.fill("Anmodning");
+    await mal.click();
+    await expect(mal).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("textbox", { name: "Mottaker" })).toBeVisible();
+    await kladd.click();
+    await expect(page.getByRole("heading", { name: "Testkladd" })).toBeVisible();
+    await expect(fortsett).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByRole("textbox", { name: "Mottaker" })).toBeVisible();
+    await expect(mal).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page).toHaveURL(brevvelger);
+    await expect(search).toHaveValue("Anmodning");
+    await expect(mal).not.toHaveAttribute("aria-current", "page");
+    await expect(fortsett).toHaveCount(0);
+  });
+
   test("Viser kladder i brevvelgeren", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
@@ -110,6 +162,7 @@ test.describe("Kladd", () => {
     await deletePromise;
 
     await expect(page.getByText("Informasjon om saksbehandlingstid")).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Fortsett" })).toHaveCount(0);
   });
 
   test("bruker eksisterende kladd", async ({ page }) => {
@@ -236,10 +289,10 @@ test.describe("Kladd", () => {
     );
     await page.goto("/saksnummer/123456/brevvelger?brevId=1");
     await brevListResponsePromise;
+    await expect(page).toHaveURL(/\/brevvelger\/kladd\/1$/);
     await expect(page.getByText("Endre mottaker")).not.toBeVisible();
     await expect(page.getByText("Slett brev")).not.toBeVisible();
     await page.getByText("Fortsett").click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler/);
-    expect(page.url()).toContain("brevId=1");
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 });

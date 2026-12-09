@@ -31,7 +31,6 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.reduksjonsg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.ektefelletilleggInnvilget
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.gjenlevendetilleggInnvilget
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.tillegg.nyttGjenlevendetillegg
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.vedtakFattetDatoEllerIdag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vedtak.virkningsdatoTidligereMnd
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.vilkarsvurderingFullstendig.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.yrkesskade.inntektVedSkadetidspunkt
@@ -73,7 +72,6 @@ import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import java.time.LocalDate
-import java.time.Month
 
 @TemplateModelHelpers
 object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
@@ -87,7 +85,7 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
     override val template = createTemplate(
         languages = languages(Bokmal, Nynorsk),
         letterMetadata = LetterMetadata(
-            displayTitle = "Vedtak - økning av uføregrad v2",
+            displayTitle = "Vedtak - økning av uføregrad",
             distribusjonstype = LetterMetadata.Distribusjonstype.VEDTAK,
             brevtype = LetterMetadata.Brevtype.VEDTAKSBREV,
         )
@@ -492,8 +490,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                         showIf(yrk.inntektVedSkadetidspunktBegrunnelse.isOneOf(STDBEGR_12_17_3_1, STDBEGR_12_17_3_2)) {
                             paragraph {
                                 text(
-                                    bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + yrk.skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
-                                    nynorsk { +"Vi har fastsett skadetidspunktet ditt til " + yrk.skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
+                                    bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + yrk.skadetidspunkt.formatMonthYear() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
+                                    nynorsk { +"Vi har fastsett skadetidspunktet ditt til " + yrk.skadetidspunkt.formatMonthYear() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + yrk.inntektVedSkadetidspunkt.format() + ". " },
                                 )
                                 showIf(yrk.inntektVedSkadetidspunktBegrunnelse.equalTo(STDBEGR_12_17_3_2)) {
                                     text(
@@ -824,20 +822,9 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                             )
                         }
                         text(
-                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. " },
-                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. " },
+                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
+                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
                         )
-                        showIf(vedtak.vedtakFattetDatoEllerIdag.month.notEqualTo(Month.DECEMBER)) {
-                            text(
-                                bokmal { +"Selv om fribeløpet endrer seg beholder du det nåværende bunnfradraget ditt ut inneværende kalenderår. Det nåværende bunnfradraget ditt er " + beregning.bunnfradrag.format() + ". " },
-                                nynorsk { +"Sjølv om fribeløpet endrar seg, beheld du det noverande botnfrådraget ditt ut inneverande kalenderår. Det noverande botnfrådraget ditt er " + beregning.bunnfradrag.format() + ". " },
-                            )
-                        }.orShow {
-                            text(
-                                bokmal { +"Bunnfradraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
-                                nynorsk { +"Botnfrådraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
-                            )
-                        }
                     }
                     showIf(fribelopsperioder.isNotEmpty()) {
                         paragraph {

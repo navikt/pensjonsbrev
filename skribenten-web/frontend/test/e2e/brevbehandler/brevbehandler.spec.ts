@@ -382,6 +382,42 @@ test.describe("Brevbehandler", () => {
     await expect(page.getByText("Fant ingen brev som er under behandling")).toBeVisible();
   });
 
+  test("gammel brevlenke åpner riktig kort, og kortbytte legger ikke til historikk", async ({ page }) => {
+    const annetBrev = { ...klarBrev, id: 2, brevtittel: "Et annet brev" };
+    await page.route("**/sak/123456/brev", (route) => route.fulfill({ json: [kladdBrev, annetBrev] }));
+    await page.route("**/sak/123456/brev/*/pdf", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-2);
+      return route.fulfill({ json: { pdf: lagPdfBase64([`Dokument ${id}`]), rendretBrevErEndret: false } });
+    });
+    const base = "/saksnummer/123456/brevbehandler";
+    await page.goto("/personvern");
+    await page.goto(`${base}?brevId=1&enhetsId=4815#oversikt`);
+    await expect(page).toHaveURL(/\/brevbehandler\/brev\/1\?enhetsId=%224815%22#oversikt$/);
+    const kortknapp = (tittel: string) =>
+      page.getByRole("region", { name: tittel }).getByRole("button", { name: "Vis mer" });
+    const førsteKort = kortknapp(kladdBrev.brevtittel);
+    const andreKort = kortknapp(annetBrev.brevtittel);
+    await expect(førsteKort).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Dokument 1", { exact: true })).toBeVisible();
+
+    await andreKort.click();
+    await expect(page).toHaveURL(/\/brevbehandler\/brev\/2\?enhetsId=%224815%22$/);
+    await expect(førsteKort).toHaveAttribute("aria-expanded", "false");
+    await expect(andreKort).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Dokument 2", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Send 1 brev/ })).toBeVisible();
+    await page.reload();
+    await expect(andreKort).toHaveAttribute("aria-expanded", "true");
+    await andreKort.click();
+    await expect(page).toHaveURL(/\/brevbehandler\?enhetsId=%224815%22$/);
+    await expect(andreKort).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: "Send 1 ferdigstilt brev" })).toBeVisible();
+    await expect(page.locator(".pdf-page")).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/personvern");
+  });
+
   test("kan velge å legge ved førsteside", async ({ page }) => {
     const brevMedFoersteside = { ...kladdBrev, leggVedFoersteside: true };
 
@@ -610,7 +646,7 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
@@ -689,7 +725,7 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
@@ -768,7 +804,7 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
@@ -911,7 +947,7 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
 
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await expect(page.getByText("Hello World")).toBeVisible();
   });
 
@@ -944,7 +980,7 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
 
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await page.getByRole("button", { name: /Slett/ }).click();
     await expect(page.getByText("Vil du slette brevet?")).toBeVisible();
     const slettResponsePromise = page.waitForResponse(

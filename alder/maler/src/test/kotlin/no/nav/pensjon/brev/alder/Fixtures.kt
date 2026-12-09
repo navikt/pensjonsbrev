@@ -30,6 +30,7 @@ import no.nav.pensjon.brev.alder.maler.aldersovergang.createEndringAvAlderspensj
 import no.nav.pensjon.brev.alder.maler.afpprivat.createMaanedligPensjonFoerSkattAFPDto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.createVedtakAldersovergang67AarGarantitilleggAutoDto
 import no.nav.pensjon.brev.alder.maler.afpprivat.createVedtakEndringAFPEndretOpptjeningAutoDto
+import no.nav.pensjon.brev.alder.maler.afpprivat.createVedtakEndringAFPEndretOpptjeningDto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.createVedtakOmregningGjenlevendepensjonTilAlderspensjonAutoDto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.createOmregningAlderUfore2016Dto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.createOmregningAlderUfore2016RedigerbarDto
@@ -206,6 +207,7 @@ object Fixtures : LetterDataFactory {
             VedtakAfpPrivatEndring::class -> createVedtakAfpPrivatEndringDto() as T
             VedtakAldersovergang67AarGarantitilleggAuto::class -> createVedtakAldersovergang67AarGarantitilleggAutoDto() as T
             VedtakEndringAFPEndretOpptjeningAuto::class -> createVedtakEndringAFPEndretOpptjeningAutoDto() as T
+            VedtakEndringAFPEndretOpptjening::class -> createVedtakEndringAFPEndretOpptjeningDto() as T
             VedtakEndringAfpOffentligSektor::class -> createVedtakEndringAfpOffentligSektorDto() as T
             VedtakEndringAvAlderspensjonFordiOpptjeningErEndret::class -> createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto() as T
             VedtakEndringAvAlderspensjonGjenlevenderettigheter::class -> createVedtakEndringAvAlderspensjonGjenlevenderettigheterDto() as T

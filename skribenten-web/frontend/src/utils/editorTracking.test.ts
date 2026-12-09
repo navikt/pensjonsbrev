@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackMissingInRenderedAction } from "~/utils/editorTracking";
 
-const trackMock = vi.fn();
+const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
+vi.mock("~/utils/innblikk", () => ({ trackEvent: trackMock }));
 
 beforeEach(() => {
   trackMock.mockClear();
-  globalThis.sporing = { identify: vi.fn(), track: trackMock };
 });
 
 const sisteKall = () => trackMock.mock.calls.at(-1) as [string, Record<string, unknown>];

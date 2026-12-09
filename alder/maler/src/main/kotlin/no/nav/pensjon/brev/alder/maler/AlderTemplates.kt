@@ -53,6 +53,7 @@ import no.nav.pensjon.brev.alder.maler.aldersovergang.InfoAldersovergangEps62Aar
 import no.nav.pensjon.brev.alder.maler.aldersovergang.InfoFyller67AarSaerskiltSats
 import no.nav.pensjon.brev.alder.maler.aldersovergang.VedtakAldersovergang67AarGarantitilleggAuto
 import no.nav.pensjon.brev.alder.maler.afpprivat.VedtakEndringAFPEndretOpptjeningAuto
+import no.nav.pensjon.brev.alder.maler.afpprivat.VedtakEndringAFPEndretOpptjening
 import no.nav.pensjon.brev.alder.maler.aldersovergang.VedtakOmregningGjenlevendepensjonTilAlderspensjonAuto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.OmregningAlderUfore2016
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.OmregningAlderUfore2016Auto
@@ -193,6 +194,7 @@ object AlderTemplates : AllTemplates {
             VedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysninger,
             VedtakAfpEtteroppgjoerIngenEndring,
             VedtakAfpPrivatEndring,
+            VedtakEndringAFPEndretOpptjening,
             VedtakEndringAfpOffentligSektor,
             VedtakEndringAvAlderspensjonFordiOpptjeningErEndret,
             VedtakEndringAvAlderspensjonGjenlevenderettigheter,

@@ -16,17 +16,20 @@
       "ytelse": {
         "type": "scalar",
         "nullable": true,
-        "kind": "STRING"
+        "kind": "STRING",
+        "displayText": "Ytelse"
       },
       "land": {
         "type": "scalar",
         "nullable": true,
-        "kind": "STRING"
+        "kind": "STRING",
+        "displayText": "Land"
       },
       "svartidUker": {
         "type": "scalar",
         "nullable": true,
-        "kind": "NUMBER"
+        "kind": "NUMBER",
+        "displayText": "Svartid uker"
       },
       "ettEllerIngenAvMangeAlternativer": {
         "type": "enum",
