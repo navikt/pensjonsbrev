@@ -13,6 +13,7 @@ import {
 } from "~/components/featureAnnouncement/featureAnnouncementState";
 import { formatStringDate } from "~/utils/dateUtils";
 
+import { ChristmasBellIcon, isChristmasSeason } from "./ChristmasBellIcon";
 import { listedUntil, PRODUCT_ANNOUNCEMENTS, type ProductAnnouncement } from "./productAnnouncements";
 
 /**
@@ -67,6 +68,8 @@ export function NotificationBell({ announcements = PRODUCT_ANNOUNCEMENTS }: { an
     setReplayAfterClose(null);
   }, [open, replayAfterClose, bell]);
 
+  const christmasSeason = isChristmasSeason();
+
   return (
     <>
       <InternalHeader.Button
@@ -76,13 +79,22 @@ export function NotificationBell({ announcements = PRODUCT_ANNOUNCEMENTS }: { an
         ref={setBell}
       >
         <Box as="span" css={{ display: "inline-flex", position: "relative" }}>
-          <BellIcon fontSize="1.5rem" title={label} />
+          {christmasSeason ? (
+            <ChristmasBellIcon fontSize="1.5rem" open={open} title={label} />
+          ) : (
+            <BellIcon fontSize="1.5rem" title={label} />
+          )}
           {unseen.length > 0 && (
             <Box
               as="span"
               background="danger-strong"
               borderRadius="full"
-              css={{ position: "absolute", top: 0, right: 0 }}
+              css={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                boxShadow: "0 0 0 1.5px var(--ax-bg-raised)",
+              }}
               data-testid="unseen-announcements-dot"
               height="var(--ax-space-8)"
               width="var(--ax-space-8)"

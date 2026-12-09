@@ -248,6 +248,22 @@ describe("<NotificationBell />", () => {
     expect(screen.getByRole("link", { name: /^Les mer\s*\(åpnes i ny fane\)$/ })).not.toBeNull();
   });
 
+  test("viser julebjelle i desember og vanlig bjelle utenfor desember", () => {
+    const { unmount } = renderWithQueryClient(<NotificationBell />);
+    expect(screen.queryByTestId("christmas-bell-icon")).toBeNull();
+    unmount();
+
+    vi.setSystemTime(new Date("2026-12-01T12:00:00"));
+    const december = renderWithQueryClient(<NotificationBell />);
+    expect(screen.getByTestId("christmas-bell-icon")).not.toBeNull();
+    expect(bell()).not.toBeNull();
+    december.unmount();
+
+    vi.setSystemTime(new Date("2027-01-01T12:00:00"));
+    renderWithQueryClient(<NotificationBell />);
+    expect(screen.queryByTestId("christmas-bell-icon")).toBeNull();
+  });
+
   test("viser nyheten om forbedringer i brevredigeringen uten «Se hvordan» og med «Les mer»-lenke", async () => {
     vi.setSystemTime(setHours(parseISO(EDITOR_IMPROVEMENTS_ANNOUNCEMENT.publishedAt), 12));
     const user = userEvent.setup();
