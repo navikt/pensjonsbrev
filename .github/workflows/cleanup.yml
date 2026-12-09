@@ -1,4 +1,4 @@
-name: "Slett gamle/ubrukte container bilder"
+name: "Rydd opp i gamle pakkeversjoner"
 on:
   schedule:
     - cron: '0 0 * * 6'
@@ -18,3 +18,31 @@ jobs:
           ignore-versions: '(.*?)main$'
           min-versions-to-keep: 10
           token: "${{ secrets.DELETE_PACKAGES_TOKEN }}"
+
+  cleanup-sandbox-api-models:
+    name: "Rydd opp i sandbox-versjoner av ${{ matrix.package }}"
+    runs-on: ubuntu-latest
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - no.nav.pensjon.brev.pensjon-api-model
+          - no.nav.pensjon.alder.brev.alder-api-model
+          - no.nav.pensjon.ufoere.brev.ufoere-api-model
+    steps:
+      - name: Behold de 10 nyeste sandbox-versjonene
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DELETE_PACKAGES_TOKEN }}
+          PACKAGE_NAME: ${{ matrix.package }}
+        run: |
+          endpoint="orgs/$GITHUB_REPOSITORY_OWNER/packages/maven/$PACKAGE_NAME/versions"
+          ids=$(gh api --paginate "$endpoint?per_page=100" | jq -sr '
+            add | map(select(.name | test("^sandbox-[0-9]+-[0-9]+$")))
+            | sort_by(.created_at, .id) | reverse | .[10:][] | .id
+          ')
+          for id in $ids; do
+            echo "Deleting $PACKAGE_NAME version ID $id"
+            gh api --method DELETE "$endpoint/$id"
+          done
