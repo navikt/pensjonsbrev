@@ -8,16 +8,18 @@ on:
     branches-ignore:
       - 'sandbox'
 
+permissions:
+  contents: read
+
 jobs:
   detectSandboxCommits:
     name: "Prevent sandbox commits"
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check whether there are commits from the sandbox branch in this branch
-        # if: github.ref != 'refs/heads/sandbox'
         shell: bash
         run: |
           FILE=.github/SANDBOX.md
