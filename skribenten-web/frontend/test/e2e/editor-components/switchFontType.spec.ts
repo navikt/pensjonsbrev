@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { type EditedLetter } from "~/types/brevbakerTypes";
 import { baseSakspart, baseSignatur, editorInfo } from "~test/e2e/support/editorFixtures";
+import { selectEditorRange } from "~test/e2e/support/editorSelection";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { brevResponse, editedLetter, signatur } from "~test/support/brevFixtures";
 import {
@@ -141,40 +142,10 @@ async function navigateToEditor(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/**
- * Programmatically selects text within an element found by text content.
- * @param targetSubstring The substring to select within the element
- * @param elementText Text used to locate the element (via getByText)
- */
 async function selectTextInElement(page: Page, elementText: string, targetSubstring: string) {
-  await page.evaluate(
-    ({ elementText, targetSubstring }) => {
-      // Find the element containing the text
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-      let node: Text | null = null;
-      while (walker.nextNode()) {
-        const textNode = walker.currentNode as Text;
-        if (textNode.data.includes(elementText)) {
-          node = textNode;
-          break;
-        }
-      }
-      if (!node) throw new Error(`Could not find text node containing "${elementText}"`);
-
-      const fullText = node.data;
-      const start = fullText.indexOf(targetSubstring);
-      if (start === -1) throw new Error(`"${targetSubstring}" not found in "${fullText}"`);
-
-      const range = document.createRange();
-      range.setStart(node, start);
-      range.setEnd(node, start + targetSubstring.length);
-      const selection = globalThis.getSelection()!;
-      selection.removeAllRanges();
-      selection.addRange(range);
-      node.parentElement?.closest<HTMLElement>('[contenteditable="true"]')?.focus();
-    },
-    { elementText, targetSubstring },
-  );
+  const start = elementText.indexOf(targetSubstring);
+  if (start === -1) throw new Error(`"${targetSubstring}" not found in "${elementText}"`);
+  await selectEditorRange(page, [elementText, start], [elementText, start + targetSubstring.length]);
 }
 
 /**
@@ -274,7 +245,7 @@ test.describe("Switch font type", () => {
         await expect(page.getByText(afterSelectionText)).toHaveCSS("font-weight", "400");
 
         // With shortcut keys - bold on
-        await selectTextInElement(page, "teste piltast", "teste piltast");
+        await selectTextInElement(page, longLiteralText, "teste piltast");
         await page.keyboard.press("Control+f");
         await expect(page.getByText("Er laget for")).toHaveCSS("font-weight", "400");
         await expect(page.getByText("teste piltast")).toHaveCSS("font-weight", "700");
@@ -317,7 +288,7 @@ test.describe("Switch font type", () => {
         await expect(page.getByText(afterSelectionText)).toHaveCSS("font-style", "normal");
 
         // Italic on with shortcut
-        await selectTextInElement(page, "teste piltast", "teste piltast");
+        await selectTextInElement(page, longLiteralText, "teste piltast");
         await page.keyboard.press("Control+i");
         await expect(page.getByText("Er laget for")).toHaveCSS("font-style", "normal");
         await expect(page.getByText("teste piltast")).toHaveCSS("font-style", "italic");
