@@ -74,8 +74,25 @@ permissions:
   id-token: write
 
 jobs:
+  publishSandboxApiModels:
+    name: "Publish sandbox API models"
+    if: ${{ inputs.branch == 'sandbox' }}
+    uses: ./.github/workflows/.release.yaml
+    permissions:
+      contents: read
+      packages: write
+    secrets: inherit
+    with:
+      branch: ${{ inputs.branch }}
+      changes: "true"
+      gradleTarget: 'pensjon:pensjon-api-model alder:alder-api-model ufoere:ufoere-api-model'
+
   buildBrevbaker:
     uses: ./.github/workflows/.build-backend.yaml
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
     secrets: inherit
     with:
       branch: ${{ inputs.branch || github.ref }}
@@ -100,10 +117,11 @@ jobs:
     name: "Integration tests"
     runs-on: ubuntu-latest-16-cores
     permissions:
+      contents: read
       statuses: write
       checks: write
       pull-requests: write
-      packages: write
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -15,6 +15,10 @@ on:
         description: "publishToMavenLocal tasks required before building this artifact"
         required: false
         type: string
+      branch:
+        description: "Branch to check out"
+        required: false
+        type: string
 
 env:
   JavaDistribution: "temurin"
@@ -24,10 +28,12 @@ jobs:
   release:
     runs-on: "ubuntu-latest"
     permissions:
+      contents: read
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.branch }}
           persist-credentials: false
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
@@ -46,9 +52,13 @@ jobs:
         run: |
           tasks=""
           for target in $GRADLE_TARGETS; do tasks="$tasks :$target:build"; done
-          ./gradlew $tasks
+          if [ "${{ inputs.branch == 'sandbox' }}" = "true" ]; then
+            ./gradlew "-Pversion=sandbox-${{ github.run_id }}-${{ github.run_attempt }}" $tasks
+          else
+            ./gradlew $tasks
+          fi
       - name: "Release maven artifact"
-        if: ${{ github.ref == 'refs/heads/main' && inputs.changes == 'true' }}
+        if: ${{ inputs.branch != 'sandbox' && github.ref == 'refs/heads/main' && inputs.changes == 'true' }}
         env:
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
           GRADLE_TARGETS: ${{ inputs.gradleTarget }}
@@ -57,7 +67,7 @@ jobs:
           for target in $GRADLE_TARGETS; do tasks="$tasks :$target:publish"; done
           ./gradlew $tasks -Dorg.gradle.configuration-cache=false
       - name: "Release maven manually"
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.changes == 'true'
+        if: ${{ inputs.branch != 'sandbox' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && inputs.changes == 'true' }}
         env:
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
           GRADLE_TARGETS: ${{ inputs.gradleTarget }}
@@ -67,3 +77,14 @@ jobs:
           version="0-$(TZ="Europe/Oslo" date +%Y.%m.%d-%H.%M)-$(git rev-parse --short=12 HEAD)"
           ./gradlew -Pversion=$version $tasks -Dorg.gradle.configuration-cache=false
           echo "Released version: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: "Release sandbox maven artifacts"
+        if: ${{ inputs.branch == 'sandbox' && inputs.changes == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GRADLE_TARGETS: ${{ inputs.gradleTarget }}
+        run: |
+          tasks=""
+          for target in $GRADLE_TARGETS; do tasks="$tasks :$target:publish"; done
+          version="sandbox-${{ github.run_id }}-${{ github.run_attempt }}"
+          ./gradlew "-Pversion=$version" $tasks -Dorg.gradle.configuration-cache=false
+          echo "Sandbox API models: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
