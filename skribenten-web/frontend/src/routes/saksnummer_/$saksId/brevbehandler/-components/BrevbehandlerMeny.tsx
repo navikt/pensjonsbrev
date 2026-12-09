@@ -16,8 +16,7 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { type UserInfo } from "~/api/bff-endpoints";
 import { getBrev } from "~/api/brev-queries";
@@ -33,7 +32,6 @@ import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { useEndreMottaker } from "~/hooks/useEndreMottaker";
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { type BrevInfo, type BrevStatus, Distribusjonstype } from "~/types/brev";
-import { type Nullable } from "~/types/Nullable";
 import { erBrevArkivert, erBrevKlar, erBrevLaastForRedigering, erVedtaksbrev } from "~/utils/brevUtils";
 import { formatStringDate, formatStringDateWithTime, isDateToday } from "~/utils/dateUtils";
 import { getErrorMessage } from "~/utils/errorUtils";
@@ -44,72 +42,60 @@ import { brevStatusTypeToTextAndTagVariant, forkortetSaksbehandlernavn, sortBrev
 import { Route } from "../route";
 import { Vedlegg } from "./Vedlegg";
 
-const BrevbehandlerMeny = (properties: { saksId: string; brevInfo: BrevInfo[] }) => {
-  return (
-    <VStack>
-      <Saksbrev brev={properties.brevInfo} saksId={properties.saksId} />
-    </VStack>
-  );
-};
+export default function BrevbehandlerMeny({
+  saksId,
+  brevInfo,
+  valgtBrevId,
+}: {
+  saksId: string;
+  brevInfo: BrevInfo[];
+  valgtBrevId?: number;
+}) {
+  const navigate = Route.useNavigate();
 
-export default BrevbehandlerMeny;
-
-const Saksbrev = (properties: { saksId: string; brev: BrevInfo[] }) => {
-  const { brevId } = Route.useSearch();
-  const [åpenBrevItem, setÅpenBrevItem] = useState<Nullable<number>>(brevId ?? null);
-  const navigate = useNavigate({ from: Route.fullPath });
-
-  const handleOpenChange = (brevId: number) => (isOpen: boolean) => {
-    setÅpenBrevItem(isOpen ? brevId : null);
-
-    if (isOpen) {
+  const toggleBrev = (brevId: number) => {
+    if (brevId === valgtBrevId) {
       return navigate({
         to: "/saksnummer/$saksId/brevbehandler",
-        params: { saksId: properties.saksId },
-        search: (s) => ({ ...s, brevId: brevId }),
-        replace: true,
-      });
-    } else {
-      return navigate({
-        to: "/saksnummer/$saksId/brevbehandler",
-        params: { saksId: properties.saksId },
+        params: { saksId },
         search: (s) => ({ ...s, brevId: undefined }),
         replace: true,
       });
     }
+    return navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId },
+      search: (s) => ({ ...s, brevId: undefined }),
+      replace: true,
+    });
   };
 
-  if (properties.brev.length === 0) {
+  if (brevInfo.length === 0) {
     return <Alert variant="info">Fant ingen brev som er under behandling</Alert>;
   }
 
   return (
     <VStack gap="space-8">
-      {sortBrev(properties.brev).map((brev) => (
+      {sortBrev(brevInfo).map((brev) => (
         <BrevItem
           brev={brev}
           key={brev.id}
-          onOpenChange={handleOpenChange(brev.id)}
-          open={åpenBrevItem === brev.id}
-          saksId={properties.saksId}
+          onToggle={() => toggleBrev(brev.id)}
+          open={valgtBrevId === brev.id}
+          saksId={saksId}
         />
       ))}
     </VStack>
   );
-};
+}
 
-const BrevItem = (properties: {
-  saksId: string;
-  brev: BrevInfo;
-  open: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-}) => {
+const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; onToggle: () => void }) => {
   const gjeldendeBruker = useUserInfo();
 
   return (
     <ExpansionCard
       aria-label={properties.brev.brevtittel}
-      onToggle={() => properties.onOpenChange(!properties.open)}
+      onToggle={properties.onToggle}
       open={properties.open}
       size="small"
     >

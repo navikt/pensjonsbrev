@@ -22,7 +22,7 @@ jobs:
     with:
       workingDir: skribenten-web
       runTests: true
-      runBffTests: false
+      runBffTests: true
 
   "klarTilMerge":
     name: "Klar til merge"
