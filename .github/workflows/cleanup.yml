@@ -31,7 +31,7 @@ jobs:
           - no.nav.pensjon.alder.brev.alder-api-model
           - no.nav.pensjon.ufoere.brev.ufoere-api-model
     steps:
-      - name: Behold de 10 nyeste sandbox-versjonene
+      - name: Slett sandbox-versjoner eldre enn 7 dager
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.DELETE_PACKAGES_TOKEN }}
@@ -39,8 +39,9 @@ jobs:
         run: |
           endpoint="orgs/$GITHUB_REPOSITORY_OWNER/packages/maven/$PACKAGE_NAME/versions"
           ids=$(gh api --paginate "$endpoint?per_page=100" | jq -sr '
-            add | map(select(.name | test("^sandbox-[0-9]+-[0-9]+$")))
-            | sort_by(.created_at, .id) | reverse | .[10:][] | .id
+            ((now | floor) - 7 * 24 * 60 * 60) as $cutoff
+            | .[][] | select(.name | test("^sandbox-[0-9]+-[0-9]+$"))
+            | select((.created_at | fromdateiso8601) < $cutoff) | .id
           ')
           for id in $ids; do
             echo "Deleting $PACKAGE_NAME version ID $id"
