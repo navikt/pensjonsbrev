@@ -260,11 +260,11 @@ nettverkskall eller lagringsendringer.
 
 Bruk Docker Compose 2.24.4 eller nyere, med Buildx/BuildKit og
 [packages.read-oppsett for npm og Gradle](../README.md#oppsett-av-packagesread-token).
-Oppsettet er et tillegg til
-`docker-compose.yml`, med eget nettverk og en vedvarende PostgreSQL 18-
-database. Publiserte porter bindes til loopback. Ikke start eller stopp
-en eksisterende delt stack; kontroller først at portene 8080, 8081, 8087,
-8088 og debugportene er ledige.
+Oppsettet bruker profilen `brevoppskrift` i `docker-compose.yml`, med
+felles nettverk, Brevbaker og PDF-bygger, og en egen vedvarende PostgreSQL 18-
+database. Brevoppskrifts publiserte porter bindes til loopback.
+Prosjektnavnet er `pensjonsbrev` på tvers av worktrees; kontroller at
+portene ikke er opptatt av et annet prosjekt før oppstart.
 
 Etter merge av B-stacken bruker lokal kjøring Entra-identitetene til
 `brevoppskrift-backend` og `brevoppskrift-web` i `dev-gcp`. Begge dev-
@@ -285,7 +285,7 @@ secrets; ikke logg eller commit innholdet.
 npm ci --prefix brevoppskrift-web/bff
 npm ci --prefix brevoppskrift-web/frontend
 npm run build --prefix brevoppskrift-web/bff
-docker compose -p brevoppskrift -f docker-compose.yml -f docker-compose.brevoppskrift.yml up -d --build
+docker compose --profile brevoppskrift up -d --build
 npm run dev --prefix brevoppskrift-web/frontend
 ```
 
@@ -303,10 +303,13 @@ inneholder bare runtime-pakken, dependencies og offentlig frontend, ikke
 `.env`, kildekode eller tester. Nye lokale credentials skal aldri bakes inn i image.
 
 ```shell
-docker compose -p brevoppskrift -f docker-compose.yml -f docker-compose.brevoppskrift.yml down
+docker compose --profile brevoppskrift stop
 ```
 
+Dette stopper Brevoppskrift og de felles tjenestene, men beholder containere og data.
 Ikke bruk `down -v` hvis lokale utkast skal beholdes.
+Ved overgang fra prosjektnavnet `brevoppskrift` må eksisterende utkast
+overføres fra det gamle databasevolumet; det nye prosjektet gjenbruker det ikke automatisk.
 
 ## Dev-utrulling og stoppgrense
 

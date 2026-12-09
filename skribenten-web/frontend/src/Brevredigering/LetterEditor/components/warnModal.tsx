@@ -62,18 +62,25 @@ export const WarnModal: React.FC<WarnModalProps> = ({ kind, open, onClose, onFor
   })();
 
   return (
-    <Modal header={{ heading, closeButton: true }} onClose={onClose} open={open} width={600}>
+    <Modal
+      header={{ heading, closeButton: true, size: "small" }}
+      onClose={onClose}
+      open={open}
+      size="small"
+      width={600}
+    >
       <Modal.Body>
         <BodyLong>{body}</BodyLong>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onClose} type="button">
+        <Button onClick={onClose} size="small" type="button">
           Bli her
         </Button>
         <Button
           onClick={() => {
             onFortsett();
           }}
+          size="small"
           type="button"
           variant="tertiary"
         >

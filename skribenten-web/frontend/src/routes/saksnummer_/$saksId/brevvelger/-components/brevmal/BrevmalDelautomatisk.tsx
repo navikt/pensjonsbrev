@@ -3,7 +3,7 @@ import { BodyLong, Button, Modal, TextField } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { type z } from "zod";
 
@@ -14,7 +14,8 @@ import { type LetterMetadata, type OrderExstreamLetterRequest, type SpraakKode }
 import { type Nullable } from "~/types/Nullable";
 import { trackEvent } from "~/utils/innblikk";
 
-import { Route, type SubmitTemplateOptions } from "../../route";
+import { Route } from "../../route";
+import { useFooterSubmitForm } from "../BrevvelgerContext";
 import EndreMottaker from "../endreMottaker/EndreMottaker";
 import BrevmalFormWrapper from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
@@ -28,7 +29,6 @@ export default function BrevmalDelautomatisk({
   displayLanguages,
   defaultValues,
   saksId,
-  setOnFormSubmitClick,
 }: {
   letterTemplate: LetterMetadata;
   preferredLanguage: Nullable<SpraakKode>;
@@ -39,12 +39,11 @@ export default function BrevmalDelautomatisk({
     enhetsId: string;
   };
   saksId: string;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) {
   const { enhetsId: urlEnhetsId, vedtaksId, idTSSEkstern } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { addDelautomatiskBrevResult } = useSendtBrev();
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFooterSubmitForm("Bestill og send brev");
   const [orderAwaitingConfirmation, setOrderAwaitingConfirmation] =
     useState<Nullable<OrderExstreamLetterRequest>>(null);
 
@@ -88,10 +87,6 @@ export default function BrevmalDelautomatisk({
   });
 
   const validationSchema = createValidationSchema(letterTemplate);
-
-  useEffect(() => {
-    setOnFormSubmitClick({ onClick: () => formRef.current?.requestSubmit(), label: "Bestill og send brev" });
-  }, [setOnFormSubmitClick]);
 
   type FormIn = z.input<typeof validationSchema>;
   type FormOut = z.output<typeof validationSchema>;
@@ -169,10 +164,11 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
   return (
     <Modal
       data-testid="confirm-delautomatisk-brev-modal"
-      header={{ heading: "Vil du bestille og sende brevet?", closeButton: false }}
+      header={{ heading: "Vil du bestille og sende brevet?", closeButton: false, size: "small" }}
       onClose={props.onClose}
       open
       portal
+      size="small"
       width="small"
     >
       <Modal.Body>
@@ -181,10 +177,10 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
         </BodyLong>
       </Modal.Body>
       <Modal.Footer>
-        <Button data-testid="send-delautomatisk-brev" onClick={props.onConfirm} type="button">
+        <Button data-testid="send-delautomatisk-brev" onClick={props.onConfirm} size="small" type="button">
           Ja, bestill og send brevet
         </Button>
-        <Button onClick={props.onClose} type="button" variant="secondary">
+        <Button onClick={props.onClose} size="small" type="button" variant="secondary">
           Nei
         </Button>
       </Modal.Footer>

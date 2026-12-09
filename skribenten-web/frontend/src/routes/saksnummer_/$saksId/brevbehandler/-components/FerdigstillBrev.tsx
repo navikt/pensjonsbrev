@@ -254,10 +254,12 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     <Modal
       header={{
         heading: "Vil du ferdigstille, og sende disse brevene?",
+        size: "small",
       }}
       onClose={properties.onClose}
       open={properties.åpen}
       portal
+      size="small"
       width={600}
     >
       <form onSubmit={form.handleSubmit(onSendValgteBrev)}>
@@ -320,11 +322,11 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-16">
-            <Button onClick={properties.onClose} type="button" variant="tertiary">
+            <Button onClick={properties.onClose} size="small" type="button" variant="tertiary">
               Avbryt
             </Button>
 
-            <Button loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending} type="submit">
+            <Button loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending} size="small" type="submit">
               Ja, send valgte brev
             </Button>
           </HStack>

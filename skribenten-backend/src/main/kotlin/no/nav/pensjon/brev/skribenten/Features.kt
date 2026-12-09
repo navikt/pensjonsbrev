@@ -52,7 +52,6 @@ object Features {
 //    val exampleToggle = UnleashToggle("exampleToggle")
     val hindreDuplikateAvsnitt = UnleashToggle("hindreDuplikateAvsnitt")
     val vergeForExstream = UnleashToggle("vergeForExstream")
-    val foersteside = UnleashToggle("foersteside")
     val eblanketter = UnleashToggle("eblanketter")
     val visAutobrev = UnleashToggle("visAutobrev")
     val markupV2 = UnleashToggle("markupV2")

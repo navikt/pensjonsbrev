@@ -1,10 +1,11 @@
 import { addNewLine } from "./addNewLine";
 import { create } from "./common";
-import { cursorPosition, updateFocus } from "./cursorPosition";
-import { deleteSelection } from "./deleteSelection";
+import { cursorPosition, updateFocus, updateSelection } from "./cursorPosition";
+import { deleteSelection, replaceSelectionWithBreak } from "./deleteSelection";
+import { deleteVariable } from "./deleteVariable";
 import { merge } from "./merge";
 import { keepMissingInRenderedBlock, removeMissingInRenderedBlock } from "./missingInRendered";
-import { paste, pasteReplacingSelection } from "./paste";
+import { insertText, paste, pasteReplacingSelection, replaceSelectionWithText } from "./paste";
 import { split } from "./split";
 import { switchFontType } from "./switchFontType";
 import { switchTypography } from "./switchTypography";
@@ -30,8 +31,10 @@ const Actions = {
   create,
   cursorPosition,
   deleteSelection,
+  deleteVariable,
   demoteHeaderToRow,
   insertTable,
+  insertText,
   insertTableColumnLeft,
   insertTableColumnRight,
   insertTableRowAbove,
@@ -46,6 +49,8 @@ const Actions = {
   removeTable,
   removeTableColumn,
   removeTableRow,
+  replaceSelectionWithBreak,
+  replaceSelectionWithText,
   split,
   switchFontType,
   switchTypography,
@@ -53,6 +58,7 @@ const Actions = {
   toggleNumberList,
   updateContentText,
   updateFocus,
+  updateSelection,
   updateSignatur,
 };
 export default Actions;
