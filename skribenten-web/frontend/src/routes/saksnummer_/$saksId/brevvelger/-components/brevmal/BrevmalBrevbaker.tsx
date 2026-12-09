@@ -43,10 +43,11 @@ const EksisterendeKladdModal = (props: {
   const { enhetsId, vedtaksId } = Route.useSearch();
   return (
     <Modal
-      header={{ closeButton: false, heading: "Vil du bruke eksisterende kladd?" }}
+      header={{ closeButton: false, heading: "Vil du bruke eksisterende kladd?", size: "small" }}
       onClose={props.onClose}
       open={props.åpen}
       portal
+      size="small"
       width={500}
     >
       <Modal.Body>
@@ -54,7 +55,7 @@ const EksisterendeKladdModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onFormSubmit} type="button" variant="secondary">
+          <Button onClick={props.onFormSubmit} size="small" type="button" variant="secondary">
             Nei, lag nytt brev
           </Button>
           <Button
@@ -65,6 +66,7 @@ const EksisterendeKladdModal = (props: {
                 search: { enhetsId, vedtaksId },
               })
             }
+            size="small"
             type="button"
             variant="primary"
           >

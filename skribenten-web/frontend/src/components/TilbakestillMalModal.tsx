@@ -11,10 +11,12 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
     <Modal
       header={{
         heading: "Vil du tilbakestille brevmalen?",
+        size: "small",
       }}
       onClose={props.onClose}
       open={props.åpen}
       portal
+      size="small"
       width={600}
     >
       <Modal.Body>
@@ -23,7 +25,7 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} type="button" variant="tertiary">
+          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
             Nei, behold brevet
           </Button>
 
@@ -31,6 +33,7 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
             data-color="danger"
             loading={tilbakestillMutation.isPending}
             onClick={() => tilbakestillMutation.mutate()}
+            size="small"
             type="button"
             variant="primary"
           >

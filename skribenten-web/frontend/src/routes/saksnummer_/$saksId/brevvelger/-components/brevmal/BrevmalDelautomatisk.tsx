@@ -164,10 +164,11 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
   return (
     <Modal
       data-testid="confirm-delautomatisk-brev-modal"
-      header={{ heading: "Vil du bestille og sende brevet?", closeButton: false }}
+      header={{ heading: "Vil du bestille og sende brevet?", closeButton: false, size: "small" }}
       onClose={props.onClose}
       open
       portal
+      size="small"
       width="small"
     >
       <Modal.Body>
@@ -176,10 +177,10 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
         </BodyLong>
       </Modal.Body>
       <Modal.Footer>
-        <Button data-testid="send-delautomatisk-brev" onClick={props.onConfirm} type="button">
+        <Button data-testid="send-delautomatisk-brev" onClick={props.onConfirm} size="small" type="button">
           Ja, bestill og send brevet
         </Button>
-        <Button onClick={props.onClose} type="button" variant="secondary">
+        <Button onClick={props.onClose} size="small" type="button" variant="secondary">
           Nei
         </Button>
       </Modal.Footer>
