@@ -133,7 +133,7 @@ test.describe("attestering", () => {
   test("kan attestere, forhåndsvise og sende brev", async ({ page }) => {
     await page.route("**/bff/api/baseUrls", (route) => {
       return route.fulfill({
-        json: { psak: "https://psak.example.invalid", penny: "https://penny.example.invalid" },
+        json: { penny: "https://penny.example.invalid" },
       });
     });
 
@@ -278,7 +278,7 @@ test.describe("attestering", () => {
     );
     await expect(page.getByRole("button", { name: "Gå til brukeroversikt" })).toHaveAttribute(
       "href",
-      "https://psak.example.invalid/psak/brukeroversikt/fnr=09417320595",
+      /^https:\/\/penny\.example\.invalid\/brukeroversikt\/\d{11}\?saksbehandlerValgtEnhet=0001&vmctx=BRU1$/,
     );
   });
 

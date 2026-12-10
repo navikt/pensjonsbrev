@@ -12,17 +12,14 @@ export const internalRoutes = (server: Express) => {
 
   const baseUrls = config.baseUrls;
   server.get("/bff/api/baseurls", (request, response) => {
-    let psak = baseUrls.psak;
     let penny = baseUrls.penny;
 
     const requestHost = request.hostname;
     if (requestHost.endsWith("ansatt.dev.nav.no")) {
-      psak = psak.replace("intern.dev.nav.no", "ansatt.dev.nav.no");
       penny = penny.replace("intern.dev.nav.no", "ansatt.dev.nav.no");
     }
 
     response.json({
-      psak,
       penny,
     });
   });

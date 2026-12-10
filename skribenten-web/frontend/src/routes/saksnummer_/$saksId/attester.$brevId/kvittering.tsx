@@ -22,9 +22,8 @@ const Kvittering = () => {
   const { sendteBrev } = useSendtBrev();
   const { data: baseUrls, isLoading, error } = useQuery(getBaseUrls);
 
-  const psak = baseUrls?.psak;
   const penny = baseUrls?.penny;
-  const urlReady = !isLoading && !error && !!psak && !!penny;
+  const urlReady = !isLoading && !error && !!penny;
 
   const sendteBrevLista = Object.values(sendteBrev).map((brevResult) =>
     toKvittertBrev({
@@ -58,7 +57,7 @@ const Kvittering = () => {
             <HStack justify="center" overflow="auto" paddingBlock="space-20" paddingInline="space-0">
               <VStack gap="space-8" marginInline="auto">
                 <Heading size="medium">Hva vil du gjøre nå?</Heading>
-                <NavButtons penny={penny} pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
+                <NavButtons enhetsId={enhetsId} penny={penny} pid={sakContext.sak.pid} saksId={saksId} />
               </VStack>
             </HStack>
           )}
@@ -81,7 +80,7 @@ const Kvittering = () => {
           <HStack justify="center" overflow="auto" paddingBlock="space-20" paddingInline="space-0">
             <VStack gap="space-8" marginInline="auto">
               <Heading size="medium">Hva vil du gjøre nå?</Heading>
-              <NavButtons penny={penny} pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
+              <NavButtons enhetsId={enhetsId} penny={penny} pid={sakContext.sak.pid} saksId={saksId} />
             </VStack>
           </HStack>
         )}
@@ -90,11 +89,23 @@ const Kvittering = () => {
   );
 };
 
-const NavButtons = ({ pid, psak, penny, saksId }: { pid: string; psak?: string; penny?: string; saksId: string }) => {
-  if (!psak || !penny) return null;
+const NavButtons = ({
+  pid,
+  penny,
+  saksId,
+  enhetsId,
+}: {
+  pid: string;
+  penny: string;
+  saksId: string;
+  enhetsId?: string;
+}) => {
+  const brukeroversiktParams = new URLSearchParams();
+  if (enhetsId) brukeroversiktParams.set("saksbehandlerValgtEnhet", enhetsId);
+  brukeroversiktParams.set("vmctx", "BRU1");
 
   const urls = {
-    bruker: `${psak}/psak/brukeroversikt/fnr=${pid}`,
+    bruker: `${penny}/brukeroversikt/${encodeURIComponent(pid)}?${brukeroversiktParams}`,
     dokument: `${penny}/sak/${saksId}`,
   };
 

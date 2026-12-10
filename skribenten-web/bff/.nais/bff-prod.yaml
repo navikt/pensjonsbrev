@@ -14,8 +14,6 @@ env:
     value: "http://skribenten-backend"
   - name: SKRIBENTEN_API_SCOPE
     value: "api://prod-gcp.pensjonsbrev.skribenten-backend/.default"
-  - name: PSAK_BASE_URL
-    value: "https://pensjon-psak.nais.adeo.no"
   - name: PENNY_BASE_URL
     value: "https://pensjon-penny.intern.nav.no"
   - name: INNBLIKK_HOST_URL

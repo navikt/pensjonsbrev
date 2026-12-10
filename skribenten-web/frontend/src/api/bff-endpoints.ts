@@ -9,7 +9,6 @@ import { CACHE_FOR } from "./cache";
 const BFF_BASE_URL = "/bff/api";
 
 export type BaseUrls = {
-  psak: string;
   penny: string;
 };
 
