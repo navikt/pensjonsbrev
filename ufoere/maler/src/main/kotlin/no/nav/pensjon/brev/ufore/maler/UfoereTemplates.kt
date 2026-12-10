@@ -111,7 +111,8 @@ object UfoereTemplates : AllTemplates {
         UfoeretrygdForeloepigEksportvurdering,
         AvkallPaUforetrygd,
         OpphorUforetrygd,
-        BrevFraNav
+        BrevFraNav,
+        OrienteringOmMuligRettTilBarnetillegg,
     )
 
     override fun hentAlltidValgbareVedlegg(): Set<AlltidValgbartVedlegg<*>> = setOf(

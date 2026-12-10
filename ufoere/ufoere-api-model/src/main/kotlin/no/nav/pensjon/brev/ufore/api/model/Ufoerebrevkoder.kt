@@ -93,6 +93,7 @@ object Ufoerebrevkoder {
         UT_AVKALL_PA_UFORETRYGD,
         UT_OPPHOR_UFORETRYGD,
         UT_BREV_FRA_NAV,
+        UT_ORIENTERING_OM_MULIG_RETT_TIL_BARNETILLEGG,
         ;
 
         override fun kode(): String = this.name
