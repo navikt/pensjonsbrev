@@ -39,7 +39,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
             brevtype = LetterMetadata.Brevtype.INFORMASJONSBREV,
         )
     ) {
-        val orienteringOmSvartid = saksbehandlervalg("orienteringOmSvartid", "Velg brev Orientering om svartid:").enum<OrienteringOmSvartid>()
+        val orienteringOmSvartid = saksbehandlervalg("orienteringOmSvartid", "Orientering om svartid:").enum<OrienteringOmSvartid>()
         val saksinnsyn = saksbehandlervalg("saksinnsyn", "Saksinnsyn og NKS har ikke sendt ut dokumenter ennå").bool()
 
 
@@ -112,7 +112,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
     }
 
     enum class OrienteringOmSvartid(override val displayText: String) : SaksbehandlerValgEnum {
-        Klage("Orientering om svartid - klage"),
-        Omgjoering("Orientering om svartid - krav om omgjøring")
+        Klage("Klage"),
+        Omgjoering("Krav om omgjøring")
     }
 }
