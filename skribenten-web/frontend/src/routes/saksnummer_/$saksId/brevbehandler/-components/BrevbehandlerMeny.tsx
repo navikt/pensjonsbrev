@@ -18,7 +18,7 @@ import {
   VStack,
 } from "@navikt/ds-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { type UserInfo } from "~/api/bff-endpoints";
 import { getBrev } from "~/api/brev-queries";
@@ -78,10 +78,9 @@ export default function BrevbehandlerMeny({
 
   return (
     <VStack gap="space-8">
-      {sortBrev(brevInfo).map((brev, index, sorterteBrev) => (
+      {sortBrev(brevInfo).map((brev) => (
         <BrevItem
           brev={brev}
-          isLastCard={index === sorterteBrev.length - 1}
           key={brev.id}
           onToggle={() => toggleBrev(brev.id)}
           open={valgtBrevId === brev.id}
@@ -92,13 +91,7 @@ export default function BrevbehandlerMeny({
   );
 }
 
-const BrevItem = (properties: {
-  saksId: string;
-  brev: BrevInfo;
-  isLastCard: boolean;
-  open: boolean;
-  onToggle: () => void;
-}) => {
+const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; onToggle: () => void }) => {
   const gjeldendeBruker = useUserInfo();
   const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
 
@@ -133,12 +126,7 @@ const BrevItem = (properties: {
           {erBrevArkivert(properties.brev) ? (
             <ArkivertBrev brev={properties.brev} />
           ) : (
-            <ActiveBrev
-              brev={properties.brev}
-              cardEl={cardEl}
-              isLastCard={properties.isLastCard}
-              saksId={properties.saksId}
-            />
+            <ActiveBrev brev={properties.brev} cardEl={cardEl} saksId={properties.saksId} />
           )}
           <div
             css={css`
@@ -183,7 +171,7 @@ const ArkivertBrev = (props: { brev: BrevInfo }) => {
   );
 };
 
-const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement | null; isLastCard: boolean }) => {
+const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement | null }) => {
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
   const { enhetsId, vedtaksId } = Route.useSearch();
@@ -386,7 +374,6 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
           cardEl={props.cardEl}
           distribusjonstype={props.brev.distribusjonstype}
           isError={distribusjonstypeMutation.isError}
-          isLastCard={props.isLastCard}
           isPending={distribusjonstypeMutation.isPending}
           onChange={(v) => {
             distribusjonstypeMutation.mutate(v);
@@ -401,35 +388,28 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
 const UtsendingValg = ({
   cardEl,
   distribusjonstype,
-  isLastCard,
   isPending,
   isError,
   onChange,
 }: {
   cardEl: HTMLElement | null;
   distribusjonstype: Distribusjonstype;
-  isLastCard: boolean;
   isPending: boolean;
   isError: boolean;
   onChange: (distribusjonstype: Distribusjonstype) => void;
 }) => {
   const [helpAnchor, setHelpAnchor] = useState<HTMLDivElement | null>(null);
-  const [helpPlacement, setHelpPlacement] = useState<"top" | "bottom" | null>(null);
-  const helpOpen = helpPlacement !== null;
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpPopoverRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
   const helpId = useId();
 
-  const toggleHelp = () => {
-    if (helpOpen) {
-      setHelpPlacement(null);
-      return;
+  const closeHelp = (restoreFocus: boolean) => {
+    setHelpOpen(false);
+    if (restoreFocus) {
+      helpButtonRef.current?.focus({ preventScroll: true });
     }
-
-    const scrollContainer = isLastCard ? cardEl?.closest<HTMLElement>("[data-brevbehandler-liste]") : null;
-    const isScrollable = scrollContainer && scrollContainer.scrollHeight > scrollContainer.clientHeight;
-    const isAtBottom =
-      isScrollable && scrollContainer.scrollHeight - scrollContainer.clientHeight - scrollContainer.scrollTop <= 1;
-    setHelpPlacement(isAtBottom ? "top" : "bottom");
   };
 
   return (
@@ -443,7 +423,8 @@ const UtsendingValg = ({
           aria-expanded={helpOpen}
           data-color="accent"
           icon={<QuestionmarkCircleIcon title="Mer om utsending" />}
-          onClick={toggleHelp}
+          onClick={() => setHelpOpen((open) => !open)}
+          ref={helpButtonRef}
           size="xsmall"
           type="button"
           variant="tertiary"
@@ -465,11 +446,11 @@ const UtsendingValg = ({
       </RadioGroup>
       <Popover
         anchorEl={helpAnchor}
-        flip={false}
         id={helpId}
-        onClose={() => setHelpPlacement(null)}
+        onClose={() => closeHelp(helpPopoverRef.current?.contains(document.activeElement) ?? false)}
         open={helpOpen}
-        placement={helpPlacement ?? "bottom"}
+        placement="bottom"
+        ref={helpPopoverRef}
         strategy="fixed"
         style={{ width: cardEl ? cardEl.offsetWidth - 16 : undefined }}
       >
@@ -483,7 +464,7 @@ const UtsendingValg = ({
                 <Button
                   data-color="neutral"
                   icon={<XMarkIcon title="Lukk" />}
-                  onClick={() => setHelpPlacement(null)}
+                  onClick={() => closeHelp(true)}
                   size="xsmall"
                   type="button"
                   variant="tertiary"

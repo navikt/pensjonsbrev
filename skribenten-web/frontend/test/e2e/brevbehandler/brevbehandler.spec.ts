@@ -867,14 +867,13 @@ test.describe("Brevbehandler", () => {
     // Åpner igjen og lukker med lukkeknappen i popoveren
     await helpButton.click();
     await expect(popoverText).toBeVisible();
-    await popover.getByRole("button", { name: "Lukk" }).click();
+    await popover.getByRole("button", { name: "Lukk" }).press("Enter");
     await expect(helpButton).toHaveAttribute("aria-expanded", "false");
     await expect(popoverText).not.toBeVisible();
+    await expect(helpButton).toBeFocused();
   });
 
-  test("viser hjelpepopoveren over siste korts utsendingsvalg bare når brevlisten er skrollet helt ned", async ({
-    page,
-  }) => {
+  test("viser hele hjelpepopoveren over utsendingsvalgene når det ikke er plass under", async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 760 });
     const brev = Array.from({ length: 10 }, (_, index) => ({
       ...klarBrev,
@@ -886,35 +885,24 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler/brev/10");
     const sisteKort = page.getByRole("region", { name: "Brev 10" });
     const helpButton = sisteKort.getByRole("button", { name: "Mer om utsending" });
-    const liste = page.locator("[data-brevbehandler-liste]");
     const popover = sisteKort.locator(".aksel-popover");
     await expect(helpButton).toBeVisible();
-    await liste.evaluate((element) => {
-      element.scrollTop = element.scrollHeight - element.clientHeight - 48;
+    await sisteKort.evaluate((kort) => {
+      for (let ancestor = kort.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (getComputedStyle(ancestor).overflowY === "auto") {
+          ancestor.scrollTop = ancestor.scrollHeight - ancestor.clientHeight - 48;
+          return;
+        }
+      }
+      throw new Error("Fant ikke den skrollbare brevlisten");
     });
     await expect(page.getByRole("region", { name: "Brev 1", exact: true })).not.toBeInViewport();
 
     await helpButton.click();
-    await expect(popover).toHaveAttribute("data-placement", "bottom");
-    await helpButton.click();
-
-    await liste.evaluate((element) => {
-      element.scrollTop = element.scrollHeight;
-    });
-    await helpButton.click();
     await expect(popover).toHaveAttribute("data-placement", "top");
     await expect(popover).toBeInViewport({ ratio: 1 });
-    await popover.getByRole("button", { name: "Lukk" }).click();
+    await popover.getByRole("button", { name: "Lukk" }).press("Escape");
     await expect(helpButton).toHaveAttribute("aria-expanded", "false");
-
-    await page.goto("/saksnummer/123456/brevbehandler/brev/9");
-    const nestSisteKort = page.getByRole("region", { name: "Brev 9" });
-    const nestSisteHjelpeknapp = nestSisteKort.getByRole("button", { name: "Mer om utsending" });
-    await expect(nestSisteHjelpeknapp).toBeVisible();
-    await liste.evaluate((element) => {
-      element.scrollTop = element.scrollHeight;
-    });
-    await nestSisteHjelpeknapp.click();
-    await expect(nestSisteKort.locator(".aksel-popover")).toHaveAttribute("data-placement", "bottom");
+    await expect(helpButton).toBeFocused();
   });
 });
