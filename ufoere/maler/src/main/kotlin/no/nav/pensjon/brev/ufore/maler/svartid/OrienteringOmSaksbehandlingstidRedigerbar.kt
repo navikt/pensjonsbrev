@@ -6,6 +6,7 @@ import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.Language.Nynorsk
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.dsl.expression.not
+import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
@@ -223,17 +224,32 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                         )
                     }
                 }
-                paragraph {
-                    text(
-                        bokmal { +"Saksbehandlingstiden vår er vanligvis " + fritekst("svartid") + "." },
-                        nynorsk { +"Saksbehandlingstida vår er vanlegvis " + fritekst("svartid") + "." },
-                    )
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Hvis søknaden ikke blir ferdig behandlet i løpet av denne tiden, tar vi kontakt med deg." },
-                        nynorsk { +"Dersom søknaden ikkje blir ferdig behandla i løpet av denne tida, tek vi kontakt med deg." },
-                    )
+                showIf(kurantsakFortsattSP or kurantsakUnder18) {
+                    paragraph {
+                        text(
+                            bokmal { +"Vi antar at søknaden din vil bli behandlet innen " + fritekst("måned, år") + "." },
+                            nynorsk { +"Vi reknar med at søknaden din vil bli behandla innan " + fritekst("månad, år") + "." },
+                        )
+                    }
+                    paragraph {
+                        text(
+                            bokmal { +"Hvis søknaden ikke blir ferdig behandlet i løpet av denne tiden, tar vi kontakt med deg." },
+                            nynorsk { +"Dersom søknaden ikkje blir ferdig behandla i løpet av denne tida, tek vi kontakt med deg." },
+                        )
+                    }
+                }.orShowIf(not(sykepenger)) {
+                    paragraph {
+                        text(
+                            bokmal { +"Saksbehandlingstiden vår er vanligvis " + fritekst("svartid") + "." },
+                            nynorsk { +"Saksbehandlingstida vår er vanlegvis " + fritekst("svartid") + "." },
+                        )
+                    }
+                    paragraph {
+                        text(
+                            bokmal { +"Hvis søknaden ikke blir ferdig behandlet i løpet av denne tiden, tar vi kontakt med deg." },
+                            nynorsk { +"Dersom søknaden ikkje blir ferdig behandla i løpet av denne tida, tek vi kontakt med deg." },
+                        )
+                    }
                 }
                 paragraph {
                     text(
@@ -242,6 +258,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                     )
                 }
             }
+
             showIf(ettersendeDok) {
                 paragraph {
                     text(
