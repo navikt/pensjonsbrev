@@ -23,7 +23,8 @@ const Kvittering = () => {
   const { data: baseUrls, isLoading, error } = useQuery(getBaseUrls);
 
   const psak = baseUrls?.psak;
-  const urlReady = !isLoading && !error && !!psak;
+  const penny = baseUrls?.penny;
+  const urlReady = !isLoading && !error && !!psak && !!penny;
 
   const sendteBrevLista = Object.values(sendteBrev).map((brevResult) =>
     toKvittertBrev({
@@ -57,7 +58,7 @@ const Kvittering = () => {
             <HStack justify="center" overflow="auto" paddingBlock="space-20" paddingInline="space-0">
               <VStack gap="space-8" marginInline="auto">
                 <Heading size="medium">Hva vil du gjøre nå?</Heading>
-                <NavButtons pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
+                <NavButtons penny={penny} pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
               </VStack>
             </HStack>
           )}
@@ -80,7 +81,7 @@ const Kvittering = () => {
           <HStack justify="center" overflow="auto" paddingBlock="space-20" paddingInline="space-0">
             <VStack gap="space-8" marginInline="auto">
               <Heading size="medium">Hva vil du gjøre nå?</Heading>
-              <NavButtons pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
+              <NavButtons penny={penny} pid={sakContext.sak.pid} psak={psak} saksId={saksId} />
             </VStack>
           </HStack>
         )}
@@ -89,12 +90,12 @@ const Kvittering = () => {
   );
 };
 
-const NavButtons = ({ pid, psak, saksId }: { pid: string; psak?: string; saksId: string }) => {
-  if (!psak) return null;
+const NavButtons = ({ pid, psak, penny, saksId }: { pid: string; psak?: string; penny?: string; saksId: string }) => {
+  if (!psak || !penny) return null;
 
   const urls = {
     bruker: `${psak}/psak/brukeroversikt/fnr=${pid}`,
-    dokument: `${psak}/psak/dokument/saksoversikt.jsf?sakId=${saksId}`,
+    dokument: `${penny}/sak/${saksId}`,
   };
 
   return (

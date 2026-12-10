@@ -19,6 +19,7 @@ const skribentenBackendApiProxy = {
 
 const baseUrls = {
   psak: requireEnvironment("PSAK_BASE_URL"),
+  penny: requireEnvironment("PENNY_BASE_URL"),
 };
 
 export default {
