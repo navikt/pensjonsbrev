@@ -4,6 +4,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.Brevredigering
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevmalFinnesIkke
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.UgyldigModelspesifikasjon
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
@@ -34,7 +35,9 @@ class TekstvalgKontroll(
         val modelSpec = brevmalService.getModelSpecification(brev.brevkode)
             ?: return failure(BrevmalFinnesIkke(brev.brevkode))
         val saksbehandlerValgType = modelSpec.saksbehandlerValgType() ?: return success(Unit)
-        val tekstvalg = modelSpec.types[saksbehandlerValgType].orEmpty()
+        val saksbehandlerValgSpec = modelSpec.types[saksbehandlerValgType]
+            ?: return failure(UgyldigModelspesifikasjon(brev.brevkode, saksbehandlerValgType))
+        val tekstvalg = saksbehandlerValgSpec
             .mapNotNull { (navn, felt) -> (felt as? FieldType.Enum)?.let { navn to it } }
             .toMap()
 

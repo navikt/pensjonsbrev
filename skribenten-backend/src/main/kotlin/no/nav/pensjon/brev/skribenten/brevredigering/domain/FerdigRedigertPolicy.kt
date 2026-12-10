@@ -51,11 +51,11 @@ class FerdigRedigertPolicy {
         saksbehandlerValg: SaksbehandlervalgMap,
         tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
     ): Map<String, TemplateModelSpecification.FieldType.Enum> =
-        tekstvalg.filterKeys { navn ->
+        tekstvalg.filter { (navn, felt) ->
             when (val verdi = saksbehandlerValg[navn]) {
-                is SaksbehandlervalgVerdi.String -> verdi.value.isBlank()
-                null -> true
-                else -> false
+                is SaksbehandlervalgVerdi.String ->
+                    verdi.value.isBlank() || felt.values.none { it.value == verdi.value }
+                else -> true
             }
         }
 
