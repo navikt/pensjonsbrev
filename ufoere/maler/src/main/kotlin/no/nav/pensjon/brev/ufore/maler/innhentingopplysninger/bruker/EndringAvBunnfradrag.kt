@@ -85,8 +85,8 @@ object EndringAvBunnfradrag : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
             }
             paragraph {
                 text(
-                    bokmal { +"Vi ber om at opplysningene sendes oss innen to uker." },
-                    nynorsk { +"Vi ber om at opplysningane blir sende oss innan to veker." },
+                    bokmal { +"Vi ber om at opplysningene sendes oss innen " + fritekst("sett inn frist") + "." },
+                    nynorsk { +"Vi ber om at opplysningane blir sende oss innan " + fritekst("sett inn frist") + "." },
                 )
             }
             paragraph {
