@@ -1,5 +1,8 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.attestering
 
+import no.nav.brev.InternKonstruktoer
+import no.nav.brev.brevbaker.markup.outline.EditBehaviour
+import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import no.nav.pensjon.brev.skribenten.auth.UserPrincipal
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
@@ -18,8 +21,10 @@ import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
 import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brev.skribenten.model.VedtaksId
-import no.nav.brev.brevbaker.markup.outline.EditBehaviour
+import no.nav.pensjon.brev.template.BrevbakerDSLInternal
 import no.nav.pensjon.brevbaker.api.model.ElementTags
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.BlockImpl.ParagraphImpl
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.LiteralImpl
@@ -28,6 +33,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgVerdi as DslSaksbehandlervalgVerdi
+
+private enum class AttesteringsKake(override val displayText: String) : SaksbehandlerValgEnum {
+    OSTEKAKE("Ostekake")
+}
 
 class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
@@ -137,6 +147,37 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(attester(brev, attestant = attestant1Principal))
             .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _>()
         assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isNull()
+    }
+
+    @Test
+    @OptIn(BrevbakerDSLInternal::class, InternKonstruktoer::class)
+    suspend fun `attestering av ugyldig enum gir valideringsfeil foer brevet rendres`() {
+        stageTekstvalgKake(brukt = true)
+        val brev = opprettBrev(
+            brevkode = Testbrevkoder.VEDTAKSBREV,
+            vedtaksId = VedtaksId(1234),
+            saksbehandlerValg = SaksbehandlervalgMap(
+                listOf("kake" to SaksbehandlervalgVerdi.String("GAMMEL_VERDI"))
+            ),
+        ).resultOrFail()
+        val enumValg = DslSaksbehandlervalgVerdi.Enum("kake", "Velg kake", AttesteringsKake::class)
+        var enumEvaluert = false
+        brevbakerService.sjekkSaksbehandlervalgVedRendring = { saksbehandlervalg ->
+            enumEvaluert = true
+            assertThat(enumValg.getValue(saksbehandlervalg)).isNull()
+        }
+        val renderKallFoerAttestering = brevbakerService.renderMarkupKall.size
+
+        assertThat(attester(brev, attestant = attestant1Principal))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg).containsExactly("Velg kake")
+            }
+
+        assertThat(enumEvaluert).isTrue()
+        assertThat(brevbakerService.renderMarkupKall).hasSize(renderKallFoerAttestering + 1)
+        brevbakerService.sjekkSaksbehandlervalgVedRendring = null
+        assertThat(hentBrev(brev.info.id).resultOrFail().saksbehandlerValg["kake"])
+            .isEqualTo(SaksbehandlervalgVerdi.String("GAMMEL_VERDI"))
     }
 
     @ParameterizedTest
