@@ -58,7 +58,15 @@ spec:
     application:
       enabled: true
       allowAllUsers: true
+  env:
+    - name: FOERSTESIDEGENERATOR_URL
+      value: "{{foerstesidegenerator.url}}"
+    - name: FOERSTESIDEGENERATOR_SCOPE
+      value: "{{foerstesidegenerator.scope}}"
   accessPolicy:
+    outbound:
+      external:
+        - host: {{foerstesidegenerator.host}}
     inbound:
       rules:
         - application: {{brevbaker-app}}

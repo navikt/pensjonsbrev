@@ -157,6 +157,8 @@ object Fixtures : LetterDataFactory {
             OkningUforegradRedigerbarV2::class -> createOkningUforegradV2Dto() as T
             OmregningUfoerepensjonTilUfoeretrygdRedigerbar::class -> createOmregningUfoerepensjonTilUfoeretrygdDto() as T
             OmsorgEgenAuto::class -> createOmsorgEgenAutoDto() as T
+            PaaminnelseLeveattestAuto::class -> createPaaminnelseLeveattestAutoDto() as T
+            PaaminnelseLeveattest::class -> createPaaminnelseLeveattestDto() as T
             OmsorgEgenManuell::class -> createOmsorgManuellDto() as T
             OpphoerBarnetilleggAuto::class -> createOpphoerBarnetilleggAutoDto() as T
             OpphoerGjenlevendepensjon::class -> createOpphoerGjenlevendepensjonDto() as T

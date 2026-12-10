@@ -1,0 +1,88 @@
+<skjema-page class="la-side">
+    <skjema-include src="header.html"/>
+
+    <h2 class="la-seksjon">1 Informasjon om pensjonisten</h2>
+    <p class="la-under la-smal">Information about the pensioner / Informationen über den Rentner/die Rentnerin / Information sur le bénéficiaire de la pension / Información del pensionista</p>
+    <div class="la-boks">
+        <div class="la-rad" style="height: 17mm">
+            <div class="la-celle" style="flex: 0 0 93.8mm">
+                <div class="la-etikett">1.1 Navn / Name / Name / Nom / Nombre</div>
+                <skjema-textarea path="pensjonist.navn" class="la-verdi"/>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">1.2 Fødselsnummer / Norwegian birth number / Norwegische Geburtsnummer / Numéro d’identité en Norvége / Número de identidad en Noruega</div>
+                <skjema-text path="pensjonist.foedselsnummer" class="la-verdi"/>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 43.7mm">
+            <div class="la-celle" style="flex: 0 0 93.8mm">
+                <div class="la-etikett">1.3 Adresse / Address / Adresse / Adresse / Dirección</div>
+                <skjema-textarea path="pensjonist.adresse" class="la-verdi"/>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">1.4 Hvis adressen er feil, oppgi riktig adresse her / If the address is wrong, please state the correct address here / Sollte die Adresse falsch sein, schreiben sie bitte die korrekte Adresse hier / Si l’adresse n’est pas correcte, notez l’adresse exacte ici / Si la dirección no es correcta, anote la dirección exacta aquí</div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="la-seksjon">2 Dato og pensjonistens underskrift</h2>
+    <p class="la-under la-smal">Date and pensioner’s signature / Datum und Unterschrift des Rentner/der Rentnerin / Date et signature du bénéficiaire la pension / Fecha y firma del pensionista</p>
+    <div class="la-boks" style="height: 8.8mm" aria-label="Dato og pensjonistens underskrift"></div>
+
+    <h2 class="la-seksjon">3 Bekreftelse fra myndigheter eller to vitner</h2>
+    <p class="la-under" style="margin: -0.1mm 0 0.2mm">Confirmation from a public authority or two witnesses / Bestätigung einer öffentlichen Behörde / Dienststelle oder von zwei Zeugen /<br>Confirmation d’une autorité administrative ou de deux témoins / Confirmación por una autoridad pública o por dos testigos</p>
+    <div class="la-boks">
+        <div class="la-rad la-bekreftelse" style="height: 23mm">
+            <div class="la-celle">
+                <p lang="nb">Vi bekrefter at ovennevnte person er i live pr. dags dato:</p>
+                <p lang="en">This is to certify that the person mentioned above is alive as of today:</p>
+                <p lang="de">Hiermit wird bestätigt, dass die oben genannte Person am heutigen Datum am Leben ist:</p>
+                <p lang="fr">Nous certifions que la personne susnommée est en vie à la date présente:</p>
+                <p lang="es">Certificamos que la mencionada persona está viva en la fecha de hoy:</p>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 38.4mm">
+            <div class="la-celle">
+                <div class="la-etikett">3.1 Dato, stempel og underskrift fra offentlig myndighet / Date, stamp and signature from a public authority / Datum, Stempel und Unterschrift der öffentlichen Behörde/Dienststelle / Date, signature et cachet de l’autorité administrative / Fecha, sello y firma de la autoridad pública</div>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 8.8mm">
+            <div class="la-celle" style="flex: 0 0 90.8mm">
+                <div class="la-etikett">3.2 Vitneunderskrift 1 / Signature of witness 1 / Unterschrift des Zeugen/ der Zeugin 1 / Signature de témoin 1 / Firma de testigo 1</div>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">3.3 Vitneunderskrift 2 / Signature of witness 2 / Unterschrift des Zeugen/der Zeugin 2 / Signature de témoin 2 / Firma de testigo 2</div>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 8.8mm">
+            <div class="la-celle" style="flex: 0 0 90.8mm">
+                <div class="la-etikett">Navn / Name / Name / Nom / Nombre</div>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">Navn / Name / Name / Nom / Nombre</div>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 17.5mm">
+            <div class="la-celle" style="flex: 0 0 90.8mm">
+                <div class="la-etikett">Adresse / Address / Adresse / Adresse / Dirección</div>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">Adresse / Address / Adresse / Adresse / Dirección</div>
+            </div>
+        </div>
+        <div class="la-rad" style="height: 17.4mm">
+            <div class="la-celle" style="flex: 0 0 90.8mm">
+                <div class="la-etikett">Dato og underskrift / Date and signature / Datum und Unterschrift / Date et signature / Fecha y firma</div>
+            </div>
+            <div class="la-celle">
+                <div class="la-etikett">Dato og underskrift / Date and signature / Datum und Unterschrift / Date et signature / Fecha y firma</div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="la-send">Send blanketten til:</h2>
+    <p class="la-under">Please forward the form to: / Bitte senden Sie die Bescheinigung zu: / Veuillez retourner le formulaire à: / Por favor enviar el formulario a:</p>
+    <p class="la-adresse">NAV Familie- og pensjonsytelser, Postboks 6600 Etterstad, 0607 Oslo, Norway.</p>
+
+    <footer class="la-fot">NAV 21-03.05 Fastsatt 08.2008 Endret 05.2017 PDF-versjon</footer>
+</skjema-page>

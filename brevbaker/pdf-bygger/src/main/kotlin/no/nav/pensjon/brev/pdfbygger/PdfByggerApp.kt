@@ -25,6 +25,17 @@ import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
+import no.nav.pensjon.brev.pdfbygger.assemble.PdfAssembler
+import no.nav.pensjon.brev.pdfbygger.assemble.SkjemabestillingHandler
+import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest.Spraakkode
+import no.nav.brev.brevbaker.markup.Markup
+import no.nav.pensjon.brevbaker.api.model.LanguageCode
+import no.nav.pensjon.brev.pdfbygger.foersteside.AzureM2mTokenClient
+import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideException
+import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
+import no.nav.pensjon.brev.pdfbygger.foersteside.StubFoersteside
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
@@ -59,16 +70,42 @@ private val logger = LoggerFactory.getLogger("no.nav.pensjon.brev.pdfbygger.PdfB
 @Suppress("unused")
 fun Application.module() {
     try {
-        setUp(TypstCompileService(), WeasyPrintService())
+        setUp(
+            TypstCompileService(),
+            WeasyPrintService(),
+            createFoerstesideSource(environment.config.config("pdfbygger"), developmentMode),
+        )
     } catch (e: Exception) {
         logger.error(e.message, e)
         throw e
     }
 }
 
+internal fun Application.createFoerstesideSource(config: ApplicationConfig, development: Boolean): FoerstesideSource {
+    val url = config.propertyOrNull("foerstesidegenerator.url")?.getString()?.takeIf { it.isNotBlank() }
+    if (url == null) {
+        check(development) { "FOERSTESIDEGENERATOR_URL må være satt" }
+        log.warn("FOERSTESIDEGENERATOR_URL er ikke satt, bruker stub-forside")
+        return StubFoersteside
+    }
+    val tokenClient = AzureM2mTokenClient(
+        tokenEndpoint = config.getProperty("azureAD.tokenEndpoint"),
+        clientId = config.getProperty("azureAD.clientId"),
+        clientSecret = config.getProperty("azureAD.clientSecret"),
+        scope = config.getProperty("foerstesidegenerator.scope"),
+    )
+    val client = FoerstesidegeneratorClient(url, tokenClient::getToken)
+    monitor.subscribe(ApplicationStopped) {
+        client.close()
+        tokenClient.close()
+    }
+    return client
+}
+
 internal fun Application.setUp(
     typstCompileService: TypstCompileService,
     weasyPrintService: WeasyPrintService = WeasyPrintService(),
+    foerstesideSource: FoerstesideSource = StubFoersteside,
     skjemaRegistry: SkjemaRegistry = standardSkjemaRegistry,
 ) {
     monitor.subscribe(ApplicationStopPreparing) {
@@ -99,6 +136,10 @@ internal fun Application.setUp(
                 call.respond(HttpStatusCode.BadRequest, cause.message ?: "Unknown failure")
             }
         }
+        exception<FoerstesideException> { call, cause ->
+            call.application.log.error(cause.message, cause)
+            call.respond(HttpStatusCode.BadGateway, cause.message ?: "Feil fra foerstesidegenerator")
+        }
     }
 
     install(CallId) {
@@ -115,23 +156,59 @@ internal fun Application.setUp(
         config
     } else null
 
+    val skjemaRenderer = SkjemaRenderer()
+    val skjemaPdfProducer = SkjemaPdfProducer(skjemaRenderer, weasyPrintService)
+    val skjemabestillingHandler = SkjemabestillingHandler(PdfAssembler(skjemaRegistry, skjemaPdfProducer, foerstesideSource, objectMapper), skjemaRegistry, objectMapper)
+
     routing {
 
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRenderer.render(request, it)
+                val sak = SkjemabestillingHandler.Sak(
+                    brukerId = request.letterMarkup.sakspart.gjelderFoedselsnummer.value,
+                    saksnummer = request.letterMarkup.sakspart.saksnummer,
+                    spraak = when (request.language) {
+                        LanguageCode.BOKMAL -> Spraakkode.NB
+                        LanguageCode.NYNORSK -> Spraakkode.NN
+                        LanguageCode.ENGLISH -> Spraakkode.EN
+                    },
+                )
+                val vedlegg = skjemabestillingHandler.prepare(request.skjemabestillingJson, sak)
+                if (vedlegg is SkjemabestillingHandler.Prepared.Invalid) {
+                    return@post call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
                 }
-                handleResult(result, call.application.environment.log)
+                if (vedlegg is SkjemabestillingHandler.Prepared.Failed) {
+                    return@post handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), call.application.environment.log)
+                }
+                val result = typstCompileService.createLetter {
+                    TypstLetterRenderer.render(request, it, vedlegg.attachmentTitles)
+                }
+                handleResult(skjemabestillingHandler.append(result, vedlegg), call.application.environment.log)
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRendererV2.render(request, it)
+                val sak = SkjemabestillingHandler.Sak(
+                    brukerId = request.letterMarkup.saksinformasjon.gjelderPersonidentifikator.value,
+                    saksnummer = request.letterMarkup.saksinformasjon.saksnummer.value,
+                    spraak = when (request.spraak) {
+                        Markup.Spraak.BOKMAL -> Spraakkode.NB
+                        Markup.Spraak.NYNORSK -> Spraakkode.NN
+                        Markup.Spraak.ENGLISH -> Spraakkode.EN
+                    },
+                )
+                val vedlegg = skjemabestillingHandler.prepare(request.skjemabestillingJson, sak)
+                if (vedlegg is SkjemabestillingHandler.Prepared.Invalid) {
+                    return@post call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
                 }
-                handleResult(result, call.application.environment.log)
+                if (vedlegg is SkjemabestillingHandler.Prepared.Failed) {
+                    return@post handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), call.application.environment.log)
+                }
+                val result = typstCompileService.createLetter {
+                    TypstLetterRendererV2.render(request, it, vedlegg.attachmentTitles)
+                }
+                handleResult(skjemabestillingHandler.append(result, vedlegg), call.application.environment.log)
             }
 
             post("/produserDokument") {
@@ -142,7 +219,7 @@ internal fun Application.setUp(
                 handleResult(result, call.application.environment.log)
             }
 
-            skjemaRoutes(skjemaRegistry, SkjemaRenderer(), weasyPrintService, objectMapper)
+            skjemaRoutes(skjemaRegistry, skjemaRenderer, skjemaPdfProducer, objectMapper)
         }
 
         get("/isAlive") {

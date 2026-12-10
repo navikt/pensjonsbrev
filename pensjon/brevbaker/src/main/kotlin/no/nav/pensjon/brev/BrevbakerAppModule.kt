@@ -21,6 +21,7 @@ import no.nav.brev.brevbaker.AllTemplates
 import no.nav.brev.brevbaker.PDFCompileException
 import no.nav.brev.brevbaker.PDFInvalidException
 import no.nav.brev.brevbaker.PDFTimeoutException
+import no.nav.brev.brevbaker.SkjemabestillingUgyldigException
 import no.nav.pensjon.brev.Metrics.configureMetrics
 import no.nav.pensjon.brev.api.ParseLetterDataException
 import no.nav.pensjon.brev.api.model.FeatureToggleSingleton
@@ -83,6 +84,10 @@ fun Application.brevbakerModule(
                 HttpStatusCode.InternalServerError,
                 cause.message ?: "PDF compilation failed due to invalid content"
             )
+        }
+        exception<SkjemabestillingUgyldigException> { call, cause ->
+            call.application.log.info("Ugyldig skjemabestilling", cause)
+            call.respond(HttpStatusCode.BadRequest, cause.message ?: "Ugyldig skjemabestilling")
         }
         exception<ParameterConversionException> { call, cause ->
             call.respond(

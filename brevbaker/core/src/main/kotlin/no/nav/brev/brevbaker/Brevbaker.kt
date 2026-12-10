@@ -17,17 +17,17 @@ class Brevbaker(
 ) {
     private val brevbakerPDF = BrevbakerPDF(pdfByggerService)
 
-    suspend fun renderPDF(letter: Letter<BrevbakerBrevdata>, pdfVedlegg: List<PDFVedleggTittel>): LetterResponse =
-        brevbakerPDF.renderPDF(letter, null, pdfVedleggTitler = pdfVedlegg)
+    suspend fun renderPDF(letter: Letter<BrevbakerBrevdata>, pdfVedlegg: List<PDFVedleggTittel>, skjemabestillingJson: String? = null): LetterResponse =
+        brevbakerPDF.renderPDF(letter, null, pdfVedleggTitler = pdfVedlegg, skjemabestillingJson = skjemabestillingJson)
 
-    suspend fun renderPDFV2(letter: Letter<BrevbakerBrevdata>, pdfVedlegg: List<PDFVedleggTittel>): LetterResponse =
-        brevbakerPDF.renderPDFV2(letter, null, pdfVedlegg = pdfVedlegg)
+    suspend fun renderPDFV2(letter: Letter<BrevbakerBrevdata>, pdfVedlegg: List<PDFVedleggTittel>, skjemabestillingJson: String? = null): LetterResponse =
+        brevbakerPDF.renderPDFV2(letter, null, pdfVedlegg = pdfVedlegg, skjemabestillingJson = skjemabestillingJson)
 
-    suspend fun renderRedigertBrevPDF(letter: Letter<BrevbakerBrevdata>, redigertBrev: LetterMarkup, redigerteVedlegg: Map<VedleggId, LetterMarkup.Attachment> = emptyMap(), pdfVedlegg: List<PDFVedleggTittel>) =
-        brevbakerPDF.renderPDF(letter, redigertBrev, redigerteVedlegg, pdfVedlegg)
+    suspend fun renderRedigertBrevPDF(letter: Letter<BrevbakerBrevdata>, redigertBrev: LetterMarkup, redigerteVedlegg: Map<VedleggId, LetterMarkup.Attachment> = emptyMap(), pdfVedlegg: List<PDFVedleggTittel>, skjemabestillingJson: String? = null) =
+        brevbakerPDF.renderPDF(letter, redigertBrev, redigerteVedlegg, pdfVedlegg, skjemabestillingJson)
 
-    suspend fun renderRedigertBrevV2PDF(letter: Letter<BrevbakerBrevdata>, redigertBrev: MarkupLetterMarkup, redigerteVedlegg: Map<VedleggId, MarkupAttachment> = emptyMap(), pdfVedlegg: List<PDFVedleggTittel>) =
-        brevbakerPDF.renderPDFV2(letter, redigertBrev, redigerteVedlegg, pdfVedlegg)
+    suspend fun renderRedigertBrevV2PDF(letter: Letter<BrevbakerBrevdata>, redigertBrev: MarkupLetterMarkup, redigerteVedlegg: Map<VedleggId, MarkupAttachment> = emptyMap(), pdfVedlegg: List<PDFVedleggTittel>, skjemabestillingJson: String? = null) =
+        brevbakerPDF.renderPDFV2(letter, redigertBrev, redigerteVedlegg, pdfVedlegg, skjemabestillingJson)
 
     fun renderHTML(letter: Letter<BrevbakerBrevdata>): LetterResponse =
         BrevbakerHTML.renderHTML(letter, null)

@@ -14,12 +14,13 @@ import java.time.format.FormatStyle
 
 object TypstLetterRendererV2 {
 
-    internal fun render(pdfRequest: LetterPDFRequest, typstWriter: TypstFileWriter): Unit = render(
+    internal fun render(pdfRequest: LetterPDFRequest, typstWriter: TypstFileWriter, skjemaTitles: List<String> = emptyList()): Unit = render(
         letter = pdfRequest.letterMarkup.clean(),
         attachments = pdfRequest.attachments.clean(),
         language = pdfRequest.spraak.toLanguageCode(),
         brevtype = pdfRequest.brevtype,
         pdfVedlegg = pdfRequest.pdfVedlegg,
+        skjemaTitles = skjemaTitles,
         typstWriter = typstWriter,
     )
 
@@ -29,9 +30,10 @@ object TypstLetterRendererV2 {
         language: LanguageCode,
         brevtype: Markup.Brevtype,
         pdfVedlegg: List<PDFTittel>,
+        skjemaTitles: List<String>,
         typstWriter: TypstFileWriter,
     ): Unit = typstWriter.codeScope {
-        appendInputData(letter, attachments, language, brevtype, pdfVedlegg)
+        appendInputData(letter, attachments, language, brevtype, pdfVedlegg, skjemaTitles)
         renderLetterTemplate(letter, attachments)
     }
 
@@ -41,6 +43,7 @@ object TypstLetterRendererV2 {
         language: LanguageCode,
         brevtype: Markup.Brevtype,
         pdfVedlegg: List<PDFTittel>,
+        skjemaTitles: List<String>,
     ) {
         // Language settings dictionary
         appendDictionary("languageSettings", DocumentLanguageSettings(language).asMap())
@@ -58,7 +61,7 @@ object TypstLetterRendererV2 {
                 "signerendeSaksbehandler" to letter.signatur.saksbehandlerSignatur?.saksbehandlerNavn,
                 "signerendeAttestant" to letter.signatur.saksbehandlerSignatur?.attesterendeSaksbehandlerNavn?.takeIf { brevtype == Markup.Brevtype.VEDTAKSBREV },
                 "erVedtaksbrev" to (brevtype == Markup.Brevtype.VEDTAKSBREV),
-                "attachments" to buildAttachmentTitleList(attachments, pdfVedlegg),
+                "attachments" to buildAttachmentTitleList(attachments, pdfVedlegg) + skjemaTitles,
             )
         )
     }

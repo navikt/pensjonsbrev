@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val apiModelVersion = 484
+val apiModelVersion = 485
 
 val apiModelJavaTarget: String by System.getProperties()
 

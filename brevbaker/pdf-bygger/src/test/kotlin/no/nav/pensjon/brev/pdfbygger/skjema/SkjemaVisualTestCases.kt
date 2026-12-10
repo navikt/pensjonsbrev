@@ -2,30 +2,32 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 
 import com.fasterxml.jackson.databind.JsonNode
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.pensjon.brev.pdfbygger.skjema.e001.E001Definisjon
-import no.nav.pensjon.brev.pdfbygger.skjema.e001.E001Skjema
+import no.nav.pensjon.brev.pdfbygger.skjema.e001.E001Definition
+import no.nav.brev.skjema.E001Skjema
+import no.nav.pensjon.brev.pdfbygger.skjema.leveattest.LeveattestDefinition
+import no.nav.brev.skjema.LeveattestSkjema
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class SkjemaVisualTestCase(
-    val navn: String,
-    val definisjon: SkjemaDefinisjon<*>,
-    val modell: JsonNode,
-    val skalValideres: Boolean = true,
+    val name: String,
+    val definition: SkjemaDefinition<*>,
+    val model: JsonNode,
+    val shouldValidate: Boolean = true,
 ) {
-    override fun toString(): String = navn
+    override fun toString(): String = name
 }
 
 object SkjemaVisualTestCases {
     private val mapper = internalObjectMapper()
 
-    private val alleSkjema: List<SkjemaDefinisjon<*>> = standardSkjemaRegistry.definisjoner + TestSkjemaDefinisjon
+    private val allSkjema: List<SkjemaDefinition<*>> = standardSkjemaRegistry.definitions + TestSkjemaDefinition
 
-    val eksempler: List<SkjemaVisualTestCase> = listOf(
+    val examples: List<SkjemaVisualTestCase> = listOf(
         SkjemaVisualTestCase(
-            navn = "E001_eksempel",
-            definisjon = E001Definisjon,
-            modell = mapper.valueToTree(
+            name = "E001_eksempel",
+            definition = E001Definition,
+            model = mapper.valueToTree(
                 E001Skjema(
                     landkode = "N",
                     formaal = E001Skjema.Formaal.ANMODNING_OM_OPPLYSNINGER,
@@ -101,9 +103,22 @@ object SkjemaVisualTestCases {
             ),
         ),
         SkjemaVisualTestCase(
-            navn = "TEST_tabell_flere_sider",
-            definisjon = TestSkjemaDefinisjon,
-            modell = mapper.valueToTree(
+            name = "LEVEATTEST_eksempel",
+            definition = LeveattestDefinition,
+            model = mapper.valueToTree(
+                LeveattestSkjema(
+                    pensjonist = LeveattestSkjema.Pensjonist(
+                        navn = "TESTESEN, FIKTIV PERSON",
+                        foedselsnummer = "00000000000",
+                        adresse = "Eksempelgata 1\n0000 TESTBY\nTESTLAND",
+                    ),
+                ),
+            ),
+        ),
+        SkjemaVisualTestCase(
+            name = "TEST_tabell_flere_sider",
+            definition = TestSkjemaDefinition,
+            model = mapper.valueToTree(
                 TestSkjema(
                     navn = "Test",
                     status = TestSkjema.Status.AVSLUTTET,
@@ -120,15 +135,15 @@ object SkjemaVisualTestCases {
     )
 
     val allCases: List<SkjemaVisualTestCase> =
-        alleSkjema.flatMap { definisjon ->
+        allSkjema.flatMap { definition ->
             listOf(
                 SkjemaVisualTestCase(
-                    navn = "${definisjon.id}_tom",
-                    definisjon = definisjon,
-                    modell = mapper.valueToTree(definisjon.modellKlasse.getDeclaredConstructor().newInstance()),
-                    skalValideres = false,
+                    name = "${definition.id}_tom",
+                    definition = definition,
+                    model = mapper.valueToTree(definition.modelClass.getDeclaredConstructor().newInstance()),
+                    shouldValidate = false,
                 ),
-                SkjemaVisualTestCase("${definisjon.id}_maks", definisjon, MaksutfyltModell.lag(definisjon.spec)),
+                SkjemaVisualTestCase("${definition.id}_maks", definition, MaxFilledModel.create(definition.spec)),
             )
-        } + eksempler
+        } + examples
 }

@@ -15,63 +15,62 @@ import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 
-data class SkjemaValideringsfeilResponse(val feil: List<Valideringsfeil>)
+data class SkjemaValidationErrorResponse(val errors: List<ValidationError>)
 
 fun Route.skjemaRoutes(
     registry: SkjemaRegistry,
     renderer: SkjemaRenderer,
-    weasyPrintService: WeasyPrintService,
+    pdfProducer: SkjemaPdfProducer,
     mapper: ObjectMapper,
 ) {
     route("/skjema") {
         get {
-            call.respond(registry.alle())
+            call.respond(registry.all())
         }
 
         route("/{skjemaId}") {
             post("/html") {
-                val definisjon = call.definisjon(registry) ?: return@post
-                val modell = call.modell(definisjon, mapper)
-                val visning = when (call.request.queryParameters["mode"]) {
-                    "fill" -> Visning.FILL
-                    "display", null -> Visning.DISPLAY
+                val definition = call.definition(registry) ?: return@post
+                val model = call.model(definition, mapper)
+                val mode = when (call.request.queryParameters["mode"]) {
+                    "fill" -> RenderMode.FILL
+                    "display", null -> RenderMode.DISPLAY
                     else -> return@post call.respond(HttpStatusCode.BadRequest, "mode må være fill eller display")
                 }
-                call.respondText(renderer.render(definisjon, modell, visning), ContentType.Text.Html)
+                call.respondText(renderer.render(definition, model, mode), ContentType.Text.Html)
             }
 
             post("/pdf") {
-                val definisjon = call.definisjon(registry) ?: return@post
-                val modell = call.modell(definisjon, mapper)
-                val feil = SkjemaValidator.valider(definisjon.spec, modell)
-                if (feil.isNotEmpty()) {
-                    return@post call.respond(HttpStatusCode.BadRequest, SkjemaValideringsfeilResponse(feil))
-                }
-                when (val resultat = weasyPrintService.lagPdf(renderer.render(definisjon, modell, Visning.DISPLAY))) {
-                    is PDFCompilationResponse.Success -> call.respondBytes(resultat.pdfCompilationOutput.bytes, ContentType.Application.Pdf)
-                    is PDFCompilationResponse.Failure.Client -> {
-                        call.application.environment.log.warn("Skjema-PDF feilet: ${resultat.error}")
-                        call.respond(HttpStatusCode.InternalServerError, resultat)
+                val definition = call.definition(registry) ?: return@post
+                val model = call.model(definition, mapper)
+                when (val result = pdfProducer.createPdf(definition, model)) {
+                    is SkjemaPdfProducer.Result.Ok -> call.respondBytes(result.pdf, ContentType.Application.Pdf)
+                    is SkjemaPdfProducer.Result.Invalid -> call.respond(HttpStatusCode.BadRequest, SkjemaValidationErrorResponse(result.errors))
+                    is SkjemaPdfProducer.Result.Failure -> {
+                        call.application.environment.log.warn("Skjema-PDF feilet: ${result.reason} ${result.details.orEmpty()}")
+                        call.respond(HttpStatusCode.InternalServerError, result.reason)
                     }
-                    is PDFCompilationResponse.Failure.Server -> call.respond(HttpStatusCode.InternalServerError, resultat)
                 }
             }
         }
     }
 }
 
-private suspend fun RoutingCall.definisjon(registry: SkjemaRegistry): SkjemaDefinisjon<*>? {
+private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefinition<*>? {
     val id = parameters["skjemaId"]
-    val definisjon = id?.let { registry.hent(it) }
-    if (definisjon == null) respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
-    return definisjon
+    val definition = id?.let { registry.get(it) }
+    if (definition == null) respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
+    return definition
 }
 
-private suspend fun RoutingCall.modell(definisjon: SkjemaDefinisjon<*>, mapper: ObjectMapper): JsonNode =
+private suspend fun RoutingCall.model(definition: SkjemaDefinition<*>, mapper: ObjectMapper): JsonNode =
     try {
-        definisjon.normaliser(mapper, receive<JsonNode>())
+        definition.normalize(mapper, receive<JsonNode>())
+    } catch (e: BadRequestException) {
+        throw BadRequestException("Ugyldig modell for skjema ${definition.id}: ${(e.findJackson()?.toSafeError() ?: "ugyldig innhold")}")
     } catch (e: JacksonException) {
-        throw BadRequestException("Ugyldig modell for skjema ${definisjon.id}", e)
+        throw BadRequestException("Ugyldig modell for skjema ${definition.id}: ${e.toSafeError()}")
     }
+
+private fun Throwable.findJackson(): JacksonException? = generateSequence(this) { it.cause }.filterIsInstance<JacksonException>().firstOrNull()

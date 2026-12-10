@@ -178,3 +178,9 @@ object SakstypeNavn : BinaryOperation<Sakstype, Language, String?>() {
             Sakstype.OMSORG -> null
         }
 }
+object IsoDatoFormatter : LocalizedFormatter<java.time.LocalDate>() {
+    override fun stableHashCode(): Int = "IsoDatoFormatter".hashCode()
+    override fun apply(first: java.time.LocalDate, second: Language): String = first.toString()
+}
+
+fun Expression<java.time.LocalDate>.formatIso(): Expression<String> = format(IsoDatoFormatter)

@@ -16,6 +16,7 @@ data class LetterPDFRequest internal constructor(
     val pdfVedlegg: List<PDFTittel>,
     val spraak: Markup.Spraak,
     val brevtype: Markup.Brevtype,
+    val skjemabestillingJson: String? = null,
 )
 
 /**
@@ -31,10 +32,12 @@ fun letterPDFRequest(
     brevtype: Markup.Brevtype,
     attachments: List<Attachment> = emptyList(),
     pdfVedlegg: List<PDFTittel> = emptyList(),
+    skjemabestillingJson: String? = null,
 ): LetterPDFRequest = LetterPDFRequest(
     letterMarkup = letterMarkup,
     attachments = attachments,
     pdfVedlegg = pdfVedlegg,
     spraak = spraak,
     brevtype = brevtype,
+    skjemabestillingJson = skjemabestillingJson,
 )

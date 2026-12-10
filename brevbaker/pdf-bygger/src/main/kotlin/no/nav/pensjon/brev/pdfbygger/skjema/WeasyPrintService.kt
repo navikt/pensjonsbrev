@@ -1,25 +1,27 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
-import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
-import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.nio.channels.ClosedByInterruptException
 
 open class WeasyPrintService(
-    private val kommando: String = System.getenv("WEASYPRINT_CMD")?.takeIf { it.isNotBlank() } ?: "weasyprint-pdfaua",
+    private val command: String = System.getenv("WEASYPRINT_CMD")?.takeIf { it.isNotBlank() } ?: "weasyprint-pdfaua",
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
-    private fun weasyprintCommand() = listOf(kommando, "--pdf-variant", "pdf/a-3a-ua-1", "-", "-")
+    private val mapper = jacksonObjectMapper()
 
-    open suspend fun lagPdf(html: String): PDFCompilationResponse =
+    private fun weasyprintCommand() = listOf(command)
+
+    open suspend fun createPdf(html: String): PdfResult =
         withContext(Dispatchers.IO) {
             var process: Process? = null
             try {
@@ -28,23 +30,29 @@ open class WeasyPrintService(
 
                 val stdout = async(Dispatchers.IO) { runInterruptible { process.inputStream.readAllBytes() } }
                 val stderr = runInterruptible { String(process.errorStream.readAllBytes(), Charsets.UTF_8) }
-                val pdf = stdout.await()
+                val output = stdout.await()
                 val exitCode = runInterruptible { process.waitFor() }
 
-                if (exitCode == 0) {
-                    if (stderr.isNotBlank()) logger.warn("WeasyPrint ga advarsler: $stderr")
-                    PDFCompilationResponse.Success(PDFCompilationOutput(pdf))
-                } else {
-                    PDFCompilationResponse.Failure.Client(reason = "PDF-generering av skjema feilet", error = stderr)
+                when (exitCode) {
+                    0 -> {
+                        if (stderr.isNotBlank()) logger.warn("WeasyPrint ga advarsler: $stderr")
+                        PdfResult.Ok(output)
+                    }
+                    OVERFLOW_EXIT_CODE -> PdfResult.Overflow(mapper.readValue(output))
+                    else -> PdfResult.Failure(reason = "PDF-generering av skjema feilet", details = stderr)
                 }
             } catch (e: IOException) {
                 if (e is InterruptedIOException || e is ClosedByInterruptException) {
                     throw CancellationException("WeasyPrint-prosessen ble avbrutt", e)
                 }
                 logger.error("weasyprint feilet", e)
-                PDFCompilationResponse.Failure.Server(reason = "Kunne ikke kjøre ${weasyprintCommand()}")
+                PdfResult.Failure(reason = "Kunne ikke kjøre ${weasyprintCommand()}")
             } finally {
                 process?.destroyForcibly()
             }
         }
+
+    private companion object {
+        const val OVERFLOW_EXIT_CODE = 3
+    }
 }

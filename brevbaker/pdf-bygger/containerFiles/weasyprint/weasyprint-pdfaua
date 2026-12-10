@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
+import json
 import sys
 from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
 
+from weasyprint import CSS, HTML
+from weasyprint.formatting_structure import boxes
 from weasyprint.pdf import VARIANTS
 from weasyprint.pdf.metadata import NS, DocumentMetadata
 from weasyprint.pdf.pdfa import pdfa
@@ -47,7 +50,106 @@ def pdfa3a_ua1(pdf, document, page_streams, attachments, compress):
 
 VARIANTS['pdf/a-3a-ua-1'] = (pdfa3a_ua1, VARIANTS['pdf/a-3a'][1])
 
-from weasyprint.__main__ import main
+PDF_VARIANT = 'pdf/a-3a-ua-1'
+OVERFLOW_EXIT_CODE = 3
+DEFAULT_MIN_FONT_SCALE = 0.75
+MAX_PASSES = 3
+TOLERANCE = 0.01
+SAFETY = 0.995
 
-sys.argv[0] = 'weasyprint'
-main()
+
+def has_class(box, name):
+    return box.element is not None and name in (box.element.get('class') or '').split()
+
+
+def text_boxes(box):
+    if isinstance(box, boxes.TextBox) and box.text.strip():
+        yield box
+    if isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from text_boxes(child)
+
+
+def field_values(box, path=None):
+    if box.element is not None and box.element.get('data-path'):
+        path = box.element.get('data-path')
+    if path and has_class(box, 'skjema-value'):
+        yield path, box
+    elif isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from field_values(child, path)
+
+
+def min_font_scale(box):
+    tokens = box.style['__skjema_min_font_scale']
+    try:
+        return float(next(token for token in tokens if token.type == 'number').value)
+    except (StopIteration, TypeError, AttributeError):
+        return DEFAULT_MIN_FONT_SCALE
+
+
+def measure(value):
+    texts = list(text_boxes(value))
+    if not texts:
+        return None
+    left = value.content_box_x()
+    available = value.width
+    needed = max(text.content_box_x() + text.width for text in texts) - left
+    bottom = value.content_box_y() + value.height
+    too_high = max(text.content_box_y() + text.height for text in texts) - bottom > TOLERANCE
+    return available, needed, too_high
+
+
+def overflowing_fields(document):
+    found = {}
+    for page in document.pages:
+        for path, value in field_values(page._page_box):
+            measured = measure(value)
+            if measured is None:
+                continue
+            available, needed, too_high = measured
+            if too_high or needed - available > TOLERANCE:
+                ratio = 0 if too_high else available / needed
+                font_size = value.style['font_size']
+                previous = found.get(path)
+                if previous is None or ratio < previous['ratio']:
+                    found[path] = {'ratio': ratio, 'font_size': font_size, 'min_scale': min_font_scale(value)}
+    return found
+
+
+def css_for(sizes):
+    return CSS(string='\n'.join(f'[data-path="{path}"] > .skjema-value {{ font-size: {size:.3f}px; }}' for path, size in sizes.items()))
+
+
+def fit(html):
+    base_sizes = {}
+    sizes = {}
+    overflow = {}
+    for _ in range(MAX_PASSES):
+        document = html.render(stylesheets=[css_for(sizes)], pdf_variant=PDF_VARIANT)
+        overflow = overflowing_fields(document)
+        failed = []
+        for path, field in overflow.items():
+            base = base_sizes.setdefault(path, field['font_size'])
+            minimum = base * field['min_scale']
+            current = sizes.get(path, base)
+            if field['ratio'] == 0 or current <= minimum + TOLERANCE:
+                failed.append(path)
+            else:
+                sizes[path] = max(minimum, current * field['ratio'] * SAFETY)
+        if len(failed) == len(overflow):
+            return (None, sorted(failed)) if failed else (document, [])
+    return None, sorted(overflow)
+
+
+def main():
+    html = HTML(file_obj=sys.stdin.buffer, base_url='.')
+    document, overflow = fit(html)
+    if overflow:
+        json.dump(overflow, sys.stdout)
+        sys.exit(OVERFLOW_EXIT_CODE)
+    document.write_pdf(sys.stdout.buffer, pdf_variant=PDF_VARIANT)
+
+
+if __name__ == '__main__':
+    main()

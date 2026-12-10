@@ -6,6 +6,7 @@
 :root {
     --skjema-font: "Liberation Sans", Arial, Helvetica, sans-serif;
     --skjema-font-size: 8pt;
+    --skjema-min-font-scale: 0.75;
     --skjema-line-height: 4.6mm;
     --skjema-fill-bg: #dce8f7;
     --skjema-border: 1px solid #000;
@@ -97,6 +98,11 @@ body.skjema {
     line-height: inherit;
 }
 
+input.skjema-input[data-type="text"],
+textarea.skjema-input {
+    width: calc(100% + 2px);
+}
+
 select.skjema-input {
     padding: 0;
 }
@@ -130,13 +136,13 @@ select.skjema-input {
 }
 
 .skjema-textarea .skjema-value {
-    white-space: pre-wrap;
+    white-space: pre;
 }
 
 textarea.skjema-input {
     resize: none;
     overflow: hidden;
-    white-space: pre-wrap;
+    white-space: pre;
 }
 
 .skjema-static {

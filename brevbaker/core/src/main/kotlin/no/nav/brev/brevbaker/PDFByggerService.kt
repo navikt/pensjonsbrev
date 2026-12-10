@@ -8,6 +8,8 @@ class PDFCompileException(msg: String, cause: Throwable? = null) : Exception(msg
 class PDFTimeoutException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 class PDFInvalidException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 
+class SkjemabestillingUgyldigException(msg: String) : Exception(msg)
+
 interface PDFByggerService {
     suspend fun producePDF(pdfRequest: PDFRequest): PDFCompilationOutput
 
@@ -19,6 +21,12 @@ interface PDFByggerService {
                 val body = getBody()
                 logWarning("Rendered content is invalid, couldn't compile pdf: $body")
                 throw PDFInvalidException("Rendered content is invalid, couldn't compile pdf: $body")
+            }
+
+            UnprocessableEntity.code -> {
+                val body = getBody()
+                logWarning("Invalid skjemabestilling: $body")
+                throw SkjemabestillingUgyldigException(body)
             }
 
             InternalServerError.code -> {

@@ -1,5 +1,9 @@
 app-name: "pensjon-pdf-bygger"
 brevbaker-app: "pensjon-brevbaker"
+foerstesidegenerator:
+  host: "foerstesidegenerator.prod-fss-pub.nais.io"
+  url: "https://foerstesidegenerator.prod-fss-pub.nais.io/"
+  scope: "api://prod-fss.teamdokumenthandtering.foerstesidegenerator/.default"
 minReplicas: 6
 ingresses:
   - "https://pensjon-pdf-bygger.intern.nav.no"

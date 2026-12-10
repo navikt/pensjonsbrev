@@ -25,6 +25,7 @@ internal class BrevbakerPDF(
         redigertBrev: LetterMarkup? = null,
         redigerteVedlegg: Map<VedleggId, LetterMarkup.Attachment> = emptyMap(),
         pdfVedleggTitler: List<PDFVedleggTittel> = listOf(),
+        skjemabestillingJson: String? = null,
     ): LetterResponse =
         renderCompleteMarkup(letter, redigertBrev, redigerteVedlegg).let { markup ->
             pdfByggerService.producePDF(
@@ -33,7 +34,8 @@ internal class BrevbakerPDF(
                     attachments = markup.attachments,
                     language = letter.language.toCode(),
                     brevtype = letter.template.letterMetadata.brevtype,
-                    pdfVedlegg = Letter2Markup.renderPDFTitle(letter.toScope(), pdfVedleggTitler)
+                    pdfVedlegg = Letter2Markup.renderPDFTitle(letter.toScope(), pdfVedleggTitler),
+                    skjemabestillingJson = skjemabestillingJson,
                 ),
             )
         }.let { pdf ->
@@ -60,6 +62,7 @@ internal class BrevbakerPDF(
         redigertBrev: MarkupLetterMarkup? = null,
         redigerteVedlegg: Map<VedleggId, MarkupAttachment> = emptyMap(),
         pdfVedlegg: List<PDFVedleggTittel> = listOf(),
+        skjemabestillingJson: String? = null,
     ): LetterResponse =
         renderCompleteMarkupV2(letter, redigertBrev, redigerteVedlegg).let { markup ->
             pdfByggerService.producePDFV2(
@@ -69,6 +72,7 @@ internal class BrevbakerPDF(
                     pdfVedlegg = Letter2MarkupV2.renderPDFTitle(letter.toScope(), pdfVedlegg),
                     spraak = letter.language.toCode().toMarkup(),
                     brevtype = letter.template.letterMetadata.brevtype.toMarkup(),
+                    skjemabestillingJson = skjemabestillingJson,
                 ),
             )
         }.let { pdf ->

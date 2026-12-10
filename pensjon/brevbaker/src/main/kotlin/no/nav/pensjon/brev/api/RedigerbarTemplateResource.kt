@@ -66,7 +66,8 @@ class RedigerbarTemplateResource<Kode : Brevkode<Kode>, out T : BrevTemplate<Bre
             createLetter(brevbestilling),
             brevbestilling.letterMarkup,
             brevbestilling.redigerteVedlegg,
-            brevbestilling.redigerbartBrev.pdfVedlegg
+            brevbestilling.redigerbartBrev.pdfVedlegg,
+            brevbestilling.redigerbartBrev.skjemabestillingJson,
         )
 
     suspend fun renderPDFV2(brevbestilling: BestillRedigertBrevRequestV2<Kode>): LetterResponse =
@@ -74,7 +75,8 @@ class RedigerbarTemplateResource<Kode : Brevkode<Kode>, out T : BrevTemplate<Bre
             createLetter(brevbestilling),
             brevbestilling.letterMarkup,
             brevbestilling.redigerteVedlegg,
-            brevbestilling.redigerbartBrev.pdfVedlegg
+            brevbestilling.redigerbartBrev.pdfVedlegg,
+            brevbestilling.redigerbartBrev.skjemabestillingJson,
         )
 
     override fun renderHTML(brevbestilling: BestillRedigertBrevRequest<Kode>): LetterResponse =

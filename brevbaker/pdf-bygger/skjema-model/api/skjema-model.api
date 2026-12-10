@@ -1,0 +1,449 @@
+public abstract interface annotation class no/nav/brev/skjema/Capacity : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface class no/nav/brev/skjema/DisplayName {
+	public abstract fun getDisplayName ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema {
+	public static final field Companion Lno/nav/brev/skjema/E001Skjema$Companion;
+	public static final field ID Ljava/lang/String;
+	public static final field TITTEL Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;)V
+	public synthetic fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Lno/nav/brev/skjema/E001Skjema$Journal;
+	public final fun component11 ()Lno/nav/brev/skjema/E001Skjema$Forsoerget;
+	public final fun component12 ()Lno/nav/brev/skjema/E001Skjema$Anmodning;
+	public final fun component13 ()Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public final fun component16 ()Lno/nav/brev/skjema/E001Skjema$DelB;
+	public final fun component2 ()Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public final fun component3 ()Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public final fun component4 ()Lno/nav/brev/skjema/E001Skjema$Institusjon;
+	public final fun component5 ()Lno/nav/brev/skjema/E001Skjema$Trygdede;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Lno/nav/brev/skjema/E001Skjema$Foedsel;
+	public final fun component8 ()Lno/nav/brev/skjema/E001Skjema$Personnummer;
+	public final fun component9 ()Lno/nav/brev/skjema/E001Skjema$Adresse;
+	public final fun copy (Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;)Lno/nav/brev/skjema/E001Skjema;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Lno/nav/brev/skjema/E001Skjema$Adresse;
+	public final fun getAngaaende ()Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public final fun getAnmodning ()Lno/nav/brev/skjema/E001Skjema$Anmodning;
+	public final fun getDelB ()Lno/nav/brev/skjema/E001Skjema$DelB;
+	public final fun getDiverse ()Ljava/lang/String;
+	public final fun getEndredeForutsetninger ()Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;
+	public final fun getFoedsel ()Lno/nav/brev/skjema/E001Skjema$Foedsel;
+	public final fun getFormaal ()Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public final fun getForsoergede ()Lno/nav/brev/skjema/E001Skjema$Forsoerget;
+	public final fun getJournal ()Lno/nav/brev/skjema/E001Skjema$Journal;
+	public final fun getLandkode ()Ljava/lang/String;
+	public final fun getMottakerInstitusjon ()Lno/nav/brev/skjema/E001Skjema$Institusjon;
+	public final fun getPersonnummer ()Lno/nav/brev/skjema/E001Skjema$Personnummer;
+	public final fun getStatsborgerskap ()Ljava/lang/String;
+	public final fun getTrygdede ()Lno/nav/brev/skjema/E001Skjema$Trygdede;
+	public final fun getUtfyllendeInstitusjon ()Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Adresse {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Adresse;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Adresse;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Adresse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getTelefon ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Anmodning {
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/E001Skjema$Anmodningstype;ZZZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/E001Skjema$Anmodningstype;ZZZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Lno/nav/brev/skjema/E001Skjema$Anmodningstype;ZZZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Anmodning;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$Anmodningstype;ZZZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Anmodning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAarsak ()Ljava/lang/String;
+	public final fun getBlankettListe ()Ljava/lang/String;
+	public final fun getBlanketter ()Z
+	public final fun getDokumentListe ()Ljava/lang/String;
+	public final fun getDokumenter ()Z
+	public final fun getGjelderFelt2 ()Z
+	public final fun getGjelderFelt8 ()Z
+	public final fun getOpplysningListe ()Ljava/lang/String;
+	public final fun getOpplysninger ()Z
+	public final fun getType ()Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Anmodningstype : java/lang/Enum, no/nav/brev/skjema/DisplayName {
+	public static final field ANMODNING Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+	public static final field PAAMINNELSE Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+	public fun getDisplayName ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+	public static fun values ()[Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Companion {
+}
+
+public final class no/nav/brev/skjema/E001Skjema$DelB {
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/E001Skjema$Svar;Lno/nav/brev/skjema/E001Skjema$Svar;Ljava/lang/String;Ljava/time/LocalDate;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/E001Skjema$Svar;Lno/nav/brev/skjema/E001Skjema$Svar;Ljava/lang/String;Ljava/time/LocalDate;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lno/nav/brev/skjema/E001Skjema$Svar;
+	public final fun component2 ()Lno/nav/brev/skjema/E001Skjema$Svar;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/time/LocalDate;
+	public final fun component5 ()Ljava/time/LocalDate;
+	public final fun component6 ()Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public final fun copy (Lno/nav/brev/skjema/E001Skjema$Svar;Lno/nav/brev/skjema/E001Skjema$Svar;Ljava/lang/String;Ljava/time/LocalDate;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;)Lno/nav/brev/skjema/E001Skjema$DelB;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$DelB;Lno/nav/brev/skjema/E001Skjema$Svar;Lno/nav/brev/skjema/E001Skjema$Svar;Ljava/lang/String;Ljava/time/LocalDate;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$DelB;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAvslag ()Lno/nav/brev/skjema/E001Skjema$Svar;
+	public final fun getBekreftelseDato ()Ljava/time/LocalDate;
+	public final fun getDiverse ()Ljava/lang/String;
+	public final fun getInstitusjon ()Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public final fun getMottattDato ()Ljava/time/LocalDate;
+	public final fun getSvar ()Lno/nav/brev/skjema/E001Skjema$Svar;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$EndredeForutsetninger {
+	public fun <init> ()V
+	public fun <init> (Ljava/math/BigDecimal;Ljava/time/LocalDate;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/math/BigDecimal;Ljava/time/LocalDate;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/math/BigDecimal;
+	public final fun component2 ()Ljava/time/LocalDate;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/math/BigDecimal;Ljava/time/LocalDate;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/math/BigDecimal;Ljava/time/LocalDate;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBeskrivelse ()Ljava/lang/String;
+	public final fun getEndringFraDato ()Ljava/time/LocalDate;
+	public final fun getTotalBeloepFoerSkatt ()Ljava/math/BigDecimal;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Foedsel {
+	public fun <init> ()V
+	public fun <init> (Ljava/time/LocalDate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/time/LocalDate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/time/LocalDate;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/time/LocalDate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Foedsel;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Foedsel;Ljava/time/LocalDate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Foedsel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFoedested ()Ljava/lang/String;
+	public final fun getFoedselsdato ()Ljava/time/LocalDate;
+	public final fun getLand ()Ljava/lang/String;
+	public final fun getProvins ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Formaal : java/lang/Enum, no/nav/brev/skjema/DisplayName {
+	public static final field ANMODNING_OM_BLANKETTER Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public static final field ANMODNING_OM_OPPLYSNINGER Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public static final field MEDDELELSE_AV_OPPLYSNINGER Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public static final field PAAMINNELSE Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public fun getDisplayName ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Formaal;
+	public static fun values ()[Lno/nav/brev/skjema/E001Skjema$Formaal;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Forsoerget {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$Kjoenn;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$Kjoenn;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/time/LocalDate;
+	public final fun component6 ()Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$Kjoenn;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Forsoerget;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Forsoerget;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Lno/nav/brev/skjema/E001Skjema$Kjoenn;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Forsoerget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getEtternavn ()Ljava/lang/String;
+	public final fun getFoedested ()Ljava/lang/String;
+	public final fun getFoedselsdato ()Ljava/time/LocalDate;
+	public final fun getFornavn ()Ljava/lang/String;
+	public final fun getKjoenn ()Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public final fun getPersonnummerMottaker ()Ljava/lang/String;
+	public final fun getPersonnummerSender ()Ljava/lang/String;
+	public final fun getStatsborgerskap ()Ljava/lang/String;
+	public final fun getTidligereNavn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Institusjon {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Institusjon;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Institusjon;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Institusjon;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getNavn ()Ljava/lang/String;
+	public final fun getNummer ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Journal {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Journal;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Journal;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Journal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJournalnummerMottaker ()Ljava/lang/String;
+	public final fun getJournalnummerSender ()Ljava/lang/String;
+	public final fun getStoenadstype ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Kjoenn : java/lang/Enum, no/nav/brev/skjema/DisplayName {
+	public static final field F Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public static final field M Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public fun getDisplayName ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public static fun values ()[Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Personkategori : java/lang/Enum, no/nav/brev/skjema/DisplayName {
+	public static final field ARBEIDSLOES Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field ARBEIDSTAKER Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field FORSOERGET Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field GRENSEARBEIDER Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field PENSJONIST Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field PENSJONSSOEKER Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static final field SELVSTENDIG_NAERINGSDRIVENDE Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public fun getDisplayName ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Personkategori;
+	public static fun values ()[Lno/nav/brev/skjema/E001Skjema$Personkategori;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Personnummer {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Personnummer;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Personnummer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Personnummer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMottakerInstitusjon ()Ljava/lang/String;
+	public final fun getSenderInstitusjon ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Svar {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/time/LocalDate;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/time/LocalDate;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/time/LocalDate;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/time/LocalDate;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Svar;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Svar;Ljava/lang/String;Ljava/time/LocalDate;ZLjava/lang/String;ZLjava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Svar;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlankettListe ()Ljava/lang/String;
+	public final fun getBlanketter ()Z
+	public final fun getDato ()Ljava/time/LocalDate;
+	public final fun getDokumentListe ()Ljava/lang/String;
+	public final fun getDokumenter ()Z
+	public final fun getHenvendelseAv ()Ljava/lang/String;
+	public final fun getOpplysningListe ()Ljava/lang/String;
+	public final fun getOpplysninger ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$Trygdede {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Kjoenn;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Kjoenn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Kjoenn;)Lno/nav/brev/skjema/E001Skjema$Trygdede;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Kjoenn;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$Trygdede;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEtternavn ()Ljava/lang/String;
+	public final fun getFornavn ()Ljava/lang/String;
+	public final fun getKjoenn ()Lno/nav/brev/skjema/E001Skjema$Kjoenn;
+	public final fun getTidligereNavn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/time/LocalDate;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;)Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;ILjava/lang/Object;)Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getBetegnelse ()Ljava/lang/String;
+	public final fun getDato ()Ljava/time/LocalDate;
+	public final fun getNummer ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema {
+	public static final field Companion Lno/nav/brev/skjema/LeveattestSkjema$Companion;
+	public static final field ID Ljava/lang/String;
+	public static final field TITTEL Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public final fun copy (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;)Lno/nav/brev/skjema/LeveattestSkjema;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/LeveattestSkjema;Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;ILjava/lang/Object;)Lno/nav/brev/skjema/LeveattestSkjema;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPensjonist ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema$Companion {
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema$Pensjonist {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getFoedselsnummer ()Ljava/lang/String;
+	public final fun getNavn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLength : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLineLength : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLines : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Pattern : java/lang/annotation/Annotation {
+	public abstract fun message ()Ljava/lang/String;
+	public abstract fun regex ()Ljava/lang/String;
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Readonly : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Required : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Skjema : java/lang/annotation/Annotation {
+	public abstract fun id ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemabestilling {
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/Skjemabestilling$Foersteside;Ljava/util/List;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/Skjemabestilling$Foersteside;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFoersteside ()Lno/nav/brev/skjema/Skjemabestilling$Foersteside;
+	public final fun getSkjemaer ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemabestilling$Foersteside {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnhetsnummer ()Ljava/lang/String;
+	public final fun getTema ()Ljava/lang/String;
+	public final fun getTittel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemabestilling$Skjema {
+	public static final field Companion Lno/nav/brev/skjema/Skjemabestilling$Skjema$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/Object;
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemabestilling$Skjema$Companion {
+	public final fun e001 (Lno/nav/brev/skjema/E001Skjema;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
+	public final fun leveattest (Lno/nav/brev/skjema/LeveattestSkjema;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
+}
+

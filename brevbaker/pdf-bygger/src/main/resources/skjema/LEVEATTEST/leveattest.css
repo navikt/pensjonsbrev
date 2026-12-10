@@ -1,0 +1,158 @@
+:root {
+    --skjema-page-padding: 8.5mm 10.9mm 0 19.7mm;
+    --skjema-font-size: 8pt;
+}
+
+.la-side {
+    line-height: 1.2;
+}
+
+.la-hode {
+    height: 15.95mm;
+}
+
+.la-tittel {
+    margin: 0;
+    font-size: 18pt;
+    line-height: 6.6mm;
+}
+
+.la-undertittel {
+    margin: 0;
+    font-size: 12pt;
+    line-height: 4.7mm;
+}
+
+.la-seksjon,
+.la-send {
+    margin: 4.15mm 0 0;
+    font-size: 12pt;
+    line-height: 5mm;
+}
+
+.la-under {
+    margin: -0.3mm 0 0.8mm;
+    font-size: 7.6pt;
+    line-height: 4.2mm;
+}
+
+.la-smal {
+    font-stretch: condensed;
+    letter-spacing: -0.12pt;
+    white-space: nowrap;
+}
+
+.la-boks {
+    border: 0.5mm solid #000;
+}
+
+.la-rad {
+    display: flex;
+    border-top: 0.25mm solid #000;
+}
+
+.la-boks > .la-rad:first-child {
+    border-top: 0;
+}
+
+.la-celle {
+    flex: 1;
+    min-width: 0;
+    padding: 0 0.8mm;
+}
+
+.la-celle + .la-celle {
+    border-left: 0.25mm solid #000;
+}
+
+.la-etikett {
+    font-size: 8pt;
+    line-height: 3.5mm;
+}
+
+.la-bekreftelse p {
+    margin: 0;
+    font-size: 8pt;
+    line-height: 4.2mm;
+}
+
+.la-celle .skjema-field {
+    background: none;
+    border-bottom: 0;
+}
+
+.la-celle .skjema-value,
+.la-celle .skjema-input {
+    padding: 0;
+}
+
+.la-verdi {
+    --skjema-line-height: 5mm;
+    margin-top: 0.8mm;
+    font-size: 11pt;
+    font-weight: bold;
+}
+
+.skjema-fill .la-celle .skjema-field {
+    background: var(--skjema-fill-bg);
+}
+
+.la-celle .skjema-input:focus {
+    outline: 0;
+}
+
+.la-celle .skjema-input:user-invalid,
+.la-celle .skjema-input[aria-invalid] {
+    box-shadow: none;
+}
+
+.la-celle .skjema-field:focus-within {
+    outline: 2px solid var(--skjema-focus);
+    background: #fff;
+}
+
+.la-celle .skjema-field:has(.skjema-input:user-invalid, .skjema-input[aria-invalid]) {
+    box-shadow: 0 0 0 1px var(--skjema-error);
+}
+
+.la-adresse {
+    margin: 2mm 0 0;
+    font-size: 10pt;
+    font-weight: bold;
+}
+
+.la-fot {
+    position: absolute;
+    left: 19.7mm;
+    top: 280mm;
+    font-size: 7.5pt;
+}
+
+.la-tekst p {
+    margin: 0 0 2mm;
+    font-size: 9.75pt;
+    letter-spacing: -0.04pt;
+    line-height: 4.15mm;
+    text-align: justify;
+}
+
+.la-info .la-tekst:first-of-type {
+    margin: 7.05mm 0.5mm 0 0;
+}
+
+.la-viktig {
+    margin: 6.3mm 0 1.5mm;
+    font-size: 12pt;
+    text-align: center;
+}
+
+.la-viktigboks {
+    height: 76.6mm;
+    border: 0.5mm solid #000;
+    padding: 0.6mm 1mm 0;
+}
+
+.la-viktigboks p {
+    margin-bottom: 1.85mm;
+    line-height: 4.45mm;
+}

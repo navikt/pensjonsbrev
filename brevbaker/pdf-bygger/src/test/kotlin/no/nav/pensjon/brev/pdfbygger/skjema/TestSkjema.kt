@@ -1,5 +1,9 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.brev.skjema.Capacity
+import no.nav.brev.skjema.DisplayName
+import no.nav.brev.skjema.MaxLength
+import no.nav.brev.skjema.Required
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -25,9 +29,9 @@ data class TestSkjema(
     )
 }
 
-object TestSkjemaDefinisjon : SkjemaDefinisjon<TestSkjema>(
+object TestSkjemaDefinition : SkjemaDefinition<TestSkjema>(
     id = "TEST",
-    tittel = "Testskjema",
-    modellKlasse = TestSkjema::class.java,
-    sider = listOf("side1.html", "tabell.html"),
+    title = "Testskjema",
+    modelClass = TestSkjema::class.java,
+    pages = listOf("side1.html", "tabell.html"),
 )

@@ -7,6 +7,7 @@ on:
     paths:
       - "brevbaker/markup/**"
       - "brevbaker/brevdata/**"
+      - "brevbaker/pdf-bygger/skjema-model/**"
       - "brevbaker/brevbaker-api/**"
       - "pensjon/pensjon-api-model/**"
       - "alder/alder-api-model/**"
@@ -24,6 +25,7 @@ on:
     paths:
       - "brevbaker/markup/**"
       - "brevbaker/brevdata/**"
+      - "brevbaker/pdf-bygger/skjema-model/**"
       - "brevbaker/brevbaker-api/**"
       - "pensjon/pensjon-api-model/**"
       - "alder/alder-api-model/**"
@@ -52,6 +54,7 @@ jobs:
     outputs:
       brevdata: ${{ steps.changes.outputs.brevdata }}
       markup: ${{ steps.changes.outputs.markup }}
+      skjemaModel: ${{ steps.changes.outputs.skjemaModel }}
       brevbakerApi: ${{ steps.changes.outputs.brevbakerApi }}
       pensjonApiModel: ${{ steps.changes.outputs.pensjonApiModel }}
       alderApiModel: ${{ steps.changes.outputs.alderApiModel }}
@@ -74,6 +77,10 @@ jobs:
               - 'brevbaker/markup/dsl/src/main/**'
               - 'brevbaker/markup/dsl/api/markup-dsl.api'
               - 'gradle/published/markup.properties'
+            skjemaModel:
+              - 'brevbaker/pdf-bygger/skjema-model/src/main/**'
+              - 'brevbaker/pdf-bygger/skjema-model/api/skjema-model.api'
+              - 'gradle/published/skjema-model.properties'
 
             brevbakerApi:
               - 'brevbaker/brevbaker-api/src/main/**'
@@ -110,6 +117,18 @@ jobs:
       gradleTarget: 'brevbaker:markup-model brevbaker:markup-dsl'
       changes: ${{ needs.abi.outputs.markup }}
       localDependenciesToPublish: ':brevbaker:markup-model:publishToMavenLocal'
+
+  release-skjema-model:
+    name: "skjema-model"
+    uses: ./.github/workflows/.release.yaml
+    secrets: inherit
+    needs: [ abi ]
+    permissions:
+      contents: read
+      packages: write
+    with:
+      gradleTarget: 'brevbaker:skjema-model'
+      changes: ${{ needs.abi.outputs.skjemaModel }}
 
   release-pensjon:
     name: "pensjon-brevbaker-api-model"
@@ -167,7 +186,7 @@ jobs:
 
   klarTilMerge:
     name: "Klar til merge"
-    needs: [ release-brevdata, release-markup, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
+    needs: [ release-brevdata, release-markup, release-skjema-model, release-pensjon, release-alder, release-ufoere, release-brevbaker-api ]
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     permissions:

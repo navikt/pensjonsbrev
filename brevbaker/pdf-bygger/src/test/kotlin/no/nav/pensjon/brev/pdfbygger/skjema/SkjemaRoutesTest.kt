@@ -10,65 +10,90 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.testApplication
-import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
-import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
+import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
 import no.nav.pensjon.brev.pdfbygger.setUp
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
+import no.nav.pensjon.brev.pdfbygger.foersteside.StubFoersteside
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SkjemaRoutesTest {
-    private val falskPdf = object : WeasyPrintService("finnes-ikke") {
+    private val fakeWeasyPrint = object : WeasyPrintService("finnes-ikke") {
         var html: String? = null
-        override suspend fun lagPdf(html: String): PDFCompilationResponse {
+        var result: PdfResult = PdfResult.Ok("%PDF".toByteArray())
+        override suspend fun createPdf(html: String): PdfResult {
             this.html = html
-            return PDFCompilationResponse.Success(PDFCompilationOutput("%PDF".toByteArray()))
+            return result
         }
     }
 
     private fun test(block: suspend io.ktor.server.testing.ApplicationTestBuilder.() -> Unit) = testApplication {
         environment { config = MapApplicationConfig() }
-        application { setUp(TypstCompileService(), falskPdf, SkjemaRegistry(listOf(TestSkjemaDefinisjon))) }
+        application { setUp(TypstCompileService(), fakeWeasyPrint, StubFoersteside, SkjemaRegistry(listOf(TestSkjemaDefinition))) }
         block()
     }
 
     @Test
     fun `lister skjema`() = test {
-        assertEquals("""[{"id":"TEST","tittel":"Testskjema"}]""", client.get("/skjema").bodyAsText())
+        assertEquals("""[{"id":"TEST","title":"Testskjema"}]""", client.get("/skjema").bodyAsText())
     }
 
     @Test
     fun `html i fill- og display-modus`() = test {
         listOf("fill" to "<input", "display" to "skjema-value").forEach { (mode, forventet) ->
-            val svar = client.post("/skjema/TEST/html?mode=$mode") {
+            val response = client.post("/skjema/TEST/html?mode=$mode") {
                 contentType(ContentType.Application.Json)
                 setBody("""{"navn":"Ola"}""")
             }
-            assertEquals(HttpStatusCode.OK, svar.status)
-            assertTrue(svar.bodyAsText().contains(forventet))
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertTrue(response.bodyAsText().contains(forventet))
         }
     }
 
     @Test
     fun `pdf validerer modellen`() = test {
-        val svar = client.post("/skjema/TEST/pdf") {
+        val response = client.post("/skjema/TEST/pdf") {
             contentType(ContentType.Application.Json)
             setBody("""{"navn":"altforlangtnavn"}""")
         }
-        assertEquals(HttpStatusCode.BadRequest, svar.status)
-        assertEquals("""{"feil":[{"path":"navn","melding":"Maks 10 tegn"}]}""", svar.bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals("""{"errors":[{"path":"navn","message":"Maks 10 tegn"}]}""", response.bodyAsText())
+    }
+
+    @Test
+    fun `ugyldig modell gjengir ikke innsendte verdier`() = test {
+        listOf("""{"navn":"Ola","perioder":[{"fra":"12345678901"}]}""", """{"navn":"Ola", 12345678901}""").forEach { body ->
+            val response = client.post("/skjema/TEST/pdf") {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            assertEquals(HttpStatusCode.BadRequest, response.status)
+            assertFalse(response.bodyAsText().contains("12345678901"), response.bodyAsText())
+        }
     }
 
     @Test
     fun `pdf rendres fra display-html`() = test {
-        val svar = client.post("/skjema/TEST/pdf") {
+        val response = client.post("/skjema/TEST/pdf") {
             contentType(ContentType.Application.Json)
             setBody("""{"navn":"Ola","perioder":[{"fra":"2020-01-01"}]}""")
         }
-        assertEquals(HttpStatusCode.OK, svar.status)
-        assertEquals("%PDF", String(svar.bodyAsBytes()))
-        assertTrue(falskPdf.html!!.contains("skjema-display"))
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("%PDF", String(response.bodyAsBytes()))
+        assertTrue(fakeWeasyPrint.html!!.contains("skjema-display"))
+    }
+
+    @Test
+    fun `tekst som ikke faar plass i pdf gir valideringsfeil med sti`() = test {
+        fakeWeasyPrint.result = PdfResult.Overflow(listOf("navn"))
+        val response = client.post("/skjema/TEST/pdf") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"navn":"Ola"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals("""{"errors":[{"path":"navn","message":"Teksten får ikke plass i feltet"}]}""", response.bodyAsText())
     }
 
     @Test
