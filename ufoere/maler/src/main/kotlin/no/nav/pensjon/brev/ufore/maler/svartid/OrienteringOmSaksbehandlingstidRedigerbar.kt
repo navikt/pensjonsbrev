@@ -219,6 +219,12 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                 showIf(saksomkostninger) {
                     paragraph {
                         text(
+                            bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om saksomkostninger." },
+                            nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om saksomkostningar." },
+                        )
+                    }
+                    paragraph {
+                        text(
                             bokmal { +"For å kunne vurdere kravet ditt om saksomkostninger, må vi ha konkret timeliste med informasjon om antall timer, timetakst og hva arbeidet besto i. Vi ber om at du sender oss dette innen to uker fra du mottok dette brevet. Hvis vi ikke får timeliste, kan vi avslå kravet." },
                             nynorsk { +"For å kunne vurdere kravet ditt om saksomkostningar, må vi ha konkret timeliste med informasjon om talet på timar, timetakst og kva arbeidet bestod i. Vi ber om at du sender oss dette innan to veker frå du mottok dette brevet. Dersom vi ikkje får timeliste, kan vi avslå kravet." },
                         )
