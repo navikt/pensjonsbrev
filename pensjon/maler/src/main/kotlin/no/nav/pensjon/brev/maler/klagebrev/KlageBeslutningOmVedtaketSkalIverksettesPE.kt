@@ -27,7 +27,7 @@ object KlageBeslutningOmVedtaketSkalIverksettesPE : RedigerbarTemplate<EmptyRedi
     override val featureToggle = FeatureToggles.brevmalKlageBeslutningOmVedtaketSkalIverksettes.toggle
 
     override val kode = PE_KLAGE_BESLUTNING_OM_VEDTAKET_SKAL_IVERKSETTES
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.VEDTAK
     override val sakstyper: Set<Sakstype> = pensjon
 

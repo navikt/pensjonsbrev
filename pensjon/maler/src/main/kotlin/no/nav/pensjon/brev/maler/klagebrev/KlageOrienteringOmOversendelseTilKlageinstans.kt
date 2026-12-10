@@ -31,7 +31,7 @@ object KlageOrienteringOmOversendelseTilKlageinstans :
     override val featureToggle = FeatureToggles.brevmalKlageOrienteringOmOversendelseTilKlageinstans.toggle
 
     override val kode = PE_KLAGE_ORIENTERING_OM_OVERSENDELSE_KLAGEINSTANS
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
     override val sakstyper = Sakstype.all
 
