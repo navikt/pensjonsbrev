@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering
 
+import no.nav.brev.InternKonstruktoer
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 
@@ -148,6 +149,7 @@ class VeksleKlarStatusHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    @OptIn(InternKonstruktoer::class)
     suspend fun `avviser modellspesifikasjon som mangler saksbehandlervalg-type`() {
         brevbakerService.modelSpecificationResultat = TemplateModelSpecification(
             types = mapOf(
