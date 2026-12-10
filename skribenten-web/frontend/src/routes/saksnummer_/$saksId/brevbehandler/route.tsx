@@ -48,7 +48,7 @@ function Brevbehandler() {
         <HGrid columns="minmax(304px, 384px) minmax(640px, 720px)" flexGrow="1" overflowY="hidden">
           {/* Meny */}
           <Box asChild borderColor="neutral-subtle" borderWidth="0 1 0 0" overflowY="auto" padding="space-24">
-            <VStack gap="space-12">
+            <VStack data-brevbehandler-liste="" gap="space-12">
               <Heading level="1" size="small">
                 Brevbehandler
               </Heading>
