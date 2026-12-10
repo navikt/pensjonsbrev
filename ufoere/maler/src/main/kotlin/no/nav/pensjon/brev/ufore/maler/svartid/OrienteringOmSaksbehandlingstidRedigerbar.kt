@@ -86,7 +86,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                 }
             }.orShow {
                 showIf(kurantsakFortsattSP) {
-                    paragraph {
+                    paragraph(uniqueness = "kurantsakFortsattSP") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om uføretrygd." },
@@ -98,7 +98,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"I vårt saksbehandlingssystem er det ikkje mogleg å behandle saker med verknadstidspunkt som er meir enn 3 månader fram i tid. Verknadstidspunktet kan tidlegast setjast til den månaden perioden din med rett til sjukepengar utløper." },
                         )
                     }
-                    paragraph {
+                    paragraph(uniqueness = "kurantsakFortsattSP") {
                         text(
                             bokmal { +"Vi ser at du har alvorlig sykdom, og saken din vil bli prioritert så snart den kan behandles." },
                             nynorsk { +"Vi ser at du har alvorleg sjukdom, og saka di vil bli prioritert så snart den kan behandlast." },
@@ -106,7 +106,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                     }
                 }
                 showIf(kurantsakUnder18) {
-                    paragraph {
+                    paragraph(uniqueness = "kurantsakUnder18") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om uføretrygd." },
@@ -118,7 +118,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"I vårt saksbehandlingssystem er det ikkje mogleg å behandle saker med verknadstidspunkt som er meir enn 3 månader fram i tid. Du må ha fylt 18 år for å få uføretrygd, og vi vil derfor behandle søknaden din når dette nærmar seg." },
                         )
                     }
-                    paragraph {
+                    paragraph(uniqueness = "kurantsakUnder18") {
                         text(
                             bokmal { +"Vi ser at du har alvorlig sykdom, og saken din vil bli prioritert så snart den kan behandles." },
                             nynorsk { +"Vi ser at du har alvorleg sjukdom, og saka di vil bli prioritert så snart den kan behandlast." },
@@ -126,7 +126,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                     }
                 }
                 showIf(avklartInntektsevne) {
-                    paragraph {
+                    paragraph(uniqueness = "avklartInntektsevne") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om uføretrygd." },
@@ -152,7 +152,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                     }
                 }
                 showIf(sykepenger) {
-                    paragraph {
+                    paragraph(uniqueness = "sykepenger") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om uføretrygd." },

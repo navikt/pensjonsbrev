@@ -5,6 +5,7 @@ import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.Language.Nynorsk
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
+import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brev.ufore.api.model.Ufoerebrevkoder
@@ -16,6 +17,7 @@ import no.nav.pensjon.brev.ufore.maler.FeatureToggles
 import no.nav.pensjon.brev.ufore.maler.fraser.Felles
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 
+@TemplateModelHelpers
 object EOSSkjemaFraBruker : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
     override val kode = Ufoerebrevkoder.Redigerbar.UT_INNH_OPPL_EOS_SKJEMABRUKER
     override val kategori = Brevkategori.INNHENTE_OPPLYSNINGER
