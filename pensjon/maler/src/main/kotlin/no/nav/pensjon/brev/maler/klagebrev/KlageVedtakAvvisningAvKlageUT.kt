@@ -6,6 +6,8 @@ import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.*
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.FeatureToggles
+import no.nav.pensjon.brev.maler.fraser.common.Constants.KLAGE_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.DuHarRettTilInnsynKlage
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.DuKanKlagePaaVedtaketKlage
@@ -48,7 +50,7 @@ object KlageVedtakAvvisningAvKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdat
             paragraph {
                 text(bokmal {
                     +"Klagen din av "
-                    +fritekst("dato") + " er avvist fordi klagen "
+                    +fritekst("dato") + " over vårt vedtak er avvist fordi klagen "
                 })
                 showIf(avvisningsgrunn.isOneOf(Avvisningsgrunn.FOR_SENT_FREMSATT)) {
                     text(bokmal { +"er for sent fremsatt." })
@@ -200,9 +202,25 @@ object KlageVedtakAvvisningAvKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdat
                 }
             }
 
-            includePhrase(DuKanKlagePaaVedtaketKlage)
-            includePhrase(DuHarRettTilInnsynKlage)
-            includePhrase(Felles.HarDuSpoersmaal.ufoeretrygd)
+            title1 {
+                text(bokmal { +"Du har rett til å klage" })
+            }
+            paragraph {
+                text(bokmal {
+                    +"Hvis du mener vedtaket er feil, kan du klage. Fristen for å klage er seks uker fra den datoen du mottok vedtaket. "
+                    +"Du finner skjema og informasjon på $KLAGE_URL."
+                })
+            }
+            paragraph {
+                text(bokmal {
+                    +"Vi gjør oppmerksom på at du etter forvaltningsloven § 18 som hovedregel har rett til å se sakens dokumenter."
+                })
+            }
+            paragraph {
+                text(bokmal {
+                    +"Ta gjerne kontakt med oss på telefon 55 55 33 33 hvis du ønsker mer informasjon. Husk at du kan finne mer informasjon om regelverket på $NAV_URL."
+                })
+            }
         }
     }
 
