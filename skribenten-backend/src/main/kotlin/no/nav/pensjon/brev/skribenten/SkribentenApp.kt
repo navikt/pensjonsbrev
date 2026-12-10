@@ -203,8 +203,9 @@ private fun cleanSensitiveDataAndLog(cause: Exception) {
     }
 }
 
+// CancellationException uten timeout betyr at klienten har lukket forbindelsen (f.eks. ved navigering bort).
 private fun Throwable.isInfoLogLevel(): Boolean =
-    this is HttpRequestTimeoutException
+    this is HttpRequestTimeoutException || (this is CancellationException && this !is TimeoutCancellationException)
 
 private val sensitiveEditedLetterTypes = listOf(
     Edit.Letter::class,
