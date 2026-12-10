@@ -127,6 +127,25 @@ class VeksleKlarStatusHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `kan ikke markere brev klar naar et tekstvalg som brukes ikke er besvart`() {
+        stageTekstvalgKake(brukt = true)
+        val brev = opprettBrev().resultOrFail()
+
+        assertThat(veksleKlarStatus(brev, true)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+            assertThat(it.tekstvalg).containsExactly("Velg kake")
+        }
+        assertThat(hentBrev(brev.info.id)).isSuccess { assertThat(it.info.status).isEqualTo(Dto.BrevStatus.KLADD) }
+    }
+
+    @Test
+    suspend fun `kan markere brev klar naar ubesvart tekstvalg ikke brukes i brevet`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev().resultOrFail()
+
+        assertThat(veksleKlarStatus(brev, true)).isSuccess { assertThat(it.status).isEqualTo(Dto.BrevStatus.KLAR) }
+    }
+
+    @Test
     suspend fun `kan ikke markere brev reservert av annen som klar til sending`() {
         val brev = opprettBrev(reserverForRedigering = true).resultOrFail()
 

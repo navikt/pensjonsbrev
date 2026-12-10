@@ -8,8 +8,12 @@ import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.editedLetter
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.letter.v2.editedLetter as editedLetterV2
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brev.skribenten.override
 import no.nav.pensjon.brevbaker.api.model.ElementTags
+import no.nav.pensjon.brevbaker.api.model.LetterMarkupWithDataUsageImpl
+import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -155,5 +159,28 @@ class FerdigRedigertPolicyTest {
             }
         )
         assertThat(policy.erFerdigRedigert(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.DuplikatAvsnittUhaandtert, _, _>()
+    }
+
+    @Test
+    fun `tomme og manglende svar paa tekstvalg som brukes er ubesvarte`() {
+        val tekstvalg = mapOf(
+            "kake" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("A"))),
+            "is" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("B")), "Velg is"),
+            "ubrukt" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("C"))),
+        )
+        val bruk = setOf("kake", "is").map { LetterMarkupWithDataUsageImpl.PropertyImpl("Valg", it) }.toSet()
+
+        assertThat(policy.harBesvartTekstvalg(SaksbehandlervalgMap(listOf("kake" to SaksbehandlervalgVerdi.String(" "))), tekstvalg, "Valg", bruk))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg).containsExactly("kake", "Velg is")
+            }
+        assertThat(
+            policy.harBesvartTekstvalg(
+                SaksbehandlervalgMap(listOf("kake" to SaksbehandlervalgVerdi.String("A"), "is" to SaksbehandlervalgVerdi.String("B"))),
+                tekstvalg,
+                "Valg",
+                bruk,
+            )
+        ).isSuccess()
     }
 }

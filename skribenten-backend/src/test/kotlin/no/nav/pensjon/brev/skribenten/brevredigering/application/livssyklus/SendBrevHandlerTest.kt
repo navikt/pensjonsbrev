@@ -10,6 +10,7 @@ import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenAdresseManglerException
@@ -186,10 +187,33 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val service = object : SamhandlerService by samhandlerService {
             override suspend fun hentSamhandler(idTSSEkstern: TssId) = oppslag(idTSSEkstern)
         }
-        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service)
+        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service, tekstvalgKontroll)
         assertThat(withPrincipal(saksbehandler1Principal) {
             handler(SendBrevHandler.Request(brev.info.id, sak1.saksId))
         }).isSuccess()
+    }
+
+    @Test
+    suspend fun `sender ikke klart brev naar et ubesvart tekstvalg har blitt brukt i brevet`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev().resultOrFail()
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+
+        // F.eks. endrede fagsystemdata gjør at tekstvalget brukes ved sending.
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `sender arkivert brev paa nytt uten aa kontrollere tekstvalg`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(arkiverBrev(brev)).isSuccess()
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isSuccess()
     }
 
     @Test

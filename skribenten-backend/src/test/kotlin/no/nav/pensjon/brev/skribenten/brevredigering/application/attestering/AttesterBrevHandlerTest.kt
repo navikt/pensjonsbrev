@@ -91,6 +91,17 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `kan ikke attestere brev med ubesvart tekstvalg som brukes`() {
+        val brev = opprettBrev(brevkode = Testbrevkoder.VEDTAKSBREV, vedtaksId = VedtaksId(1234)).resultOrFail()
+        veksleKlarStatus(brev, klar = true).resultOrFail()
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(attester(brev, attestant = attestant1Principal))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _>()
+        assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isNull()
+    }
+
+    @Test
     suspend fun `kan ikke attestere eget brev`() {
         val brev = opprettBrev(
             brevkode = Testbrevkoder.VEDTAKSBREV,

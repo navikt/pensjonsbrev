@@ -86,6 +86,8 @@ abstract class BrevredigeringHandlerTestBase {
         brevbakerService.renderMarkupKall.clear()
         brevbakerService.renderPdfV2Kall.clear()
         brevbakerService.renderPdfV2VedleggKall.clear()
+        brevbakerService.letterDataUsageResultat = emptySet()
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(types = emptyMap(), letterModelTypeName = null)
         brevbakerService.renderMarkupV2Resultat = { notYetStubbed("Mangler renderMarkupV2 stub") }
         brevbakerService.renderMarkupResultat = {
             letter.medSignatur(
@@ -155,17 +157,18 @@ abstract class BrevredigeringHandlerTestBase {
         )
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
+    protected val tekstvalgKontroll by lazy { TekstvalgKontroll(brevmalService, brevdataService, ferdigRedigertPolicy) }
 
     protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService) }
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
-    protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy) }
+    protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy, tekstvalgKontroll) }
     protected val hentBrevAttestering by lazy { HentBrevAttesteringHandler(brevtilgang, brevmalService, brevdataService, navAnsattService) }
     protected val hentBrevInfoHandler by lazy { HentBrevInfoHandler(brevtilgang) }
     protected val hentBrevForSakHandler by lazy { HentBrevForSakHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrevForAlleSakerHandler by lazy { HentBrevForAlleSakerHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrev by lazy { HentBrevHandler(brevtilgang, brevmalService, brevdataService) }
-    protected val attesterBrev by lazy { AttesterBrevHandler(brevtilgang, ferdigRedigertPolicy, brevmalService, brevdataService, navAnsattService) }
+    protected val attesterBrev by lazy { AttesterBrevHandler(brevtilgang, ferdigRedigertPolicy, brevmalService, brevdataService, navAnsattService, tekstvalgKontroll) }
     protected val lagreAttestertBrev by lazy { LagreAttestertBrevHandler(brevtilgang, brevmalService, brevdataService) }
     protected val oppdaterBrev by lazy { OppdaterBrevHandler(brevtilgang, brevmalService, brevdataService) }
     protected val opprettBrev by lazy {
@@ -215,7 +218,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected val metrikkRegistry = SimpleMeterRegistry()
     protected val metrikkScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     protected val sendtBrevMetrikker by lazy { SendtBrevMetrikker(samhandlerService, metrikkRegistry, metrikkScope) }
-    protected val sendBrevHandler by lazy { SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, samhandlerService) }
+    protected val sendBrevHandler by lazy { SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, samhandlerService, tekstvalgKontroll) }
     protected val slettBrevHandler by lazy { SlettBrevHandler(brevtilgang, slettBrevPolicy) }
 
     companion object Fixtures {
@@ -610,6 +613,25 @@ abstract class BrevredigeringHandlerTestBase {
             sendBrevHandler(SendBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId))
         }
 
+    /** Malen har tekstvalget "kake", som bare brukes i brevet når [brukt] er true. */
+    protected fun stageTekstvalgKake(brukt: Boolean) {
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(
+            types = mapOf(
+                "BrevData" to mapOf("saksbehandlerValg" to TemplateModelSpecification.FieldType.Object(false, "Valg")),
+                "Valg" to mapOf(
+                    "kake" to TemplateModelSpecification.FieldType.Enum(
+                        nullable = true,
+                        values = listOf(TemplateModelSpecification.FieldType.EnumEntry("OSTEKAKE")),
+                        displayText = "Velg kake",
+                    ),
+                ),
+            ),
+            letterModelTypeName = "BrevData",
+        )
+        brevbakerService.letterDataUsageResultat =
+            if (brukt) setOf(LetterMarkupWithDataUsageImpl.PropertyImpl("Valg", "kake")) else emptySet()
+    }
+
     protected fun stagePdf(pdf: ByteArray) {
         brevbakerService.renderPdfResultat = LetterResponse(
             file = pdf,
@@ -639,6 +661,7 @@ abstract class BrevredigeringHandlerTestBase {
         lateinit var renderMarkupV2Resultat: suspend ((f: BrevbakerFelles) -> MarkupV2)
         lateinit var renderPdfResultat: LetterResponse
         var modelSpecificationResultat: TemplateModelSpecification? = null
+        var letterDataUsageResultat: Set<LetterMarkupWithDataUsage.Property> = emptySet()
         var alltidValgbareVedleggResultat: Set<AlltidValgbartVedleggBrevkode> = emptySet()
         override var redigerbareMaler: MutableMap<RedigerbarBrevkode, TemplateDescription.Redigerbar> = mutableMapOf()
         val renderMarkupKall = mutableListOf<Pair<Brevkode.Redigerbart, LanguageCode>>()
@@ -661,7 +684,7 @@ abstract class BrevredigeringHandlerTestBase {
                 .also { renderMarkupKall.add(Pair(brevkode, spraak)) }
                 .let { LetterMarkupWithDataUsageImpl(
                     markup = it,
-                    letterDataUsage = emptySet(),
+                    letterDataUsage = letterDataUsageResultat,
                     brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) LetterMetadata.Brevtype.VEDTAKSBREV else LetterMetadata.Brevtype.INFORMASJONSBREV,
                     stableHashCode = StableHashCode(123),
                 ) }
