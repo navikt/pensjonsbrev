@@ -61,7 +61,7 @@ tasks {
             excludeTags = setOf("integration-test", "manual-test")
         }
     }
-    val test by testing.suites.existing(JvmTestSuite::class)
+    val test = testing.suites.named<JvmTestSuite>("test")
 
 
     named<Test>("integrationTest") {
