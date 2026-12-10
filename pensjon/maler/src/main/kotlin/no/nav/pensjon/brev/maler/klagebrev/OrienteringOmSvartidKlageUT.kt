@@ -10,7 +10,7 @@ import no.nav.pensjon.brev.maler.fraser.common.Constants.ETTERSENDELSE_URL
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KLAGEINSTANS
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KONTAKTSENTER
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
-import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
+import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_OMGJOERING
 import no.nav.pensjon.brev.template.Language
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
@@ -27,7 +27,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
     override val featureToggle = FeatureToggles.brevmalOrienteringOmSvartidKlageUT.toggle
 
     override val kode = Pesysbrevkoder.Redigerbar.UT_KLAGE_ORIENTERING_OM_SVARTID
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
     override val sakstyper = setOf(UFOREP)
 

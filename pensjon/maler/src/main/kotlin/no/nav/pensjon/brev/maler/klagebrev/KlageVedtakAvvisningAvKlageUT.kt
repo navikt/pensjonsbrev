@@ -28,7 +28,7 @@ object KlageVedtakAvvisningAvKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdat
     override val featureToggle = FeatureToggles.brevmalKlageVedtakAvvisningAvKlageUT.toggle
 
     override val kode = UT_KLAGE_VEDTAK_AVVISNING_AV_KLAGE
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.VEDTAK
     override val sakstyper = setOf(UFOREP)
 

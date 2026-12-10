@@ -23,7 +23,7 @@ object KlageUtsattKlagefristUT : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
     override val featureToggle = brevmalKlageUtsattKlagefristUT.toggle
 
     override val kode = UT_KLAGE_UTSATT_KLAGEFRIST
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
     override val sakstyper = setOf(UFOREP)
     override val template = createTemplate(

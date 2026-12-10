@@ -33,7 +33,7 @@ object KlageOrienteringOmSaksbehandlingstidPE : RedigerbarTemplate<EmptyRedigerb
     override val featureToggle = FeatureToggles.brevmalKlageOrienteringOmSaksbehandlingstid.toggle
 
     override val kode = PE_KLAGE_ORIENTERING_OM_SAKSBEHANDLINGSTID
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
     override val sakstyper: Set<Sakstype> = pensjon
 
