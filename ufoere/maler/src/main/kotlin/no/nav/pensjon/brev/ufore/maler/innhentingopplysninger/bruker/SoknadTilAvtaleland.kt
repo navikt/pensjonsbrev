@@ -55,24 +55,25 @@ object SoknadTilAvtaleland : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
 
             paragraph {
                 text(
-                    bokmal { + "Merk at hvert land har egne vilkår og krav til opptjening for å ha rett til uføreytelse fra aktuelt land. Dersom du har spørsmål til dette ber vi deg kontakte trygdemyndighetene i avtalelandet. " },
-                    nynorsk { + "Merk at kvart land har eigne vilkår og krav til opptening for å ha rett til uføreyting frå aktuelt land. Dersom du har spørsmål til dette ber vi deg kontakte trygdemyndigheitene i avtalelandet. " },
+                    bokmal { + "Vi ber om en tilbakemelding innen " + fritekst("2 uker frem i tid") + " på om du også ønsker å søke om uføreytelse i " + fritekst("land") + " eller ikke. Dersom vi ikke mottar tilbakemelding innen fristen, antar vi at du ikke ønsker å søke om uføreytelse i avtalelandet. "},
+                    nynorsk { + "Vi ber om ei tilbakemelding innan " + fritekst("2 veker fram i tid") + " på om du også ønskjer å søkje om uføreyting i " + fritekst("land") + " eller ikkje. Dersom vi ikkje mottek tilbakemelding innan fristen, går vi ut frå at du ikkje ønskjer å søke om uføreyting i avtalelandet. " },
                 )
             }
 
             paragraph {
                 text(
-                    bokmal { + "Det er frivillig å søke uføreytelse til et avtaleland, og dette vil ikke ha innvirkning på behandling av din søknad om uføretrygd i Norge. " },
-                    nynorsk { + "Det er frivillig å søkje uføreyting til eit avtaleland, og dette vil ikkje ha innverknad på behandling av din søknad om uføretrygd i Noreg. " },
+                    bokmal { + "Hvert land har egne vilkår og krav for rett til uføreytelser. Dersom du har spørsmål om rettigheter i avtalelandet må du kontakte trygdemyndighetene der. " },
+                    nynorsk { + "Kvart land har eigne vilkår og krav for rett til uføreyting. Dersom du har spørsmål om rettar i avtalelandet må du kontakte trygdemyndigheitene der. " },
                 )
             }
 
             paragraph {
                 text(
-                    bokmal { + "Vi ber om en tilbakemelding innen " + fritekst("2 uker frem i tid") + " på om du også ønsker å søke uføretrygd i " + fritekst("land") + " eller ikke. Dersom vi ikke mottar tilbakemelding innen frist, antar vi at du ikke ønsker å fremme en søknad om uføretrygd til avtalelandet. "},
-                    nynorsk { + "Vi ber om ei tilbakemelding innan " + fritekst("2 veker fram i tid") + " på om du også ønskjer å søkje uføretrygd i " + fritekst("land") + " eller ikkje. Dersom vi ikkje mottek tilbakemelding innan fristen, går vi ut frå at du ikkje ønskjer å fremje ein søknad om uføretrygd til avtalelandet. " },
+                    bokmal { + "Det er frivillig å søke uføreytelse til avtalelandet, og dette vil ikke ha innvirkning på behandlingen av søknaden din om uføretrygd i Norge. " },
+                    nynorsk { + "Det er frivillig å søkje uføreyting til avtalelandet, og dette vil ikkje ha innverknad på behandling av din søknad om uføretrygd i Noreg. " },
                 )
             }
+
 
             includePhrase(Felles.HarDuSporsmal)
         }
