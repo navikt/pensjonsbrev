@@ -51,6 +51,31 @@ object InnhentingAvOpplysninger : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
             showIf(arsak.equalTo(ArsakEnum.UNDER_18)) {
                 paragraph {
                     text(
+                        bokmal { +"Vi viser til søknaden din om uføretrygd. Du er under 18 år på søknadstidspunktet, og søknaden må derfor signeres av foreldre/verge for at den skal være gyldig." },
+                        nynorsk { +"Vi viser til søknaden din om uføretrygd. Du er under 18 år på søknadstidspunktet, og søknaden må derfor signerast av foreldre/verje for at den skal vere gyldig." },
+                    )
+                }
+                paragraph {
+                    text(
+                        bokmal { +"Vi har sendt både brev, kopi av søknaden og forsideark til deg i posten." },
+                        nynorsk { +"Vi har sendt både brev, kopi av søknaden og forsideark til deg i posten." },
+                    )
+                }
+                paragraph {
+                    text(
+                        bokmal { +"Vi ber om at du sender oss søknaden underskrevet av foresatte/verge innen to uker." },
+                        nynorsk { +"Vi ber om at du sender oss søknaden underskriven av føresette/verje innan to veker." },
+                    )
+                }
+                paragraph {
+                    text(
+                        bokmal { +"Vi vil henlegge saken dersom vi ikke mottar etterspurt dokumentasjon innen fristen. Da må du søke om uføretrygd på nytt dersom det fortsatt er aktuelt." },
+                        nynorsk { +"Vi vil leggje bort saka dersom vi ikkje mottek etterspurt dokumentasjon innan fristen. Da må du søkje om uføretrygd på nytt dersom det framleis er aktuelt." },
+                    )
+                }
+            }.orShowIf(arsak.equalTo(ArsakEnum.UNDERSKREVET_AV_ANDRE)) {
+                paragraph {
+                    text(
                         bokmal { +"Vi viser til søknaden din om uføretrygd. Vi kan ikke behandle søknaden fordi du er over 18 år og søknaden ikke er skrevet under av deg." },
                         nynorsk { +"Vi viser til søknaden din om uføretrygd. Vi kan ikkje behandle søknaden fordi du er over 18 år og søknaden ikkje er skriven under av deg." },
                     )
@@ -71,31 +96,6 @@ object InnhentingAvOpplysninger : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
                     text(
                         bokmal { +"Vi ber om at du sender oss søknaden underskrevet av deg selv eller bekreftelse på fullmakt/vergeforhold innen to uker." },
                         nynorsk { +"Vi ber om at du sender oss søknaden underskriven av deg sjølv eller stadfesting på fullmakt/verjeforhold innan to veker." },
-                    )
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Vi vil henlegge saken dersom vi ikke mottar etterspurt dokumentasjon innen fristen. Da må du søke om uføretrygd på nytt dersom det fortsatt er aktuelt." },
-                        nynorsk { +"Vi vil leggje bort saka dersom vi ikkje mottek etterspurt dokumentasjon innan fristen. Da må du søkje om uføretrygd på nytt dersom det framleis er aktuelt." },
-                    )
-                }
-            }.orShowIf(arsak.equalTo(ArsakEnum.UNDERSKREVET_AV_ANDRE)) {
-                paragraph {
-                    text(
-                        bokmal { +"Vi viser til søknaden din om uføretrygd. Du er under 18 år på søknadstidspunktet, og søknaden må derfor signeres av foreldre/verge for at den skal være gyldig." },
-                        nynorsk { +"Vi viser til søknaden din om uføretrygd. Du er under 18 år på søknadstidspunktet, og søknaden må derfor signerast av foreldre/verje for at den skal vere gyldig." },
-                    )
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Vi har sendt både brev, kopi av søknaden og forsideark til deg i posten." },
-                        nynorsk { +"Vi har sendt både brev, kopi av søknaden og forsideark til deg i posten." },
-                    )
-                }
-                paragraph {
-                    text(
-                        bokmal { +"Vi ber om at du sender oss søknaden underskrevet av foresatte/verge innen to uker." },
-                        nynorsk { +"Vi ber om at du sender oss søknaden underskriven av føresette/verje innan to veker." },
                     )
                 }
                 paragraph {
