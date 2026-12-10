@@ -89,12 +89,16 @@ class BrevmalService(
             }
     }
 
-    suspend fun renderMarkup(brev: Brevredigering, pesysData: BrevdataResponse.Data): RendretBrev =
+    suspend fun renderMarkup(
+        brev: Brevredigering,
+        pesysData: BrevdataResponse.Data,
+        saksbehandlerValg: SaksbehandlervalgMap = brev.saksbehandlerValg,
+    ): RendretBrev =
         renderMarkup(
             markupVersjon = brev.markupVersjon,
             brevkode = brev.brevkode,
             spraak = brev.spraak,
-            saksbehandlerValg = brev.saksbehandlerValg,
+            saksbehandlerValg = saksbehandlerValg,
             pesysData = pesysData,
         )
 

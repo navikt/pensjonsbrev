@@ -10,7 +10,8 @@ import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
-import no.nav.pensjon.brevbaker.api.model.LetterMarkupWithDataUsage
+import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
 import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification.FieldType
 
@@ -24,13 +25,9 @@ class TekstvalgKontroll(
     private val ferdigRedigertPolicy: FerdigRedigertPolicy,
 ) {
 
-    /**
-     * @param dataUsage bruk fra en rendring av brevet med gjeldende saksbehandlervalg. Mangler den, rendres brevet
-     * bare om det finnes ubesvarte tekstvalg.
-     */
     suspend fun kontroller(
         brev: Brevredigering,
-        dataUsage: Set<LetterMarkupWithDataUsage.Property>? = null,
+        pesysData: BrevdataResponse.Data? = null,
     ): Outcome<Unit, BrevredigeringError> {
         val modelSpec = brevmalService.getModelSpecification(brev.brevkode)
             ?: return failure(BrevmalFinnesIkke(brev.brevkode))
@@ -41,12 +38,20 @@ class TekstvalgKontroll(
             .mapNotNull { (navn, felt) -> (felt as? FieldType.Enum)?.let { navn to it } }
             .toMap()
 
-        if (ferdigRedigertPolicy.ubesvarteTekstvalg(brev.saksbehandlerValg, tekstvalg).isEmpty()) {
+        val ubesvarteTekstvalg = ferdigRedigertPolicy.ubesvarteTekstvalg(brev.saksbehandlerValg, tekstvalg)
+        if (ubesvarteTekstvalg.isEmpty()) {
             return success(Unit)
         }
 
-        val usage = dataUsage
-            ?: brevmalService.renderMarkup(brev, brevdataService.hentBrevdata(brev)).letterDataUsage
+        val saksbehandlerValgForRendring = SaksbehandlervalgMap(
+            brev.saksbehandlerValg.map { (navn, verdi) -> navn to if (navn in ubesvarteTekstvalg) null else verdi }
+        )
+        val brevdata = pesysData ?: brevdataService.hentBrevdata(brev)
+        val usage = brevmalService.renderMarkup(
+            brev,
+            brevdata,
+            saksbehandlerValgForRendring,
+        ).letterDataUsage
         return ferdigRedigertPolicy.harBesvartTekstvalg(brev.saksbehandlerValg, tekstvalg, saksbehandlerValgType, usage)
     }
 

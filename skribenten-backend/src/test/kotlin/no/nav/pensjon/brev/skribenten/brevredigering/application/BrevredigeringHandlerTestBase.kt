@@ -87,6 +87,7 @@ abstract class BrevredigeringHandlerTestBase {
         brevbakerService.renderPdfV2Kall.clear()
         brevbakerService.renderPdfV2VedleggKall.clear()
         brevbakerService.letterDataUsageResultat = emptySet()
+        brevbakerService.sjekkSaksbehandlervalgVedRendring = null
         brevbakerService.modelSpecificationResultat = TemplateModelSpecification(types = emptyMap(), letterModelTypeName = null)
         brevbakerService.renderMarkupV2Resultat = { notYetStubbed("Mangler renderMarkupV2 stub") }
         brevbakerService.renderMarkupResultat = {
@@ -662,6 +663,7 @@ abstract class BrevredigeringHandlerTestBase {
         lateinit var renderPdfResultat: LetterResponse
         var modelSpecificationResultat: TemplateModelSpecification? = null
         var letterDataUsageResultat: Set<LetterMarkupWithDataUsage.Property> = emptySet()
+        var sjekkSaksbehandlervalgVedRendring: ((SaksbehandlervalgIDSL) -> Unit)? = null
         var alltidValgbareVedleggResultat: Set<AlltidValgbartVedleggBrevkode> = emptySet()
         override var redigerbareMaler: MutableMap<RedigerbarBrevkode, TemplateDescription.Redigerbar> = mutableMapOf()
         val renderMarkupKall = mutableListOf<Pair<Brevkode.Redigerbart, LanguageCode>>()
@@ -681,7 +683,10 @@ abstract class BrevredigeringHandlerTestBase {
             saksbehandlervalg: SaksbehandlervalgIDSL,
         ): LetterMarkupWithDataUsage =
             renderMarkupResultat(felles)
-                .also { renderMarkupKall.add(Pair(brevkode, spraak)) }
+                .also {
+                    renderMarkupKall.add(Pair(brevkode, spraak))
+                    sjekkSaksbehandlervalgVedRendring?.invoke(saksbehandlervalg)
+                }
                 .let { LetterMarkupWithDataUsageImpl(
                     markup = it,
                     letterDataUsage = letterDataUsageResultat,
@@ -696,7 +701,10 @@ abstract class BrevredigeringHandlerTestBase {
             fagsystemBrevdata: FagsystemBrevdata,
             saksbehandlervalg: SaksbehandlervalgIDSL,
         ) = MarkupModel.letterMarkupWithDataUsage(
-            markup = renderMarkupV2Resultat(felles).also { renderMarkupKall.add(Pair(brevkode, spraak)) },
+            markup = renderMarkupV2Resultat(felles).also {
+                renderMarkupKall.add(Pair(brevkode, spraak))
+                sjekkSaksbehandlervalgVedRendring?.invoke(saksbehandlervalg)
+            },
             letterDataUsage = emptySet(),
             brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) Markup.Brevtype.VEDTAKSBREV else Markup.Brevtype.INFORMASJONSBREV,
             stableHashCode = StableHashCode(123),
