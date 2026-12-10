@@ -135,6 +135,12 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                 is BrevmalFinnesIkke ->
                     call.respond(HttpStatusCode.BadRequest, "Brevmal finnes ikke: ${outcome.error.brevkode.kode()}")
 
+                is UgyldigModelspesifikasjon ->
+                    call.respond(
+                        status = HttpStatusCode.InternalServerError,
+                        message = "Ugyldig modellspesifikasjon for brevmal ${outcome.error.brevkode.kode()}"
+                    )
+
                 is OpprettBrevPolicy.KanIkkeOppretteBrev.BrevmalKreverVedtaksId ->
                     call.respond(HttpStatusCode.BadRequest, "Brevmal krever vedtaksId: ${outcome.error.brevkode.kode()}")
 
