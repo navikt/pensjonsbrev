@@ -1,6 +1,7 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 
 import no.nav.pensjon.brev.skribenten.Features
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TekstvalgKontroll
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevmalFinnesIkke
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
@@ -33,6 +34,7 @@ class SendBrevHandler(
     private val brevmalService: BrevmalService,
     private val sendtBrevMetrikker: SendtBrevMetrikker,
     private val samhandlerService: SamhandlerService,
+    private val tekstvalgKontroll: TekstvalgKontroll,
 ) {
 
     data class Request(val brevId: BrevId, val saksId: SaksId)
@@ -49,6 +51,11 @@ class SendBrevHandler(
         brevtilgang.forSending(request.brevId, request.saksId) { document ->
             val template = brevmalService.getRedigerbarTemplate(brev.brevkode)
                 ?: return@forSending failure(BrevmalFinnesIkke(brev.brevkode))
+
+            // Et arkivert brev er allerede journalført, og sendes på nytt uendret.
+            if (brev.journalpostId == null) {
+                tekstvalgKontroll.kontroller(brev).onError { return@forSending failure(it) }
+            }
 
             val response = brevService.sendbrev(
                 sendRedigerbartBrevRequest = Pen.SendRedigerbartBrevRequest(
