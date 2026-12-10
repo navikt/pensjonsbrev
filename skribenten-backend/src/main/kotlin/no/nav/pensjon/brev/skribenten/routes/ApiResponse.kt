@@ -135,6 +135,12 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                 is BrevmalFinnesIkke ->
                     call.respond(HttpStatusCode.BadRequest, "Brevmal finnes ikke: ${outcome.error.brevkode.kode()}")
 
+                is UgyldigModelspesifikasjon ->
+                    call.respond(
+                        status = HttpStatusCode.InternalServerError,
+                        message = "Ugyldig modellspesifikasjon for brevmal ${outcome.error.brevkode.kode()}"
+                    )
+
                 is OpprettBrevPolicy.KanIkkeOppretteBrev.BrevmalKreverVedtaksId ->
                     call.respond(HttpStatusCode.BadRequest, "Brevmal krever vedtaksId: ${outcome.error.brevkode.kode()}")
 
@@ -159,6 +165,16 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                     call.respond(
                         status = HttpStatusCode.UnprocessableEntity,
                         message = BrevExceptionDto(tittel = "Brev ikke klart", melding = "Brevet inneholder potensielt duplikate avsnitt som ikke er håndtert")
+                    )
+
+                is FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart ->
+                    call.respond(
+                        status = HttpStatusCode.UnprocessableEntity,
+                        message = BrevExceptionDto(
+                            tittel = "Brev ikke klart",
+                            melding = "Brevet har tekstvalg som ikke er besvart: " +
+                                outcome.error.tekstvalg.joinToString(", ") { "\"$it\"" }
+                        )
                     )
 
                 is AttesterBrevPolicy.KanIkkeAttestere.HarIkkeAttestantrolle ->

@@ -1,18 +1,20 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering
 
+import no.nav.brev.InternKonstruktoer
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
-
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevreservasjonPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.UgyldigModelspesifikasjon
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.letter.editLetterBlocks
 import no.nav.pensjon.brev.skribenten.letter.letter
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.VedtaksId
+import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import no.nav.pensjon.brevbaker.api.model.ElementTags
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.BlockImpl.ParagraphImpl
 import no.nav.pensjon.brevbaker.api.model.LetterMarkupImpl.ParagraphContentImpl.TextImpl.LiteralImpl
@@ -124,6 +126,45 @@ class VeksleKlarStatusHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(veksleKlarStatus(brev = brev, klar = true)).isSuccess {
             assertThat(it.status).isEqualTo(Dto.BrevStatus.KLAR)
         }
+    }
+
+    @Test
+    suspend fun `kan ikke markere brev klar naar et tekstvalg som brukes ikke er besvart`() {
+        stageTekstvalgKake(brukt = true)
+        val brev = opprettBrev().resultOrFail()
+
+        assertThat(veksleKlarStatus(brev, true)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+            assertThat(it.tekstvalg).containsExactly("Velg kake")
+        }
+        assertThat(hentBrev(brev.info.id)).isSuccess { assertThat(it.info.status).isEqualTo(Dto.BrevStatus.KLADD) }
+    }
+
+    @Test
+    suspend fun `kan markere brev klar naar ubesvart tekstvalg ikke brukes i brevet`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev().resultOrFail()
+
+        assertThat(veksleKlarStatus(brev, true)).isSuccess { assertThat(it.status).isEqualTo(Dto.BrevStatus.KLAR) }
+    }
+
+    @Test
+    @OptIn(InternKonstruktoer::class)
+    suspend fun `avviser modellspesifikasjon som mangler saksbehandlervalg-type`() {
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(
+            types = mapOf(
+                "BrevData" to mapOf(
+                    "saksbehandlerValg" to TemplateModelSpecification.FieldType.Object(false, "UkjentValgType")
+                )
+            ),
+            letterModelTypeName = "BrevData",
+        )
+        val brev = opprettBrev().resultOrFail()
+
+        assertThat(veksleKlarStatus(brev, true))
+            .isFailure<UgyldigModelspesifikasjon, _, _> {
+                assertThat(it.manglendeType).isEqualTo("UkjentValgType")
+            }
+        assertThat(hentBrev(brev.info.id)).isSuccess { assertThat(it.info.status).isEqualTo(Dto.BrevStatus.KLADD) }
     }
 
     @Test

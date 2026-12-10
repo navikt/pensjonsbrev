@@ -39,6 +39,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.Endr
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.LeggVedFoerstesideHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TekstvalgKontroll
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.VeksleKlarStatusHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.FrigiReservasjonHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.ReserverBrevHandler
@@ -186,6 +187,7 @@ fun Application.configureDependencies() {
         provide(SlettBrevHandler::class)
         provide(TilbakestillRedigertVedleggHandler::class)
         provide(TilbakestillBrevHandler::class)
+        provide(TekstvalgKontroll::class)
         provide(VeksleKlarStatusHandler::class)
 
         provide<PDFVedleggAppender>(PDFVedleggAppenderImpl::class)

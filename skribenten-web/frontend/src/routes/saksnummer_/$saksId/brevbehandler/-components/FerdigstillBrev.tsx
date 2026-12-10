@@ -1,7 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
 import {
-  Alert,
   BodyLong,
   BodyShort,
   Box,
@@ -17,13 +16,12 @@ import {
 import { matchQuery, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { isEqual, partition } from "lodash";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { partition } from "lodash";
+import { type FormEvent, useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-endpoints";
-import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
@@ -161,7 +159,6 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
   const { setBrevResult, sendteBrev } = useSendtBrev();
   const { setBrevListKlarTilAttestering } = useBrevInfoKlarTilAttestering();
-  const [sendError, setSendError] = useState<string>();
   const { sending, run, modalProps } = useModalSendLock();
 
   const alleBrevResult = useQuery({
@@ -211,28 +208,6 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
     const toSend = brevSending.filter((brev) => values.valgteBrevSomSkalSendes.includes(brev.id));
     if (toSend.length !== values.valgteBrevSomSkalSendes.length) return;
-    setSendError(undefined);
-    try {
-      const missing = await Promise.all(
-        toSend.map(async (brev) => {
-          if (erBrevArkivert(brev)) return false;
-          const kontroll = await kontrollerTekstvalg(queryClient, properties.sakId, brev);
-          return kontroll.harUbesvarteValg;
-        }),
-      );
-      if (missing.some(Boolean)) {
-        setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
-        return;
-      }
-    } catch {
-      setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
-      return;
-    }
-
-    if (!isEqual(values.valgteBrevSomSkalSendes, form.getValues("valgteBrevSomSkalSendes"))) {
-      setSendError("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen.");
-      return;
-    }
 
     await Promise.all(
       toSend.map(async (brevInfo) => {
@@ -355,11 +330,6 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
               ),
             })}
           </Box>
-          {sendError && (
-            <Alert size="small" variant="error">
-              {sendError}
-            </Alert>
-          )}
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-16">

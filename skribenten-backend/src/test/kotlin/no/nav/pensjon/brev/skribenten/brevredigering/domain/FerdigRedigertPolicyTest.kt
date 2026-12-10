@@ -8,8 +8,12 @@ import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.editedLetter
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.letter.v2.editedLetter as editedLetterV2
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brev.skribenten.override
 import no.nav.pensjon.brevbaker.api.model.ElementTags
+import no.nav.pensjon.brevbaker.api.model.LetterMarkupWithDataUsageImpl
+import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -155,5 +159,51 @@ class FerdigRedigertPolicyTest {
             }
         )
         assertThat(policy.erFerdigRedigert(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.DuplikatAvsnittUhaandtert, _, _>()
+    }
+
+    @Test
+    fun `bare gyldige enum-strenger regnes som besvart`() {
+        val tekstvalg = mapOf(
+            "kake" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("A"))),
+            "is" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("B")), "Velg is"),
+            "boolsk" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("JA"))),
+            "antall" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("EN"))),
+            "ukjent" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("C"))),
+            "ubrukt" to TemplateModelSpecification.FieldType.Enum(true, listOf(TemplateModelSpecification.FieldType.EnumEntry("C"))),
+        )
+        val bruk = setOf("kake", "is", "boolsk", "antall", "ukjent")
+            .map { LetterMarkupWithDataUsageImpl.PropertyImpl("Valg", it) }
+            .toSet()
+        val valg = SaksbehandlervalgMap(
+            listOf(
+                "kake" to SaksbehandlervalgVerdi.String(" "),
+                "boolsk" to SaksbehandlervalgVerdi.Boolean(false),
+                "antall" to SaksbehandlervalgVerdi.Int(1),
+                "ukjent" to SaksbehandlervalgVerdi.String("UKJENT"),
+                "ubrukt" to SaksbehandlervalgVerdi.String("C"),
+            )
+        )
+
+        assertThat(policy.harBesvartTekstvalg(valg, tekstvalg, "Valg", bruk))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg).containsExactly("kake", "Velg is", "boolsk", "antall", "ukjent")
+            }
+
+        assertThat(
+            policy.harBesvartTekstvalg(
+                SaksbehandlervalgMap(
+                    listOf(
+                        "kake" to SaksbehandlervalgVerdi.String("A"),
+                        "is" to SaksbehandlervalgVerdi.String("B"),
+                        "boolsk" to SaksbehandlervalgVerdi.String("JA"),
+                        "antall" to SaksbehandlervalgVerdi.String("EN"),
+                        "ukjent" to SaksbehandlervalgVerdi.String("C"),
+                    )
+                ),
+                tekstvalg,
+                "Valg",
+                bruk,
+            )
+        ).isSuccess()
     }
 }

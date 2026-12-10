@@ -8,7 +8,11 @@ import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.Edit.ParagraphContent.Text.Literal
 import no.nav.pensjon.brev.skribenten.letter.EditLetterVisitor
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
 import no.nav.pensjon.brevbaker.api.model.ElementTags
+import no.nav.pensjon.brevbaker.api.model.LetterMarkupWithDataUsage
+import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 
 class FerdigRedigertPolicy {
 
@@ -24,9 +28,41 @@ class FerdigRedigertPolicy {
         }
     }
 
+    /**
+     * Saksbehandler må svare på alle tekstvalg (enum-saksbehandlervalg) som brevet faktisk bruker, selv om de er nullable.
+     * Hvilke valg som brukes avhenger av saksbehandlervalg og fagsystemdata, og leses fra [dataUsage] fra en ny rendring.
+     */
+    fun harBesvartTekstvalg(
+        saksbehandlerValg: SaksbehandlervalgMap,
+        tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
+        saksbehandlerValgType: String,
+        dataUsage: Set<LetterMarkupWithDataUsage.Property>,
+    ): Outcome<Unit, IkkeFerdigRedigert.TekstvalgUbesvart> {
+        val brukteValg = dataUsage.filter { it.typeName == saksbehandlerValgType }.map { it.propertyName }.toSet()
+        val ubesvarte = ubesvarteTekstvalg(saksbehandlerValg, tekstvalg).filterKeys { it in brukteValg }
+        return if (ubesvarte.isEmpty()) {
+            success(Unit)
+        } else {
+            failure(IkkeFerdigRedigert.TekstvalgUbesvart(ubesvarte.map { (navn, felt) -> felt.displayText ?: navn }))
+        }
+    }
+
+    fun ubesvarteTekstvalg(
+        saksbehandlerValg: SaksbehandlervalgMap,
+        tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
+    ): Map<String, TemplateModelSpecification.FieldType.Enum> =
+        tekstvalg.filter { (navn, felt) ->
+            when (val verdi = saksbehandlerValg[navn]) {
+                is SaksbehandlervalgVerdi.String ->
+                    verdi.value.isBlank() || felt.values.none { it.value == verdi.value }
+                else -> true
+            }
+        }
+
     sealed interface IkkeFerdigRedigert : BrevredigeringError {
         data class FritekstFelterUredigert(val ikkeredigerteFritekstfelter: List<String>) : IkkeFerdigRedigert
         data object DuplikatAvsnittUhaandtert : IkkeFerdigRedigert
+        data class TekstvalgUbesvart(val tekstvalg: List<String>) : IkkeFerdigRedigert
     }
 
     private fun VersjonertBrev.uredigerteFritekstfelter(): List<String> = when (this) {

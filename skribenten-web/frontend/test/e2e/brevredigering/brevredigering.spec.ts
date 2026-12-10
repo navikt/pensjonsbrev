@@ -6,7 +6,7 @@ import { formatISO } from "date-fns";
 
 import { AUTOSAVE_TIMER } from "~/components/ManagedLetterEditor/autosave_timer";
 import { type OppdaterBrevRequest } from "~/types/brev";
-import { setupSakStubs } from "~test/e2e/support/helpers";
+import { setupSakStubs, tekstvalgUbesvart } from "~test/e2e/support/helpers";
 
 const fixturesDir = path.resolve("test/e2e/fixtures");
 const brevResponseEtterLagring = JSON.parse(
@@ -371,7 +371,7 @@ test.describe("Brevredigering", () => {
         let statusRequests = 0;
         await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) => {
           statusRequests += 1;
-          return route.fulfill({ json: { ...brev.info, status: { type: "Klar" } } });
+          return route.fulfill({ status: 422, json: tekstvalgUbesvart });
         });
         await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
           route.fulfill({ json: brev }),
@@ -381,9 +381,9 @@ test.describe("Brevredigering", () => {
         expect(releases).toHaveLength(1);
         const klar = page.getByRole("checkbox", { name: "Brevet er klart for sending" });
         await klar.click();
+        await expect(page.getByText(tekstvalgUbesvart.melding)).toBeVisible();
         await expect(klar).not.toBeChecked();
-        await expect(page.getByText("Du må svare på alle tekstvalg før brevet kan gjøres klart.")).toBeVisible();
-        expect(statusRequests).toBe(0);
+        expect(statusRequests).toBe(1);
         await expect(page.getByRole("button", { name: /^Send .*brev/ })).toHaveCount(0);
         return;
       }
@@ -709,6 +709,9 @@ test.describe("Brevredigering", () => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
       route.fulfill({ json: brev }),
     );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) =>
+      route.fulfill({ status: 422, json: tekstvalgUbesvart }),
+    );
 
     await page.goto("/saksnummer/123456/brev/1");
 
@@ -733,6 +736,6 @@ test.describe("Brevredigering", () => {
     await page.getByRole("button", { name: "Fortsett til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await page.getByRole("checkbox", { name: "Brevet er klart for sending" }).click();
-    await expect(page.getByText("Du må svare på alle tekstvalg før brevet kan gjøres klart.")).toBeVisible();
+    await expect(page.getByText(tekstvalgUbesvart.melding)).toBeVisible();
   });
 });
