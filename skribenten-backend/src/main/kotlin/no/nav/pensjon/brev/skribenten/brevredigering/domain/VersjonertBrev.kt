@@ -38,7 +38,7 @@ sealed interface VersjonertBrev {
     val tittel: String
 
     fun innholdEndresAv(rendret: VersjonertMarkup): Boolean
-    fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?): VersjonertBrev
+    fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?, markerFjernetFraMal: Boolean = false): VersjonertBrev
     fun oppdaterSakspartOgSignatur(rendret: VersjonertMarkup): VersjonertBrev
     fun withSignaturAttestant(attesterendeSaksbehandlerNavn: String?): VersjonertBrev
     fun withAnnenMottakerNavn(annenMottakerNavn: String?): VersjonertBrev
@@ -53,8 +53,8 @@ sealed interface VersjonertBrev {
         override fun innholdEndresAv(rendret: VersjonertMarkup) =
             brev.updateEditedLetter(rendret.asV1()).blocks.utenNyIMal() != brev.blocks.utenNyIMal()
 
-        override fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?) =
-            V1(brev.updateEditedLetter(rendret.asV1(), previousRender.asV1()))
+        override fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?, markerFjernetFraMal: Boolean) =
+            V1(brev.updateEditedLetter(rendret.asV1(), previousRender.asV1(), markerFjernetFraMal))
 
         override fun oppdaterSakspartOgSignatur(rendret: VersjonertMarkup) = V1(brev.updateSakspartOgSignatur(rendret.asV1()))
 
@@ -97,8 +97,8 @@ sealed interface VersjonertBrev {
         override fun innholdEndresAv(rendret: VersjonertMarkup) =
             brev.merge(rendret.asV2()).blocks.utenNyIMal() != brev.blocks.utenNyIMal()
 
-        override fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?) =
-            V2(brev.merge(rendret.asV2(), previousRender.asV2()))
+        override fun merge(rendret: VersjonertMarkup, previousRender: VersjonertBrev?, markerFjernetFraMal: Boolean) =
+            V2(brev.merge(rendret.asV2(), previousRender.asV2(), markerFjernetFraMal))
 
         override fun oppdaterSakspartOgSignatur(rendret: VersjonertMarkup) = V2(brev.updateSaksinformasjonOgSignatur(rendret.asV2()))
 

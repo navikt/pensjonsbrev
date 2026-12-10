@@ -290,7 +290,7 @@ class BrevredigeringEntity(id: EntityID<BrevId>) : Entity<BrevId>(id), Brevredig
 
     override fun flettMedRendretBrev(rendretBrev: VersjonertMarkup): VersjonertBrev {
         sjekkMarkupVersjon(rendretBrev.markupVersjon)
-        return redigertBrev.merge(rendretBrev, previousRender = this.rendretBrev)
+        return redigertBrev.merge(rendretBrev, previousRender = this.rendretBrev, markerFjernetFraMal = true)
     }
 
     override fun settRendretBrev(rendretBrev: VersjonertMarkup) {

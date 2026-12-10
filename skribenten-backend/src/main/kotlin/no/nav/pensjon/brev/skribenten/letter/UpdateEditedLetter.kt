@@ -16,12 +16,13 @@ class UpdateEditedLetterException(message: String) : RuntimeException(message)
  * if Sak-data has changed in pesys. Or elements (blocks/content) present in previous renders may no longer be
  * present.
  */
-fun Edit.Letter.updateEditedLetter(renderedLetter: LetterMarkup, previousRender: Edit.Letter? = null): Edit.Letter =
+fun Edit.Letter.updateEditedLetter(renderedLetter: LetterMarkup, previousRender: Edit.Letter? = null, markerFjernetFraMal: Boolean = false): Edit.Letter =
     renderedLetter.toEdit().let { rendered ->
         UpdateEditedLetter(VariableValuesUpdater(rendered)).mergeLetter(
             this,
             rendered,
             previousRender,
+            markerFjernetFraMal,
         )
     }
 
@@ -52,13 +53,13 @@ private fun mergeSignatur(edited: LetterMarkup.Signatur, rendered: LetterMarkup.
 
 class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
 
-    fun mergeLetter(edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): Edit.Letter =
+    fun mergeLetter(edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?, markerFjernetFraMal: Boolean = false): Edit.Letter =
         mergeList(null, edited.blocks, withNewInRendered(rendered.blocks, previousRender), edited.deletedBlocks, ::mergeBlock).let { merged ->
             edited.copy(
                 title = mergeTitle(edited.title, rendered.title),
                 sakspart = rendered.sakspart,
                 signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender),
+                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender.takeIf { markerFjernetFraMal }),
                 deletedBlocks = merged.deleted,
             )
         }
@@ -291,6 +292,7 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
      * Blocks that were in [previousRender] (or already marked as removed) but are absent from the fresh render are marked as
      * [removedInRenderedPending]: edited blocks kept with [missingFromRenderedPending] are re-marked, and unedited blocks
      * (dropped by the merge) are re-inserted after the block preceding them in [edited].
+     * Pass [previousRender] as null to only keep blocks already marked as removed, without marking new ones.
      */
     private fun withRemovedInRendered(merged: List<Edit.Block>, edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): List<Edit.Block> {
         val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()

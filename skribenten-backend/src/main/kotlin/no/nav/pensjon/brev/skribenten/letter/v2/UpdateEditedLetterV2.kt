@@ -11,8 +11,10 @@ import no.nav.pensjon.brev.skribenten.letter.v2.EditV2.Text
 internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUpdaterV2) {
 
     companion object {
-        fun merge(edited: EditV2.Letter, rendered: LetterMarkup, previousRender: EditV2.Letter? = null): EditV2.Letter =
-            EditV2Markup.toEdit(rendered).let { UpdateEditedLetterV2(VariableValuesUpdaterV2(it)).mergeLetter(edited, it, previousRender) }
+        fun merge(edited: EditV2.Letter, rendered: LetterMarkup, previousRender: EditV2.Letter? = null, markerFjernetFraMal: Boolean = false): EditV2.Letter =
+            EditV2Markup.toEdit(rendered).let {
+                UpdateEditedLetterV2(VariableValuesUpdaterV2(it)).mergeLetter(edited, it, previousRender, markerFjernetFraMal)
+            }
 
         fun merge(edited: EditV2.Attachment, rendered: Attachment): EditV2.Attachment =
             EditV2Markup.toEdit(rendered).let { UpdateEditedLetterV2(VariableValuesUpdaterV2(it)).mergeAttachment(edited, it) }
@@ -31,13 +33,13 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
             )
     }
 
-    private fun mergeLetter(edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?): EditV2.Letter =
+    private fun mergeLetter(edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?, markerFjernetFraMal: Boolean): EditV2.Letter =
         mergeList(null, edited.blocks, withNewInRendered(rendered.blocks, previousRender), edited.deletedBlocks, ::mergeBlock).let { merged ->
             edited.copy(
                 title = mergeTitle(edited.title, rendered.title),
                 saksinformasjon = rendered.saksinformasjon,
                 signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender),
+                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender.takeIf { markerFjernetFraMal }),
                 deletedBlocks = merged.deleted,
             )
         }
@@ -141,6 +143,7 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
      * Blocks that were in [previousRender] (or already marked as removed) but are absent from the fresh render are marked as
      * [Block.DecisionRequest.removedInRenderedPending]: edited blocks kept with [Block.DecisionRequest.missingFromRenderedPending]
      * are re-marked, and unedited blocks (dropped by the merge) are re-inserted after the block preceding them in [edited].
+     * Pass [previousRender] as null to only keep blocks already marked as removed, without marking new ones.
      */
     private fun withRemovedInRendered(merged: List<Block>, edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?): List<Block> {
         val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()

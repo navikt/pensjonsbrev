@@ -44,7 +44,8 @@ object EditV2 {
         fun withSignaturSaksbehandler(saksbehandlerNavn: String): Letter =
             copy(signatur = signatur.copy(saksbehandlerNavn = saksbehandlerNavn))
 
-        fun merge(rendered: LetterMarkup, previousRender: Letter? = null): Letter = UpdateEditedLetterV2.merge(this, rendered, previousRender)
+        fun merge(rendered: LetterMarkup, previousRender: Letter? = null, markerFjernetFraMal: Boolean = false): Letter =
+            UpdateEditedLetterV2.merge(this, rendered, previousRender, markerFjernetFraMal)
 
         fun updateSaksinformasjonOgSignatur(rendered: LetterMarkup): Letter =
             UpdateEditedLetterV2.updateSaksinformasjonOgSignatur(this, rendered)

@@ -1257,7 +1257,7 @@ class UpdateEditedLetterV2Test {
             paragraph(id = 2, decision = newInRendered) { literal(id = 21, text = "Andre") }
         }
 
-        assertEquals(expected, edited.merge(next, previousRender = previous))
+        assertEquals(expected, edited.merge(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test
@@ -1293,7 +1293,7 @@ class UpdateEditedLetterV2Test {
             paragraph(id = 2) { literal(id = 21, text = "Andre") }
         }
 
-        assertEquals(expected, edited.merge(next, previousRender = previous))
+        assertEquals(expected, edited.merge(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test
@@ -1315,7 +1315,30 @@ class UpdateEditedLetterV2Test {
             paragraph(id = 3) { literal(id = 31, text = "Tredje") }
         }
 
-        assertEquals(expected, previous.merge(next, previousRender = previous))
+        assertEquals(expected, previous.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `blocks removed from template are not marked REMOVED_IN_RENDERED unless requested`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "Første")),
+                paragraph(2, literal(21, "Andre")),
+                paragraph(3, literal(31, "Tredje")),
+            )
+        )
+        val next = letter(paragraph(3, literal(31, "Tredje")))
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første", editedText = "Redigert") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+        val expected = editedLetter {
+            paragraph(id = 1, decision = pendingMissingFromRendered) { literal(id = 11, text = "Første", editedText = "Redigert") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+
+        assertEquals(expected, edited.merge(next, previousRender = previous))
     }
 
     @Test
@@ -1371,7 +1394,7 @@ class UpdateEditedLetterV2Test {
         val next = letter(paragraph(2, literal(21, "Andre")))
         val edited = previous.copy(blocks = previous.blocks.drop(1), deletedBlocks = listOf(1))
 
-        assertEquals(EditV2.Letter.from(next), edited.merge(next, previousRender = previous))
+        assertEquals(EditV2.Letter.from(next), edited.merge(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test

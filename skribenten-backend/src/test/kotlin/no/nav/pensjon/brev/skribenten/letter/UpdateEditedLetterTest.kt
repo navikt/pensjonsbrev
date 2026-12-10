@@ -531,7 +531,7 @@ class UpdateRenderedLetterTest {
             paragraph(id = 2, decision = newInRendered) { literal(id = 21, text = "Andre") }
         }
 
-        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous))
+        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test
@@ -565,7 +565,7 @@ class UpdateRenderedLetterTest {
             paragraph(id = 2) { literal(id = 21, text = "Andre") }
         }
 
-        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous))
+        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test
@@ -585,7 +585,28 @@ class UpdateRenderedLetterTest {
             paragraph(id = 3) { literal(id = 31, text = "Tredje") }
         }
 
-        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous))
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `blocks removed from template are not marked REMOVED_IN_RENDERED unless requested`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "Første"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))),
+            ParagraphImpl(3, true, listOf(LiteralImpl(31, "Tredje"))),
+        ).toEdit()
+        val next = letter(ParagraphImpl(3, true, listOf(LiteralImpl(31, "Tredje"))))
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "Første", editedText = "Redigert") }
+            paragraph(id = 2) { literal(id = 21, text = "Andre") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+        val expected = editedLetter {
+            paragraph(id = 1, decision = pendingMissingFromRendered) { literal(id = 11, text = "Første", editedText = "Redigert") }
+            paragraph(id = 3) { literal(id = 31, text = "Tredje") }
+        }
+
+        assertEquals(expected, edited.updateEditedLetter(next, previousRender = previous))
     }
 
     @Test
@@ -639,7 +660,7 @@ class UpdateRenderedLetterTest {
         val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))))
         val edited = previous.copy(blocks = previous.blocks.drop(1), deletedBlocks = listOf(1))
 
-        assertEquals(next.toEdit(), edited.updateEditedLetter(next, previousRender = previous))
+        assertEquals(next.toEdit(), edited.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
     }
 
     @Test
