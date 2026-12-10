@@ -2,6 +2,7 @@ import { type BrowserContext, expect, type Locator, type Page, test } from "@pla
 
 import { type EditedLetter, ElementTags, FontType, ListType, type LiteralValue } from "~/types/brevbakerTypes";
 import { baseSakspart, baseSignatur, editorInfo } from "~test/e2e/support/editorFixtures";
+import { selectEditorRange } from "~test/e2e/support/editorSelection";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { brevResponse, editedLetter } from "~test/support/brevFixtures";
 import {
@@ -838,7 +839,6 @@ test.describe("LetterEditor copy and paste within the editor", () => {
   });
 
   test("a heading and a paragraph with bold text keep their structure and formatting", async ({ page }) => {
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await setupBrevRoute(
       page,
       makeBrevResponse(
@@ -853,18 +853,20 @@ test.describe("LetterEditor copy and paste within the editor", () => {
     );
     await navigateToEditor(page);
 
-    await page.evaluate(() => {
-      const literals = document.querySelectorAll(".editor-surface > :not(.letter-title) [data-literal-index]");
-      const range = document.createRange();
-      range.setStart(literals[0].firstChild!, 0);
-      range.setEnd(literals[3].firstChild!, 1);
-      globalThis.getSelection()!.removeAllRanges();
-      globalThis.getSelection()!.addRange(range);
+    await selectEditorRange(page, ["Knirkende stoler i rom 4A", 0], [".", 1]);
+    const editor = page.getByRole("textbox", { name: "Brevinnhold" });
+    // Keep clipboard data local to this test while exercising both editor handlers.
+    const clipboard = await editor.evaluateHandle((root) => {
+      const clipboardData = new DataTransfer();
+      root.dispatchEvent(new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData }));
+      return clipboardData;
     });
-    await page.keyboard.press("ControlOrMeta+c");
 
     await page.locator(".editor-surface > .PARAGRAPH").nth(1).locator(":scope > [data-literal-index]").click();
-    await page.keyboard.press("ControlOrMeta+v");
+    await editor.evaluate((root, clipboardData) => {
+      root.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+    }, clipboard);
+    await clipboard.dispose();
 
     const pastedHeading = page.locator(".editor-surface > .TITLE2").nth(1);
     await expect(pastedHeading).toHaveText("Knirkende stoler i rom 4A");

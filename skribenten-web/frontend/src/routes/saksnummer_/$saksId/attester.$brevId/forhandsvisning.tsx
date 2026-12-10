@@ -8,10 +8,12 @@ import { useState } from "react";
 import { attesteringBrevKeys, getBrevAttestering } from "~/api/brev-queries";
 import { hentPdfForAttestering, sendBrev } from "~/api/sak-api-endpoints";
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
+import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { distribusjonstypeTilText } from "~/components/kvitterteBrev/KvitterteBrevUtils";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
+import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevResponse, type BrevResponse } from "~/types/brev";
 import { trackEvent } from "~/utils/innblikk";
 
@@ -198,6 +200,8 @@ const SendBrevModal = (props: {
   const navigate = useNavigate({ from: Route.fullPath });
 
   const queryClient = useQueryClient();
+  const [sendError, setSendError] = useState<string>();
+  const { sending, run, modalProps } = useModalSendLock();
 
   const cachedBrevData = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
 
@@ -212,6 +216,7 @@ const SendBrevModal = (props: {
         spraak: cachedBrevData?.info.spraak,
         type: "attestering",
       });
+
       setBrevResult(props.brevId, {
         status: "success",
         brevInfo: cachedBrevData!.info,
@@ -238,6 +243,45 @@ const SendBrevModal = (props: {
       });
     },
   });
+  const onSend = () =>
+    run(async () => {
+      if (!cachedBrevData || props.pdfStatus !== "ready") return;
+      setSendError(undefined);
+      try {
+        const kontroll = await kontrollerTekstvalg(queryClient, props.saksId, cachedBrevData.info, cachedBrevData);
+        if (kontroll.redigertBrevHash !== cachedBrevData.redigertBrevHash) {
+          await queryClient.invalidateQueries({
+            queryKey: attesteringBrevKeys.id(Number(props.brevId)),
+            exact: true,
+          });
+          setSendError("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.");
+          return;
+        }
+        if (kontroll.harUbesvarteValg) {
+          setSendError("Brevet mangler svar på tekstvalg. Be saksbehandler fylle dem ut før brevet sendes.");
+          return;
+        }
+      } catch {
+        setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+        return;
+      }
+
+      // The letter or its PDF may have changed while the choices were being checked.
+      const currentBrev = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
+      const pdf = queryClient.getQueryState(
+        hentPdfForAttestering.queryKey(Number(props.brevId), currentBrev?.redigertBrevHash),
+      );
+      if (
+        currentBrev?.redigertBrevHash !== cachedBrevData.redigertBrevHash ||
+        pdf?.fetchStatus !== "idle" ||
+        pdf.status !== "success" ||
+        pdf.data == null
+      ) {
+        setSendError("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.");
+        return;
+      }
+      await sendBrevMutation.mutateAsync().catch(() => undefined);
+    });
   if (!cachedBrevData) {
     return (
       <Modal
@@ -261,7 +305,8 @@ const SendBrevModal = (props: {
   }
   return (
     <Modal
-      header={{ heading: "Vil du sende brevet?", size: "small" }}
+      header={{ heading: "Vil du sende brevet?", closeButton: !sending, size: "small" }}
+      {...modalProps}
       onClose={props.onClose}
       open={props.åpen}
       portal
@@ -270,16 +315,21 @@ const SendBrevModal = (props: {
     >
       <Modal.Body>
         <BodyShort>Du kan ikke angre denne handlingen.</BodyShort>
+        {sendError && (
+          <Alert size="small" variant="error">
+            {sendError}
+          </Alert>
+        )}
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
+          <Button disabled={sending} onClick={props.onClose} size="small" type="button" variant="tertiary">
             Avbryt
           </Button>
           <Button
             disabled={props.pdfStatus !== "ready"}
-            loading={sendBrevMutation.isPending || props.pdfStatus === "fetching"}
-            onClick={() => sendBrevMutation.mutate()}
+            loading={sending || props.pdfStatus === "fetching"}
+            onClick={onSend}
             size="small"
             type="button"
           >

@@ -13,30 +13,23 @@
       }
     },
     "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg": {
-      "mottattSoeknad": {
-        "type": "scalar",
-        "nullable": false,
-        "kind": "DATE"
-      },
       "ytelse": {
         "type": "scalar",
-        "nullable": false,
-        "kind": "STRING"
+        "nullable": true,
+        "kind": "STRING",
+        "displayText": "Ytelse"
       },
       "land": {
         "type": "scalar",
         "nullable": true,
-        "kind": "STRING"
-      },
-      "inkluderVenterSvarAFP": {
-        "type": "object",
-        "nullable": true,
-        "typeName": "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg.InkluderVenterSvarAFP"
+        "kind": "STRING",
+        "displayText": "Land"
       },
       "svartidUker": {
         "type": "scalar",
-        "nullable": false,
-        "kind": "NUMBER"
+        "nullable": true,
+        "kind": "NUMBER",
+        "displayText": "Svartid uker"
       },
       "ettEllerIngenAvMangeAlternativer": {
         "type": "enum",
@@ -62,19 +55,7 @@
         ]
       }
     },
-    "no.nav.pensjon.brev.api.model.maler.EmptyBrevdata": {},
-    "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto.SaksbehandlerValg.InkluderVenterSvarAFP": {
-      "uttakAlderspensjonProsent": {
-        "type": "scalar",
-        "nullable": false,
-        "kind": "NUMBER"
-      },
-      "uttaksDato": {
-        "type": "scalar",
-        "nullable": false,
-        "kind": "DATE"
-      }
-    }
+    "no.nav.pensjon.brev.api.model.maler.EmptyBrevdata": {}
   },
   "letterModelTypeName": "no.nav.pensjon.brev.api.model.maler.redigerbar.InformasjonOmSaksbehandlingstidDto"
 }

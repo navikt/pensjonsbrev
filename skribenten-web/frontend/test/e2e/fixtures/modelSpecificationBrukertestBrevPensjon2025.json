@@ -17,7 +17,7 @@
     "no.nav.pensjon.brev.api.model.maler.EmptyBrevdata": {},
     "no.nav.pensjon.brev.api.model.maler.redigerbar.BrukerTestBrevDto.SaksbehandlerValg": {
       "utsiktenFraKontoret": {
-        "nullable": false,
+        "nullable": true,
         "values": [
           {
             "value": "MOT_PARKERINGSPLASSEN",
@@ -29,7 +29,7 @@
         "type": "enum"
       },
       "denBesteKaken": {
-        "nullable": false,
+        "nullable": true,
         "values": [
           { "value": "RULLEKAKE", "displayText": "Rullekake" },
           { "value": "KAKENERLOEGN", "displayText": "Kaken er en løgn" },
@@ -40,13 +40,13 @@
         "type": "enum"
       },
       "kaffemaskinensTilgjengelighet": {
-        "nullable": false,
+        "nullable": true,
         "kind": "BOOLEAN",
         "displayText": "Kaffemaskinens tilgjengelighet",
         "type": "scalar"
       },
       "kontorplantenTorlill": {
-        "nullable": false,
+        "nullable": true,
         "kind": "BOOLEAN",
         "displayText": "Kontorplanten TorLill",
         "type": "scalar"

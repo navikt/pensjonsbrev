@@ -7,8 +7,8 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 
 import { createBrev, getBrev } from "~/api/brev-queries";
 import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
+import { SaksbehandlerValgStandardverdier } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { ApiError } from "~/components/ApiError";
-import BrevmalAlternativer from "~/components/brevmalAlternativer/BrevmalAlternativer";
 import { Divider } from "~/components/Divider";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
@@ -248,7 +248,7 @@ const BrevmalBrevbaker = (props: {
             </VStack>
             <SelectEnhet />
             <SelectLanguage preferredLanguage={props.preferredLanguage} sorterteSpråk={props.displayLanguages} />
-            <BrevmalAlternativer brevkode={props.letterTemplate.id} onlyShowRequired />
+            <SaksbehandlerValgStandardverdier brevkode={props.letterTemplate.id} />
           </VStack>
         </BrevmalFormWrapper>
 

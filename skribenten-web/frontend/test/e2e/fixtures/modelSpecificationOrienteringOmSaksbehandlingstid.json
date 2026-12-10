@@ -13,15 +13,11 @@
       }
     },
     "no.nav.pensjon.brev.api.model.maler.redigerbar.OrienteringOmSaksbehandlingstidDto.SaksbehandlerValg": {
-      "mottattSøknad": {
-        "type": "scalar",
-        "nullable": false,
-        "kind": "DATE"
-      },
       "søknadOversendesTilUtlandet": {
         "type": "scalar",
-        "nullable": false,
-        "kind": "BOOLEAN"
+        "nullable": true,
+        "kind": "BOOLEAN",
+        "displayText": "Søknaden oversendes til utlandet"
       }
     },
     "no.nav.pensjon.brev.api.model.maler.EmptyBrevdata": {}

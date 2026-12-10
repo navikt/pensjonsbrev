@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { useModelSpecification } from "~/api/brev-queries";
+import { ApiError } from "~/components/ApiError";
 import { type FieldType, type LetterModelSpecification, type PropertyUsage } from "~/types/brevbakerTypes";
 
-import { FieldEditor } from "./components/ObjectEditor";
-import { isBooleanField, isFieldNullableOrBoolean } from "./components/utils";
+import { EnumEditor } from "./components/EnumEditor";
+import { ScalarEditor } from "./components/ScalarEditor";
+import { type EditableField, isBooleanField, isEditableField } from "./components/utils";
 
 export const useModelSpecificationForm = (brevkode: string) => {
   const brevKodeSpecification = useModelSpecification(brevkode, (s) => s);
@@ -55,7 +57,7 @@ export const filterModelSpecificationByPropertyUsage = (
   return Object.fromEntries(Object.entries(specification).filter(([field]) => relevantFields.has(field)));
 };
 
-export const usePartitionedModelSpecification = (brevkode: string, propertyUsage?: PropertyUsage[]) => {
+export const useEditableModelSpecification = (brevkode: string, propertyUsage?: PropertyUsage[]) => {
   const { status, specification, error, saksbehandlerValgType } = useModelSpecificationForm(brevkode);
 
   const filteredSpecification = useMemo(
@@ -63,100 +65,70 @@ export const usePartitionedModelSpecification = (brevkode: string, propertyUsage
     [specification, propertyUsage, saksbehandlerValgType],
   );
 
-  const [optionalFields, requiredFields] = filteredSpecification
-    ? partition(Object.entries(filteredSpecification), (spec) => isFieldNullableOrBoolean(spec[1]))
-    : [[], []];
-  return { status, optionalFields, requiredFields, error };
+  const fields = Object.entries(filteredSpecification ?? {}).filter((entry): entry is [string, EditableField] =>
+    isEditableField(entry[1]),
+  );
+  return { status, fields, error };
 };
 
-export const createFormElementsFromSpecification = (args: {
-  specificationFormElements: {
-    optionalFields: [string, FieldType][];
-    requiredFields: [string, FieldType][];
-  };
-  brevkode: string;
-  submitOnChange?: () => void;
-  readOnly?: boolean;
-}) => {
-  const optionalFields = args.specificationFormElements.optionalFields.map(([field, fieldType]) => ({
-    field: field,
-    fieldType: fieldType,
-    element: (
-      <FieldEditor
-        brevkode={args.brevkode}
-        field={field}
-        fieldType={fieldType}
-        key={field}
-        prependedName="saksbehandlerValg"
-        readOnly={args.readOnly}
-        submitOnChange={args.readOnly ? undefined : args.submitOnChange}
-      />
-    ),
-  }));
+export const orderFieldsForEditing = (fields: [string, EditableField][]) => {
+  const [enums, others] = partition(fields, ([, field]) => field.type === "enum");
+  return [...enums, ...others];
+};
 
-  const requiredFields = args.specificationFormElements.requiredFields.map(([field, fieldType]) => ({
-    field: field,
-    fieldType: fieldType,
-    element: (
-      <FieldEditor
-        brevkode={args.brevkode}
-        field={field}
-        fieldType={fieldType}
-        key={field}
-        prependedName="saksbehandlerValg"
-        readOnly={args.readOnly}
-        submitOnChange={args.readOnly ? undefined : args.submitOnChange}
-      />
-    ),
-  }));
+/**
+ * Brevvelgeren viser ingen saksbehandlervalg, men sender false som standardverdi for bryterne.
+ */
+export const SaksbehandlerValgStandardverdier = (props: { brevkode: string }) => {
+  const { register } = useFormContext();
+  const { status, fields, error } = useEditableModelSpecification(props.brevkode);
 
-  return {
-    optionalFields,
-    requiredFields,
-  };
+  if (status === "error") {
+    return <ApiError error={error} title="Feil oppstod ved henting av alternativer for brevmal" />;
+  }
+
+  for (const [field, fieldType] of fields) {
+    if (isBooleanField(fieldType)) {
+      register(`saksbehandlerValg.${field}`, { value: false });
+    }
+  }
+  return null;
 };
 
 export const SaksbehandlerValgModelEditor = (props: {
-  brevkode: string;
-  specificationFormElements: {
-    optionalFields: [string, FieldType][];
-    requiredFields: [string, FieldType][];
-  };
-  fieldsToRender: "required" | "optional";
+  fields: [string, EditableField][];
   submitOnChange?: () => void;
   readOnly?: boolean;
 }) => {
-  const { register } = useFormContext();
-  const fieldsWithElements = createFormElementsFromSpecification({
-    specificationFormElements: props.specificationFormElements,
-    brevkode: props.brevkode,
-    submitOnChange: props.submitOnChange,
-    readOnly: props.readOnly,
-  });
-
-  if (props.fieldsToRender === "required") {
-    /**
-     * Boolean felter har spesialbehandling. De er (nesten) alltid non-nullable og er flagg som styrer tekstvalg i malene
-     * som regnes som utenfor normen. Vi ønsker derfor ikke å vise dem i Brevvelger, da det ikke er særlig relevant der.
-     *
-     * Siden disse feltene er non-nullable så betyr det at vi må sende med en verdi for dem i Saksbehandlervalg-objektet,
-     * og derfor må de registreres i form-et med false som verdi.
-     */
-    for (const field of fieldsWithElements.optionalFields) {
-      if (isBooleanField(field.fieldType)) {
-        register(`saksbehandlerValg.${field.field}`, { value: false });
-      }
-    }
-  }
+  const submitOnChange = props.readOnly ? undefined : props.submitOnChange;
 
   return (
     <VStack gap="space-20" marginBlock="space-0 space-20">
-      {fieldsWithElements[`${props.fieldsToRender}Fields`].map((field) => field.element)}
+      {orderFieldsForEditing(props.fields).map(([field, fieldType]) => {
+        const fieldName = `saksbehandlerValg.${field}`;
+        return fieldType.type === "enum" ? (
+          <EnumEditor
+            fieldName={fieldName}
+            key={field}
+            readOnly={props.readOnly}
+            spec={fieldType}
+            submitOnChange={submitOnChange}
+          />
+        ) : (
+          <ScalarEditor
+            fieldName={fieldName}
+            fieldType={fieldType}
+            key={field}
+            readOnly={props.readOnly}
+            submitOnChange={submitOnChange}
+          />
+        );
+      })}
     </VStack>
   );
 };
 
-function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
+export function findSaksbehandlerValgTypeName(modelSpecification: LetterModelSpecification): string | null {
   const brevModel = modelSpecification?.letterModelTypeName
     ? modelSpecification.types[modelSpecification.letterModelTypeName]
     : null;

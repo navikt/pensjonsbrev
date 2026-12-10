@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
 import {
+  Alert,
   BodyLong,
   BodyShort,
   Box,
@@ -16,13 +17,15 @@ import {
 import { matchQuery, useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
-import { partition } from "lodash";
-import { useEffect, useMemo } from "react";
+import { isEqual, partition } from "lodash";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-endpoints";
+import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
+import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevKlarTilAttestering } from "~/utils/brevUtils";
 import { queryFold } from "~/utils/tanstackUtils";
@@ -158,6 +161,8 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
   const { setBrevResult, sendteBrev } = useSendtBrev();
   const { setBrevListKlarTilAttestering } = useBrevInfoKlarTilAttestering();
+  const [sendError, setSendError] = useState<string>();
+  const { sending, run, modalProps } = useModalSendLock();
 
   const alleBrevResult = useQuery({
     queryKey: hentAlleBrevInfoForSak.queryKey(properties.sakId),
@@ -204,7 +209,30 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
       return;
     }
 
-    const toSend = values.valgteBrevSomSkalSendes.map((id) => brevSending.find((brev) => brev.id === id)!);
+    const toSend = brevSending.filter((brev) => values.valgteBrevSomSkalSendes.includes(brev.id));
+    if (toSend.length !== values.valgteBrevSomSkalSendes.length) return;
+    setSendError(undefined);
+    try {
+      const missing = await Promise.all(
+        toSend.map(async (brev) => {
+          if (erBrevArkivert(brev)) return false;
+          const kontroll = await kontrollerTekstvalg(queryClient, properties.sakId, brev);
+          return kontroll.harUbesvarteValg;
+        }),
+      );
+      if (missing.some(Boolean)) {
+        setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
+        return;
+      }
+    } catch {
+      setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+      return;
+    }
+
+    if (!isEqual(values.valgteBrevSomSkalSendes, form.getValues("valgteBrevSomSkalSendes"))) {
+      setSendError("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen.");
+      return;
+    }
 
     await Promise.all(
       toSend.map(async (brevInfo) => {
@@ -250,19 +278,26 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     });
   };
 
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void run(() => form.handleSubmit(onSendValgteBrev)(event));
+  };
+
   return (
     <Modal
       header={{
         heading: "Vil du ferdigstille, og sende disse brevene?",
+        closeButton: !sending,
         size: "small",
       }}
+      {...modalProps}
       onClose={properties.onClose}
       open={properties.åpen}
       portal
       size="small"
       width={600}
     >
-      <form onSubmit={form.handleSubmit(onSendValgteBrev)}>
+      <form onSubmit={onSubmit}>
         <Modal.Body>
           <Box marginBlock="space-0 space-16">
             {queryFold({
@@ -284,6 +319,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
                         render={({ field, fieldState }) => (
                           <CheckboxGroup
                             data-testid="ferdigstillbrev-valgte-brev"
+                            disabled={sending}
                             error={fieldState.error?.message}
                             hideLegend
                             legend="Velg brev som skal sendes"
@@ -319,14 +355,19 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
               ),
             })}
           </Box>
+          {sendError && (
+            <Alert size="small" variant="error">
+              {sendError}
+            </Alert>
+          )}
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-16">
-            <Button onClick={properties.onClose} size="small" type="button" variant="tertiary">
+            <Button disabled={sending} onClick={properties.onClose} size="small" type="button" variant="tertiary">
               Avbryt
             </Button>
 
-            <Button loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending} size="small" type="submit">
+            <Button loading={antallPdfSomHentes > 0 || sending} size="small" type="submit">
               Ja, send valgte brev
             </Button>
           </HStack>

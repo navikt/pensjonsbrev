@@ -220,9 +220,9 @@
   },
   "redigertBrevHash": "6ec343b903f4c46c902027608968abd6c3494dabb94977639a02c7a297df5ece",
   "saksbehandlerValg": {
-    "mottattSoeknad": "2024-07-24",
     "ytelse": "alderspensjon",
     "land": "Spania",
-    "svartidUker": "10"
+    "svartidUker": "10",
+    "ettEllerIngenAvMangeAlternativer": "KAKENERLOEGN"
   }
 }

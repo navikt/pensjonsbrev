@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { type EditableField } from "~/Brevredigering/ModelEditor/components/utils";
 import {
   extractRelevantSaksbehandlerValgFields,
   filterModelSpecificationByPropertyUsage,
+  orderFieldsForEditing,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { type FieldType, type PropertyUsage } from "~/types/brevbakerTypes";
 
@@ -35,6 +37,26 @@ describe("extractRelevantSaksbehandlerValgFields", () => {
     );
 
     expect(Array.from(result)).toEqual(["infoOmstillingsstoenad", "gjenlevendeHarBarnUnder18MedAvdoed"]);
+  });
+
+  describe("orderFieldsForEditing", () => {
+    it("places enum choices first while retaining template order within each group", () => {
+      const fields: [string, EditableField][] = [
+        ["toggle", { type: "scalar", kind: "BOOLEAN", nullable: true }],
+        ["text", { type: "scalar", kind: "STRING", nullable: true }],
+        ["firstEnum", { type: "enum", nullable: true, values: [] }],
+        ["number", { type: "scalar", kind: "NUMBER", nullable: true }],
+        ["secondEnum", { type: "enum", nullable: true, values: [] }],
+      ];
+
+      expect(orderFieldsForEditing(fields).map(([name]) => name)).toEqual([
+        "firstEnum",
+        "secondEnum",
+        "toggle",
+        "text",
+        "number",
+      ]);
+    });
   });
 
   it("returns an empty set when the SaksbehandlerValg type is missing", () => {

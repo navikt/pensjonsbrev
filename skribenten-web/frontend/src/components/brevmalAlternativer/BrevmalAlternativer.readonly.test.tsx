@@ -16,7 +16,7 @@ const specification = {
     },
     [SAKSBEHANDLER_VALG_TYPE]: {
       enTekst: { type: "scalar", nullable: true, kind: "STRING", displayText: "En tekst" },
-      etFlagg: { type: "scalar", nullable: false, kind: "BOOLEAN", displayText: "Et flagg" },
+      etFlagg: { type: "scalar", nullable: true, kind: "BOOLEAN", displayText: "Et flagg" },
     },
   },
 } as unknown as LetterModelSpecification;
