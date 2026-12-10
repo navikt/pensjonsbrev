@@ -4,6 +4,20 @@ internal object ListAlignmentV2 {
 
     data class Aligned<E>(val remainingRendered: List<E>, val deleted: List<Int>)
 
+    fun matchedOccurrenceIndices(source: List<EditV2.Identifiable>, target: List<EditV2.Identifiable>): Set<Int> {
+        val matched = matchedRenderedIndices(source, target).toMutableSet()
+        val remaining = source.mapNotNull { it.id }.groupingBy { it }.eachCount().toMutableMap()
+        matched.forEach { index -> target[index].id?.let { id -> remaining[id] = remaining.getValue(id) - 1 } }
+        target.forEachIndexed { index, element ->
+            val id = element.id
+            if (index !in matched && id != null && (remaining[id] ?: 0) > 0) {
+                matched.add(index)
+                remaining[id] = remaining.getValue(id) - 1
+            }
+        }
+        return matched
+    }
+
     fun <E : EditV2.Identifiable> align(edited: List<EditV2.Identifiable>, rendered: List<E>, deleted: List<Int>): Aligned<E> {
         if (deleted.isEmpty()) return Aligned(rendered.filter { it.id != null }, emptyList())
 

@@ -4,6 +4,20 @@ internal object ListAlignment {
 
     data class Aligned<E>(val remainingRendered: List<E>, val deleted: List<Int>)
 
+    fun matchedOccurrenceIndices(source: List<Edit.Identifiable>, target: List<Edit.Identifiable>): Set<Int> {
+        val matched = matchedRenderedIndices(source, target).toMutableSet()
+        val remaining = source.mapNotNull { it.id }.groupingBy { it }.eachCount().toMutableMap()
+        matched.forEach { index -> target[index].id?.let { id -> remaining[id] = remaining.getValue(id) - 1 } }
+        target.forEachIndexed { index, element ->
+            val id = element.id
+            if (index !in matched && id != null && (remaining[id] ?: 0) > 0) {
+                matched.add(index)
+                remaining[id] = remaining.getValue(id) - 1
+            }
+        }
+        return matched
+    }
+
     /**
      * Aligns [edited] with [rendered] once and returns both the rendered elements that should be merged
      * (see [withoutDeleted]) and the deletion markers that are still relevant (see [prunedDeleted]).

@@ -147,16 +147,9 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
      */
     private fun withNewInRendered(rendered: List<Block>, previousRender: EditV2.Letter?): List<Block> {
         if (previousRender == null) return rendered
-        val matchedIndices = ListAlignmentV2.matchedRenderedIndices(previousRender.blocks, rendered)
-        val remainingOccurrences = previousRender.blocks.mapNotNull { it.id }.groupingBy { it }.eachCount().toMutableMap()
-        matchedIndices.forEach { index -> rendered[index].id?.let { id -> remainingOccurrences[id] = remainingOccurrences.getValue(id) - 1 } }
-
+        val matchedIndices = ListAlignmentV2.matchedOccurrenceIndices(previousRender.blocks, rendered)
         return rendered.mapIndexed { index, block ->
-            val id = block.id
-            if (id == null || index in matchedIndices) return@mapIndexed block
-            val remaining = remainingOccurrences[id] ?: 0
-            if (remaining > 0) {
-                remainingOccurrences[id] = remaining - 1
+            if (block.id == null || index in matchedIndices) {
                 block
             } else {
                 block.withDecision(Block.DecisionRequest.newInRenderedPending)

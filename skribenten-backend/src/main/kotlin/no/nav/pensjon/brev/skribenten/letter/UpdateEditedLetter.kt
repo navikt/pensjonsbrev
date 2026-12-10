@@ -279,16 +279,9 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
      */
     private fun withNewInRendered(rendered: List<Edit.Block>, previousRender: Edit.Letter?): List<Edit.Block> {
         if (previousRender == null) return rendered
-        val matchedIndices = ListAlignment.matchedRenderedIndices(previousRender.blocks, rendered)
-        val remainingOccurrences = previousRender.blocks.mapNotNull { it.id }.groupingBy { it }.eachCount().toMutableMap()
-        matchedIndices.forEach { index -> rendered[index].id?.let { id -> remainingOccurrences[id] = remainingOccurrences.getValue(id) - 1 } }
-
+        val matchedIndices = ListAlignment.matchedOccurrenceIndices(previousRender.blocks, rendered)
         return rendered.mapIndexed { index, block ->
-            val id = block.id
-            if (id == null || index in matchedIndices) return@mapIndexed block
-            val remaining = remainingOccurrences[id] ?: 0
-            if (remaining > 0) {
-                remainingOccurrences[id] = remaining - 1
+            if (block.id == null || index in matchedIndices) {
                 block
             } else {
                 withDecision(block, DecisionRequest(DecisionRequest.Type.NEW_IN_RENDERED, DecisionRequest.Decision.PENDING))
