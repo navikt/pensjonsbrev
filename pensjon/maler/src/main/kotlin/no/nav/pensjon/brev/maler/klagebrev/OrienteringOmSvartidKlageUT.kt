@@ -14,7 +14,6 @@ import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
 import no.nav.pensjon.brev.template.Language
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
-import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
@@ -40,7 +39,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
             brevtype = LetterMetadata.Brevtype.INFORMASJONSBREV,
         )
     ) {
-        val orienteringOmSvartid = saksbehandlervalg("orienteringOmSvartid", "Velg brev Orientering om svartid:").enum<OrienteringOmSvartid>()
+        val orienteringOmSvartid = saksbehandlervalg("orienteringOmSvartid", "Orientering om svartid:").enum<OrienteringOmSvartid>()
         val saksinnsyn = saksbehandlervalg("saksinnsyn", "Saksinnsyn og NKS har ikke sendt ut dokumenter ennå").bool()
 
 
@@ -76,14 +75,13 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
                 title1 { text(bokmal { +"Behandlingstid" }) }
                 paragraph {
                     text(bokmal {
-                        +"Saksbehandlingstiden hos Nav arbeid og ytelser er inntil 4 måneder. "
-                        +"Dersom vi ikke finner grunnlag for å gjøre om vedtaket vårt, vil vi sende kravet ditt om omgjøring over til $NAV_KLAGEINSTANS for videre behandling. "
+                        +"Saksbehandlingstiden hos Nav arbeid og ytelser er inntil 10 måneder. "
                         +"Hvis saken din ikke er ferdigbehandlet av oss i løpet av denne tiden, vil du få nærmere beskjed."
                     })
                 }
             }
 
-            showIf(saksinnsyn.equalTo(true)) {
+            showIf(saksinnsyn) {
                 title1 { text(bokmal { +"Saksinnsyn" }) }
                 paragraph {
                     text(bokmal {
@@ -114,7 +112,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
     }
 
     enum class OrienteringOmSvartid(override val displayText: String) : SaksbehandlerValgEnum {
-        Klage("Orientering om svartid - klage"),
-        Omgjoering("Orientering om svartid - krav om omgjøring")
+        Klage("Klage"),
+        Omgjoering("Krav om omgjøring")
     }
 }
