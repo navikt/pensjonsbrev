@@ -113,6 +113,7 @@ object UfoereTemplates : AllTemplates {
         OpphorUforetrygd,
         BrevFraNav,
         OrienteringOmMuligRettTilBarnetillegg,
+        EndringAvBunnfradrag,
     )
 
     override fun hentAlltidValgbareVedlegg(): Set<AlltidValgbartVedlegg<*>> = setOf(
