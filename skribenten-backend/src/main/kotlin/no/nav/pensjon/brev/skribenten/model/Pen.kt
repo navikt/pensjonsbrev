@@ -189,7 +189,9 @@ object Pen {
         "FRITEKSTBREV" to "Fritekstbrev",
         "INFORMASJONSBREV" to "Informasjonsbrev",
         "INNHENTE_OPPLYSNINGER" to "Innhente opplysninger",
-        "KLAGE_OG_ANKE" to "Klage og anke",
+        // TODO: Fjern KLAGE_OG_ANKE når både skribenten-backend og brevbaker er deployet med KLAGE_OG_OMGJOERING
+        "KLAGE_OG_ANKE" to "Klage og omgjøring",
+        "KLAGE_OG_OMGJOERING" to "Klage og omgjøring",
         "LEVEATTEST" to "Leveattest",
         "LOVENDRINGER" to "Lovendringer",
         "OMSORGSOPPTJENING" to "Omsorgsopptjening",
