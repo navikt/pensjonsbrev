@@ -43,8 +43,7 @@ object KlageUtsattKlagefristUT : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
                     bokmal {
                         +"Vi viser til forespørsel om utsatt klagefrist, "
                         +"og gjør oppmerksom på at klagefristen i utgangspunktet fortsatt er seks uker selv om det er levert foreløpig klage. "
-                        +"Vi viser til folketrygdloven § 21-12 femte ledd jf forvaltningsloven paragraf 29, "
-                        +"§30 og 31 om regler for beregning av klagefristen, fristavbrudd og forlengelse av klagefristen."
+                        +"Vi viser til folketrygdloven § 21-12 femte ledd jfr. forvaltningsloven §§ 29, 30 og 31 om regler for beregning av klagefristen, fristavbrudd og forlengelse av klagefristen."
                     }
                 )
             }
