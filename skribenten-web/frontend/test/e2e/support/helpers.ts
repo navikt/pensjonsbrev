@@ -122,3 +122,9 @@ export async function setupSakStubs(page: Page) {
     return route.fulfill({ path: "test/e2e/fixtures/brevreservasjon.json", contentType: "application/json" });
   });
 }
+
+/** Backendens 422-svar når et tekstvalg som brukes i brevet ikke er besvart. */
+export const tekstvalgUbesvart = {
+  tittel: "Brev ikke klart",
+  melding: 'Brevet har tekstvalg som ikke er besvart: "Den beste kaken er"',
+};

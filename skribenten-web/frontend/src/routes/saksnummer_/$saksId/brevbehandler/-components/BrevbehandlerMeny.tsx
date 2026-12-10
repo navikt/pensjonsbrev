@@ -29,7 +29,6 @@ import {
   oppdaterFoersteside,
   veksleKlarStatus,
 } from "~/api/sak-api-endpoints";
-import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { useEndreMottaker } from "~/hooks/useEndreMottaker";
@@ -176,7 +175,6 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
   const { enhetsId, vedtaksId } = Route.useSearch();
-  const [tekstvalgError, setTekstvalgError] = useState<string>();
 
   const {
     modalÅpen,
@@ -191,25 +189,9 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
     fjernMottakerIsError,
   } = useEndreMottaker(props.saksId, props.brev.id);
 
-  const laasForRedigeringMutation = useMutation<BrevInfo | null, Error, boolean, unknown>({
-    mutationFn: async (klar) => {
-      setTekstvalgError(undefined);
-      if (klar) {
-        try {
-          const kontroll = await kontrollerTekstvalg(queryClient, props.saksId, props.brev);
-          if (kontroll.harUbesvarteValg) {
-            setTekstvalgError("Du må svare på alle tekstvalg før brevet kan gjøres klart.");
-            return null;
-          }
-        } catch {
-          setTekstvalgError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
-          return null;
-        }
-      }
-      return veksleKlarStatus(props.saksId, props.brev.id, { klar });
-    },
+  const laasForRedigeringMutation = useMutation<BrevInfo, Error, boolean, unknown>({
+    mutationFn: (klar) => veksleKlarStatus(props.saksId, props.brev.id, { klar }),
     onSuccess: (response, isKlar) => {
-      if (!response) return;
       const brevtype = erVedtaksbrev(response) ? "vedtaksbrev" : "informasjonsbrev";
       const klarStatus = isKlar
         ? erVedtaksbrev(response)
@@ -367,11 +349,6 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
       {laasForRedigeringMutation.isError && (
         <Alert size="small" variant="error">
           {getErrorMessage(laasForRedigeringMutation.error)}
-        </Alert>
-      )}
-      {tekstvalgError && (
-        <Alert size="small" variant="error">
-          {tekstvalgError}
         </Alert>
       )}
       {!erLaast && (

@@ -161,6 +161,16 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                         message = BrevExceptionDto(tittel = "Brev ikke klart", melding = "Brevet inneholder potensielt duplikate avsnitt som ikke er håndtert")
                     )
 
+                is FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart ->
+                    call.respond(
+                        status = HttpStatusCode.UnprocessableEntity,
+                        message = BrevExceptionDto(
+                            tittel = "Brev ikke klart",
+                            melding = "Brevet har tekstvalg som ikke er besvart: " +
+                                outcome.error.tekstvalg.joinToString(", ") { "\"$it\"" }
+                        )
+                    )
+
                 is AttesterBrevPolicy.KanIkkeAttestere.HarIkkeAttestantrolle ->
                     call.respond(HttpStatusCode.Forbidden, "Bruker ${outcome.error.navIdent} har ikke attestantrolle")
 

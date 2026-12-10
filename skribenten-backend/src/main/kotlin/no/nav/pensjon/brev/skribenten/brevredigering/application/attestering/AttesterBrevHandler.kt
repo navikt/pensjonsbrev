@@ -2,6 +2,7 @@ package no.nav.pensjon.brev.skribenten.brevredigering.application.attestering
 
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.hentSignatur
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TekstvalgKontroll
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
@@ -22,6 +23,7 @@ class AttesterBrevHandler(
     private val brevmalService: BrevmalService,
     private val brevdataService: BrevdataService,
     private val navansattService: NavansattService,
+    private val tekstvalgKontroll: TekstvalgKontroll,
 ) {
 
     data class Request(
@@ -44,6 +46,7 @@ class AttesterBrevHandler(
             brev.oppdaterSakspartOgSignatur(rendretBrev.markup)
 
             ferdigRedigertPolicy.erFerdigRedigert(brev).onError { return@forAttestering failure(it) }
+            tekstvalgKontroll.kontroller(brev, rendretBrev.letterDataUsage).onError { return@forAttestering failure(it) }
 
             if (!brev.laastForRedigering) {
                 brev.markerSomKlar()
