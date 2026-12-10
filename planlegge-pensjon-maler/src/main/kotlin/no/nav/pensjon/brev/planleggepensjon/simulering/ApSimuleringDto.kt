@@ -34,8 +34,8 @@ data class AfpPrivatSimulering(
 )
 
 data class AfpOffentligLivsvarigSimulering(
-    val vedGradertUttak: LivsvarigOffentligAfp?,
-    val vedHeltUttak: LivsvarigOffentligAfp,
+    val beloep: LivsvarigOffentligAfp,
+    val beskrivelse: String?,
 )
 
 data class Alderspensjon(

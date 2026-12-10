@@ -109,7 +109,7 @@ gcp:
 
 ```kotlin
 HikariDataSource().apply {
-    maximumPoolSize = 3      // Start smått!
+    maximumPoolSize = 5      // Start low: max replicas (HPA max + rollout surge) × pool size < max_connections, with margin
     minimumIdle = 1
     connectionTimeout = 10_000
     idleTimeout = 300_000
@@ -118,7 +118,7 @@ HikariDataSource().apply {
 }
 ```
 
-**Tommelregel:** `maxPoolSize = antall_replicas × 3 < max_connections (100)`
+**Tommelregel:** maks replicas (HPA-maks pluss surge ved utrulling) × poolstørrelse < `max_connections`, med margin for reserverte tilkoblinger. Minste Cloud SQL-instans har 25 som standard. Regelen står i `instructions/database.instructions.md`.
 
 ### Flyway-migrasjoner
 
@@ -377,7 +377,7 @@ Hva slags endring er dette?
 │       ✅ Rask feedback, isolert, billig
 │       Dekk: normalflyt, edge cases, feilhåndtering
 │
-├── API-endring (nytt endepunkt, endret kontrakt)
+├── API-endring (nytt endpoint, endret kontrakt)
 │   ├── Controller-slice-test (@WebMvcTest / ktor testApplication)
 │   │   Dekk: routing, validering, serialisering, feilkoder
 │   │
@@ -468,7 +468,7 @@ Hva påvirker endringen din?
 1. Direkte avhengigheter
    ├── Hvem kaller mitt API?
    │   Sjekk: accessPolicy.inbound i Nais-manifest
-   │   Sjekk: Søk etter tjeneste-/endepunktnavnet i navikt org
+   │   Sjekk: Søk etter tjeneste-/endpointnavnet i navikt org
    │
    ├── Hvem konsumerer mine Kafka-hendelser?
    │   Sjekk: Rapids & Rivers validate() med min @event_name
