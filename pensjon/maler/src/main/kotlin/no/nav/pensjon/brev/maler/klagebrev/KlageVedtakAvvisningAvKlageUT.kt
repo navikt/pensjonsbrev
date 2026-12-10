@@ -7,6 +7,7 @@ import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.*
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.KLAGE_URL
+import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_KONTAKTSENTER_TELEFON
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.model.Brevkategori.*
 import no.nav.pensjon.brev.template.Language.*
@@ -215,7 +216,7 @@ object KlageVedtakAvvisningAvKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdat
             }
             paragraph {
                 text(bokmal {
-                    +"Ta gjerne kontakt med oss på telefon 55 55 33 33 hvis du ønsker mer informasjon. Husk at du kan finne mer informasjon om regelverket på $NAV_URL."
+                    +"Ta gjerne kontakt med oss på telefon $NAV_KONTAKTSENTER_TELEFON hvis du ønsker mer informasjon. Husk at du kan finne mer informasjon om regelverket på $NAV_URL."
                 })
             }
         }
