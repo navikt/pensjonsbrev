@@ -88,6 +88,7 @@ object Fixtures : LetterDataFactory {
                     saertillegg = Kroner(1139),
                     afpGrad = Percent(100),
                     erAvkortet = true,
+                    fremtidigePensjonspoeng = 1.5,
                 ),
             )
         )
@@ -154,6 +155,7 @@ object Fixtures : LetterDataFactory {
                         saertillegg = Kroner(800),
                         afpGrad = Percent(100),
                         erAvkortet = false,
+                        fremtidigePensjonspoeng = 1.5,
                     ),
             ),
         ),
