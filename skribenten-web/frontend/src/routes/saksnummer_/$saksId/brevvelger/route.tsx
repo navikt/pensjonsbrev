@@ -286,7 +286,7 @@ function Brevmaler({
                       },
                     }}
                   >
-                    <VStack gap="space-8" paddingBlock="space-8">
+                    <VStack gap="space-8" padding="space-8">
                       {brevmalerGroupedByType[type].map((template) => (
                         <BrevmalButton
                           icon={<BrevSystemIcon brevsystem={template.brevsystem} />}
@@ -351,7 +351,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
           <Label size="small">Kladder</Label>
         </Accordion.Header>
         <Accordion.Content css={{ "> div:first-of-type": { overflowX: "hidden" } }}>
-          <VStack gap="space-8" paddingBlock="space-8" paddingInline="space-4">
+          <VStack gap="space-8" padding="space-8">
             {kladder.map((brev) => (
               <BrevmalButton
                 description={`Opprettet ${formatStringDate(brev.opprettet)}`}
@@ -422,7 +422,7 @@ const BrevmalButton = (props: {
       variant="tertiary"
     >
       <HStack align="center" gap="space-8" wrap={false}>
-        <Box height="16px" width="16px">
+        <Box css={{ "> svg": { display: "block" } }} height="16px" width="16px">
           {props.icon}
         </Box>
         <BodyShort size="small" truncate>
