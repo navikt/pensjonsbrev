@@ -60,15 +60,17 @@ test.describe("nyhet om diff-menyen for attestant", () => {
     await expect(announcement(page)).toBeHidden();
   });
 
-  test("tar fokus, lukkes med Escape og gir fokus tilbake til brevet", async ({ page }) => {
+  test("tar fokus, lukkes med Escape og gir fokus tilbake dit det var", async ({ page }) => {
     await page.goto("/saksnummer/123456/attester/1/redigering");
     await expect(announcement(page)).toBeVisible();
     await expect(announcement(page).getByRole("button", { name: "Skjønner!" })).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(announcement(page)).toBeHidden();
+    await expect(page.locator(".editor-surface")).not.toBeFocused();
 
-    await page.keyboard.type("Hei ");
+    await page.getByText("weeks.").click();
+    await page.keyboard.type(" Hei");
     await expect(page.locator(".editor").getByText("Hei")).toBeVisible();
   });
 

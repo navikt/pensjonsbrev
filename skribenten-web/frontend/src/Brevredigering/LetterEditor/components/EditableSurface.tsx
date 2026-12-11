@@ -289,7 +289,11 @@ export function EditableSurface({
         }
 
         const hostHasFocus = document.activeElement === root;
-        if (
+        if (isInitialRender && !selection && focus.cursorPosition === undefined) {
+          // The letter is focused by the user, not on load: Chrome only spellchecks edits made through the model once
+          // the editor root has been focused by mouse or keyboard.
+          lastAppliedDomSelectionRef.current = snapshotDomSelection(globalThis.getSelection());
+        } else if (
           hostHasFocus &&
           !applyFocusSetWhileFrozen &&
           (dragPointerDownRef.current || isInTextNodes(globalThis.getSelection())) &&

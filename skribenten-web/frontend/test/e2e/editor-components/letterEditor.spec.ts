@@ -526,6 +526,18 @@ test.describe("LetterEditor", () => {
   });
 
   test.describe("Focus", () => {
+    test("leaves focusing the letter to the user on load, so Chrome spellchecks what is typed", async ({ page }) => {
+      const editor = page.locator(".editor-surface");
+      await expect(page.getByText("CP1-1")).toBeVisible();
+      await expect(editor).not.toBeFocused();
+
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await expect(editor).toBeFocused();
+      await page.keyboard.type("X");
+      await expect(literal).toContainText("X");
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],
