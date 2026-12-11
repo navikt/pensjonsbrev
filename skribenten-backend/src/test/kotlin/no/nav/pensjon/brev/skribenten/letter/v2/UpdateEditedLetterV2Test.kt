@@ -1408,6 +1408,28 @@ class UpdateEditedLetterV2Test {
     }
 
     @Test
+    fun `kept duplicate removed from template is REMOVED_IN_RENDERED when the other occurrence was deleted by saksbehandler`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "X")),
+                paragraph(2, literal(21, "A")),
+                paragraph(1, literal(11, "X")),
+            )
+        )
+        val edited = previous.copy(blocks = previous.blocks.drop(1), deletedBlocks = listOf(1))
+        val next = letter(
+            paragraph(1, literal(11, "X")),
+            paragraph(2, literal(21, "A")),
+        )
+        val expected = editedLetter {
+            paragraph(id = 2) { literal(id = 21, text = "A") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "X") }
+        }.copy(deletedBlocks = listOf(1))
+
+        assertEquals(expected, edited.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
     fun `block skipped by matching a later duplicate is not REMOVED_IN_RENDERED`() {
         val previous = EditV2.Letter.from(
             letter(

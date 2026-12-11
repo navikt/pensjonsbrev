@@ -33,22 +33,17 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
             )
     }
 
-    private fun mergeLetter(edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?, markerFjernetFraMal: Boolean): EditV2.Letter =
-        mergeList(
-            parent = null,
-            edited = withRemovedInRendered(edited.blocks, rendered.blocks, previousRender.takeIf { markerFjernetFraMal }),
-            rendered = withNewInRendered(rendered.blocks, previousRender),
-            deleted = edited.deletedBlocks,
-            merge = ::mergeBlock,
-        ).let { merged ->
-            edited.copy(
-                title = mergeTitle(edited.title, rendered.title),
-                saksinformasjon = rendered.saksinformasjon,
-                signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = merged.items,
-                deletedBlocks = merged.deleted,
-            )
-        }
+    private fun mergeLetter(edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?, markerFjernetFraMal: Boolean): EditV2.Letter {
+        val aligned = ListAlignmentV2.align(edited.blocks, withNewInRendered(rendered.blocks, previousRender), edited.deletedBlocks)
+        val editedBlocks = withRemovedInRendered(edited.blocks, aligned.remainingRendered, previousRender.takeIf { markerFjernetFraMal })
+        return edited.copy(
+            title = mergeTitle(edited.title, rendered.title),
+            saksinformasjon = rendered.saksinformasjon,
+            signatur = mergeSignatur(edited.signatur, rendered.signatur),
+            blocks = mergeAligned(null, editedBlocks, aligned.remainingRendered, ::mergeBlock),
+            deletedBlocks = aligned.deleted,
+        )
+    }
 
     private fun mergeAttachment(edited: EditV2.Attachment, rendered: EditV2.Attachment): EditV2.Attachment =
         mergeList(null, edited.blocks, rendered.blocks, edited.deletedBlocks, ::mergeBlock).let { merged ->
@@ -150,11 +145,12 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
     /**
      * Marks [edited] blocks removed from the template with [Block.DecisionRequest.removedInRenderedPending], so that the merge keeps
      * them in place. A block is removed if it was in [previousRender] (or already marked as removed), and it is a surplus occurrence
-     * of its id compared to the fresh render (see [ListAlignmentV2.surplusEditedIndices]).
+     * of its id compared to [remainingRendered] (see [ListAlignmentV2.surplusEditedIndices]). [remainingRendered] must be the rendered
+     * blocks left after deletion alignment, as a rendered occurrence used up by a deletion cannot be matched with an edited block.
      * Pass [previousRender] as null to only keep blocks already marked as removed, without marking new ones.
      */
-    private fun withRemovedInRendered(edited: List<Block>, rendered: List<Block>, previousRender: EditV2.Letter?): List<Block> {
-        val surplus = ListAlignmentV2.surplusEditedIndices(edited, rendered)
+    private fun withRemovedInRendered(edited: List<Block>, remainingRendered: List<Block>, previousRender: EditV2.Letter?): List<Block> {
+        val surplus = ListAlignmentV2.surplusEditedIndices(edited, remainingRendered)
         val previousIds = previousRender?.blocks.orEmpty().mapNotNull { it.id }.toSet()
 
         return edited.mapIndexed { index, block ->
