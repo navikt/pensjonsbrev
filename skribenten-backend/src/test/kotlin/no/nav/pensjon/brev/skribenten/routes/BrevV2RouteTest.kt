@@ -104,6 +104,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
                 provide { opprettBrev }
                 provide { hentBrevInfoHandler }
                 provide { hentBrev }
+                provide { hentBrevFlett }
                 provide { oppdaterBrev }
                 provide { tilbakestillBrev }
                 provide { veksleKlarStatus }
@@ -243,6 +244,28 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    fun `v2 flett returnerer flettet brev uten aa lagre det`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val original = client.createV2()
+        val path = "$basePath/v2/${original.info.id}"
+        val paragraph = original.redigertBrev.blocks.single() as EditV2.Block.Paragraph
+        val edited = original.redigertBrev.copy(
+            blocks = listOf(paragraph.copy(content = listOf((paragraph.content.single() as EditV2.Text.Literal).copy(editedText = "edited")))),
+        )
+        assertThat(client.put(path) {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(ApiV2.OppdaterBrevRequest(SaksbehandlervalgMap(), edited)))
+        }.status).isEqualTo(HttpStatusCode.OK)
+        val foer = mapper.readValue<ApiV2.BrevResponse>(client.get(path).bodyAsText())
+
+        val flett = client.get("$path/flett")
+
+        assertThat(flett.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<ApiV2.BrevResponse>(flett.bodyAsText()).redigertBrev).isEqualTo(edited)
+        assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get(path).bodyAsText()).redigertBrevHash).isEqualTo(foer.redigertBrevHash)
+    }
+
+    @Test
     fun `v2-endepunkter avviser v1-brev uten aa endre det`() = routeTest { client ->
         Features.override(Features.markupV2, true)
         val v1 = mapper.readValue<Api.BrevResponse>(client.post(basePath) {
@@ -252,6 +275,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         val brevId = v1.info.id
         val v2Kall: List<Pair<HttpMethod, String>> = listOf(
             HttpMethod.Get to "$basePath/v2/$brevId",
+            HttpMethod.Get to "$basePath/v2/$brevId/flett",
             HttpMethod.Put to "$basePath/v2/$brevId",
             HttpMethod.Put to "$basePath/v2/$brevId/redigertBrev",
             HttpMethod.Post to "$basePath/v2/$brevId/tilbakestill",
@@ -290,6 +314,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
 
         val v1Kall: List<Pair<HttpMethod, String>> = listOf(
             HttpMethod.Get to "$basePath/$brevId?reserver=true",
+            HttpMethod.Get to "$basePath/$brevId/flett",
             HttpMethod.Put to "$basePath/$brevId",
             HttpMethod.Patch to "$basePath/$brevId",
             HttpMethod.Put to "$basePath/$brevId/valgteVedlegg",

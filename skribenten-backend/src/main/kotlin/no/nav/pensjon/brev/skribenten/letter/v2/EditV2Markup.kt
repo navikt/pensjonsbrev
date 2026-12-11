@@ -118,7 +118,7 @@ internal object EditV2Markup {
         MarkupModel.letterMarkup(
             title1 = letter.title.text.toMarkup(),
             saksinformasjon = letter.saksinformasjon.toMarkup(),
-            blocks = letter.blocks.map { it.toMarkup() },
+            blocks = letter.blocks.filterNot { it.decision == EditV2.Block.DecisionRequest.removedInRenderedPending }.map { it.toMarkup() },
             signatur = letter.signatur.toMarkup(),
         )
 

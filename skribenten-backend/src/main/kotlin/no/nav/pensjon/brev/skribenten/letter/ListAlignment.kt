@@ -57,6 +57,20 @@ internal object ListAlignment {
     }
 
     /**
+     * Returns the indices in [edited] of occurrences beyond the number of occurrences of that id in [rendered], e.g. the second
+     * `X` in edited `[X, A, X]` against rendered `[X, A]`. Occurrences are matched in order, so these can never be matched with
+     * a rendered element. Elements without id are never included.
+     */
+    fun surplusEditedIndices(edited: List<Edit.Identifiable>, rendered: List<Edit.Identifiable>): Set<Int> {
+        val renderedCounts = rendered.mapNotNull { it.id }.groupingBy { it }.eachCount()
+        val editedCounts = mutableMapOf<Int, Int>()
+        return edited.indices.filterTo(mutableSetOf()) { index ->
+            val id = edited[index].id ?: return@filterTo false
+            editedCounts.merge(id, 1, Int::plus)!! > (renderedCounts[id] ?: 0)
+        }
+    }
+
+    /**
      * Returns the indices in [rendered] that form a longest common subsequence with the template
      * elements still present in [edited]. A deletion marker for a duplicated id is then applied
      * only to rendered occurrences outside this alignment. That preserves whether the caseworker
