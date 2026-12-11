@@ -610,6 +610,86 @@ class UpdateRenderedLetterTest {
     }
 
     @Test
+    fun `block removed from template after a duplicated block keeps its position`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "Y"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(3, true, listOf(LiteralImpl(31, "A"))),
+        ).toEdit()
+        val next = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "Y"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2) { literal(id = 21, text = "Y") }
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 3, decision = pendingRemovedInRendered) { literal(id = 31, text = "A") }
+        }
+
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `one occurrence of a duplicated block removed from template is REMOVED_IN_RENDERED`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "A"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+        ).toEdit()
+        val next = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "A"))),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2) { literal(id = 21, text = "A") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "X") }
+        }
+
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `all occurrences of a duplicated block removed from template are REMOVED_IN_RENDERED`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "A"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "B"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "A"))),
+        ).toEdit()
+        val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "B"))))
+        val expected = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "A") }
+            paragraph(id = 2) { literal(id = 21, text = "B") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "A") }
+        }
+
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `block skipped by matching a later duplicate is not REMOVED_IN_RENDERED`() {
+        val previous = letter(
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "A"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+        ).toEdit()
+        val next = letter(
+            ParagraphImpl(2, true, listOf(LiteralImpl(21, "A"))),
+            ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))),
+        )
+        val expected = editedLetter {
+            paragraph(id = 2) { literal(id = 21, text = "A") }
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "X") }
+        }
+
+        assertEquals(expected, previous.updateEditedLetter(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
     fun `unedited block still missing from fresh render keeps pending REMOVED_IN_RENDERED`() {
         val previous = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre")))).toEdit()
         val next = letter(ParagraphImpl(2, true, listOf(LiteralImpl(21, "Andre"))))

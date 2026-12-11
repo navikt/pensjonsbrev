@@ -54,12 +54,18 @@ private fun mergeSignatur(edited: LetterMarkup.Signatur, rendered: LetterMarkup.
 class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
 
     fun mergeLetter(edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?, markerFjernetFraMal: Boolean = false): Edit.Letter =
-        mergeList(null, edited.blocks, withNewInRendered(rendered.blocks, previousRender), edited.deletedBlocks, ::mergeBlock).let { merged ->
+        mergeList(
+            parent = null,
+            edited = withRemovedInRendered(edited.blocks, rendered.blocks, previousRender.takeIf { markerFjernetFraMal }),
+            rendered = withNewInRendered(rendered.blocks, previousRender),
+            deleted = edited.deletedBlocks,
+            merge = ::mergeBlock,
+        ).let { merged ->
             edited.copy(
                 title = mergeTitle(edited.title, rendered.title),
                 sakspart = rendered.sakspart,
                 signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender.takeIf { markerFjernetFraMal }),
+                blocks = merged.items,
                 deletedBlocks = merged.deleted,
             )
         }
@@ -137,6 +143,9 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
                     } else {
                         add(remainingRendered.removeFirst())
                     }
+                } else if (currentEdited.isRemovedInRenderedPending()) {
+                    // The currentEdited element is removed from the template, and is kept until Saksbehandler decides to keep or remove it.
+                    add(variableValues.withUpdatedVariables(currentEdited))
                 } else if (currentEdited.isEdited()) {
                     // The currentEdited element is not present in the fresh render, but it is edited by the Saksbehandler.
                     // We include it so that no potentially important text is lost.
@@ -289,28 +298,22 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
     }
 
     /**
-     * Blocks that were in [previousRender] (or already marked as removed) but are absent from the fresh render are marked as
-     * [removedInRenderedPending]: edited blocks kept with [missingFromRenderedPending] are re-marked, and unedited blocks
-     * (dropped by the merge) are re-inserted after the block preceding them in [edited].
+     * Marks [edited] blocks removed from the template with [removedInRenderedPending], so that the merge keeps them in place.
+     * A block is removed if it was in [previousRender] (or already marked as removed), and it is a surplus occurrence of its id
+     * compared to the fresh render (see [ListAlignment.surplusEditedIndices]).
      * Pass [previousRender] as null to only keep blocks already marked as removed, without marking new ones.
      */
-    private fun withRemovedInRendered(merged: List<Edit.Block>, edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): List<Edit.Block> {
-        val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()
-        val removedIds = (previousRender?.blocks.orEmpty() + edited.blocks.filter { it.decision == removedInRenderedPending }).mapNotNull { it.id }.toSet() - renderedIds
+    private fun withRemovedInRendered(edited: List<Edit.Block>, rendered: List<Edit.Block>, previousRender: Edit.Letter?): List<Edit.Block> {
+        val surplus = ListAlignment.surplusEditedIndices(edited, rendered)
+        val previousIds = previousRender?.blocks.orEmpty().mapNotNull { it.id }.toSet()
 
-        val result = merged.map { if (it.decision == missingFromRenderedPending && it.id in removedIds) withDecision(it, removedInRenderedPending) else it }.toMutableList()
-
-        var insertAt = 0
-        edited.blocks.forEach { block ->
-            val index = result.indexOfFirst { it.id != null && it.id == block.id }
-            if (index >= 0) {
-                insertAt = index + 1
-            } else if (block.id in removedIds) {
-                result.add(insertAt++, withDecision(variableValues.withUpdatedVariables(block), removedInRenderedPending))
-            }
+        return edited.mapIndexed { index, block ->
+            val wasInTemplate = block.decision == removedInRenderedPending || block.id in previousIds
+            if (index in surplus && wasInTemplate) withDecision(block, removedInRenderedPending) else block
         }
-        return result
     }
+
+    private fun Edit.Identifiable.isRemovedInRenderedPending(): Boolean = this is Edit.Block && decision == removedInRenderedPending
 
     private val missingFromRenderedPending = DecisionRequest(DecisionRequest.Type.MISSING_FROM_RENDERED, DecisionRequest.Decision.PENDING)
     private val removedInRenderedPending = DecisionRequest(DecisionRequest.Type.REMOVED_IN_RENDERED, DecisionRequest.Decision.PENDING)

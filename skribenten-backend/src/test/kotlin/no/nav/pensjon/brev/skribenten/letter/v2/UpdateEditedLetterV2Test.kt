@@ -1342,6 +1342,94 @@ class UpdateEditedLetterV2Test {
     }
 
     @Test
+    fun `block removed from template after a duplicated block keeps its position`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "X")),
+                paragraph(2, literal(21, "Y")),
+                paragraph(1, literal(11, "X")),
+                paragraph(3, literal(31, "A")),
+            )
+        )
+        val next = letter(
+            paragraph(1, literal(11, "X")),
+            paragraph(2, literal(21, "Y")),
+            paragraph(1, literal(11, "X")),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2) { literal(id = 21, text = "Y") }
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 3, decision = pendingRemovedInRendered) { literal(id = 31, text = "A") }
+        }
+
+        assertEquals(expected, previous.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `one occurrence of a duplicated block removed from template is REMOVED_IN_RENDERED`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "X")),
+                paragraph(2, literal(21, "A")),
+                paragraph(1, literal(11, "X")),
+            )
+        )
+        val next = letter(
+            paragraph(1, literal(11, "X")),
+            paragraph(2, literal(21, "A")),
+        )
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2) { literal(id = 21, text = "A") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "X") }
+        }
+
+        assertEquals(expected, previous.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `all occurrences of a duplicated block removed from template are REMOVED_IN_RENDERED`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "A")),
+                paragraph(2, literal(21, "B")),
+                paragraph(1, literal(11, "A")),
+            )
+        )
+        val next = letter(paragraph(2, literal(21, "B")))
+        val expected = editedLetter {
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "A") }
+            paragraph(id = 2) { literal(id = 21, text = "B") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "A") }
+        }
+
+        assertEquals(expected, previous.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
+    fun `block skipped by matching a later duplicate is not REMOVED_IN_RENDERED`() {
+        val previous = EditV2.Letter.from(
+            letter(
+                paragraph(1, literal(11, "X")),
+                paragraph(2, literal(21, "A")),
+                paragraph(1, literal(11, "X")),
+            )
+        )
+        val next = letter(
+            paragraph(2, literal(21, "A")),
+            paragraph(1, literal(11, "X")),
+        )
+        val expected = editedLetter {
+            paragraph(id = 2) { literal(id = 21, text = "A") }
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 1, decision = pendingRemovedInRendered) { literal(id = 11, text = "X") }
+        }
+
+        assertEquals(expected, previous.merge(next, previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
     fun `unedited block still missing from fresh render keeps pending REMOVED_IN_RENDERED`() {
         val previous = EditV2.Letter.from(letter(paragraph(2, literal(21, "Andre"))))
         val next = letter(paragraph(2, literal(21, "Andre")))
