@@ -567,6 +567,32 @@ test.describe("LetterEditor", () => {
       await expect(page.locator(".editor-surface")).toContainText("Y");
     });
 
+    test("lets the browser refocus the letter on the first click after code focused it, so Chrome spellchecks", async ({
+      page,
+    }) => {
+      const editor = page.locator(".editor-surface");
+      await page.locator("[data-literal-index]", { hasText: "CP1-1" }).click();
+      await page.getByTestId("toolbar-table-button").click();
+      await page.getByTestId("insert-table-confirm-btn").click();
+      await expect(page.getByTestId("insert-table-modal")).not.toBeVisible();
+      await expect(editor).toBeFocused();
+      await editor.evaluate((element) => {
+        (globalThis as { editorFocuses?: number }).editorFocuses = 0;
+        element.addEventListener("focus", () => {
+          (globalThis as { editorFocuses?: number }).editorFocuses! += 1;
+        });
+      });
+
+      const cell = page.getByTestId("table-cell-0-0");
+      await cell.click();
+      await cell.click();
+      await page.keyboard.type("Celle");
+
+      await expect(cell).toContainText("Celle");
+      await expect(editor).toBeFocused();
+      expect(await page.evaluate(() => (globalThis as { editorFocuses?: number }).editorFocuses)).toBe(1);
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],
