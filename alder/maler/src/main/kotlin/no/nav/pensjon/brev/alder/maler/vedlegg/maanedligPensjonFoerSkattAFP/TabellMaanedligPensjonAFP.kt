@@ -1,8 +1,6 @@
 package no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAFP
 
 import no.nav.pensjon.brev.alder.maler.felles.KronerText
-import no.nav.pensjon.brev.alder.model.BeloepEndring
-import no.nav.pensjon.brev.alder.model.afpprivat.OpptjeningType
 import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPDto
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregningListe.*
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregning.*
@@ -14,34 +12,20 @@ import no.nav.pensjon.brev.template.OutlinePhrase
 import no.nav.pensjon.brev.template.PlainTextOnlyPhrase
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.PlainTextOnlyScope
-import no.nav.pensjon.brev.template.dsl.expression.and
-import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.format
-import no.nav.pensjon.brev.template.dsl.expression.greaterThan
-import no.nav.pensjon.brev.template.dsl.expression.notEqualTo
-import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.text
 import java.time.LocalDate
 
 data class TabellMaanedligPensjonAFP(
-    val opptjeningType: Expression<OpptjeningType>,
-    val beloepEndring: Expression<BeloepEndring>,
-    val afpPrivatBeregning: Expression<MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregningListe>,
     val afpPrivatBeregningGjeldende: Expression<MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning>,
 ) : OutlinePhrase<LangBokmalNynorskEnglish>() {
     override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
-        title1 {
-            includePhrase(
-                TabellOverskrift(
-                    datoFom = afpPrivatBeregningGjeldende.datoFom,
-                    beloepEndring = beloepEndring,
-                    opptjeningType = opptjeningType,
-                    antallPerioder = afpPrivatBeregning.antallBeregningsperioder,
-                ),
-            )
-        }
-
-        includePhrase(TabellInnhold(afpPrivatBeregningGjeldende))
+        includePhrase(
+            TabellInnhold(
+                afpPrivatBeregning = afpPrivatBeregningGjeldende,
+                overskrift = TabellOverskrift(afpPrivatBeregningGjeldende.datoFom),
+            ),
+        )
     }
 }
 
@@ -50,53 +34,29 @@ data class TabellDinMaanedligAFP(
 ) : OutlinePhrase<LangBokmalNynorskEnglish>() {
     override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
         forEach(afpPrivatBeregning.afpPrivatBeregningListe) { beregning ->
-
-            title2 {
-                includePhrase(
-                    TabellDetaljOverskrift(
-                        datoFom = beregning.datoFom,
-                        datoTil = beregning.datoTil,
-                    ),
-                )
-            }
-
-            includePhrase(TabellInnhold(beregning))
+            includePhrase(
+                TabellInnhold(
+                    afpPrivatBeregning = beregning,
+                    overskrift =
+                        TabellDetaljOverskrift(
+                            datoFom = beregning.datoFom,
+                            datoTil = beregning.datoTil,
+                        ),
+                ),
+            )
         }
     }
 }
 
 private data class TabellOverskrift(
     val datoFom: Expression<LocalDate>,
-    val beloepEndring: Expression<BeloepEndring>,
-    val opptjeningType: Expression<OpptjeningType>,
-    val antallPerioder: Expression<Int>,
 ) : PlainTextOnlyPhrase<LangBokmalNynorskEnglish>() {
     override fun PlainTextOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
-        showIf(
-            (
-                opptjeningType.equalTo(OpptjeningType.KORRIGERING) and
-                    beloepEndring.notEqualTo(
-                        BeloepEndring.ENDR_RED,
-                    )
-            ) or opptjeningType.equalTo(OpptjeningType.TILVEKST),
-        ) {
-            text(
-                bokmal { +"Din månedlige AFP" },
-                nynorsk { +"Din månadlege AFP" },
-                english { +"Your monthly AFP" },
-            )
-        }.orShowIf(
-            opptjeningType.equalTo(OpptjeningType.KORRIGERING) and
-                beloepEndring.equalTo(
-                    BeloepEndring.ENDR_RED,
-                ) and antallPerioder.greaterThan(0),
-        ) {
-            text(
-                bokmal { +"Din månedlige AFP fra " + datoFom.format() },
-                nynorsk { +"Din månadlege AFP frå " + datoFom.format() },
-                english { +"Your monthly AFP from " + datoFom.format() },
-            )
-        }
+        text(
+            bokmal { +"Din månedlige AFP fra " + datoFom.format() },
+            nynorsk { +"Din månadlege AFP frå " + datoFom.format() },
+            english { +"Your monthly AFP from " + datoFom.format() },
+        )
     }
 }
 
@@ -133,12 +93,13 @@ private data class TabellDetaljOverskrift(
 
 private data class TabellInnhold(
     val afpPrivatBeregning: Expression<MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning>,
+    val overskrift: PlainTextOnlyPhrase<LangBokmalNynorskEnglish>,
 ) : OutlinePhrase<LangBokmalNynorskEnglish>() {
     override fun OutlineOnlyScope<LangBokmalNynorskEnglish, Unit>.template() {
         paragraph {
             table(header = {
                 column(columnSpan = 3) {
-                    text(bokmal { +"" }, nynorsk { +"" }, english { +"" })
+                    includePhrase(overskrift)
                 }
                 column(alignment = RIGHT, columnSpan = 1) {
                     includePhrase(PensjonPerMaaned)

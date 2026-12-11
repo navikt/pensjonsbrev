@@ -54,7 +54,7 @@ object VedtakEndringAFPEndretOpptjeningAuto :
         ) {
             title {
                 text(
-                    bokmal { +"Vi har beregnet din AFP i privatsektor på nytt" },
+                    bokmal { +"Vi har beregnet din AFP i privat sektor på nytt" },
                     nynorsk { +"Vi har berekna din AFP i privat sektor på nytt" },
                     english { +"We have recalculated your contractual pension (AFP) in the private sector" },
                 )

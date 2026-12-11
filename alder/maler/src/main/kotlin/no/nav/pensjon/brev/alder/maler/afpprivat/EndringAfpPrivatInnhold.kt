@@ -44,7 +44,7 @@ object EndringAfpPrivatInnhold {
                         +"Skatteoppgjøret for " +
                             opptjeningsAar.format() +
                             " er klart. " +
-                            "Derfor har vi tatt med pensjonsopptjeningen for dette året, " +
+                            "Derfor har vi tatt med pensjonsopptjeningen for dette året " +
                             "når vi har beregnet den avtalefestede pensjonen din (AFP) på nytt."
                     },
                     nynorsk {
