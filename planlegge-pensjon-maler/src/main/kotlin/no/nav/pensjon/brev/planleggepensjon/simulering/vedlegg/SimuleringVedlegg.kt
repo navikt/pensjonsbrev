@@ -54,7 +54,7 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
         includePhrase(ForbeholdAvsnittPhrase(kortforbeholdVerdi.avsnitt))
     }
 
-    ifNotNull(aarligInntektOgPensjonListe) {
+    ifNotNull(aarligInntektOgPensjonListe) { rader ->
         title1 {
             text(bokmal { +"Årlig inntekt og pensjon før skatt" })
         }
@@ -65,7 +65,13 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
                 }
             )
         }
-        includePhrase(AarligInntektOgPensjonTabell(it))
+        val harPrivatEllerTidsbegrensetAfp =
+            simulering.afpPrivat.notNull() or simulering.afpOffentligTidsbegrenset.notNull()
+        showIf(visAfpIAarsoversikt.ifNull(harPrivatEllerTidsbegrensetAfp)) {
+            includePhrase(AarligInntektOgPensjonTabell(rader, visAfp = true))
+        }.orShow {
+            includePhrase(AarligInntektOgPensjonTabell(rader, visAfp = false))
+        }
     }
     title1 {
         text(bokmal { +"Månedlig pensjon før skatt" })
