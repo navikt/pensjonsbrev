@@ -5064,7 +5064,7 @@ export interface components {
          * EditBlockDecisionRequestType
          * @enum {string}
          */
-        EditBlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED";
+        EditBlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED" | "REMOVED_IN_RENDERED";
         /** EditBlockDecisionRequest */
         EditBlockDecisionRequest: {
             status: components["schemas"]["EditBlockDecisionRequestDecision"];
@@ -5353,7 +5353,7 @@ export interface components {
          * EditV2BlockDecisionRequestType
          * @enum {string}
          */
-        EditV2BlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED";
+        EditV2BlockDecisionRequestType: "MISSING_FROM_RENDERED" | "NEW_IN_RENDERED" | "REMOVED_IN_RENDERED";
         /** EditV2BlockDecisionRequest */
         EditV2BlockDecisionRequest: {
             status: components["schemas"]["EditV2BlockDecisionRequestDecision"];
