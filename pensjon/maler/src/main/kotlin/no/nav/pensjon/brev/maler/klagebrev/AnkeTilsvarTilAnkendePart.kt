@@ -31,7 +31,7 @@ object AnkeTilsvarTilAnkendePart : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
     override val featureToggle = FeatureToggles.brevmalAnkeTilsvarTilAnkendePart.toggle
 
     override val kode = PE_ANKE_TILSVAR_TIL_ANKENDE_PART
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
     override val sakstyper: Set<Sakstype> = pensjon
 

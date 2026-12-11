@@ -597,7 +597,7 @@ components:
             - "INNHENTE_OPPLYSNINGER"
             - "LEVEATTEST"
             - "FEILUTBETALING"
-            - "KLAGE_OG_ANKE"
+            - "KLAGE_OG_OMGJOERING"
             - "POSTERINGSGRUNNLAG"
             - "FRITEKSTBREV"
         brevkontekst:
