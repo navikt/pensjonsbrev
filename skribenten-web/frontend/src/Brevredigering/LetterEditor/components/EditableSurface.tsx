@@ -195,6 +195,8 @@ export function EditableSurface({
   const lastAppliedDomSelectionRef = useRef<DomSelectionSnapshot | null>(null);
   const hasCompletedInitialLayoutRef = useRef(false);
   const pointerDownInsideRef = useRef(false);
+  // Whether the editor got its focus from code rather than from the user's mouse or keyboard.
+  const focusedByScriptRef = useRef(false);
   // A primary-button press, which may become a drag selection.
   const dragPointerDownRef = useRef(false);
   const clickedVariableRef = useRef(false);
@@ -1246,6 +1248,13 @@ export function EditableSurface({
   };
 
   const handleOnPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    const root = hostRef.current;
+    if (root && !freeze && focusedByScriptRef.current && document.activeElement === root) {
+      // Chrome only spellchecks edits made through the model while the editor has the user's own focus, and a click
+      // in an already focused editor doesn't give it that. Blurring lets the browser focus it again for this press.
+      focusedByScriptRef.current = false;
+      root.blur();
+    }
     pointerDownInsideRef.current = true;
     caretPlacedByUserRef.current = true;
     dragPointerDownRef.current = e.button === 0 && !e.ctrlKey;
@@ -1388,6 +1397,7 @@ export function EditableSurface({
 
   const handleOnFocus = (e: React.FocusEvent<HTMLDivElement>) => {
     externalOnFocus?.(e);
+    focusedByScriptRef.current = isProgrammaticFocus() || (!pointerDownInsideRef.current && !lastKeyWasTabRef.current);
     const root = hostRef.current;
     if (!root || freeze) return;
 
