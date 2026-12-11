@@ -43,6 +43,7 @@ import no.nav.pensjon.brev.alder.maler.endring.createOpplysningerBruktIBeregning
 import no.nav.pensjon.brev.alder.maler.endring.createOpplysningerBruktIBeregningenEndretUttaksgradDto
 import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto
 import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonInstitusjonsoppholdDto
+import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto
 import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradDto
 import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto
 import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto
@@ -212,6 +213,7 @@ object Fixtures : LetterDataFactory {
             VedtakEndringAvAlderspensjonFordiOpptjeningErEndret::class -> createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto() as T
             VedtakEndringAvAlderspensjonGjenlevenderettigheter::class -> createVedtakEndringAvAlderspensjonGjenlevenderettigheterDto() as T
             VedtakEndringAvAlderspensjonInstitusjonsopphold::class -> createVedtakEndringAvAlderspensjonInstitusjonsoppholdDto() as T
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto::class -> createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto() as T
             VedtakEndringAvUttaksgrad::class -> createVedtakEndringAvUttaksgradDto() as T
             VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto() as T
             VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto() as T
