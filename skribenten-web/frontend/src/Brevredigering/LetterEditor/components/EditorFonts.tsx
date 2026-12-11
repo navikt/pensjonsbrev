@@ -7,7 +7,7 @@ import { FontType } from "~/types/brevbakerTypes";
 import Actions from "../actions";
 import { type FormattingState, formattingStateOf } from "../actions/switchFontType";
 import { applyAction } from "../lib/actions";
-import { tooltipText } from "../utils";
+import { keepEditorFocus, tooltipText } from "../utils";
 
 const EditorFonts = () => {
   const { editorState, freeze, setEditorState } = useEditor();
@@ -63,6 +63,7 @@ const FontButton = (props: {
         data-testid={props["data-testid"]}
         disabled={props.disabled}
         onClick={props.onClick}
+        onMouseDown={keepEditorFocus}
         size="small"
         type="button"
         variant={props.state === "on" ? "primary-neutral" : "tertiary-neutral"}

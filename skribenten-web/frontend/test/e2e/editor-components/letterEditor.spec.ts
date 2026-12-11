@@ -538,6 +538,35 @@ test.describe("LetterEditor", () => {
       await expect(literal).toContainText("X");
     });
 
+    test("keeps the letter focused when toolbar buttons are clicked, so Chrome keeps spellchecking", async ({
+      page,
+    }) => {
+      const editor = page.locator(".editor-surface");
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await page.keyboard.type("X");
+      await editor.evaluate((element) => {
+        (globalThis as { editorBlurs?: number }).editorBlurs = 0;
+        element.addEventListener("blur", () => {
+          (globalThis as { editorBlurs?: number }).editorBlurs! += 1;
+        });
+      });
+
+      await page.getByTestId("undo-button").click();
+      await expect(literal).not.toContainText("X");
+      await page.getByTestId("redo-button").click();
+      await expect(literal).toContainText("X");
+      await page.getByTestId("fonttype-bold-button").click();
+      await page.getByTestId("fonttype-bold-button").click();
+      await page.getByTestId("bullet-list-button").click();
+      await page.getByTestId("bullet-list-button").click();
+
+      await expect(editor).toBeFocused();
+      expect(await page.evaluate(() => (globalThis as { editorBlurs?: number }).editorBlurs)).toBe(0);
+      await page.keyboard.type("Y");
+      await expect(page.locator(".editor-surface")).toContainText("Y");
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],

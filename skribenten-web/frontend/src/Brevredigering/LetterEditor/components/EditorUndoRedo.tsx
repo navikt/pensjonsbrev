@@ -2,7 +2,7 @@ import { ArrowRedoIcon, ArrowUndoIcon } from "@navikt/aksel-icons";
 import { Button, HStack, Tooltip } from "@navikt/ds-react";
 import type React from "react";
 
-import { tooltipText } from "../utils";
+import { keepEditorFocus, tooltipText } from "../utils";
 
 type EditorUndoRedoProps = {
   undo: () => void;
@@ -22,6 +22,7 @@ export const EditorUndoRedo: React.FC<EditorUndoRedoProps> = ({ undo, redo, canU
           disabled={!canUndo}
           icon={<ArrowUndoIcon fontSize="1.5rem" title="Angre (Undo)" />}
           onClick={undo}
+          onMouseDown={keepEditorFocus}
           size="small"
           type="button"
           variant="tertiary"
@@ -37,6 +38,7 @@ export const EditorUndoRedo: React.FC<EditorUndoRedoProps> = ({ undo, redo, canU
           disabled={!canRedo}
           icon={<ArrowRedoIcon fontSize="1.5rem" title="Gjør om (Redo)" />}
           onClick={redo}
+          onMouseDown={keepEditorFocus}
           size="small"
           type="button"
           variant="tertiary"
