@@ -1430,6 +1430,17 @@ class UpdateEditedLetterV2Test {
     }
 
     @Test
+    fun `pending MISSING_FROM_RENDERED duplicate is not changed to REMOVED_IN_RENDERED`() {
+        val previous = EditV2.Letter.from(letter(paragraph(1, literal(11, "X"))))
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 1, decision = pendingMissingFromRendered) { literal(id = 11, text = "X", editedText = "Redigert") }
+        }
+
+        assertEquals(edited, edited.merge(letter(paragraph(1, literal(11, "X"))), previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
     fun `block skipped by matching a later duplicate is not REMOVED_IN_RENDERED`() {
         val previous = EditV2.Letter.from(
             letter(

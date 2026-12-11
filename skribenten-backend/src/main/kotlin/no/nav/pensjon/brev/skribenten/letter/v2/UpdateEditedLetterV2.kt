@@ -154,7 +154,7 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
         val previousIds = previousRender?.blocks.orEmpty().mapNotNull { it.id }.toSet()
 
         return edited.mapIndexed { index, block ->
-            val wasInTemplate = block.decision == Block.DecisionRequest.removedInRenderedPending || block.id in previousIds
+            val wasInTemplate = block.decision == Block.DecisionRequest.removedInRenderedPending || (block.decision == null && block.id in previousIds)
             if (index in surplus && wasInTemplate) block.withDecision(Block.DecisionRequest.removedInRenderedPending) else block
         }
     }
