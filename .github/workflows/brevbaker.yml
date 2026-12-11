@@ -1,6 +1,13 @@
 name: "Build and deploy brevbaker"
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      branch:
+        description: "Branch to build and deploy"
+        required: false
+        type: string
+        default: "main"
   pull_request:
     paths:
       - "build.gradle.kts"
@@ -67,11 +74,30 @@ permissions:
   id-token: write
 
 jobs:
-  buildBrevbaker:
-    uses: ./.github/workflows/.build-backend.yaml
+  publishSandboxApiModels:
+    name: "Publish sandbox API models"
+    if: ${{ inputs.branch == 'sandbox' }}
+    uses: ./.github/workflows/.release.yaml
+    permissions:
+      contents: read
+      packages: write
     secrets: inherit
     with:
-      image_suffix: brevbaker
+      branch: ${{ inputs.branch }}
+      changes: "true"
+      gradleTarget: 'pensjon:pensjon-api-model alder:alder-api-model ufoere:ufoere-api-model'
+
+  buildBrevbaker:
+    uses: ./.github/workflows/.build-backend.yaml
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    secrets: inherit
+    with:
+      branch: ${{ inputs.branch || github.ref }}
+      image_suffix: ${{ inputs.branch == 'sandbox' && 'brevbaker-sandbox' || 'brevbaker' }}
+      image_tag: ${{ inputs.branch == 'sandbox' && format('sandbox-{0}-{1}', github.run_id, github.run_attempt) || '' }}
       path: pensjon/brevbaker
       target: brevbaker
       gradleTarget: pensjon:brevbaker
@@ -92,13 +118,15 @@ jobs:
     name: "Integration tests"
     runs-on: ubuntu-latest-16-cores
     permissions:
+      contents: read
       statuses: write
       checks: write
       pull-requests: write
-      packages: write
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.branch || github.ref }}
           persist-credentials: false
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
@@ -130,21 +158,43 @@ jobs:
 
   deployBrevbakerToDev:
     name: "Deploy brevbaker to dev"
+    if: ${{ inputs.branch == 'sandbox' }}
     uses: ./.github/workflows/.deploy.yaml
     secrets: inherit
-    needs: [runIntegrationTests, buildBrevbaker]
+    needs: [runIntegrationTests, buildBrevbaker, salsa-brevbaker]
     with:
+      branch: ${{ inputs.branch || github.ref }}
       cluster: "dev-gcp"
       resource: "pensjon/brevbaker/.nais/unleash-api-token-dev-q2.yaml,pensjon/brevbaker/.nais/nais.yaml"
       image: ${{needs.buildBrevbaker.outputs.image}}
       vars: "pensjon/brevbaker/.nais/dev.yaml"
 
+  notifySandboxDeploy:
+    name: "Varsle om sandbox-deploy"
+    needs: [publishSandboxApiModels, deployBrevbakerToDev]
+    if: ${{ !cancelled() && inputs.branch == 'sandbox' && needs.deployBrevbakerToDev.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send Slack-varsel
+        shell: bash
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SANDBOX_WEBHOOK_URL }}
+          API_MODEL_VERSION: ${{ needs.publishSandboxApiModels.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          jq -n --arg version "$API_MODEL_VERSION" --arg url "$RUN_URL" --arg workflow "$WORKFLOW" \
+            '{text: "Brevbaker fra sandbox er deployet til dev.\nAPI-modellversjon: `\($version)`\n<\($url)|\($workflow)>"}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
   deployBrevbakerToProduction:
     name: "Deploy brevbaker to production"
     uses: ./.github/workflows/.deploy.yaml
     secrets: inherit
-    needs: [runIntegrationTests, buildBrevbaker]
+    needs: [runIntegrationTests, buildBrevbaker, salsa-brevbaker]
     with:
+      branch: ${{ inputs.branch || github.ref }}
       cluster: "prod-gcp"
       resource: "pensjon/brevbaker/.nais/unleash-api-token-prod.yaml,pensjon/brevbaker/.nais/nais.yaml"
       image: ${{needs.buildBrevbaker.outputs.image}}

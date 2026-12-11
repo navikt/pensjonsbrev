@@ -1,0 +1,49 @@
+name: 'Merge Main to Sandbox'
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+
+concurrency:
+  group: sandbox-build-and-deploy
+  queue: max
+
+jobs:
+  mergeMainToSandbox:
+    permissions:
+      contents: "write"
+      checks: "write"
+      id-token: "write"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge Main to Sandbox
+        uses: robotology/gh-action-nightly-merge@81570ba03dd370f582bd3f52d47672d29191829f # v1.5.2
+        with:
+          stable_branch: 'main'
+          development_branch: 'sandbox'
+          allow_ff: true
+          allow_forks: true
+          user_name: GitHub Merge Actions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  call-buildAndDeploySandbox:
+    needs: mergeMainToSandbox
+    permissions:
+      contents: "read"
+      checks: "write"
+      id-token: "write"
+      packages: "write"
+      statuses: "write"
+      pull-requests: "write"
+    secrets: inherit
+    uses: ./.github/workflows/brevbaker.yml
+    with:
+      branch: 'sandbox'
