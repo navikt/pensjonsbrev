@@ -38,7 +38,7 @@ class SkjemabestillingHandler(
             override val attachmentTitles = emptyList<String>()
         }
 
-        class Ready(val pdf: ByteArray, override val attachmentTitles: List<String>) : Prepared
+        class Ready(val pdfs: List<ByteArray>, override val attachmentTitles: List<String>) : Prepared
 
         data class Invalid(val errors: List<InvalidPart>) : Prepared {
             override val attachmentTitles = emptyList<String>()
@@ -81,12 +81,12 @@ class SkjemabestillingHandler(
                 }
             }
         }
-        return Prepared.Ready(PdfMerger.merge(pdfs), skjemaer.map { it.definition.title })
+        return Prepared.Ready(pdfs, skjemaer.map { it.definition.title })
     }
 
     fun append(letter: PDFCompilationResponse, prepared: Prepared): PDFCompilationResponse {
         if (letter !is PDFCompilationResponse.Success || prepared !is Prepared.Ready) return letter
-        return PDFCompilationResponse.Success(PDFCompilationOutput(PdfMerger.merge(listOf(letter.pdfCompilationOutput.bytes, prepared.pdf))))
+        return PDFCompilationResponse.Success(PDFCompilationOutput(PdfMerger.merge(listOf(letter.pdfCompilationOutput.bytes) + prepared.pdfs)))
     }
 
     private fun validate(skjema: Skjemabestilling.Skjema, errors: MutableList<InvalidPart>): ValidSkjema? {
