@@ -12,7 +12,7 @@ class SkjemaPdfProducer(
         data class Failure(val reason: String, val details: String?) : Result
     }
 
-    suspend fun createPdf(definition: SkjemaDefinition<*>, model: JsonNode): Result {
+    suspend fun createPdf(definition: SkjemaDefinition, model: JsonNode): Result {
         val errors = SkjemaValidator.validate(definition.spec, model)
         if (errors.isNotEmpty()) return Result.Invalid(errors)
         return when (val result = weasyPrintService.createPdf(renderer.render(definition, model, RenderMode.DISPLAY))) {

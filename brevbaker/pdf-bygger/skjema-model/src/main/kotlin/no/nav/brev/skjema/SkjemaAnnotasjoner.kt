@@ -1,9 +1,5 @@
 package no.nav.brev.skjema
 
-@Target(AnnotationTarget.CLASS)
-@Retention(AnnotationRetention.RUNTIME)
-annotation class Skjema(val id: String)
-
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
 annotation class MaxLength(val value: Int)

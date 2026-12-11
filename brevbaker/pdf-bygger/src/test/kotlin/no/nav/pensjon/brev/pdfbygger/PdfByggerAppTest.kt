@@ -265,7 +265,7 @@ class PdfByggerAppTest {
             title1("En fin tittel")
             outline { paragraph("Hei, dette er et brev.") }
         },
-        skjemabestillingJson = mapper.writeValueAsString(skjemabestilling),
+        skjemabestilling = skjemabestilling,
     )
 
     private fun skjemabestilling(navn: String) = Skjemabestilling(

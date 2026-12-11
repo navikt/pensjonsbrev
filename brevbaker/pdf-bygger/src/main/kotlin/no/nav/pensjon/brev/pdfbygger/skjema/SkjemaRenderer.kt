@@ -6,7 +6,9 @@ import org.jsoup.nodes.Element
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.security.MessageDigest
 import java.time.format.DateTimeFormatter
+import java.util.Base64
 import java.util.Locale
 
 enum class RenderMode { FILL, DISPLAY }
@@ -20,17 +22,32 @@ class SkjemaRenderer(
     },
 ) {
     private val dateFormat = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+    private val fillScript by lazy { readResource("/skjema/common/fill.js") }
+    private val fillScriptHash by lazy {
+        "'sha256-${Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(fillScript.toByteArray(Charsets.UTF_8)))}'"
+    }
+
+    fun contentSecurityPolicy(mode: RenderMode): String = listOf(
+        "default-src 'none'",
+        "style-src 'unsafe-inline'",
+        "img-src data:",
+        "font-src data:",
+        "script-src ${if (mode == RenderMode.FILL) fillScriptHash else "'none'"}",
+        "base-uri 'none'",
+        "form-action 'none'",
+    ).joinToString("; ")
     private val selfClosing = Regex("""<(skjema-[a-z-]+)(\s[^<>]*?)?\s*/>""")
     private val fieldTags = listOf(
         "skjema-text", "skjema-textarea", "skjema-number", "skjema-date", "skjema-select",
         "skjema-radio", "skjema-option", "skjema-checkbox", "skjema-static",
     )
 
-    fun render(definition: SkjemaDefinition<*>, model: JsonNode, mode: RenderMode): String {
+    fun render(definition: SkjemaDefinition, model: JsonNode, mode: RenderMode): String {
         val document = Jsoup.parse(
             """<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"></head><body></body></html>"""
         )
         document.outputSettings().prettyPrint(false)
+        document.head().appendElement("meta").attr("http-equiv", "Content-Security-Policy").attr("content", contentSecurityPolicy(mode))
         document.title(definition.title)
         document.head().appendElement("style").appendChild(
             org.jsoup.nodes.DataNode(
@@ -39,7 +56,7 @@ class SkjemaRenderer(
             )
         )
         if (mode == RenderMode.FILL) {
-            document.head().appendElement("script").appendChild(org.jsoup.nodes.DataNode(readResource("/skjema/common/fill.js")))
+            document.head().appendElement("script").appendChild(org.jsoup.nodes.DataNode(fillScript))
         }
         val body = document.body()
         body.addClass("skjema").addClass(if (mode == RenderMode.FILL) "skjema-fill" else "skjema-display")
@@ -59,7 +76,7 @@ class SkjemaRenderer(
         return document.outerHtml()
     }
 
-    private class Context(val definition: SkjemaDefinition<*>, val model: JsonNode, val mode: RenderMode) {
+    private class Context(val definition: SkjemaDefinition, val model: JsonNode, val mode: RenderMode) {
         val spec = definition.spec
     }
 

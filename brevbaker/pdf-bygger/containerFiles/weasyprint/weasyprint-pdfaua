@@ -4,6 +4,7 @@ import sys
 from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
 
 from weasyprint import CSS, HTML
+from weasyprint.urls import URLFetcher
 from weasyprint.formatting_structure import boxes
 from weasyprint.pdf import VARIANTS
 from weasyprint.pdf.metadata import NS, DocumentMetadata
@@ -56,6 +57,7 @@ DEFAULT_MIN_FONT_SCALE = 0.75
 MAX_PASSES = 3
 TOLERANCE = 0.01
 SAFETY = 0.995
+URL_FETCHER = URLFetcher(allowed_protocols={'data'}, fail_on_errors=True)
 
 
 def has_class(box, name):
@@ -118,7 +120,7 @@ def overflowing_fields(document):
 
 
 def css_for(sizes):
-    return CSS(string='\n'.join(f'[data-path="{path}"] > .skjema-value {{ font-size: {size:.3f}px; }}' for path, size in sizes.items()))
+    return CSS(url_fetcher=URL_FETCHER, string='\n'.join(f'[data-path="{path}"] > .skjema-value {{ font-size: {size:.3f}px; }}' for path, size in sizes.items()))
 
 
 def fit(html):
@@ -143,7 +145,7 @@ def fit(html):
 
 
 def main():
-    html = HTML(file_obj=sys.stdin.buffer, base_url='.')
+    html = HTML(file_obj=sys.stdin.buffer, base_url='.', url_fetcher=URL_FETCHER)
     document, overflow = fit(html)
     if overflow:
         json.dump(overflow, sys.stdout)

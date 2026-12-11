@@ -27,8 +27,7 @@ class Skjemabestilling(
         override fun toString() = "Skjema(id=$id)"
 
         companion object {
-            fun leveattest(data: LeveattestSkjema) = Skjema(LeveattestSkjema.ID, data)
-            fun e001(data: E001Skjema) = Skjema(E001Skjema.ID, data)
+            fun <T : SkjemaModell> av(type: SkjemaType<T>, data: T) = Skjema(type.id, data)
         }
     }
 }

@@ -1,21 +1,20 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import no.nav.brev.skjema.Skjema
+import no.nav.brev.skjema.SkjemaType
+import no.nav.brev.skjema.Skjemakatalog
 
-abstract class SkjemaDefinition<T : Any>(
-    val id: String,
-    val title: String,
-    val modelClass: Class<T>,
-    val pages: List<String>,
-    val css: List<String> = emptyList(),
-    val navSkjemaId: String? = null,
-) {
+class SkjemaDefinition(type: SkjemaType<*>) {
+    val id: String = type.id
+    val title: String = type.tittel
+    val modelClass: Class<*> = type.modelClass
+    val pages: List<String> = generateSequence(1) { it + 1 }.map { "side$it.html" }.takeWhile(::exists).toList()
+    val css: List<String> = listOf("${id.lowercase()}.css").filter { exists(it) }
+
     init {
-        modelClass.getAnnotation(Skjema::class.java)?.let {
-            require(it.id == id) { "@Skjema(${it.id}) på ${modelClass.name} matcher ikke definisjon $id" }
-        }
+        require(pages.isNotEmpty()) { "Skjema $id mangler ressurs ${resourcePath("side1.html")}" }
     }
 
     val spec: SkjemaModelSpec by lazy { SkjemaModelSpec.from(modelClass) }
@@ -23,17 +22,32 @@ abstract class SkjemaDefinition<T : Any>(
     fun resourcePath(navn: String): String = "/skjema/$id/$navn"
 
     fun normalize(mapper: ObjectMapper, model: JsonNode): JsonNode =
-        mapper.valueToTree(mapper.treeToValue(model, modelClass))
+        mapper.valueToTree(
+            mapper.readerFor(modelClass)
+                .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                .readValue(model)
+        )
+
+    private fun exists(navn: String) = SkjemaDefinition::class.java.getResource(resourcePath(navn)) != null
 }
 
 data class SkjemaInfo(val id: String, val title: String)
 
-class SkjemaRegistry(definitions: List<SkjemaDefinition<*>>) {
+class SkjemaRegistry(definitions: List<SkjemaDefinition>) {
     private val skjema = definitions.associateBy { it.id }
 
-    fun get(id: String): SkjemaDefinition<*>? = skjema[id]
+    init {
+        require(skjema.size == definitions.size) { "Duplikate skjema-id-er: ${definitions.groupBy { it.id }.filterValues { it.size > 1 }.keys}" }
+    }
 
-    val definitions: Collection<SkjemaDefinition<*>> get() = skjema.values
+    fun get(id: String): SkjemaDefinition? = skjema[id]
+
+    val definitions: Collection<SkjemaDefinition> get() = skjema.values
 
     fun all(): List<SkjemaInfo> = skjema.values.map { SkjemaInfo(it.id, it.title) }
+
+    companion object {
+        val standard: SkjemaRegistry by lazy { SkjemaRegistry(Skjemakatalog.alle.map(::SkjemaDefinition)) }
+    }
 }

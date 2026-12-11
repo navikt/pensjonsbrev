@@ -25,7 +25,6 @@ import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
-import no.nav.pensjon.brev.pdfbygger.assemble.PdfAssembler
 import no.nav.pensjon.brev.pdfbygger.assemble.SkjemabestillingHandler
 import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest.Spraakkode
 import no.nav.brev.brevbaker.markup.Markup
@@ -40,8 +39,8 @@ import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
 import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
-import no.nav.pensjon.brev.pdfbygger.skjema.standardSkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
+import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRendererV2
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstDocumentRenderer
@@ -106,7 +105,7 @@ internal fun Application.setUp(
     typstCompileService: TypstCompileService,
     weasyPrintService: WeasyPrintService = WeasyPrintService(),
     foerstesideSource: FoerstesideSource = StubFoersteside,
-    skjemaRegistry: SkjemaRegistry = standardSkjemaRegistry,
+    skjemaRegistry: SkjemaRegistry = SkjemaRegistry.standard,
 ) {
     monitor.subscribe(ApplicationStopPreparing) {
         it.log.info("Application preparing to shutdown gracefully")
@@ -158,7 +157,7 @@ internal fun Application.setUp(
 
     val skjemaRenderer = SkjemaRenderer()
     val skjemaPdfProducer = SkjemaPdfProducer(skjemaRenderer, weasyPrintService)
-    val skjemabestillingHandler = SkjemabestillingHandler(PdfAssembler(skjemaRegistry, skjemaPdfProducer, foerstesideSource, objectMapper), skjemaRegistry, objectMapper)
+    val skjemabestillingHandler = SkjemabestillingHandler(skjemaRegistry, skjemaPdfProducer, foerstesideSource, objectMapper)
 
     routing {
 
@@ -174,17 +173,9 @@ internal fun Application.setUp(
                         LanguageCode.ENGLISH -> Spraakkode.EN
                     },
                 )
-                val vedlegg = skjemabestillingHandler.prepare(request.skjemabestillingJson, sak)
-                if (vedlegg is SkjemabestillingHandler.Prepared.Invalid) {
-                    return@post call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemabestilling, sak) { writer, vedleggstitler ->
+                    TypstLetterRenderer.render(request, writer, vedleggstitler)
                 }
-                if (vedlegg is SkjemabestillingHandler.Prepared.Failed) {
-                    return@post handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), call.application.environment.log)
-                }
-                val result = typstCompileService.createLetter {
-                    TypstLetterRenderer.render(request, it, vedlegg.attachmentTitles)
-                }
-                handleResult(skjemabestillingHandler.append(result, vedlegg), call.application.environment.log)
             }
 
             post("/v2/produserBrev") {
@@ -198,17 +189,9 @@ internal fun Application.setUp(
                         Markup.Spraak.ENGLISH -> Spraakkode.EN
                     },
                 )
-                val vedlegg = skjemabestillingHandler.prepare(request.skjemabestillingJson, sak)
-                if (vedlegg is SkjemabestillingHandler.Prepared.Invalid) {
-                    return@post call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemabestilling, sak) { writer, vedleggstitler ->
+                    TypstLetterRendererV2.render(request, writer, vedleggstitler)
                 }
-                if (vedlegg is SkjemabestillingHandler.Prepared.Failed) {
-                    return@post handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), call.application.environment.log)
-                }
-                val result = typstCompileService.createLetter {
-                    TypstLetterRendererV2.render(request, it, vedlegg.attachmentTitles)
-                }
-                handleResult(skjemabestillingHandler.append(result, vedlegg), call.application.environment.log)
             }
 
             post("/produserDokument") {
@@ -238,6 +221,26 @@ private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> U
         authenticate(name, optional =false, build = build)
     } else {
         build()
+    }
+}
+
+private suspend fun RoutingContext.produserBrevMedSkjema(
+    handler: SkjemabestillingHandler,
+    typstCompileService: TypstCompileService,
+    skjemabestilling: Any?,
+    sak: SkjemabestillingHandler.Sak,
+    render: (TypstFileWriter, List<String>) -> Unit,
+) {
+    val log = call.application.environment.log
+    when (val vedlegg = handler.prepare(skjemabestilling, sak)) {
+        is SkjemabestillingHandler.Prepared.Invalid ->
+            call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
+        is SkjemabestillingHandler.Prepared.Failed ->
+            handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), log)
+        else -> {
+            val result = typstCompileService.createLetter { render(it, vedlegg.attachmentTitles) }
+            handleResult(handler.append(result, vedlegg), log)
+        }
     }
 }
 

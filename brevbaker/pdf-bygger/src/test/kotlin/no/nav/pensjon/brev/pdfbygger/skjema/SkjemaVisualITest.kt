@@ -3,7 +3,6 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import com.fasterxml.jackson.databind.node.ObjectNode
 import kotlinx.coroutines.runBlocking
 import no.nav.pensjon.brev.pdfbygger.TestTags
-import no.nav.pensjon.brev.pdfbygger.skjema.leveattest.LeveattestDefinition
 import no.nav.pensjon.brev.pdfbygger.writeTestPDF
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,6 +52,27 @@ class SkjemaVisualITest {
         val result = runBlocking { weasyPrint.createPdf(renderer.render(LeveattestDefinition, model, RenderMode.DISPLAY)) }
         assertEquals(PdfResult.Overflow(listOf("pensjonist.navn")), result)
     }
+
+    @ParameterizedTest
+    @MethodSource("eksterneRessurser")
+    fun `eksterne ressurser blokkeres`(html: String) {
+        val result = runBlocking { weasyPrint.createPdf("<html><head>$html</head><body><p>x</p></body></html>") }
+        assertTrue(result is PdfResult.Failure, "Forventet Failure, fikk $result")
+    }
+
+    @Test
+    fun `data-url er tillatt`() {
+        val svg = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"
+        val result = runBlocking { weasyPrint.createPdf("""<html><body><img alt="" src="$svg"></body></html>""") }
+        assertTrue(result is PdfResult.Ok, "Forventet Ok, fikk $result")
+    }
+
+    fun eksterneRessurser() = listOf(
+        """<link rel="stylesheet" href="file:///etc/hostname">""",
+        """<link rel="stylesheet" href="http://127.0.0.1:1/x.css">""",
+        """<link rel="stylesheet" href="relativ.css">""",
+        """<style>p { background: url(file:///etc/passwd) }</style>""",
+    )
 
     fun visualTestCases(): List<SkjemaVisualTestCase> = SkjemaVisualTestCases.allCases
 }

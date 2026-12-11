@@ -1,7 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.pensjon.brev.pdfbygger.skjema.e001.E001Definition
 import no.nav.brev.skjema.E001Skjema
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -10,7 +9,7 @@ import java.time.LocalDate
 class SkjemaValidatorTest {
     private val mapper = internalObjectMapper()
 
-    private fun errors(model: Any, definition: SkjemaDefinition<*> = E001Definition) =
+    private fun errors(model: Any, definition: SkjemaDefinition = E001Definition) =
         SkjemaValidator.validate(definition.spec, mapper.valueToTree(model)).map { it.path to it.message }.toSet()
 
     private val valid = E001Skjema(

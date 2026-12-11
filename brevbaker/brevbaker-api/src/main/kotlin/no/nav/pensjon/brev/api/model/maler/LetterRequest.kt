@@ -15,7 +15,7 @@ class BestillBrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestillingJson: String? = null,
+    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillBrevRequest<*>) return false
@@ -24,12 +24,12 @@ class BestillBrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestillingJson == other.skjemabestillingJson
+                && skjemabestilling == other.skjemabestilling
     }
 
-    override fun hashCode() = Objects.hash(kode, letterData, felles, language, pdfVedlegg, skjemabestillingJson)
+    override fun hashCode() = Objects.hash(kode, letterData, felles, language, pdfVedlegg, skjemabestilling)
 
-    override fun toString() = "BestillBrevRequest(kode=$kode, letterData=$letterData, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestillingJson=$skjemabestillingJson)"
+    override fun toString() = "BestillBrevRequest(kode=$kode, letterData=$letterData, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
 }
 
 class BestillAutobrevRequest<T : Brevkode<T>>(
@@ -39,7 +39,7 @@ class BestillAutobrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestillingJson: String? = null,
+    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillAutobrevRequest<*>) return false
@@ -49,13 +49,13 @@ class BestillAutobrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestillingJson == other.skjemabestillingJson
+                && skjemabestilling == other.skjemabestilling
     }
 
-    override fun hashCode() = Objects.hash(kode, letterData, fagsystemBrevdata, felles, language, pdfVedlegg, skjemabestillingJson)
+    override fun hashCode() = Objects.hash(kode, letterData, fagsystemBrevdata, felles, language, pdfVedlegg, skjemabestilling)
 
     override fun toString() =
-        "BestillAutobrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestillingJson=$skjemabestillingJson)"
+        "BestillAutobrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
 }
 
 class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
@@ -66,7 +66,7 @@ class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestillingJson: String? = null,
+    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillRedigerbartBrevRequest<*>) return false
@@ -77,14 +77,14 @@ class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestillingJson == other.skjemabestillingJson
+                && skjemabestilling == other.skjemabestilling
     }
 
     override fun hashCode() =
-        Objects.hash(kode, letterData, fagsystemBrevdata, saksbehandlervalg, felles, language, pdfVedlegg, skjemabestillingJson)
+        Objects.hash(kode, letterData, fagsystemBrevdata, saksbehandlervalg, felles, language, pdfVedlegg, skjemabestilling)
 
     override fun toString() =
-        "BestillRedigerbartBrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, saksbehandlervalg=$saksbehandlervalg felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestillingJson=$skjemabestillingJson)"
+        "BestillRedigerbartBrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, saksbehandlervalg=$saksbehandlervalg felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
 }
 
 

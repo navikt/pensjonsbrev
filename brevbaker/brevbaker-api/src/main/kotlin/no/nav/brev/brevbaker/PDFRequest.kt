@@ -13,7 +13,7 @@ class PDFRequest(
     val language: LanguageCode,
     val brevtype: LetterMetadata.Brevtype,
     val pdfVedlegg: List<PDFTittel> = emptyList(),
-    val skjemabestillingJson: String? = null,
+    val skjemabestilling: Any? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (other !is PDFRequest) return false
@@ -22,11 +22,11 @@ class PDFRequest(
                 && language == other.language
                 && brevtype == other.brevtype
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestillingJson == other.skjemabestillingJson
+                && skjemabestilling == other.skjemabestilling
     }
 
-    override fun hashCode() = Objects.hash(letterMarkup, language, attachments, language, brevtype, pdfVedlegg, skjemabestillingJson)
+    override fun hashCode() = Objects.hash(letterMarkup, language, attachments, language, brevtype, pdfVedlegg, skjemabestilling)
     override fun toString(): String {
-        return "PDFRequest(letterMarkup=$letterMarkup, attachments=$attachments, language=$language, brevtype=$brevtype, pdfVedlegg=$pdfVedlegg, skjemabestillingJson=$skjemabestillingJson)"
+        return "PDFRequest(letterMarkup=$letterMarkup, attachments=$attachments, language=$language, brevtype=$brevtype, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
     }
 }

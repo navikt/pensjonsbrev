@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.jsoup.Jsoup
+import java.security.MessageDigest
+import java.util.Base64
 
 class SkjemaRoutesTest {
     private val fakeWeasyPrint = object : WeasyPrintService("finnes-ikke") {
@@ -53,6 +56,33 @@ class SkjemaRoutesTest {
     }
 
     @Test
+    fun `html har content security policy som kun tillater eget fill-script`() = test {
+        listOf("fill", "display").forEach { mode ->
+            val response = client.post("/skjema/TEST/html?mode=$mode") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"navn":"Ola"}""")
+            }
+            val document = Jsoup.parse(response.bodyAsText())
+            val csp = response.headers["Content-Security-Policy"]!!
+            assertTrue(csp.startsWith("default-src 'none'"))
+            assertTrue(csp.endsWith("frame-ancestors 'none'"))
+            val meta = document.head().selectFirst("meta[http-equiv=Content-Security-Policy]")!!
+            assertEquals(csp.removeSuffix("; frame-ancestors 'none'"), meta.attr("content"))
+            assertTrue(meta.elementSiblingIndex() < document.head().select("style, script").first()!!.elementSiblingIndex())
+
+            val scripts = document.select("script").map { it.data() }
+            val tillatt = Regex("script-src ([^;]+)").find(csp)!!.groupValues[1]
+            if (mode == "fill") {
+                val hash = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(scripts.single().toByteArray()))
+                assertEquals("'sha256-$hash'", tillatt)
+            } else {
+                assertEquals(emptyList<String>(), scripts)
+                assertEquals("'none'", tillatt)
+            }
+        }
+    }
+
+    @Test
     fun `pdf validerer modellen`() = test {
         val response = client.post("/skjema/TEST/pdf") {
             contentType(ContentType.Application.Json)
@@ -60,6 +90,26 @@ class SkjemaRoutesTest {
         }
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("""{"errors":[{"path":"navn","message":"Maks 10 tegn"}]}""", response.bodyAsText())
+    }
+
+    @Test
+    fun `validate gir valideringsfeil uten aa rendre pdf`() = test {
+        val response = client.post("/skjema/TEST/validate") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"navn":"altforlangtnavn"}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("""{"errors":[{"path":"navn","message":"Maks 10 tegn"}]}""", response.bodyAsText())
+        assertEquals(null, fakeWeasyPrint.html)
+    }
+
+    @Test
+    fun `ukjente felt i modellen avvises`() = test {
+        val response = client.post("/skjema/TEST/validate") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"navnn":"Ola"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
     @Test

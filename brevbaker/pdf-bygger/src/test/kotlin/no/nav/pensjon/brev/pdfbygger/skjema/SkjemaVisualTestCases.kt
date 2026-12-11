@@ -2,16 +2,14 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 
 import com.fasterxml.jackson.databind.JsonNode
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.pensjon.brev.pdfbygger.skjema.e001.E001Definition
 import no.nav.brev.skjema.E001Skjema
-import no.nav.pensjon.brev.pdfbygger.skjema.leveattest.LeveattestDefinition
 import no.nav.brev.skjema.LeveattestSkjema
 import java.math.BigDecimal
 import java.time.LocalDate
 
 data class SkjemaVisualTestCase(
     val name: String,
-    val definition: SkjemaDefinition<*>,
+    val definition: SkjemaDefinition,
     val model: JsonNode,
     val shouldValidate: Boolean = true,
 ) {
@@ -21,7 +19,7 @@ data class SkjemaVisualTestCase(
 object SkjemaVisualTestCases {
     private val mapper = internalObjectMapper()
 
-    private val allSkjema: List<SkjemaDefinition<*>> = standardSkjemaRegistry.definitions + TestSkjemaDefinition
+    private val allSkjema: List<SkjemaDefinition> = SkjemaRegistry.standard.definitions + TestSkjemaDefinition
 
     val examples: List<SkjemaVisualTestCase> = listOf(
         SkjemaVisualTestCase(

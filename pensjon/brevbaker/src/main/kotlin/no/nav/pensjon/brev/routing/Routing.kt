@@ -27,6 +27,7 @@ fun Application.brevRouting(
     authenticationNames: Array<String>?,
     pdfByggerService: PDFByggerService,
     brevProvider: AllTemplates,
+    skjemaProxy: SkjemaProxy? = null,
 ) =
     routing {
         val autobrev = AutobrevTemplateResource("autobrev", brevProvider.hentAutobrevmaler(), pdfByggerService)
@@ -60,6 +61,8 @@ fun Application.brevRouting(
                     call.respond(etterlatteResource.renderLetterMarkup(request).let { EtterlatteMaler.somSlate(it) })
                 }
             }
+            skjemaProxy?.let { skjemaProxyRoutes(it) }
+
             get("/ping_authorized") {
                 val principal = call.authentication.principal<JWTPrincipal>()
                 call.respondText("Authorized as: ${principal?.subject}")

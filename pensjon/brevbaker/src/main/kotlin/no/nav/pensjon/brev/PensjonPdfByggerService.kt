@@ -21,6 +21,11 @@ import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.PDFTimeoutException
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
+import no.nav.pensjon.brev.routing.CONTENT_SECURITY_POLICY
+import no.nav.pensjon.brev.routing.SkjemaProxy
+import no.nav.pensjon.brev.routing.SkjemaProxyRequest
+import no.nav.pensjon.brev.routing.SkjemaProxyResponse
+import io.ktor.client.statement.bodyAsBytes
 import org.slf4j.LoggerFactory
 import java.io.Closeable
 import kotlin.time.Duration
@@ -36,7 +41,7 @@ class PensjonPdfByggerService(
     pdfByggerScope: String,
     private val timeout: Duration = 300.seconds,
     azureADConfig: ApplicationConfig? = null,
-) : PDFByggerService, Closeable {
+) : PDFByggerService, SkjemaProxy, Closeable {
     private val logger = LoggerFactory.getLogger(this::class.java)
     private val objectmapper = internalObjectMapper()
     private val httpClient = HttpClient(CIO) {
@@ -117,6 +122,35 @@ class PensjonPdfByggerService(
             }.body()
         } ?: throw PDFTimeoutException("Spent more than $timeout trying to compile pdf")
 
+    private val skjemaHttpClient = HttpClient(CIO) {
+        install(CallId)
+        expectSuccess = false
+        engine {
+            requestTimeout = timeout.inWholeMilliseconds
+            endpoint {
+                keepAliveTime = 0
+            }
+        }
+    }
+
+    override suspend fun forward(request: SkjemaProxyRequest): SkjemaProxyResponse {
+        val response = skjemaHttpClient.request("$pdfByggerUrl${request.path}") {
+            method = request.method
+            url { parameters.appendAll(request.query) }
+            bearerAuthHeader()
+            request.body?.let { body ->
+                request.contentType?.let { contentType(it) }
+                setBody(body)
+            }
+        }
+        return SkjemaProxyResponse(
+            status = response.status,
+            contentType = response.contentType(),
+            body = response.bodyAsBytes(),
+            contentSecurityPolicy = response.headers[CONTENT_SECURITY_POLICY],
+        )
+    }
+
     suspend fun ping(): Boolean = httpClient.get("$pdfByggerUrl/isAlive").status.isSuccess()
 
     private suspend fun HttpRequestBuilder.bearerAuthHeader() {
@@ -135,5 +169,6 @@ class PensjonPdfByggerService(
     override fun close() {
         azureAdTokenClient?.close()
         httpClient.close()
+        skjemaHttpClient.close()
     }
 }

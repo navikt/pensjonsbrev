@@ -16,13 +16,20 @@ applies_to:
 
 | Piece | Location | Role |
 |---|---|---|
-| Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(foersteside?, skjemaer = [Skjema(id, data)])` with it. |
-| Definition | `src/main/kotlin/.../pdfbygger/skjema/<navn>/<Navn>Definition.kt` | Binds id, title, model class, page files, CSS and `navSkjemaId`. |
-| Registry | `.../skjema/StandardSkjema.kt` (`standardSkjemaRegistry`) | Lists every production skjema. **Not auto-discovered.** |
-| Pages + CSS | `src/main/resources/skjema/<ID>/side1.html …`, `<id>.css`, optional `header.html` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
-| Tests | `src/test/kotlin/.../pdfbygger/skjema/` | `SkjemaVisualTestCases` (examples), `SkjemaRendererTest` (model↔HTML parity), `SkjemaValidatorTest`. |
+| Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(foersteside?, skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
+| Catalog | `skjema-model/.../Skjemakatalog.kt` | One typed `SkjemaType(id, tittel, modelClass)` per skjema, plus `alle`. The **single source of truth** for metadata and the only registration. Consumers list schemas with `Skjemakatalog.alle.map { it.id to it.tittel }` (no reflection), and pdf-bygger builds `SkjemaRegistry.standard` from it. |
+| Definition | `pdfbygger/skjema/SkjemaDefinition.kt` | Generic. It is created from the model class by convention, so you write no per-skjema code in pdf-bygger. |
+| Pages + CSS | `src/main/resources/skjema/<ID>/side1.html`, `side2.html`, …, optional `<id lowercase>.css`, optional `header.html` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
+| Tests | `src/test/kotlin/.../pdfbygger/skjema/` | `SkjemaVisualTestCases` (examples), `SkjemaRendererTest` (model↔HTML parity, automatic for every catalog entry), `SkjemaValidatorTest`, `SkjemakatalogTest`. |
 
-Flow: the caller sends `skjemabestillingJson` to brevbaker. Brevbaker passes the string through unchanged. pdf-bygger's `SkjemabestillingHandler` then deserializes it, validates the model against the annotations, renders HTML, runs WeasyPrint, and appends the result after the letter (and after the førsteside, if one is ordered). Brevbaker knows nothing about skjema models.
+Flow:
+1. The caller puts a `Skjemabestilling` object in the `skjemabestilling` field of the brevbaker request. The field is typed `Any?`, so brevbaker-api does not depend on skjema-model, and a new skjema needs no brevbaker-api release.
+2. Brevbaker passes the value through unchanged.
+3. pdf-bygger's `SkjemabestillingHandler` parses the envelope and every model **strictly**: unknown fields are rejected. It validates **all** schemas before rendering anything, then renders HTML, runs WeasyPrint, and appends the result after the letter (and after the førsteside, if one is ordered).
+
+Brevbaker knows nothing about skjema models. pdf-bygger never accepts caller HTML or PDF; it only renders its own templates from typed data.
+
+Brevbaker also proxies `GET /skjema` and `POST /skjema/<ID>/{validate,html,pdf}` to pdf-bygger (`SkjemaProxyRoutes.kt`, authenticated), so consumers such as Skribenten only need access to brevbaker. HTML responses carry a Content-Security-Policy (as a header and a `<meta>` tag, so it also applies when embedded via `srcdoc`): no network, no forms, and only `fill.js` may run (allowed by its SHA-256 hash). Show fill-mode HTML in a sandboxed iframe. `validate` returns `{"errors": [...]}` without running WeasyPrint.
 
 ## Naming
 
@@ -41,21 +48,14 @@ Ask **one question at a time**. You must know:
 - Which fields are required, and their max lengths and line counts. Take these from the reference layout. Every field has a **fixed size**: no dynamic growth and no page reflow.
 - Which lists repeat. A list repeats the **whole page** (`repeat-for`), never as flowing content.
 - Whether to drop the original's barcodes or other machine-readable marks. They have usually been dropped, because the førsteside covers routing.
-- Whether the `navSkjemaId` (e.g. `NAV 21-03.05`) is used on the førsteside.
 
 ### 2. Model in `skjema-model`
 
 ```kotlin
-@Skjema(MittSkjema.ID)
 data class MittSkjema(
     val person: Person = Person(),
     @Capacity(8) val perioder: List<Periode> = emptyList(),
-) {
-    companion object {
-        const val ID = "MITT_SKJEMA"
-        const val TITTEL = "Mitt skjema"
-    }
-
+) : SkjemaModell {
     data class Person(
         @Required @MaxLength(115) val navn: String? = null,
         @Required @Pattern("[0-9]{11}", "Fødselsnummer må være 11 siffer") val foedselsnummer: String? = null,
@@ -74,7 +74,8 @@ Rules:
 - **Limits.** Fields with a known format (fnr, phone numbers, codes, case numbers) get their real limit from the format, often with `@Pattern`. Free text (names, addresses, places, descriptions) gets a worst-case limit: the number of `i` characters that fit at the minimum font size. Nothing longer can ever fit. Whether a real value fits is decided when the PDF is rendered (see *Shrink to fit and overflow* below). `@MaxLines` is the number of lines in the box. For multi-line fields, set `@MaxLength = maxLines × maxLineLength + (maxLines − 1)`.
 - `@Readonly` means "Nav must not fill this in" (e.g. E001 Del B). It renders read-only and fails validation if a value is sent. It is inherited by nested fields.
 - `@Pattern(regex, message)`. The message is shown to users and returned in the 422 error. Keep it static and **never include the value**.
-- Keep `ID` and `TITTEL` as constants. `TITTEL` becomes the title in the letter's attachment list and on the førsteside.
+- The top-level model class implements the marker interface `SkjemaModell` (nested classes don't). It carries no metadata; id and title live in `Skjemakatalog` (step 4).
+- Unknown JSON fields are rejected. Callers on an older skjema-model version can therefore keep working only while you add fields, not when you remove them.
 
 ### 3. Version, ABI and publish
 
@@ -95,20 +96,20 @@ Always:
 
 `checkKotlinAbi` runs as part of `check`. A stale `.api` file fails the build.
 
-### 4. Definition + registration
+### 4. Registration
+
+Add a typed entry to `Skjemakatalog` in skjema-model and include it in `alle`. That is all.
 
 ```kotlin
-object MittSkjemaDefinition : SkjemaDefinition<MittSkjema>(
-    id = MittSkjema.ID,
-    title = MittSkjema.TITTEL,
-    modelClass = MittSkjema::class.java,
-    pages = listOf("side1.html", "side2.html"),
-    css = listOf("mitt-skjema.css"),
-    navSkjemaId = "NAV xx-xx.xx",
-)
+val MITT_SKJEMA = SkjemaType("MITT_SKJEMA", "Mitt skjema", MittSkjema::class.java)
 ```
 
-Add it to `standardSkjemaRegistry` in `StandardSkjema.kt`. The `init` block checks that `@Skjema(id)` on the model matches `id`.
+`tittel` becomes the title in the letter's attachment list and on the førsteside. The entry holds only what the ordering system needs; rendering details such as page count live in pdf-bygger's resources. `SkjemakatalogTest` checks that each model class is used by only one entry.
+
+pdf-bygger then:
+- reads pages `skjema/<ID>/side1.html`, `side2.html`, … until the next number is missing (so never leave a gap),
+- includes `skjema/<ID>/<id lowercase>.css` if it exists,
+- fails at startup (and in `SkjemakatalogTest`) if `side1.html` is missing or two schemas share an id. A page lost to a numbering gap is caught by the parity test, since its fields are no longer bound.
 
 ### 5. HTML pages
 
@@ -137,6 +138,7 @@ Rules:
 - Every leaf field in the model must be bound **exactly once** in the HTML (the parity test, step 7).
 - Use semantic headings (`h1`/`h2`), `lang` on paragraphs in other languages, and `aria-label` on boxes with no data. This keeps PDF/UA-1 valid: heading order matters.
 - Put skjema-specific styles in `<id>.css` with a short class prefix (`la-`, `e001-`). Change `common/components.css` only for genuinely shared components.
+- **Self-contained.** No inline scripts or event handlers (`onclick` …); the CSP blocks them. WeasyPrint only allows `data:` URLs. Any other `url(...)`, `<img src>` or `<link href>` (file, http, relative) stops rendering with `PdfResult.Failure`. Inline images as `data:` URLs.
 - Fonts: use what the container has (Liberation Sans/Serif). The originals are usually LibreOffice exports using the same fonts.
 
 ### 6. Converting from a reference PDF
@@ -152,7 +154,7 @@ Do this when the input is an existing blankett PDF. The goal is visual parity, n
 ### 7. Tests
 
 - **`SkjemaVisualTestCases.examples`:** add one `<ID>_eksempel` case that fills **every** field with fake data. `SkjemaVisualTestCasesTest` fails if an example leaves a leaf field empty or fails validation. `<ID>_tom` (empty) and `<ID>_maks` (`MaxFilledModel`, every field at its max length) are generated automatically for every registered definition.
-- **Model↔HTML parity:** `SkjemaRendererTest` asserts `leafFields == data-path set` for E001, plus validation-attribute parity. **Add your definition to these tests.**
+- **Model↔HTML parity:** `SkjemaRendererTest` asserts `leafFields == data-path set` and validation-attribute parity for every catalog entry automatically.
 - Add page-count assertions if the skjema uses `repeat-for`.
 - Validation messages must stay value-free. Jackson errors go through `toSafeError()` (`SafeJacksonError.kt`).
 
@@ -199,14 +201,15 @@ Optional conformance check: `verapdf -f 3a file.pdf` and `-f ua1`. A merged lett
 # plus the visual render in step 8
 ```
 
-End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with `skjemabestillingJson`. In `developmentMode` the førsteside is a stub.
+End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with a `skjemabestilling` object. Use `POST /skjema/<ID>/validate` for a quick check without WeasyPrint. In `developmentMode` the førsteside is a stub.
 
 ## Common mistakes
 
 - Putting handwritten fields (signatures, witnesses, dates, anything only the recipient can write) in the model. Only fields Nav fills belong there.
 - Non-null model fields, or fields without defaults. Partial prefill and the `_tom` visual case then break.
 - Bulk renames that touch model field names, which are domain names and JSON keys. Revert any such hits.
-- Forgetting `standardSkjemaRegistry`, `updateKotlinAbi`, or the example test case.
+- Forgetting to add the entry to `Skjemakatalog.alle`, `updateKotlinAbi`, or the example test case.
+- Adding per-skjema Kotlin code in pdf-bygger. Everything is derived from the catalog entry and the resource folder.
 - Free-text limits that are lower than the worst case. Real text is checked at render time, so a tight limit only rejects text that would have fit after shrinking.
 - Error messages that echo submitted values. They end up in brevbaker's logs through the 422 body.
 - Committing the reference PDF or realistic personal data.

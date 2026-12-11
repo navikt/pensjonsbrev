@@ -3,7 +3,6 @@ package no.nav.brev.skjema
 import java.math.BigDecimal
 import java.time.LocalDate
 
-@Skjema(E001Skjema.ID)
 data class E001Skjema(
     @MaxLength(1) val landkode: String? = "N",
     @Required val formaal: Formaal? = null,
@@ -21,12 +20,7 @@ data class E001Skjema(
     @MaxLength(1019) @MaxLines(3) @MaxLineLength(339) val diverse: String? = null,
     val utfyllendeInstitusjon: UtfyllendeInstitusjon = UtfyllendeInstitusjon(),
     @Readonly val delB: DelB = DelB(),
-) {
-    companion object {
-        const val ID = "E001"
-        const val TITTEL = "E001 Anmodning om / meddelelse av opplysninger"
-    }
-
+) : SkjemaModell {
     enum class Formaal(override val displayName: String) : DisplayName {
         ANMODNING_OM_OPPLYSNINGER("Anmodning om opplysninger"),
         MEDDELELSE_AV_OPPLYSNINGER("Meddelelse av opplysninger"),

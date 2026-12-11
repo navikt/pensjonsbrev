@@ -6,10 +6,7 @@ public abstract interface class no/nav/brev/skjema/DisplayName {
 	public abstract fun getDisplayName ()Ljava/lang/String;
 }
 
-public final class no/nav/brev/skjema/E001Skjema {
-	public static final field Companion Lno/nav/brev/skjema/E001Skjema$Companion;
-	public static final field ID Ljava/lang/String;
-	public static final field TITTEL Ljava/lang/String;
+public final class no/nav/brev/skjema/E001Skjema : no/nav/brev/skjema/SkjemaModell {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;)V
 	public synthetic fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Formaal;Lno/nav/brev/skjema/E001Skjema$Personkategori;Lno/nav/brev/skjema/E001Skjema$Institusjon;Lno/nav/brev/skjema/E001Skjema$Trygdede;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$Foedsel;Lno/nav/brev/skjema/E001Skjema$Personnummer;Lno/nav/brev/skjema/E001Skjema$Adresse;Lno/nav/brev/skjema/E001Skjema$Journal;Lno/nav/brev/skjema/E001Skjema$Forsoerget;Lno/nav/brev/skjema/E001Skjema$Anmodning;Lno/nav/brev/skjema/E001Skjema$EndredeForutsetninger;Ljava/lang/String;Lno/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon;Lno/nav/brev/skjema/E001Skjema$DelB;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -105,9 +102,6 @@ public final class no/nav/brev/skjema/E001Skjema$Anmodningstype : java/lang/Enum
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
 	public static fun values ()[Lno/nav/brev/skjema/E001Skjema$Anmodningstype;
-}
-
-public final class no/nav/brev/skjema/E001Skjema$Companion {
 }
 
 public final class no/nav/brev/skjema/E001Skjema$DelB {
@@ -348,10 +342,7 @@ public final class no/nav/brev/skjema/E001Skjema$UtfyllendeInstitusjon {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class no/nav/brev/skjema/LeveattestSkjema {
-	public static final field Companion Lno/nav/brev/skjema/LeveattestSkjema$Companion;
-	public static final field ID Ljava/lang/String;
-	public static final field TITTEL Ljava/lang/String;
+public final class no/nav/brev/skjema/LeveattestSkjema : no/nav/brev/skjema/SkjemaModell {
 	public fun <init> ()V
 	public fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;)V
 	public synthetic fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -362,9 +353,6 @@ public final class no/nav/brev/skjema/LeveattestSkjema {
 	public final fun getPensjonist ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class no/nav/brev/skjema/LeveattestSkjema$Companion {
 }
 
 public final class no/nav/brev/skjema/LeveattestSkjema$Pensjonist {
@@ -407,8 +395,15 @@ public abstract interface annotation class no/nav/brev/skjema/Readonly : java/la
 public abstract interface annotation class no/nav/brev/skjema/Required : java/lang/annotation/Annotation {
 }
 
-public abstract interface annotation class no/nav/brev/skjema/Skjema : java/lang/annotation/Annotation {
-	public abstract fun id ()Ljava/lang/String;
+public abstract interface class no/nav/brev/skjema/SkjemaModell {
+}
+
+public final class no/nav/brev/skjema/SkjemaType {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getModelClass ()Ljava/lang/Class;
+	public final fun getTittel ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class no/nav/brev/skjema/Skjemabestilling {
@@ -443,7 +438,13 @@ public final class no/nav/brev/skjema/Skjemabestilling$Skjema {
 }
 
 public final class no/nav/brev/skjema/Skjemabestilling$Skjema$Companion {
-	public final fun e001 (Lno/nav/brev/skjema/E001Skjema;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
-	public final fun leveattest (Lno/nav/brev/skjema/LeveattestSkjema;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
+	public final fun av (Lno/nav/brev/skjema/SkjemaType;Lno/nav/brev/skjema/SkjemaModell;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
+}
+
+public final class no/nav/brev/skjema/Skjemakatalog {
+	public static final field INSTANCE Lno/nav/brev/skjema/Skjemakatalog;
+	public final fun getAlle ()Ljava/util/List;
+	public final fun getE001 ()Lno/nav/brev/skjema/SkjemaType;
+	public final fun getLEVEATTEST ()Lno/nav/brev/skjema/SkjemaType;
 }
 

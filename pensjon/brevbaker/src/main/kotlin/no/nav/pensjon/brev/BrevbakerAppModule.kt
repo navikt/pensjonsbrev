@@ -152,7 +152,7 @@ fun Application.brevbakerModule(
     konfigurerUnleash(brevbakerConfig)
 
     configureMetrics()
-    brevRouting(jwtConfigs?.map { it.name }?.toTypedArray(), pdfbyggerService, templates)
+    brevRouting(jwtConfigs?.map { it.name }?.toTypedArray(), pdfbyggerService, templates, pdfbyggerService)
 }
 
 private fun Application.konfigurerUnleash(brevbakerConfig: ApplicationConfig) {

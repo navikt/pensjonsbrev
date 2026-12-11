@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.plugins.BadRequestException
 import com.fasterxml.jackson.core.JacksonException
 import io.ktor.server.request.receive
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
@@ -30,6 +31,12 @@ fun Route.skjemaRoutes(
         }
 
         route("/{skjemaId}") {
+            post("/validate") {
+                val definition = call.definition(registry) ?: return@post
+                val model = call.model(definition, mapper)
+                call.respond(SkjemaValidationErrorResponse(SkjemaValidator.validate(definition.spec, model)))
+            }
+
             post("/html") {
                 val definition = call.definition(registry) ?: return@post
                 val model = call.model(definition, mapper)
@@ -38,6 +45,7 @@ fun Route.skjemaRoutes(
                     "display", null -> RenderMode.DISPLAY
                     else -> return@post call.respond(HttpStatusCode.BadRequest, "mode må være fill eller display")
                 }
+                call.response.header("Content-Security-Policy", "${renderer.contentSecurityPolicy(mode)}; frame-ancestors 'none'")
                 call.respondText(renderer.render(definition, model, mode), ContentType.Text.Html)
             }
 
@@ -57,14 +65,14 @@ fun Route.skjemaRoutes(
     }
 }
 
-private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefinition<*>? {
+private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefinition? {
     val id = parameters["skjemaId"]
     val definition = id?.let { registry.get(it) }
     if (definition == null) respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
     return definition
 }
 
-private suspend fun RoutingCall.model(definition: SkjemaDefinition<*>, mapper: ObjectMapper): JsonNode =
+private suspend fun RoutingCall.model(definition: SkjemaDefinition, mapper: ObjectMapper): JsonNode =
     try {
         definition.normalize(mapper, receive<JsonNode>())
     } catch (e: BadRequestException) {
