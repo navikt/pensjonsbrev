@@ -58,6 +58,44 @@ test.describe("Brevvelger spec", () => {
     }
   });
 
+  test("Valgt brevmal har hel fokusmarkering og midtstilt ikon", async ({ page }) => {
+    await page.goto("/saksnummer/123456/brevvelger");
+    const title = "Varsel - tilbakekreving av feilutbetalt beløp";
+    await page.getByTestId("brevmal-search").fill(title);
+    const category = page.getByRole("button", { name: "Feilutbetaling", exact: true });
+    await category.focus();
+    await page.keyboard.press("Tab");
+    const template = page.getByTestId("brevmal-button").filter({ hasText: title });
+    await expect(template).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(template).toHaveAttribute("aria-current", "page");
+    await expect(template).toBeFocused();
+
+    expect(
+      await template.evaluate((button) => {
+        const style = getComputedStyle(button);
+        const outlineExtent = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+        const bounds = button.getBoundingClientRect();
+        const clippingAncestors = [];
+        for (let parent = button.parentElement; parent; parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflowX === "visible") continue;
+          const left = parent.getBoundingClientRect().left + parent.clientLeft;
+          if (bounds.left - outlineExtent < left || bounds.right + outlineExtent > left + parent.clientWidth) {
+            clippingAncestors.push(parent.className);
+          }
+        }
+        return {
+          hasFocusOutline: button.matches(":focus-visible") && style.outlineStyle !== "none",
+          clippingAncestors,
+        };
+      }),
+    ).toEqual({ hasFocusOutline: true, clippingAncestors: [] });
+
+    const icon = await template.locator("svg").boundingBox();
+    const text = await template.getByText(title, { exact: true }).boundingBox();
+    expect(icon && text ? icon.y + icon.height / 2 - (text.y + text.height / 2) : null).toBeCloseTo(0, 0);
+  });
+
   test("Favoritter", async ({ page }) => {
     let favourites: string[] = [];
     await page.route("**/bff/skribenten-backend/me/favourites", (route) => {
