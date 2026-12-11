@@ -26,6 +26,25 @@ class LivsvarigOffentligAfpTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
+    fun `årsoversikten følger kolonnevalget selv med null kroner i AFP`(visAfp: Boolean) {
+        FeatureToggleSingleton.init(FeatureToggleDummy)
+        val brev = if (visAfp) Fixtures.createBrevDtoMedAfpPrivat() else Fixtures.createBrevDtoMedAfpOffentligLivsvarig()
+        val data = brev.pesysData.copy(
+            visAfpIAarsoversikt = visAfp,
+            aarligInntektOgPensjonListe = requireNotNull(brev.pesysData.aarligInntektOgPensjonListe)
+                .map { it.copy(avtalefestetPensjon = Kroner(0)) },
+        )
+        val rendered = LetterTestRenderer.render(
+            LetterTestImpl(ApSimuleringBrev.template, brev.copy(pesysData = data), Language.Bokmal, Fixtures.felles),
+        )
+        val tabell = tables(rendered.attachments.first().blocks).first()
+        val kolonner = tabell.header.colSpec.map { it.headerContent.text.text() }
+        assertEquals(visAfp, "Avtalefestet pensjon" in kolonner)
+        assertTrue(tabell.rows.all { it.cells.size == kolonner.size })
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
     fun `viser AP ved valgte uttak og foerste uttak under AFP-tittelen`(gradert: Boolean) {
         FeatureToggleSingleton.init(FeatureToggleDummy)
         val brev = Fixtures.createBrevDtoMedAfpOffentligLivsvarig()

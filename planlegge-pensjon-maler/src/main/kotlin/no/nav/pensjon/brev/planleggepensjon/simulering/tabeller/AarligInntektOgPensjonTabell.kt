@@ -14,6 +14,7 @@ import no.nav.pensjon.brev.template.dsl.text
 
 data class AarligInntektOgPensjonTabell(
     val aarligInntektOgPensjonListe: Expression<List<AarligInntektOgPensjon>>,
+    val visAfp: Boolean,
 ) : OutlinePhrase<LangBokmal>() {
     override fun OutlineOnlyScope<LangBokmal, Unit>.template() {
         paragraph {
@@ -24,8 +25,10 @@ data class AarligInntektOgPensjonTabell(
                 column(columnSpan = 3, alignment = RIGHT) {
                     text(bokmal { +"Alderspensjon" })
                 }
-                column(columnSpan = 4, alignment = RIGHT) {
-                    text(bokmal { +"Avtalefestet pensjon" })
+                if (visAfp) {
+                    column(columnSpan = 4, alignment = RIGHT) {
+                        text(bokmal { +"Avtalefestet pensjon" })
+                    }
                 }
                 column(columnSpan = 4, alignment = RIGHT) {
                     text(bokmal { +"Pensjonsgivende inntekt" })
@@ -38,10 +41,13 @@ data class AarligInntektOgPensjonTabell(
                     row {
                         cell { text(bokmal { +rad.alderLabel }) }
                         cell { text(bokmal { +rad.alderspensjon.format(denominator = false) }) }
-                        cell { text(bokmal { +rad.avtalefestetPensjon.format(denominator = false) }) }
+                        if (visAfp) {
+                            cell { text(bokmal { +rad.avtalefestetPensjon.format(denominator = false) }) }
+                        }
                         cell { text(bokmal { +rad.pensjonsgivendeInntekt.format(denominator = false) }) }
                         cell {
-                            val sum = rad.alderspensjon + rad.avtalefestetPensjon + rad.pensjonsgivendeInntekt
+                            val sumUtenAfp = rad.alderspensjon + rad.pensjonsgivendeInntekt
+                            val sum = if (visAfp) sumUtenAfp + rad.avtalefestetPensjon else sumUtenAfp
                             text(bokmal { +sum.format(denominator = false) }, fontType = BOLD)
                         }
                     }
