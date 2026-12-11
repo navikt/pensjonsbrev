@@ -690,6 +690,21 @@ class UpdateRenderedLetterTest {
     }
 
     @Test
+    fun `block added by the previous merge and removed from template is REMOVED_IN_RENDERED`() {
+        val previous = letter(ParagraphImpl(1, true, listOf(LiteralImpl(11, "X"))), ParagraphImpl(2, true, listOf(LiteralImpl(21, "Ny")))).toEdit()
+        val edited = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2, decision = newInRendered) { literal(id = 21, text = "Ny") }
+        }
+        val expected = editedLetter {
+            paragraph(id = 1) { literal(id = 11, text = "X") }
+            paragraph(id = 2, decision = pendingRemovedInRendered) { literal(id = 21, text = "Ny") }
+        }
+
+        assertEquals(expected, edited.updateEditedLetter(letter(ParagraphImpl(1, true, listOf(LiteralImpl(11, "X")))), previousRender = previous, markerFjernetFraMal = true))
+    }
+
+    @Test
     fun `pending MISSING_FROM_RENDERED duplicate is not changed to REMOVED_IN_RENDERED`() {
         val previous = letter(ParagraphImpl(1, true, listOf(LiteralImpl(11, "X")))).toEdit()
         val edited = editedLetter {

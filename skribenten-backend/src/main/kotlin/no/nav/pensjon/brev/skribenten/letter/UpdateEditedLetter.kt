@@ -287,7 +287,7 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
                 remainingOccurrences[id] = remaining - 1
                 block
             } else {
-                withDecision(block, DecisionRequest(DecisionRequest.Type.NEW_IN_RENDERED, DecisionRequest.Decision.PENDING))
+                withDecision(block, newInRenderedPending)
             }
         }
     }
@@ -304,13 +304,14 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
         val previousIds = previousRender?.blocks.orEmpty().mapNotNull { it.id }.toSet()
 
         return edited.mapIndexed { index, block ->
-            val wasInTemplate = block.decision == removedInRenderedPending || (block.decision == null && block.id in previousIds)
+            val wasInTemplate = block.decision == removedInRenderedPending || ((block.decision == null || block.decision == newInRenderedPending) && block.id in previousIds)
             if (index in surplus && wasInTemplate) withDecision(block, removedInRenderedPending) else block
         }
     }
 
     private fun Edit.Identifiable.isRemovedInRenderedPending(): Boolean = this is Edit.Block && decision == removedInRenderedPending
 
+    private val newInRenderedPending = DecisionRequest(DecisionRequest.Type.NEW_IN_RENDERED, DecisionRequest.Decision.PENDING)
     private val missingFromRenderedPending = DecisionRequest(DecisionRequest.Type.MISSING_FROM_RENDERED, DecisionRequest.Decision.PENDING)
     private val removedInRenderedPending = DecisionRequest(DecisionRequest.Type.REMOVED_IN_RENDERED, DecisionRequest.Decision.PENDING)
 
