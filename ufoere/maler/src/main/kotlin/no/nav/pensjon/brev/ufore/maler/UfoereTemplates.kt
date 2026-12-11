@@ -114,6 +114,7 @@ object UfoereTemplates : AllTemplates {
         BrevFraNav,
         OrienteringOmMuligRettTilBarnetillegg,
         EndringAvBunnfradrag,
+        Styreverv,
     )
 
     override fun hentAlltidValgbareVedlegg(): Set<AlltidValgbartVedlegg<*>> = setOf(
