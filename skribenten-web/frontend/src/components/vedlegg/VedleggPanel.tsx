@@ -35,7 +35,7 @@ export const VedleggPanel = (props: { vedleggQuery: UseQueryResult<RedigerbartVe
             aria-label={v.tittel}
             key={v.vedleggId}
             onToggle={(open) => {
-              sporÅpning({ lenketekst: "Vedlegg", komponent: "vedlegg" })(open);
+              sporÅpning({ lenketekst: v.tittel, komponent: "vedlegg" })(open);
               void (open ? selectVedlegg(v.vedleggId) : selectBrev());
             }}
             open={isActive}
