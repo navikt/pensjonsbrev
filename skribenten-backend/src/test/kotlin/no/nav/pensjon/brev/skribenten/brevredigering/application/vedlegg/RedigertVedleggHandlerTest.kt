@@ -575,18 +575,22 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `hentRedigerbareVedlegg bruker den ferske maltittelen naar det overstyrte vedlegget ikke har redigert tittel`() {
+    suspend fun `hentRedigerbareVedlegg beholder lagret maltittel naar det overstyrte vedlegget ikke har redigert tittel`() {
         val brev = opprettBrev().resultOrFail()
         brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Gammel maltittel").toMarkup()))
         assertThat(endreVedlegg(brev.info.id, "vedlegg1", attachment("Mal-innhold", tittel = "Gammel maltittel", editedTekst = "Redigert innhold")))
             .isSuccess()
 
         brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V1(mapOf(VedleggId("vedlegg1") to attachment("Mal-innhold", tittel = "Ny maltittel").toMarkup()))
+        val lagret = lagretVedlegg(brev.info.id)
+        brevbakerService.renderRedigerbartVedleggKall.clear()
 
         val info = hentRedigerbareVedlegg(brev.info.id).resultOrFail()
 
         assertThat(info).hasSize(1)
-        assertThat(info.first().tittel).isEqualTo("Ny maltittel")
+        assertThat(info.first().tittel).isEqualTo("Gammel maltittel")
+        assertThat(lagretVedlegg(brev.info.id)).isEqualTo(lagret)
+        assertThat(brevbakerService.renderRedigerbartVedleggKall).isEmpty()
     }
 
     @Test
@@ -723,7 +727,7 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `hentRedigerbareVedlegg returnerer maltittel og redigert tittel for v2-brev`() {
+    suspend fun `hentRedigerbareVedlegg returnerer lagret maltittel og redigert tittel for v2-brev`() {
         stageMarkupV2()
         val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
         brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Innhold", tittel = "Gammel maltittel")))
@@ -733,8 +737,12 @@ class RedigertVedleggHandlerTest : BrevredigeringHandlerTestBase() {
         val utenRedigertTittel = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTekst("Redigert innhold")
         assertThat(endreVedleggV2(brev.info.id, "vedlegg1", utenRedigertTittel)).isSuccess()
         brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(VedleggId("vedlegg1") to malVedleggV2(1 to "Innhold", tittel = "Ny maltittel")))
+        val lagret = lagretVedleggV2(brev.info.id)
+        brevbakerService.renderRedigerbartVedleggKall.clear()
 
-        assertThat(hentRedigerbareVedlegg(brev.info.id).resultOrFail().single().tittel).isEqualTo("Ny maltittel")
+        assertThat(hentRedigerbareVedlegg(brev.info.id).resultOrFail().single().tittel).isEqualTo("Gammel maltittel")
+        assertThat(lagretVedleggV2(brev.info.id)).isEqualTo(lagret)
+        assertThat(brevbakerService.renderRedigerbartVedleggKall).isEmpty()
 
         val medRedigertTittel = hentVedleggV2(brev.info.id, "vedlegg1").resultOrFail().medRedigertTittel("Redigert tittel")
         assertThat(endreVedleggV2(brev.info.id, "vedlegg1", medRedigertTittel)).isSuccess()

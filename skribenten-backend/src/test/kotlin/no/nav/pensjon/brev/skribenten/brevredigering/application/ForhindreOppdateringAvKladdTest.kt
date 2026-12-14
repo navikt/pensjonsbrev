@@ -108,18 +108,22 @@ class ForhindreOppdateringAvKladdTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `hent redigerbare vedlegg fletter bare vedlegg med uendret mal`() {
-        val (brev, nyeMaler) = brevMedVedleggOgNyeMaler()
+    suspend fun `hent redigerbare vedlegg fletter ikke mot mal`() {
+        val (brev, _) = brevMedVedleggOgNyeMaler()
+        brevbakerService.renderRedigerbartVedleggKall.clear()
 
         assertThat(withPrincipal(saksbehandler1Principal) {
             hentRedigerbareVedlegg(HentRedigerbareVedleggHandler.Request(brevId = brev.info.id, saksId = sak1.saksId))
         }).isSuccess { vedlegg ->
             assertThat(vedlegg.associate { it.vedleggId to it.kanFletteEndringer }).isEqualTo(
-                mapOf(uendretVedlegg to true, endretVedlegg to false, vedleggUtenHash to true)
+                mapOf(uendretVedlegg to true, endretVedlegg to true, vedleggUtenHash to true)
             )
         }
 
-        assertVedleggFlettetPerVedlegg(brev.info.id, nyeMaler)
+        assertThat(brevbakerService.renderRedigerbartVedleggKall).isEmpty()
+        assertThat(lagretVedlegg(brev.info.id, uendretVedlegg)).isEqualTo(malVedlegg("uendret", 1).toEdit())
+        assertThat(lagretVedlegg(brev.info.id, endretVedlegg)).isEqualTo(malVedlegg("endret", 2).toEdit())
+        assertThat(lagretVedlegg(brev.info.id, vedleggUtenHash)).isEqualTo(malVedlegg("uten hash", 3).toEdit())
     }
 
     @Test
