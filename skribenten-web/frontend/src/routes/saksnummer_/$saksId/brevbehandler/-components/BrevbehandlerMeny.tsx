@@ -9,6 +9,7 @@ import {
   ExpansionCard,
   Heading,
   HStack,
+  Label,
   Loader,
   Popover,
   Radio,
@@ -263,11 +264,16 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
           åpen={modalÅpen}
         />
       )}
-      <VStack flexGrow="1" gap="space-8">
-        <HStack justify="space-between" wrap={false}>
-          <BodyShort size="small" weight="semibold">
+      <VStack flexGrow="1" gap="space-4">
+        <HStack
+          align="center"
+          css={{ "> button": { paddingBlock: "var(--ax-space-0)" } }}
+          justify="space-between"
+          wrap={false}
+        >
+          <Label as="span" size="small">
             Mottaker
-          </BodyShort>
+          </Label>
           {!erLaast && (
             <Box asChild borderRadius="4">
               <Button
