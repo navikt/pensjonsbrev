@@ -2,6 +2,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test } from "vitest";
 
+import { blockKeys } from "~/Brevredigering/LetterEditor/actions/common";
 import { LetterEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { type LetterEditorState, type SelectionIndex } from "~/Brevredigering/LetterEditor/model/state";
 import { RedigeringsflateProvider } from "~/Brevredigering/LetterEditor/RedigeringsflateContext";
@@ -82,5 +83,18 @@ describe("LetterEditor blank-space click vs cross-sibling drag", () => {
       contentIndex: 0,
       cursorPosition: "Siste avsnitt".length,
     });
+  });
+});
+
+describe("blockKeys", () => {
+  test("keeps a block's key when blocks are added or removed before it, and stays unique for repeated or missing ids", () => {
+    const keys = blockKeys([{ id: 1 }, { id: 2 }, { id: 3 }]);
+    const withNewBlocks = blockKeys([{ id: 1 }, { id: null }, { id: null }, { id: 2 }, { id: 3 }]);
+    const withRepeatedIds = blockKeys([{ id: 1 }, { id: 2 }, { id: 2 }, { id: null }, { id: 2 }, { id: null }]);
+
+    expect(withNewBlocks.filter((key) => keys.includes(key))).toEqual(keys);
+    expect(blockKeys([{ id: 2 }, { id: 3 }])).toEqual(keys.slice(1));
+    expect(new Set(withNewBlocks).size).toBe(withNewBlocks.length);
+    expect(new Set(withRepeatedIds).size).toBe(withRepeatedIds.length);
   });
 });

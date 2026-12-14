@@ -13,7 +13,6 @@ import React, {
   useState,
 } from "react";
 
-import { isLetterDocument } from "~/Brevredigering/LetterEditor/actions/common";
 import { applyAction, type CallbackReceiver } from "~/Brevredigering/LetterEditor/lib/actions";
 import {
   focusEditingHost,
@@ -24,7 +23,13 @@ import { TITLE_INDEX } from "~/types/brevbakerTypes";
 import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
-import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
+import {
+  blockKeys,
+  countMissingInRenderedBlocks,
+  getBlockClassName,
+  isLetterDocument,
+  isMissingInRendered,
+} from "./actions/common";
 import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
 import { EditableSurface } from "./components/EditableSurface";
@@ -76,6 +81,7 @@ export const LetterEditor = ({
   const savedTextFocus = lastTextFocus.current.focus;
   const tabEntry = useMemo(() => tabEntryFocus(letter, savedTextFocus), [letter, savedTextFocus]);
   const blocks = letter.blocks;
+  const keys = useMemo(() => blockKeys(blocks), [blocks]);
   const editorKeyboardShortcuts = useEditorKeyboardShortcuts(setEditorState);
   const highlightedIds = useInsertedTekstValgHighlight();
 
@@ -236,7 +242,7 @@ export const LetterEditor = ({
                 <ContentGroup literalIndex={{ blockIndex: TITLE_INDEX, contentIndex: 0 }} />
               </Heading>
               {blocks.map((block, blockIndex) => (
-                <React.Fragment key={blockIndex}>
+                <React.Fragment key={keys[blockIndex]}>
                   <DeletedBlocksAt blockIndex={blockIndex} />
                   <div
                     className={getBlockClassName(

@@ -593,6 +593,33 @@ test.describe("LetterEditor", () => {
       expect(await page.evaluate(() => (globalThis as { editorFocuses?: number }).editorFocuses)).toBe(1);
     });
 
+    test("keeps the text of later paragraphs in place when a paragraph is added or removed above them", async ({
+      page,
+    }) => {
+      const tagLastParagraphText = () =>
+        page.locator("[data-literal-index]", { hasText: "CP4-1" }).evaluate((element) => {
+          (globalThis as { lastText?: Node }).lastText = element.firstChild!;
+        });
+      const isSameText = () =>
+        page
+          .locator("[data-literal-index]", { hasText: "CP4-1" })
+          .evaluate((element) => element.firstChild === (globalThis as { lastText?: Node }).lastText);
+
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await tagLastParagraphText();
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Nytt avsnitt");
+      await expect(page.getByText("Nytt avsnitt")).toBeVisible();
+      // Chrome's spelling marks belong to the text node, so a rewritten node loses them.
+      expect(await isSameText()).toBe(true);
+
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.getByText("Nytt avsnitt")).toHaveCount(0);
+      expect(await isSameText()).toBe(true);
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],
