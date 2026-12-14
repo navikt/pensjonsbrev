@@ -126,4 +126,21 @@ describe("reconcileKeys", () => {
 
     expect(keysAfterUndo).toEqual([keysBeforeUndo[0], keysBeforeUndo[2]]);
   });
+
+  test("keeps the surviving item's key when removing the first of two cloned duplicate-id items", () => {
+    const nextKey = createCounter();
+    const initial: Node[] = [
+      { id: 2, type: "PARAGRAPH", text: "First edited" },
+      { id: 2, type: "PARAGRAPH", text: "Second edited" },
+    ];
+    const initialKeys = reconcileKeys([], [], initial, nextKey, { getId: (x) => x.id, getType: (x) => x.type });
+
+    const afterRemovingFirst: Node[] = [{ id: 2, type: "PARAGRAPH", text: "Second edited" }];
+    const nextKeys = reconcileKeys(initial, initialKeys, afterRemovingFirst, nextKey, {
+      getId: (x) => x.id,
+      getType: (x) => x.type,
+    });
+
+    expect(nextKeys).toEqual([initialKeys[1]]);
+  });
 });
