@@ -29,9 +29,6 @@ val vedleggMaanedligPensjonFoerSkattAFP =
 
             includePhrase(
                 TabellMaanedligPensjonAFP(
-                    opptjeningType = opptjeningType,
-                    beloepEndring = belopEndring,
-                    afpPrivatBeregning = afpPrivatBeregningListe,
                     afpPrivatBeregningGjeldende = afpPrivatBeregningGjeldende,
                 ),
             )

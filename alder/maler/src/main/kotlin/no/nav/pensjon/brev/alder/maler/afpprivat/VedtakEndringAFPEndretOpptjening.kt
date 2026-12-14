@@ -56,7 +56,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
             languages = languages(Language.Bokmal, Language.Nynorsk, Language.English),
             letterMetadata =
                 LetterMetadata(
-                    displayTitle = "Vedtak - endring av AFP fordi opptjening er endret",
+                    displayTitle = "Vedtak - endring av AFP privat fordi opptjening er endret",
                     distribusjonstype = LetterMetadata.Distribusjonstype.VIKTIG,
                     brevtype = LetterMetadata.Brevtype.VEDTAKSBREV,
                 ),
@@ -66,7 +66,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
 
             title {
                 text(
-                    bokmal { +"Vi har beregnet din AFP i privatsektor på nytt" },
+                    bokmal { +"Vi har beregnet din AFP i privat sektor på nytt" },
                     nynorsk { +"Vi har berekna din AFP i privat sektor på nytt" },
                     english { +"We have recalculated your contractual pension (AFP) in the private sector" },
                 )
