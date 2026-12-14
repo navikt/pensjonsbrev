@@ -2,23 +2,23 @@ package no.nav.pensjon.brev.alder.maler.endring
 
 import no.nav.pensjon.brev.alder.maler.felles.*
 import no.nav.pensjon.brev.alder.maler.felles.Constants.UTBETALINGER_URL
-import no.nav.pensjon.brev.alder.maler.innvilgelse.InnvilgelseFelles
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAlderspensjon
-import no.nav.pensjon.brev.alder.maler.vedlegg.opplysningerbruktiberegningen.vedleggOpplysningerBruktIBeregningenAlder
-import no.nav.pensjon.brev.alder.maler.vedlegg.opplysningerbruktiberegningen.vedleggOpplysningerBruktIBeregningenAlderAP2025
 import no.nav.pensjon.brev.alder.maler.vedlegg.vedleggOrienteringOmRettigheterOgPlikter
 import no.nav.pensjon.brev.alder.model.Aldersbrevkoder
+import no.nav.pensjon.brev.alder.model.AlderspensjonRegelverkType.AP1967
+import no.nav.pensjon.brev.alder.model.AlderspensjonRegelverkType.AP2011
 import no.nav.pensjon.brev.alder.model.endring.VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto
 import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.*
+import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.alderspensjonVedVirk.regelverkType
 import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.alderspensjonVedVirk.totalPensjon
 import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.institusjonsopphold.epsPaInstitusjon
-import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.institusjonsopphold.fom
 import no.nav.pensjon.brev.alder.model.endring.selectors.vedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.krav.virkDatoFom
 import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.AutobrevTemplate
 import no.nav.pensjon.brev.template.Language.*
 import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.expression.format
+import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
@@ -44,40 +44,39 @@ object VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto : AutobrevTemplate<Ve
             includePhrase(Vedtak.Overskrift)
 
             val eps = borMedSivilstand.bestemtForm()
-            val fom = institusjonsopphold.fom.format()
 
             // meldingInstOpphold_001
             paragraph {
                 showIf(institusjonsopphold.epsPaInstitusjon) {
                     text(
-                        bokmal { +"Vi har fått melding om at " + eps + " din oppholder seg på helseinstitusjon fra og med " + fom + "." },
-                        nynorsk { +"Vi har fått melding om at " + eps + " din oppheld seg på helseinstitusjon frå og med " + fom + "." },
-                        english { +"We have received notice that your " + eps + " is staying in a state-run health institution from and including " + fom + "." }
+                        bokmal { +"Vi har fått melding om at " + eps + " din oppholder seg på sykehjem." },
+                        nynorsk { +"Vi har fått melding om at " + eps + " din oppheld seg på sjukeheim." },
+                        english { +"We have received notice that your " + eps + " is staying in a state-run health institution." }
                     )
                 }.orShow {
                     text(
-                        bokmal { +"Vi har fått melding om at du oppholder deg på helseinstitusjon fra og med " + fom + "." },
-                        nynorsk { +"Vi har fått melding om at du oppheld deg på helseinstitusjon frå og med " + fom + "." },
-                        english { +"We have received notice that you are staying in a state-run health institution from and including " + fom + "." }
+                        bokmal { +"Vi har fått melding om at du oppholder deg på sykehjem." },
+                        nynorsk { +"Vi har fått melding om at du oppheld deg på sjukeheim." },
+                        english { +"We have received notice that you are staying in a state-run health institution." }
                     )
                 }
             }
 
+            paragraph {
+                text(
+                    bokmal { +"Dette fører til at pensjonen din øker." },
+                    nynorsk { +"Dette fører til at pensjonen din aukar." },
+                    english { +"This will result in an increase in your pension." },
+                )
+            }
+
             // innvilgelseAPInstInnled_001
             paragraph {
-                showIf(institusjonsopphold.epsPaInstitusjon) { // TODO: hva med utg 0 || flere perioder
-                    text(
-                        bokmal { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt fra " + krav.virkDatoFom.format() + " og så lenge " + eps + " din er på helseinstitusjonen." },
-                        nynorsk { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt frå " + krav.virkDatoFom.format() + " og så lenge " + eps + " din er på helseinstitusjon." },
-                        english { +"You will receive " + alderspensjonVedVirk.totalPensjon.format() + " before tax from " + krav.virkDatoFom.format() + " and as long as your " + eps + " is institutionalized." },
-                    )
-                }.orShow {
-                    text(
-                        bokmal { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt fra " + krav.virkDatoFom.format() + " og så lenge du er på helseinstitusjonen." },
-                        nynorsk { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt frå " + krav.virkDatoFom.format() + " og så lenge du er på helseinstitusjon." },
-                        english { +"You will receive " + alderspensjonVedVirk.totalPensjon.format() + " before tax from " + krav.virkDatoFom.format() + " and as long as you are institutionalized." },
-                    )
-                }
+                text(
+                    bokmal { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt fra " + krav.virkDatoFom.format() + " i alderspensjon fra folketrygden." },
+                    nynorsk { +"Du får " + alderspensjonVedVirk.totalPensjon.format() + " før skatt frå " + krav.virkDatoFom.format() + " i alderspensjon frå folketrygda." },
+                    english { +"You will receive " + alderspensjonVedVirk.totalPensjon.format() + " before tax from " + krav.virkDatoFom.format() + " as retirement pension through the National Insurance Scheme." },
+                )
             }
 
             // infoBrukerInst_001
@@ -106,6 +105,22 @@ object VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto : AutobrevTemplate<Ve
                 )
             }
 
+            paragraph{
+                showIf(alderspensjonVedVirk.regelverkType.isOneOf(AP1967, AP2011)) {
+                        text(
+                            bokmal { +"Pensjonen din beregnes etter folketrygdloven §§ 3-2 og 22-12." },
+                            nynorsk { +"Pensjonen din berekna etter folketrygdlova §§ 3-2 og 22-12." },
+                            english { +"Your retirement pension is calculated according to the provisions of §§ 3-2 and 22-12." }
+                        )
+                }.orShow {
+                    text(
+                        bokmal { +"Pensjonen din beregnes etter folketrygdloven §§ 3-2, 20-9 og 22-12." },
+                        nynorsk { +"Pensjonen din berekna etter folketrygdlova §§ 3-2, 20-9 og 22-12." },
+                        english { +"Your retirement pension is calculated according to the provisions of §§ 3-2, 20-9 and 22-12." }
+                    )
+                }
+            }
+
             showIf(etterbetaling) {
                 // etterbetalingAP_002
                 includePhrase(Vedtak.Etterbetaling(krav.virkDatoFom))
@@ -113,10 +128,6 @@ object VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto : AutobrevTemplate<Ve
 
             // skattAPendring_001
             includePhrase(VedtakAlderspensjon.EndringKanHaBetydningForSkatt)
-
-            // pensjonFraAndreInfoOverskrift_001
-            // pensjonFraAndreInfoAP_001
-            includePhrase(InnvilgelseFelles.InfoPensjonFraAndreAP)
 
             // infoAPOverskrift_001
             // infoAP_001
@@ -153,8 +164,6 @@ object VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto : AutobrevTemplate<Ve
         }
         includeAttachment(vedleggOrienteringOmRettigheterOgPlikter, orienteringOmRettigheterOgPlikterDto)
         includeAttachmentIfNotNull(maanedligPensjonFoerSkattAlderspensjon, maanedligPensjonFoerSkattAlderspensjonDto)
-        includeAttachmentIfNotNull(vedleggOpplysningerBruktIBeregningenAlder, opplysningerBruktIBeregningenAlderDto)
-        includeAttachmentIfNotNull(vedleggOpplysningerBruktIBeregningenAlderAP2025, opplysningerBruktIBeregningenAlderAP2025Dto)
     }
 }
 
