@@ -2,8 +2,6 @@ package no.nav.pensjon.brev.alder.maler.vedlegg
 
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAFP.TabellDinMaanedligAFP
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAFP.TabellMaanedligPensjonAFP
-import no.nav.pensjon.brev.alder.model.BeloepEndring
-import no.nav.pensjon.brev.alder.model.afpprivat.OpptjeningType
 import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPDto
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregningListe.*
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregning.*
@@ -101,26 +99,15 @@ val vedleggMaanedligPensjonFoerSkattAFP =
             }
 
             showIf(afpPrivatBeregningListe.antallBeregningsperioder.greaterThan(1)) {
-                showIf(
-                    (
-                        opptjeningType.equalTo(OpptjeningType.KORRIGERING)
-                            and belopEndring.notEqualTo(BeloepEndring.ENDR_RED)
+                title1 {
+                    text(
+                        bokmal { +"Oversikt over pensjonen fra " + krav.virkDatoFom.format() },
+                        nynorsk { +"Oversikt over pensjonen frå " + krav.virkDatoFom.format() },
+                        english { +"Pension specifications as of " + krav.virkDatoFom.format() },
                     )
-
-                        or
-
-                        (opptjeningType.equalTo(OpptjeningType.TILVEKST)),
-                ) {
-                    title1 {
-                        text(
-                            bokmal { +"Oversikt over pensjonen fra " + krav.virkDatoFom.format() },
-                            nynorsk { +"Oversikt over pensjonen frå " + krav.virkDatoFom.format() },
-                            english { +"Pension specifications as of " + krav.virkDatoFom.format() },
-                        )
-                    }
-
-                    includePhrase(TabellDinMaanedligAFP(afpPrivatBeregningListe))
                 }
+
+                includePhrase(TabellDinMaanedligAFP(afpPrivatBeregningListe))
             }
         },
     )

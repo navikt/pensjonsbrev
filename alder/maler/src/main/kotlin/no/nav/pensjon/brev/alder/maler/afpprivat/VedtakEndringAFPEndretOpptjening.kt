@@ -8,7 +8,6 @@ import no.nav.pensjon.brev.alder.maler.vedlegg.vedleggMaanedligPensjonFoerSkattA
 import no.nav.pensjon.brev.alder.model.Aldersbrevkoder
 import no.nav.pensjon.brev.alder.model.BeloepEndring
 import no.nav.pensjon.brev.alder.model.Sakstype
-import no.nav.pensjon.brev.alder.model.afpprivat.OpptjeningType
 import no.nav.pensjon.brev.alder.model.afpprivat.VedtakEndringAFPEndretOpptjeningDto
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.aFPPrivatBeregning.kompensasjonstillegg
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.aFPPrivatBeregning.totalPensjon
@@ -22,7 +21,6 @@ import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndre
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.borINorge
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.endretOpptjening
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.maanedligPensjonFoerSkattAFP
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.opptjeningType
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.virkFom
 import no.nav.pensjon.brev.api.model.ISakstype
 import no.nav.pensjon.brev.api.model.TemplateDescription
@@ -64,6 +62,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                 ),
         ) {
             val etterbetaling = saksbehandlervalg("etterbetaling", "Hvis etterbetaling").bool()
+            val opptjeningstype = saksbehandlervalg("opptjeningstype", "Opptjeningstype").enum<VedtakEndringAFPEndretOpptjeningDto.Opptjeningstype>()
 
             title {
                 text(
@@ -76,12 +75,12 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
             outline {
                 includePhrase(EndringAfpPrivatInnhold.VedtakOverskrift)
 
-                showIf(pesysData.opptjeningType.equalTo(OpptjeningType.TILVEKST)) {
+                showIf(opptjeningstype.equalTo(VedtakEndringAFPEndretOpptjeningDto.Opptjeningstype.TILVEKST)) {
                     ifNotNull(pesysData.endretOpptjening.sisteGyldigeOpptjeningsAar) {
                         includePhrase(EndringAfpPrivatInnhold.SkatteoppgjoerKlart(it))
                     }
                     includePhrase(EndringAfpPrivatInnhold.BeloepFraVirkningstidspunkt(pesysData.virkFom, pesysData.afpPrivatBeregningVedVirk.totalPensjon))
-                }.orShowIf(pesysData.opptjeningType.equalTo(OpptjeningType.KORRIGERING)) {
+                }.orShowIf(opptjeningstype.equalTo(VedtakEndringAFPEndretOpptjeningDto.Opptjeningstype.KORRIGERING)) {
                     showIf(pesysData.endretOpptjening.antallAarEndretOpptjening.greaterThan(0)) {
                         includePhrase(EndringAfpPrivatInnhold.EndretOpptjening(pesysData.endretOpptjening.endretOpptjeningsAar))
                     }
