@@ -206,4 +206,34 @@ describe("draft session", () => {
     expect(result.current.session.revision).toBe(1);
     expect(result.current.dirty).toBe(true);
   });
+
+  it.each(["adopt", "navigate", "save"] as const)("ignores pending approval after %s", async (action) => {
+    const pending = Promise.withResolvers<DraftRecord>();
+    vi.spyOn(workshopApi, "approveBaseline").mockReturnValue(pending.promise);
+    const initial = record();
+    const { result, rerender } = renderHook((value) => useDraftSession(value, value.id), { initialProps: initial });
+    let outcome!: Promise<boolean>;
+    act(() => {
+      outcome = result.current.approveBaseline();
+    });
+    const next = {
+      ...record(draft({ title: { NB: "Nyere versjon" } }), 8),
+      id: action === "navigate" ? "00000000-0000-0000-0000-000000000002" : initial.id,
+    };
+    if (action === "navigate") rerender(next);
+    else if (action === "adopt") act(() => result.current.adoptRecord(next));
+    else {
+      vi.spyOn(workshopApi, "save").mockResolvedValue(next);
+      act(() => result.current.edit(() => next.draft));
+      await act(async () => {
+        expect(await result.current.save()).toBe(true);
+      });
+    }
+    await act(async () => {
+      pending.resolve(record({ ...initial.draft, baseline: { kind: "APPROVED", draft: initial.draft } }, 2));
+      expect(await outcome).toBe(false);
+    });
+    expect(result.current.draft).toEqual(next.draft);
+    expect(result.current.session.revision).toBe(8);
+  });
 });
