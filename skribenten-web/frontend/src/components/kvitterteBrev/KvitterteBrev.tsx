@@ -86,7 +86,7 @@ const AccordionItem = (props: {
     <ExpansionCard
       aria-label={props.brevFørHandling.brevtittel}
       onToggle={(open) => {
-        sporKvittertBrevÅpnet(open);
+        sporÅpning({ lenketekst: props.brevFørHandling.brevtittel, komponent: "kvittering" })(open);
         setOpen(open);
       }}
       open={open}
@@ -104,5 +104,3 @@ const AccordionItem = (props: {
     </ExpansionCard>
   );
 };
-
-const sporKvittertBrevÅpnet = sporÅpning({ lenketekst: "Kvittert brev", komponent: "kvittering" });

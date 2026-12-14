@@ -26,7 +26,7 @@ const KvittertDelautomatiskBrev = (props: {
     <ExpansionCard
       aria-label={result.brevtittel}
       onToggle={(open) => {
-        sporKvittertBrevÅpnet(open);
+        sporÅpning({ lenketekst: result.brevtittel, komponent: "kvittering" })(open);
         setOpen(open);
       }}
       open={open}
@@ -64,5 +64,3 @@ const KvittertDelautomatiskBrev = (props: {
 };
 
 export default KvittertDelautomatiskBrev;
-
-const sporKvittertBrevÅpnet = sporÅpning({ lenketekst: "Kvittert brev", komponent: "kvittering" });

@@ -100,7 +100,7 @@ const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; o
     <ExpansionCard
       aria-label={properties.brev.brevtittel}
       onToggle={(open) => {
-        sporBrevÅpnet(open);
+        sporÅpning({ lenketekst: properties.brev.brevtittel, komponent: "brevbehandler" })(open);
         properties.onToggle();
       }}
       open={properties.open}
@@ -515,5 +515,3 @@ const LokalPrintInfoAlerts = () => {
     </VStack>
   );
 };
-
-const sporBrevÅpnet = sporÅpning({ lenketekst: "Brev", komponent: "brevbehandler" });

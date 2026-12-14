@@ -534,3 +534,23 @@ test("sender klikk fra attributter og egen sporing likt til Klikkoversikten", as
   await expect(page).not.toHaveURL(/brevvelger/);
   expect(await page.evaluate(() => "__ingenFullLasting" in globalThis)).toBe(true);
 });
+
+test("sender brevmalens navn som lenketekst når en brevmal velges", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+
+  const brevmal = page.getByTestId("brevmal-button").first();
+  if (!(await brevmal.isVisible())) {
+    await page.locator(".aksel-accordion__header").first().click();
+  }
+  await expect(brevmal).toBeVisible();
+  const brevmalnavn = (await brevmal.innerText()).trim();
+  expect(brevmalnavn).not.toBe("");
+  await brevmal.click();
+
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([{ lenketekst: brevmalnavn, komponent: "brevvelger" }]);
+});

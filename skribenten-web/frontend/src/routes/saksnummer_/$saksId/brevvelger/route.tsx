@@ -296,7 +296,7 @@ function Brevmaler({
                         <BrevmalButton
                           icon={<BrevSystemIcon brevsystem={template.brevsystem} />}
                           key={template.id}
-                          lenketekst="Brevmal"
+                          lenketekst={template.name}
                           onClick={() => {
                             if (template.brevsystem === BrevSystem.Exstream) {
                               trackEvent("exstream brev valgt", {
@@ -363,7 +363,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
                 description={`Opprettet ${formatStringDate(brev.opprettet)}`}
                 icon={<BrevSystemIcon brevsystem={props.brevmetadata[brev.brevkode]?.brevsystem} />}
                 key={brev.id}
-                lenketekst="Kladd"
+                lenketekst={brev.brevtittel}
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
