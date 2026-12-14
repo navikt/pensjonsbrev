@@ -1,4 +1,4 @@
-= Skribenten 101
+= Brukerveiledning for Skribenten
 
 == Kort om Skribenten
 
