@@ -35,7 +35,7 @@ data class AfpPrivatSimulering(
 )
 
 data class AfpOffentligLivsvarigSimulering(
-    val beloep: LivsvarigOffentligAfp,
+    val beloep: LivsvarigOffentligAfp? = null,
     val beskrivelse: String?,
 )
 

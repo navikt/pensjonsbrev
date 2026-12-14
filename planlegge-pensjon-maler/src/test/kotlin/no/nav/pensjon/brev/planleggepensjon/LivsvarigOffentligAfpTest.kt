@@ -126,6 +126,23 @@ class LivsvarigOffentligAfpTest {
     }
 
     @Test
+    fun `viser bare beskrivelsen under AFP-tittelen naar beloep mangler`() {
+        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = beskrivelse), medApTabeller = false)
+        val tittelIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text() == tittel }
+        assertTrue(tittelIndex >= 0)
+        val avsnitt = assertInstanceOf(Block.Paragraph::class.java, blocks[tittelIndex + 1])
+        assertEquals(beskrivelse, avsnitt.content.filterIsInstance<ParagraphContent.Text>().text())
+        assertTrue(tables(blocks).none { it.header.colSpec.first().headerContent.text.text() == "AFP i offentlig sektor" })
+    }
+
+    @Test
+    fun `viser ikke AFP-seksjonen naar baade beloep og beskrivelse mangler`() {
+        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = null))
+
+        assertTrue(blocks.filterIsInstance<Block.Title2>().none { it.content.text() == tittel })
+    }
+
+    @Test
     fun `viser AFP-tabell uten avsnitt naar beskrivelse mangler`() {
         val afp = requireNotNull(Fixtures.createBrevDtoMedAfpOffentligLivsvarig().pesysData.simulering.afpOffentligLivsvarig)
         val blocks = render(afp)
