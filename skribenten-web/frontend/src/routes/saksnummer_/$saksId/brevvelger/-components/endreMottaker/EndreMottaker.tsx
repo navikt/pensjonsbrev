@@ -8,6 +8,7 @@ import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { type Adresse } from "~/types/apiTypes";
 import { type Mottaker } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
+import { klikksporing } from "~/utils/klikksporing";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
 import { Route } from "../../route";
@@ -58,6 +59,7 @@ const EndreMottaker = (properties: {
         <Spacer />
         {idTSSEkstern && (
           <Button
+            {...klikksporing({ lenketekst: "Tilbakestill mottaker", komponent: "exstream mal" })}
             icon={<ArrowCirclepathReverseIcon />}
             iconPosition="right"
             onClick={() => {
@@ -75,6 +77,7 @@ const EndreMottaker = (properties: {
           </Button>
         )}
         <Button
+          {...klikksporing({ lenketekst: "Endre mottaker", komponent: "exstream mal" })}
           data-testid="toggle-endre-mottaker-modal"
           icon={<PencilIcon />}
           iconPosition="right"

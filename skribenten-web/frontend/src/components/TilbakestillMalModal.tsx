@@ -1,6 +1,8 @@
 import { BodyLong, Button, HStack, Modal } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 
+import { klikksporing } from "~/utils/klikksporing";
+
 const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; resetLetter: () => Promise<void> }) => {
   const tilbakestillMutation = useMutation<void, Error>({
     mutationFn: props.resetLetter,
@@ -25,11 +27,18 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
+          <Button
+            {...klikksporing({ lenketekst: "Nei, behold brevet", komponent: "tilbakestill mal" })}
+            onClick={props.onClose}
+            size="small"
+            type="button"
+            variant="tertiary"
+          >
             Nei, behold brevet
           </Button>
 
           <Button
+            {...klikksporing({ lenketekst: "Ja, tilbakestill malen", komponent: "tilbakestill mal" })}
             data-color="danger"
             loading={tilbakestillMutation.isPending}
             onClick={() => tilbakestillMutation.mutate()}

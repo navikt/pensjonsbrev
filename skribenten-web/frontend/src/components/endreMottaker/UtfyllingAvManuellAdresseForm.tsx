@@ -8,6 +8,7 @@ import { ApiError } from "~/components/ApiError";
 import { useLandData } from "~/hooks/useLandData";
 import { ManueltAdressertTil } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { type CombinedFormData } from "./EndreMottakerUtils";
 
@@ -64,6 +65,12 @@ const UtfyllingAvManuellAdresseForm = (properties: {
       <VStack gap="space-16">
         <Alert size="small" variant="warning">
           <Link
+            {...klikksporing({
+              lenketekst: "Les rutinen for manuell adresseendring",
+              komponent: "endre mottaker",
+              destinasjon:
+                "https://navno.sharepoint.com/sites/fag-og-ytelser-pensjon-alderspensjon/SitePages/Maler/Mal-for-rutiner.aspx",
+            })}
             href="https://navno.sharepoint.com/sites/fag-og-ytelser-pensjon-alderspensjon/SitePages/Maler/Mal-for-rutiner.aspx "
             target="_blank"
           >
@@ -232,10 +239,20 @@ const UtfyllingAvManuellAdresseForm = (properties: {
         )}
       </VStack>
       <HStack gap="space-16" justify="space-between">
-        <Button onClick={properties.onCloseIntent} size="small" type="button" variant="tertiary">
+        <Button
+          {...klikksporing({ lenketekst: "Avbryt", komponent: "endre mottaker" })}
+          onClick={properties.onCloseIntent}
+          size="small"
+          type="button"
+          variant="tertiary"
+        >
           Avbryt
         </Button>
-        <Button loading={properties.isPending ?? false} size="small">
+        <Button
+          {...klikksporing({ lenketekst: "Lagre og lukk", komponent: "endre mottaker" })}
+          loading={properties.isPending ?? false}
+          size="small"
+        >
           Lagre og lukk
         </Button>
       </HStack>

@@ -17,6 +17,7 @@ import { type BrevInfo, type BrevResponse, type Mottaker, type SaksbehandlerValg
 import { type Nullable } from "~/types/Nullable";
 import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
 import { trackEvent } from "~/utils/innblikk";
+import { klikksporing } from "~/utils/klikksporing";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
 import { Route } from "../../route";
@@ -55,10 +56,21 @@ const EksisterendeKladdModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onFormSubmit} size="small" type="button" variant="secondary">
+          <Button
+            {...klikksporing({ lenketekst: "Nei, lag nytt brev", komponent: "eksisterende kladd" })}
+            onClick={props.onFormSubmit}
+            size="small"
+            type="button"
+            variant="secondary"
+          >
             Nei, lag nytt brev
           </Button>
           <Button
+            {...klikksporing({
+              lenketekst: "Ja, bruk eksisterende kladd",
+              komponent: "eksisterende kladd",
+              destinasjon: "/saksnummer/:saksId/brev/:brevId",
+            })}
             onClick={() =>
               navigate({
                 to: "/saksnummer/$saksId/brev/$brevId",
@@ -202,6 +214,7 @@ const BrevmalBrevbaker = (props: {
                 <Spacer />
                 {mottaker !== null && (
                   <Button
+                    {...klikksporing({ lenketekst: "Tilbakestill mottaker", komponent: "brevmal" })}
                     icon={<ArrowCirclepathReverseIcon />}
                     iconPosition="right"
                     onClick={() => {
@@ -216,6 +229,7 @@ const BrevmalBrevbaker = (props: {
                   </Button>
                 )}
                 <Button
+                  {...klikksporing({ lenketekst: "Endre mottaker", komponent: "brevmal" })}
                   data-testid="toggle-endre-mottaker-modal"
                   icon={<PencilIcon />}
                   iconPosition="right"

@@ -3,6 +3,7 @@ import { useMutationState } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { type Nullable } from "~/types/Nullable";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { Route } from "../route";
 import { type SubmitTemplateOptions } from "./BrevvelgerContext";
@@ -22,6 +23,11 @@ const BrevvelgerFooter = (props: {
     <Box asChild borderColor="neutral-subtle" borderWidth="1 0 0 0" height="var(--nav-bar-height)">
       <HStack gap="space-8" justify="end" paddingBlock="space-8" paddingInline="space-16">
         <Button
+          {...klikksporing({
+            lenketekst: "Gå til brevbehandler",
+            komponent: "brevvelger",
+            destinasjon: "/saksnummer/:saksId/brevbehandler",
+          })}
           onClick={() =>
             navigate({
               to: "/saksnummer/$saksId/brevbehandler",
@@ -39,6 +45,7 @@ const BrevvelgerFooter = (props: {
         </Button>
         {props.onSubmitClick && (
           <Button
+            {...klikksporing({ lenketekst: props.onSubmitClick.label ?? "Fortsett", komponent: "brevvelger" })}
             data-testid="order-letter"
             loading={mutationState.at(-1)?.status === "pending"}
             onClick={props.onSubmitClick.onClick}

@@ -7,6 +7,7 @@ import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { SamhandlerDistributionAnnouncement } from "~/components/endreMottaker/SamhandlerDistributionAnnouncement";
 import { NotificationBell } from "~/components/notifications/NotificationBell";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { klikksporing, sporKlikk } from "~/utils/klikksporing";
 
 export function AppHeader() {
   const letterEditor = useMatch({ from: "/saksnummer_/$saksId/brev/$brevId", shouldThrow: false });
@@ -19,6 +20,7 @@ export function AppHeader() {
         <InternalHeader.Title as={letterEditor || attestantEditor ? "div" : "h1"}>
           <RouterLink
             css={{ color: "inherit", textDecoration: "inherit" }}
+            onClick={() => sporKlikk({ lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" })}
             params={(current) => current}
             search={(current) => current}
             to="/"
@@ -46,7 +48,7 @@ function UsefulLinksMenu() {
   return (
     <ActionMenu>
       <ActionMenu.Trigger>
-        <InternalHeader.Button>
+        <InternalHeader.Button {...klikksporing({ lenketekst: "Nyttige lenker", komponent: "toppmeny" })}>
           <MenuGridIcon fontSize="1.5rem" title="Nyttige lenker" />
         </InternalHeader.Button>
       </ActionMenu.Trigger>
@@ -55,6 +57,11 @@ function UsefulLinksMenu() {
         <ActionMenu.Content align="end">
           <ActionMenu.Group aria-label="Nyttige lenker">
             <ActionMenu.Item
+              {...klikksporing({
+                lenketekst: "Dokumentasjon og veiledning",
+                komponent: "toppmeny",
+                destinasjon: DOCUMENTATION_URL,
+              })}
               as="a"
               href={DOCUMENTATION_URL}
               icon={<ExternalLinkIcon />}
@@ -65,6 +72,11 @@ function UsefulLinksMenu() {
               <span className="aksel-sr-only"> (åpnes i ny fane)</span>
             </ActionMenu.Item>
             <ActionMenu.Item
+              {...klikksporing({
+                lenketekst: "Personvernerklæring",
+                komponent: "toppmeny",
+                destinasjon: "/personvern",
+              })}
               as={RouterLink}
               icon={<ExternalLinkIcon />}
               rel="noopener noreferrer"
@@ -88,6 +100,7 @@ function UserDropdown() {
     <ActionMenu>
       <ActionMenu.Trigger>
         <InternalHeader.UserButton
+          {...klikksporing({ lenketekst: "Brukermeny", komponent: "toppmeny" })}
           css={{ svg: { width: "24px", height: "24px" } }}
           description={userInfo?.navident ? `id: ${userInfo.navident}` : ""}
           name={userInfo?.name ?? ""}
@@ -95,7 +108,11 @@ function UserDropdown() {
       </ActionMenu.Trigger>
       <ActionMenu.Content align="end">
         <ActionMenu.Group aria-label="Handlinger">
-          <ActionMenu.Item as="a" href="/bff/logout">
+          <ActionMenu.Item
+            {...klikksporing({ lenketekst: "Logg ut", komponent: "toppmeny", destinasjon: "/bff/logout" })}
+            as="a"
+            href="/bff/logout"
+          >
             Logg ut <Spacer /> <LeaveIcon aria-hidden fontSize="1.5rem" />
           </ActionMenu.Item>
         </ActionMenu.Group>

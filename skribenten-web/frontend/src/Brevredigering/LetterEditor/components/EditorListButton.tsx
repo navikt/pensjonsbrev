@@ -3,6 +3,7 @@ import { Button, Tooltip } from "@navikt/ds-react";
 
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { ListType } from "~/types/brevbakerTypes";
+import { klikksporing } from "~/utils/klikksporing";
 
 import Actions from "../actions";
 import { applyAction } from "../lib/actions";
@@ -33,6 +34,10 @@ const EditorListButton = ({ listType }: EditorListButtonProps) => {
   return (
     <Tooltip content={tooltip}>
       <Button
+        {...klikksporing({
+          lenketekst: listType === ListType.NUMMERERT_LISTE ? "Nummerert liste" : "Punktliste",
+          komponent: "redigeringsverktøy",
+        })}
         aria-label={listType === ListType.NUMMERERT_LISTE ? "Nummerert liste" : "Punktliste"}
         color="text-neutral"
         data-testid={dataTestId}

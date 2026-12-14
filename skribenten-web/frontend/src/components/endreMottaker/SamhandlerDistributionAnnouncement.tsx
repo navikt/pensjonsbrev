@@ -28,6 +28,7 @@ import {
   SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT,
 } from "~/components/notifications/productAnnouncements";
 import { SamhandlerTypeSelect } from "~/components/select/SamhandlerSelect";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { InnOgUtland, Søketype } from "./EndreMottakerUtils";
 import { MottakerDetaljer } from "./SamhandlerSearchResults";
@@ -171,8 +172,16 @@ export function SamhandlerDistributionAnnouncement() {
               <div inert>
                 <Tabs size="small" value="samhandler">
                   <Tabs.List>
-                    <Tabs.Tab label="Finn samhandler" value="samhandler" />
-                    <Tabs.Tab label="Legg til manuelt" value="manuellAdresse" />
+                    <Tabs.Tab
+                      {...klikksporing({ lenketekst: "Finn samhandler", komponent: "kunngjøring endre mottaker" })}
+                      label="Finn samhandler"
+                      value="samhandler"
+                    />
+                    <Tabs.Tab
+                      {...klikksporing({ lenketekst: "Legg til manuelt", komponent: "kunngjøring endre mottaker" })}
+                      label="Legg til manuelt"
+                      value="manuellAdresse"
+                    />
                   </Tabs.List>
                   <Box marginBlock="space-16 space-0">
                     <Tabs.Panel value="samhandler">
@@ -182,7 +191,13 @@ export function SamhandlerDistributionAnnouncement() {
                 </Tabs>
               </div>
               <HStack justify="space-between">
-                <Button onClick={closeModal} size="small" type="button" variant="tertiary">
+                <Button
+                  {...klikksporing({ lenketekst: "Avbryt", komponent: "kunngjøring endre mottaker" })}
+                  onClick={closeModal}
+                  size="small"
+                  type="button"
+                  variant="tertiary"
+                >
                   Avbryt
                 </Button>
                 <Button disabled size="small" type="button">
@@ -242,7 +257,11 @@ function ExampleSearchForm({
         </VStack>
       </VStack>
       <HStack align="start">
-        <Button size="small" type="button">
+        <Button
+          {...klikksporing({ lenketekst: "Søk", komponent: "kunngjøring endre mottaker" })}
+          size="small"
+          type="button"
+        >
           Søk
         </Button>
       </HStack>

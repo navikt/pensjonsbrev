@@ -13,6 +13,7 @@ import { useSendtBrev } from "~/routes/saksnummer_/$saksId/kvittering/-component
 import { type LetterMetadata, type OrderExstreamLetterRequest, type SpraakKode } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
 import { trackEvent } from "~/utils/innblikk";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { Route } from "../../route";
 import { useFooterSubmitForm } from "../BrevvelgerContext";
@@ -177,10 +178,22 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
         </BodyLong>
       </Modal.Body>
       <Modal.Footer>
-        <Button data-testid="send-delautomatisk-brev" onClick={props.onConfirm} size="small" type="button">
+        <Button
+          {...klikksporing({ lenketekst: "Ja, bestill og send brevet", komponent: "bestill brev" })}
+          data-testid="send-delautomatisk-brev"
+          onClick={props.onConfirm}
+          size="small"
+          type="button"
+        >
           Ja, bestill og send brevet
         </Button>
-        <Button onClick={props.onClose} size="small" type="button" variant="secondary">
+        <Button
+          {...klikksporing({ lenketekst: "Nei", komponent: "bestill brev" })}
+          onClick={props.onClose}
+          size="small"
+          type="button"
+          variant="secondary"
+        >
           Nei
         </Button>
       </Modal.Footer>

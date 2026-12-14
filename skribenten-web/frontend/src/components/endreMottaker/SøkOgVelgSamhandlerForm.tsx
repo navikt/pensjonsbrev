@@ -6,6 +6,7 @@ import { ApiError } from "~/components/ApiError";
 import { SamhandlerTypeSelect } from "~/components/select/SamhandlerSelect";
 import { type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { type CombinedFormData, Identtype, InnOgUtland, identtypeToText, Søketype } from "./EndreMottakerUtils";
 import { SamhandlerSearchResults } from "./SamhandlerSearchResults";
@@ -55,6 +56,7 @@ const SøkOgVelgSamhandlerForm = (properties: {
       {watchedSøketype && (
         <HStack align="start">
           <Button
+            {...klikksporing({ lenketekst: "Søk", komponent: "endre mottaker" })}
             data-testid="endre-mottaker-søk-button"
             loading={properties.onFinnSamhandlerSubmit.isPending}
             size="small"

@@ -16,6 +16,8 @@ export type RouteDurationEvent = "tid brukt i brevbehandler" | "tid brukt i brev
 
 export type InnblikkEventName =
   | RouteDurationEvent
+  | "navigere"
+  | "accordion åpnet"
   | "attestering blokkert"
   | "brev attestert"
   | "brev distribusjonstype endret"

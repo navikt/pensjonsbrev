@@ -3,6 +3,7 @@ import { type AxiosError } from "axios";
 import type React from "react";
 
 import { ApiError } from "~/components/ApiError";
+import { klikksporing } from "~/utils/klikksporing";
 
 const BrevmalFormWrapper = (props: {
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
@@ -34,7 +35,13 @@ export const OrderLetterResult = (props: {
             Brev bestilt
           </Heading>
           <span>
-            Åpnet ikke brevet seg? <Link href={props.data}>Klikk her for å prøve igjen</Link>
+            Åpnet ikke brevet seg?{" "}
+            <Link
+              {...klikksporing({ lenketekst: "Klikk her for å prøve igjen", komponent: "bestill brev" })}
+              href={props.data}
+            >
+              Klikk her for å prøve igjen
+            </Link>
           </span>
         </Alert>
       )}

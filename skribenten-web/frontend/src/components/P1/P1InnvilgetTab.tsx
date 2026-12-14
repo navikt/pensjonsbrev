@@ -4,6 +4,7 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
 import { type LandOption, type P1RedigerbarForm } from "~/types/p1FormTypes";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { emptyInnvilgetRow } from "./emptyP1";
 import { P1InnvilgetTabRow } from "./P1InnvilgetTabRow";
@@ -78,7 +79,14 @@ export const P1InnvilgetTab = ({ landListe }: { landListe: LandOption[] }) => {
         </Table.Body>
       </Table>
       <Box asChild marginBlock="space-16 space-0" minWidth="fit-content" width="100%">
-        <Button icon={<PlusIcon />} onClick={addRow} size="small" type="button" variant="secondary">
+        <Button
+          {...klikksporing({ lenketekst: "Legg til ny rad", komponent: "P1 innvilget" })}
+          icon={<PlusIcon />}
+          onClick={addRow}
+          size="small"
+          type="button"
+          variant="secondary"
+        >
           Legg til ny rad
         </Button>
       </Box>

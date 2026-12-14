@@ -42,6 +42,7 @@ import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
 import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
+import { klikksporing } from "~/utils/klikksporing";
 import { queryFold } from "~/utils/tanstackUtils";
 
 const brevRedigeringSearchSchema = baseSearchSchema.extend({
@@ -171,6 +172,11 @@ function RedigerBrevPage() {
             <ApiError error={error} title="Finner ikke brevet i databasen" />
             <HStack gap="space-8">
               <Button
+                {...klikksporing({
+                  lenketekst: "Gå til brevvelger",
+                  komponent: "brev låst",
+                  destinasjon: "/saksnummer/:saksId/brevvelger",
+                })}
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevvelger",
@@ -184,6 +190,11 @@ function RedigerBrevPage() {
                 Gå til brevvelger
               </Button>
               <Button
+                {...klikksporing({
+                  lenketekst: "Gå til brevbehandler",
+                  komponent: "brev låst",
+                  destinasjon: "/saksnummer/:saksId/brevbehandler",
+                })}
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevbehandler",
@@ -206,6 +217,11 @@ function RedigerBrevPage() {
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
             <HStack gap="space-8">
               <Button
+                {...klikksporing({
+                  lenketekst: "Gå til brevvelger",
+                  komponent: "brev låst",
+                  destinasjon: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
+                })}
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
@@ -219,6 +235,11 @@ function RedigerBrevPage() {
                 Gå til brevvelger
               </Button>
               <Button
+                {...klikksporing({
+                  lenketekst: "Gå til brevbehandler",
+                  komponent: "brev låst",
+                  destinasjon: "/saksnummer/:saksId/brevbehandler/brev/:brevId",
+                })}
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
@@ -519,6 +540,11 @@ function RedigerBrev({
                 bottom={
                   <HStack justify="space-between" width="100%">
                     <Button
+                      {...klikksporing({
+                        lenketekst: "Tilbake til brevvelger",
+                        komponent: "brevredigering",
+                        destinasjon: "/saksnummer/:saksId/brevvelger",
+                      })}
                       disabled={documentCoordinator.savingPendingDocuments}
                       onClick={navigateToBrevvelger}
                       size="small"
@@ -527,7 +553,16 @@ function RedigerBrev({
                     >
                       Tilbake til brevvelger
                     </Button>
-                    <Button loading={saving || documentCoordinator.savingPendingDocuments} size="small" type="submit">
+                    <Button
+                      {...klikksporing({
+                        lenketekst: "Fortsett",
+                        komponent: "brevredigering",
+                        destinasjon: "/saksnummer/:saksId/brevbehandler",
+                      })}
+                      loading={saving || documentCoordinator.savingPendingDocuments}
+                      size="small"
+                      type="submit"
+                    >
                       <HStack align="center" gap="space-8">
                         <Label size="small">Fortsett</Label>
                       </HStack>

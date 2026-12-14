@@ -15,6 +15,7 @@ import {
 import { ApiError } from "~/components/ApiError";
 import { type SakContextDto } from "~/types/apiTypes";
 import { sakstypeText } from "~/types/nameMappings";
+import { klikksporing } from "~/utils/klikksporing";
 import { humanizeName } from "~/utils/stringUtils";
 
 import { MottakerContextProvider } from "./brevvelger/-components/endreMottaker/MottakerContext";
@@ -121,7 +122,12 @@ function Subheader({ sakContext }: { sakContext: SakContextDto }) {
           <BodyShort size="medium">
             {datoDel} {personnummerDel}
             <Box asChild marginInline="space-4 space-8">
-              <CopyButton copyText={sak.pid} data-color="accent" size="small" />
+              <CopyButton
+                {...klikksporing({ lenketekst: "Kopier fødselsnummer", komponent: "saksinformasjon" })}
+                copyText={sak.pid}
+                data-color="accent"
+                size="small"
+              />
             </Box>
           </BodyShort>
           /
@@ -192,7 +198,12 @@ function Subheader({ sakContext }: { sakContext: SakContextDto }) {
           <BodyShort size="small">
             {sak.saksId}{" "}
             <Box asChild marginInline="space-8 space-0">
-              <CopyButton copyText={sak.saksId.toString()} data-color="accent" size="small" />
+              <CopyButton
+                {...klikksporing({ lenketekst: "Kopier saksnummer", komponent: "saksinformasjon" })}
+                copyText={sak.saksId.toString()}
+                data-color="accent"
+                size="small"
+              />
             </Box>
           </BodyShort>
         </HStack>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { VerticalDivider } from "~/components/Divider";
 import { SlettBrev } from "~/components/SlettBrev";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { Route } from "../route";
 
@@ -120,12 +121,14 @@ const TopBarNavigation = (properties: {
         <BasicPDFViewerButton
           disabled={properties.currentPageNumber === 1}
           icon={<ChevronUpIcon fontSize="24px" title="forrige side" />}
+          lenketekst="Forrige side"
           onClick={goToPreviousPage}
           size="sm"
         />
         <BasicPDFViewerButton
           disabled={properties.currentPageNumber === properties.totalNumberOfPages}
           icon={<ChevronDownIcon fontSize="24px" title="neste side" />}
+          lenketekst="Neste side"
           onClick={goToNextPage}
           size="sm"
         />
@@ -168,6 +171,7 @@ const TopBarZoom = (properties: { scale: number; setScale: (n: number) => void }
     <HStack gap="space-8">
       <BasicPDFViewerButton
         icon={<ZoomPlusIcon fontSize="20px" title="zoom-in" />}
+        lenketekst="Zoom inn"
         onClick={() => {
           if (properties.scale <= 1.5) {
             properties.setScale(properties.scale + 0.1);
@@ -178,6 +182,7 @@ const TopBarZoom = (properties: { scale: number; setScale: (n: number) => void }
 
       <BasicPDFViewerButton
         icon={<ZoomMinusIcon fontSize="20px" title="zoom-ut" />}
+        lenketekst="Zoom ut"
         onClick={() => {
           if (properties.scale >= 1) {
             properties.setScale(properties.scale - 0.1);
@@ -195,6 +200,7 @@ const sizeStyles = {
 };
 
 const BasicPDFViewerButton = (properties: {
+  lenketekst: string;
   size?: keyof typeof sizeStyles;
   disabled?: boolean;
   onClick: () => void;
@@ -202,6 +208,7 @@ const BasicPDFViewerButton = (properties: {
 }) => {
   return (
     <Button
+      {...klikksporing({ lenketekst: properties.lenketekst, komponent: "PDF-visning" })}
       css={properties.size !== undefined ? sizeStyles[properties.size] : { padding: 0, height: "fit-content" }}
       data-color="neutral"
       disabled={properties.disabled}

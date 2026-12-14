@@ -31,6 +31,7 @@ import { type Nullable } from "~/types/Nullable";
 import { erBrevKladdEllerUnderRedigering, erBrevKlar } from "~/utils/brevUtils";
 import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
+import { klikksporing, sporÅpning } from "~/utils/klikksporing";
 import { getMaltype } from "~/utils/maltype";
 
 import { baseSearchSchema } from "../route";
@@ -225,6 +226,7 @@ function Brevmaler({
         <Chips size="small">
           {filters.map((filter) => (
             <Chips.Toggle
+              {...klikksporing({ lenketekst: filter, komponent: "brevvelger" })}
               data-color="accent"
               key={filter}
               onClick={() =>
@@ -266,7 +268,10 @@ function Brevmaler({
                   data-testid="category-item"
                   defaultOpen={type === "Favoritter"}
                   key={type}
-                  onOpenChange={() => handleOpenAccordionChange(type)}
+                  onOpenChange={(open) => {
+                    sporÅpning({ lenketekst: type, komponent: "brevvelger" })(open);
+                    handleOpenAccordionChange(type);
+                  }}
                   open={searchTerm.length > 0 || selectedFilters.length > 0 ? true : openAccordions[type]}
                 >
                   <Accordion.Header
@@ -291,6 +296,7 @@ function Brevmaler({
                         <BrevmalButton
                           icon={<BrevSystemIcon brevsystem={template.brevsystem} />}
                           key={template.id}
+                          lenketekst="Brevmal"
                           onClick={() => {
                             if (template.brevsystem === BrevSystem.Exstream) {
                               trackEvent("exstream brev valgt", {
@@ -340,7 +346,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
 
   if (kladder.length > 0) {
     return (
-      <Accordion.Item defaultOpen>
+      <Accordion.Item defaultOpen onOpenChange={sporÅpning({ lenketekst: "Kladder", komponent: "brevvelger" })}>
         <Accordion.Header
           css={{
             flexDirection: "row-reverse",
@@ -357,6 +363,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
                 description={`Opprettet ${formatStringDate(brev.opprettet)}`}
                 icon={<BrevSystemIcon brevsystem={props.brevmetadata[brev.brevkode]?.brevsystem} />}
                 key={brev.id}
+                lenketekst="Kladd"
                 onClick={() =>
                   navigate({
                     to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
@@ -398,6 +405,7 @@ const BrevSystemIcon = (props: { brevsystem?: BrevSystem }) => {
 };
 
 const BrevmalButton = (props: {
+  lenketekst: string;
   onClick: () => void;
   description?: string;
   icon: React.ReactNode;
@@ -406,6 +414,7 @@ const BrevmalButton = (props: {
 }) => {
   return (
     <Button
+      {...klikksporing({ lenketekst: props.lenketekst, komponent: "brevvelger" })}
       aria-current={props.selected ? "page" : undefined}
       css={{
         color: "var(--ax-text-neutral)",

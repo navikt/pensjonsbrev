@@ -12,6 +12,7 @@ import {
   useIsAnnouncementAvailable,
 } from "~/components/featureAnnouncement/featureAnnouncementState";
 import { formatStringDate } from "~/utils/dateUtils";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { listedUntil, PRODUCT_ANNOUNCEMENTS, type ProductAnnouncement } from "./productAnnouncements";
 
@@ -70,6 +71,7 @@ export function NotificationBell({ announcements = PRODUCT_ANNOUNCEMENTS }: { an
   return (
     <>
       <InternalHeader.Button
+        {...klikksporing({ lenketekst: "Nyheter", komponent: "toppmeny" })}
         aria-controls={open ? modalId : undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -188,11 +190,18 @@ const AnnouncementItem = ({
       <BodyShort size="small">{announcement.description}</BodyShort>
       <HStack align="center" css={{ marginTop: "var(--ax-space-8)" }} gap="space-12">
         {availableHere && (
-          <Button aria-describedby={titleId} onClick={() => onShowMe(announcement)} size="small" variant="secondary">
+          <Button
+            {...klikksporing({ lenketekst: "Se hvordan", komponent: "nyheter" })}
+            aria-describedby={titleId}
+            onClick={() => onShowMe(announcement)}
+            size="small"
+            variant="secondary"
+          >
             Se hvordan
           </Button>
         )}
         <Button
+          {...klikksporing({ lenketekst: "Les mer", komponent: "nyheter" })}
           aria-describedby={titleId}
           as="a"
           href={announcement.documentationUrl}

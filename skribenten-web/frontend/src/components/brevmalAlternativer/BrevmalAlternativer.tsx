@@ -6,6 +6,7 @@ import {
   usePartitionedModelSpecification,
 } from "~/Brevredigering/ModelEditor/ModelEditor";
 import { type PropertyUsage } from "~/types/brevbakerTypes";
+import { klikksporing } from "~/utils/klikksporing";
 
 import { ApiError } from "../ApiError";
 import { BrevAlternativTab } from "./BrevmalAlternativerUtils";
@@ -108,8 +109,16 @@ const BrevmalAlternativer = (props: {
               size="small"
             >
               <Tabs.List>
-                <Tabs.Tab label="Tekstvalg" value={BrevAlternativTab.TEKSTER} />
-                <Tabs.Tab label="Overstyring" value={BrevAlternativTab.OVERSTYRING} />
+                <Tabs.Tab
+                  {...klikksporing({ lenketekst: "Tekstvalg", komponent: "brevmalalternativer" })}
+                  label="Tekstvalg"
+                  value={BrevAlternativTab.TEKSTER}
+                />
+                <Tabs.Tab
+                  {...klikksporing({ lenketekst: "Overstyring", komponent: "brevmalalternativer" })}
+                  label="Overstyring"
+                  value={BrevAlternativTab.OVERSTYRING}
+                />
               </Tabs.List>
               <Tabs.Panel
                 css={css`

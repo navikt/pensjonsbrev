@@ -2,6 +2,7 @@ import { BodyShort, Button, Heading, Modal } from "@navikt/ds-react";
 import { useEffect } from "react";
 
 import { trackEvent } from "~/utils/innblikk";
+import { klikksporing } from "~/utils/klikksporing";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 
 function AttestForbiddenModal({ reason, onClose }: { reason: AttestForbiddenReason; onClose: () => void }) {
@@ -49,7 +50,12 @@ function AttestForbiddenModal({ reason, onClose }: { reason: AttestForbiddenReas
         <BodyShort>{body}</BodyShort>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onClose} size="small" variant="tertiary">
+        <Button
+          {...klikksporing({ lenketekst: "Lukk", komponent: "attestering ikke tillatt" })}
+          onClick={onClose}
+          size="small"
+          variant="tertiary"
+        >
           Lukk
         </Button>
       </Modal.Footer>

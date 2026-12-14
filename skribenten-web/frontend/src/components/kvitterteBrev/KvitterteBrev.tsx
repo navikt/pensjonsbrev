@@ -7,6 +7,7 @@ import { sendBrev } from "~/api/sak-api-endpoints";
 import { useSendtBrev } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo, Distribusjonstype } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
+import { sporÅpning } from "~/utils/klikksporing";
 
 import KvittertBrevContent from "./KvittertBrevContent";
 import KvittertBrevHeader from "./KvittertBrevHeader";
@@ -82,7 +83,14 @@ const AccordionItem = (props: {
   const [open, setOpen] = useState(isDefaultOpen);
 
   return (
-    <ExpansionCard aria-label={props.brevFørHandling.brevtittel} onToggle={setOpen} open={open}>
+    <ExpansionCard
+      aria-label={props.brevFørHandling.brevtittel}
+      onToggle={(open) => {
+        sporKvittertBrevÅpnet(open);
+        setOpen(open);
+      }}
+      open={open}
+    >
       <KvittertBrevHeader apiStatus={props.apiStatus} brevInfo={props.brevFørHandling} context={props.context} />
       <KvittertBrevContent
         apiStatus={props.apiStatus}
@@ -96,3 +104,5 @@ const AccordionItem = (props: {
     </ExpansionCard>
   );
 };
+
+const sporKvittertBrevÅpnet = sporÅpning({ lenketekst: "Kvittert brev", komponent: "kvittering" });

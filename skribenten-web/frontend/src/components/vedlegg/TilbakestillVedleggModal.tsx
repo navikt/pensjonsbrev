@@ -1,6 +1,8 @@
 import { BodyLong, Button, HStack, Modal } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 
+import { klikksporing } from "~/utils/klikksporing";
+
 const TilbakestillVedleggModal = (props: {
   vedleggTitle: string;
   open: boolean;
@@ -28,10 +30,17 @@ const TilbakestillVedleggModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
+          <Button
+            {...klikksporing({ lenketekst: "Nei, behold vedlegget", komponent: "tilbakestill vedlegg" })}
+            onClick={props.onClose}
+            size="small"
+            type="button"
+            variant="tertiary"
+          >
             Nei, behold vedlegget
           </Button>
           <Button
+            {...klikksporing({ lenketekst: "Ja, tilbakestill vedlegget", komponent: "tilbakestill vedlegg" })}
             data-color="danger"
             loading={resetMutation.isPending}
             onClick={() => resetMutation.mutate()}

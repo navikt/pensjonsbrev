@@ -506,3 +506,31 @@ for (const environment of [
     });
   });
 }
+
+test("sender klikk fra attributter og egen sporing likt til Klikkoversikten", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  const brevvelger = "/saksnummer/:saksId/brevvelger";
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+  const klikk = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
+
+  await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+  await expect
+    .poll(klikk)
+    .toEqual([
+      expect.objectContaining({ url: brevvelger, data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" } }),
+    ]);
+
+  await page.evaluate(() => Object.assign(globalThis, { __ingenFullLasting: true }));
+  await page.getByRole("link", { name: "Skribenten" }).click();
+  await expect.poll(klikk).toHaveLength(2);
+  expect(klikk()[1]).toMatchObject({
+    url: brevvelger,
+    data: { lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" },
+  });
+  expect(Object.keys(klikk()[1])).toEqual(Object.keys(klikk()[0]));
+  // Ruterlenken skal fortsatt navigere i appen, uten at sporingsskriptet laster siden på nytt.
+  await expect(page).not.toHaveURL(/brevvelger/);
+  expect(await page.evaluate(() => "__ingenFullLasting" in globalThis)).toBe(true);
+});

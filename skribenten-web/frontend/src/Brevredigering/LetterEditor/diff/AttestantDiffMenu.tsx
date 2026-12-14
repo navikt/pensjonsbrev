@@ -3,6 +3,7 @@ import { BodyShort, Box, Button, GlobalAlert, HStack, Loader, Popover, Switch, V
 import { type Ref, useId, useState } from "react";
 
 import { type AttestantLetterDiffStatus, type DiffToggles } from "~/hooks/useAttestantLetterDiff";
+import { klikksporing } from "~/utils/klikksporing";
 
 const SWITCHES: { toggle: keyof DiffToggles; label: string }[] = [
   { toggle: "inserted", label: "Marker tekst som er lagt til" },
@@ -63,6 +64,7 @@ export const AttestantDiffMenu = ({
             {status === "loading" && <Loader size="small" title="Markerer endringer" />}
           </HStack>
           <Button
+            {...klikksporing({ lenketekst: "Slik vises endringer", komponent: "attestant endringer" })}
             aria-controls={legendOpen ? legendId : undefined}
             aria-expanded={legendOpen}
             icon={<QuestionmarkCircleIcon title="Slik vises endringer" />}

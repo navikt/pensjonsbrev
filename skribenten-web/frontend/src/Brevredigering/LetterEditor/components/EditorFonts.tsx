@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { FontType } from "~/types/brevbakerTypes";
+import { klikksporing } from "~/utils/klikksporing";
 
 import Actions from "../actions";
 import { type FormattingState, formattingStateOf } from "../actions/switchFontType";
@@ -20,6 +21,7 @@ const EditorFonts = () => {
       <FontButton
         data-testid="fonttype-bold-button"
         disabled={freeze || onlyInTitle}
+        label="Fet"
         onClick={() => {
           applyAction(Actions.switchFontType, setEditorState, FontType.BOLD);
         }}
@@ -30,6 +32,7 @@ const EditorFonts = () => {
       <FontButton
         data-testid="fonttype-italic-button"
         disabled={freeze || onlyInTitle}
+        label="Kursiv"
         onClick={() => {
           applyAction(Actions.switchFontType, setEditorState, FontType.ITALIC);
         }}
@@ -54,10 +57,12 @@ const FontButton = (props: {
   disabled?: boolean;
   "data-testid": string;
   tooltip: string;
+  label: string;
 }) => {
   return (
     <Tooltip content={props.tooltip}>
       <Button
+        {...klikksporing({ lenketekst: props.label, komponent: "redigeringsverktøy" })}
         aria-pressed={props.state === "mixed" ? "mixed" : props.state === "on"}
         color="text-neutral"
         data-testid={props["data-testid"]}

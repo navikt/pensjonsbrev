@@ -8,6 +8,7 @@ import { getBrevInfo } from "~/api/brev-queries";
 import { hentPdfForAttestering, hentPdfForBrev, veksleKlarStatus } from "~/api/sak-api-endpoints";
 import { CenteredLoader } from "~/components/CenteredLoader";
 import { getErrorMessage, getErrorTitle } from "~/utils/errorUtils";
+import { klikksporing } from "~/utils/klikksporing";
 import { queryFold } from "~/utils/tanstackUtils";
 
 import PDFViewer from "../../-components/PDFViewer";
@@ -122,6 +123,7 @@ const BrevForhåndsvisning = (properties: {
               </BodyShort>
               <HStack gap="space-12">
                 <Button
+                  {...klikksporing({ lenketekst: "Oppdater", komponent: "forhåndsvisning" })}
                   loading={oppdaterBrevTilKladd.isPending}
                   onClick={handleOppdater}
                   size="small"
@@ -129,7 +131,12 @@ const BrevForhåndsvisning = (properties: {
                 >
                   Oppdater
                 </Button>
-                <Button onClick={handleIgnorer} size="small" variant="tertiary">
+                <Button
+                  {...klikksporing({ lenketekst: "Ignorer", komponent: "forhåndsvisning" })}
+                  onClick={handleIgnorer}
+                  size="small"
+                  variant="tertiary"
+                >
                   Ignorer
                 </Button>
               </HStack>

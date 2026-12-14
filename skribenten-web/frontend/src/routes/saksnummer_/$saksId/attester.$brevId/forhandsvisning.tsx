@@ -14,6 +14,7 @@ import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
 import { type BestillBrevResponse, type BrevResponse } from "~/types/brev";
 import { trackEvent } from "~/utils/innblikk";
+import { klikksporing } from "~/utils/klikksporing";
 
 import BrevForhåndsvisning from "../brevbehandler/-components/BrevForhåndsvisning";
 import { useSendtBrev } from "../kvittering/-components/SendtBrevContext";
@@ -92,6 +93,11 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
         bottom={
           <HStack gap="space-20">
             <Button
+              {...klikksporing({
+                lenketekst: "Tilbake til redigering",
+                komponent: "attestering forhåndsvisning",
+                destinasjon: "/saksnummer/:saksId/attester/:brevId/redigering",
+              })}
               disabled={props.brev === undefined}
               icon={<ArrowLeftIcon />}
               onClick={() => {
@@ -115,6 +121,7 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
               Tilbake til redigering
             </Button>
             <Button
+              {...klikksporing({ lenketekst: "Send brev", komponent: "attestering forhåndsvisning" })}
               disabled={pdfStatus !== "ready"}
               icon={<ArrowRightIcon />}
               iconPosition="right"
@@ -252,7 +259,11 @@ const SendBrevModal = (props: {
           <BodyShort>Klarte ikke å hente brev{SOFT_HYPHEN}informasjon - prøv på nytt senere.</BodyShort>
         </Modal.Body>
         <Modal.Footer>
-          <Button onClick={props.onClose} size="small">
+          <Button
+            {...klikksporing({ lenketekst: "Lukk", komponent: "attestering send brev" })}
+            onClick={props.onClose}
+            size="small"
+          >
             Lukk
           </Button>
         </Modal.Footer>
@@ -273,10 +284,17 @@ const SendBrevModal = (props: {
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
+          <Button
+            {...klikksporing({ lenketekst: "Avbryt", komponent: "attestering send brev" })}
+            onClick={props.onClose}
+            size="small"
+            type="button"
+            variant="tertiary"
+          >
             Avbryt
           </Button>
           <Button
+            {...klikksporing({ lenketekst: "Ja, send brevet", komponent: "attestering send brev" })}
             disabled={props.pdfStatus !== "ready"}
             loading={sendBrevMutation.isPending || props.pdfStatus === "fetching"}
             onClick={() => sendBrevMutation.mutate()}
