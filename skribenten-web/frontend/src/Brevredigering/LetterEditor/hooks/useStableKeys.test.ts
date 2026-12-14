@@ -108,4 +108,22 @@ describe("reconcileKeys", () => {
     expect(nextKeys[1]).toBe(initialKeys[1]);
     expect(new Set(nextKeys).size).toBe(nextKeys.length);
   });
+
+  test("keeps keys for cloned id:null items shifted back on undo (Immer patch replay)", () => {
+    const nextKey = createCounter();
+    const beforeUndo: Node[] = [
+      { id: 1, type: "PARAGRAPH", text: "Template" },
+      { id: null, type: "PARAGRAPH", text: "Inserted" },
+      { id: null, type: "PARAGRAPH", text: "User text below" },
+    ];
+    const keysBeforeUndo = reconcileKeys([], [], beforeUndo, nextKey, { getId: (x) => x.id, getType: (x) => x.type });
+
+    const afterUndo: Node[] = [beforeUndo[0], { id: null, type: "PARAGRAPH", text: "User text below" }];
+    const keysAfterUndo = reconcileKeys(beforeUndo, keysBeforeUndo, afterUndo, nextKey, {
+      getId: (x) => x.id,
+      getType: (x) => x.type,
+    });
+
+    expect(keysAfterUndo).toEqual([keysBeforeUndo[0], keysBeforeUndo[2]]);
+  });
 });

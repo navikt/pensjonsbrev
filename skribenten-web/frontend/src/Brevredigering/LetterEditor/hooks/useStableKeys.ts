@@ -1,3 +1,4 @@
+import { isEqual } from "lodash";
 import { useRef } from "react";
 
 type KeyOptions<T> = {
@@ -65,6 +66,26 @@ export function reconcileKeys<T>(
         const prevIndex = indices.shift()!;
         usedPrev[prevIndex] = true;
         result[i] = prevKeys[prevIndex];
+      }
+    }
+  }
+
+  for (let i = 0; i < nextItems.length; i++) {
+    if (result[i] !== undefined) continue;
+    if (i < prevItems.length && !usedPrev[i] && isEqual(prevItems[i], nextItems[i])) {
+      usedPrev[i] = true;
+      result[i] = prevKeys[i];
+    }
+  }
+
+  for (let i = 0; i < nextItems.length; i++) {
+    if (result[i] !== undefined) continue;
+    for (let j = 0; j < prevItems.length; j++) {
+      if (usedPrev[j]) continue;
+      if (isEqual(prevItems[j], nextItems[i])) {
+        usedPrev[j] = true;
+        result[i] = prevKeys[j];
+        break;
       }
     }
   }

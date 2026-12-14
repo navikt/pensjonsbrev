@@ -567,6 +567,31 @@ test.describe("LetterEditor", () => {
       await expect(page.locator(".editor-surface")).toContainText("Y");
     });
 
+    test("moves focus out of an external input when Undo is clicked in the toolbar", async ({ page }) => {
+      const editor = page.locator(".editor-surface");
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await page.keyboard.type("X");
+      await expect(literal).toContainText("X");
+
+      await page.evaluate(() => {
+        const input = document.createElement("input");
+        input.dataset.testid = "external-focus-input";
+        document.body.appendChild(input);
+        input.focus();
+      });
+      const externalInput = page.getByTestId("external-focus-input");
+      await expect(externalInput).toBeFocused();
+
+      await page.getByTestId("undo-button").click();
+      await expect(literal).not.toContainText("X");
+      await expect(externalInput).not.toBeFocused();
+      await expect(editor).toBeFocused();
+      await page.keyboard.type("Z");
+      await expect(externalInput).toHaveValue("");
+      await expect(editor).toContainText("Z");
+    });
+
     test("lets the browser refocus the letter on the first click after code focused it, so Chrome spellchecks", async ({
       page,
     }) => {
@@ -596,28 +621,47 @@ test.describe("LetterEditor", () => {
     test("keeps the text of later paragraphs in place when a paragraph is added or removed above them", async ({
       page,
     }) => {
-      const tagLastParagraphText = () =>
-        page.locator("[data-literal-index]", { hasText: "CP4-1" }).evaluate((element) => {
-          (globalThis as { lastText?: Node }).lastText = element.firstChild!;
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Brukerskrevet avsnitt");
+      await expect(page.getByText("Brukerskrevet avsnitt")).toBeVisible();
+
+      const tagParagraphs = () =>
+        page.evaluate(() => {
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          (globalThis as { lastTexts?: Record<string, Node | null> }).lastTexts = {
+            template: findText("CP4-1"),
+            userCreated: findText("Brukerskrevet avsnitt"),
+          };
         });
-      const isSameText = () =>
-        page
-          .locator("[data-literal-index]", { hasText: "CP4-1" })
-          .evaluate((element) => element.firstChild === (globalThis as { lastText?: Node }).lastText);
+      const checkParagraphs = () =>
+        page.evaluate(() => {
+          const saved = (globalThis as { lastTexts?: Record<string, Node | null> }).lastTexts ?? {};
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          return {
+            template: findText("CP4-1") === saved.template,
+            userCreated: findText("Brukerskrevet avsnitt") === saved.userCreated,
+          };
+        });
 
       await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
       await page.keyboard.press("End");
-      await tagLastParagraphText();
+      await tagParagraphs();
       await page.keyboard.press("Enter");
       await page.keyboard.type("Nytt avsnitt");
       await expect(page.getByText("Nytt avsnitt")).toBeVisible();
       // Chrome's spelling marks belong to the text node, so a rewritten node loses them.
-      expect(await isSameText()).toBe(true);
+      expect(await checkParagraphs()).toEqual({ template: true, userCreated: true });
 
       await page.keyboard.press("ControlOrMeta+z");
       await page.keyboard.press("ControlOrMeta+z");
       await expect(page.getByText("Nytt avsnitt")).toHaveCount(0);
-      expect(await isSameText()).toBe(true);
+      expect(await checkParagraphs()).toEqual({ template: true, userCreated: true });
     });
 
     test("keeps later text nodes in place when a table or list is inserted above them", async ({ page }) => {

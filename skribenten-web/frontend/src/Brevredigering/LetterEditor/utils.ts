@@ -41,9 +41,14 @@ export const tooltipText = {
   tilbakestill: "Tilbakestill mal",
 } as const;
 
-// Keeps the letter focused when a toolbar button is clicked. Refocusing it from code afterwards would turn off
-// Chrome's spellcheck, which only checks the letter while the user's own mouse or keyboard focus is on it.
-export const keepEditorFocus = (event: React.MouseEvent) => event.preventDefault();
+// Keeps the letter focused when a toolbar button is clicked while the letter already has focus. Refocusing it from code
+// afterwards would turn off Chrome's spellcheck, which only checks the letter while the user's own focus is on it.
+export const keepEditorFocus = (event: React.MouseEvent) => {
+  const surface = event.currentTarget.closest("[data-letter-editor]")?.querySelector("[data-editor-root]");
+  if (surface && document.activeElement === surface) {
+    event.preventDefault();
+  }
+};
 
 export const useEditorKeyboardShortcuts = (setEditorState: Dispatch<SetStateAction<LetterEditorState>>) => {
   return useCallback(
