@@ -20,7 +20,7 @@ object BrevmalOverstyring {
         INNHENTE_OPPLYSNINGER("INNHENTE_OPPLYSNINGER"),
         LEVEATTEST("LEVEATTEST"),
         FEILUTBETALING("FEILUTBETALING"),
-        KLAGE_OG_ANKE("KLAGE_OG_ANKE"),
+        KLAGE_OG_OMGJOERING("KLAGE_OG_OMGJOERING"),
         POSTERINGSGRUNNLAG("POSTERINGSGRUNNLAG"),
         FRITEKSTBREV("FRITEKSTBREV")
     }
@@ -170,13 +170,13 @@ object BrevmalOverstyring {
             "PE_IY_03_049",
             "PE_GP_01_010"
         ),
-        Overstyringskategori.LEVEATTEST to listOf("PE_IY_03_176", "PE_IY_03_177", "PE_IY_05_411", "PE_IY_05_510", "PE_IY_05_410", "PE_IY_05_511"),
+        Overstyringskategori.LEVEATTEST to listOf("PE_IY_03_176", "PE_IY_03_177", "PE_IY_05_411", "PE_IY_05_410", "PE_IY_06_510", "PE_IY_06_511"),
         Overstyringskategori.FEILUTBETALING to listOf(
             "PE_IY_04_060",
             "PE_IY_04_061",
             "PE_IY_05_027"
         ),
-        Overstyringskategori.KLAGE_OG_ANKE to listOf(
+        Overstyringskategori.KLAGE_OG_OMGJOERING to listOf(
             "PE_IY_03_151",
             "PE_IY_03_152",
             "PE_IY_03_158",

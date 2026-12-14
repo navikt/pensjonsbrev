@@ -42,7 +42,17 @@ export const SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT: ProductAnnouncement = {
     "https://navikt.github.io/pensjonsbrev/docs/main/skribenten-101.html#_hvordan_sender_jeg_brev_til_en_samhandler",
 };
 
+export const EDITOR_IMPROVEMENTS_ANNOUNCEMENT: ProductAnnouncement = {
+  id: "editor-improvements",
+  publishedAt: "2026-12-09",
+  title: "Enklere å redigere brev i Skribenten",
+  description:
+    "Vi har forbedret redigeringsfunksjonene i Skribenten. Det er nå enklere å markere, formatere, klippe ut, kopiere og lime inn tekst.",
+  documentationUrl: "https://navikt.github.io/pensjonsbrev/docs/main/skribenten-101.html#_brevredigering",
+};
+
 export const PRODUCT_ANNOUNCEMENTS: ProductAnnouncement[] = [
+  EDITOR_IMPROVEMENTS_ANNOUNCEMENT,
   SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT,
   DIFF_TOGGLES_ANNOUNCEMENT,
 ];

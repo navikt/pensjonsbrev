@@ -7,7 +7,7 @@ import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.*
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Felles
-import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
+import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_OMGJOERING
 import no.nav.pensjon.brev.template.Language.*
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
@@ -28,7 +28,7 @@ object KlageVedtakAvvisningAvKlagePE : RedigerbarTemplate<EmptyRedigerbarBrevdat
     override val featureToggle = FeatureToggles.brevmalKlageVedtakAvvisningAvKlagePE.toggle
 
     override val kode = PE_KLAGE_VEDTAK_AVVISNING_AV_KLAGE
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.VEDTAK
     override val sakstyper: Set<Sakstype> = pensjon
 

@@ -46,7 +46,7 @@ val forbeholdTilBeregningeneUforeTrygdSokerAfpPrivat = createAttachment<LangBokm
         nynorsk { +"Alderspensjon blir regulert opp med gjennomsnitt av lønns- og prisvekst. AFP i privat sektor blir regulert opp med lønnsvekst minus 0,75%. Endringane fram i tid, som skuldast forskjellig regulering, er det ikkje tatt omsyn til i utrekninga." }
     ) }
     paragraph { text(
-        bokmal { +"I beregningen legger Nav til grunn at du bor i Norge. Du kan ha rett til pensjon fra andre land du har arbeidet eller bodd i, slik pensjon er ikke med i beregningen. Vi har heller ikke tatt med tjenestepensjon ut over AFP i denne beregninge" },
+        bokmal { +"I beregningen legger Nav til grunn at du bor i Norge. Du kan ha rett til pensjon fra andre land du har arbeidet eller bodd i, slik pensjon er ikke med i beregningen. Vi har heller ikke tatt med tjenestepensjon ut over AFP i denne beregningen." },
         nynorsk { +"I utrekninga legg Nav til grunn at du bur i Noreg. Du kan ha rett til pensjon frå andre land du har arbeida eller budd i, slik pensjon er ikkje med i utrekninga. Vi har heller ikkje tatt med tenestepensjon ut over AFP i denne utrekninga." }
     ) }
     paragraph { text(

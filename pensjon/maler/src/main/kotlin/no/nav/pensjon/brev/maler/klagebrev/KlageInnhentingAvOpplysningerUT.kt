@@ -6,7 +6,7 @@ import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder.Redigerbar.UT_KLAGE_INNHENTING_AV_OPPLYSNINGER
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
-import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
+import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_OMGJOERING
 import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
@@ -23,7 +23,7 @@ object KlageInnhentingAvOpplysningerUT : RedigerbarTemplate<EmptyRedigerbarBrevd
     override val featureToggle = FeatureToggles.brevmalKlageInnhentingAvOpplysningerUT.toggle
 
     override val kode = UT_KLAGE_INNHENTING_AV_OPPLYSNINGER
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.ALLE
     override val sakstyper = setOf(UFOREP)
 

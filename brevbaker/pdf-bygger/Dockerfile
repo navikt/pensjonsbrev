@@ -33,7 +33,7 @@ WORKDIR /app
 ENTRYPOINT ["java", "-cp", "/app/lib/*", "no.nav.pensjon.brev.pdfbygger.PdfByggerAppKt"]
 
 # --- Stage 2: Final Runtime
-FROM --platform=linux/amd64 europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25
+FROM --platform=linux/amd64 europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25-headless
 ENV PATH="/app/typst/:${PATH}"
 ENV TZ="Europe/London"
 
