@@ -11,15 +11,11 @@ import no.nav.pensjon.brev.alder.model.Sakstype
 import no.nav.pensjon.brev.alder.model.afpprivat.VedtakEndringAFPEndretOpptjeningDto
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.aFPPrivatBeregning.kompensasjonstillegg
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.aFPPrivatBeregning.totalPensjon
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.opptjeningInfo.antallAarEndretOpptjening
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.opptjeningInfo.endretOpptjeningsAar
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.opptjeningInfo.sisteGyldigeOpptjeningsAar
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.afpPrivatBeregningGjeldende
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.afpPrivatBeregningVedVirk
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.belopEndring
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.borINorge
-import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.endretOpptjening
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.maanedligPensjonFoerSkattAFP
 import no.nav.pensjon.brev.alder.model.afpprivat.selectors.vedtakEndringAFPEndretOpptjeningDto.pesysData.virkFom
 import no.nav.pensjon.brev.api.model.ISakstype
@@ -28,7 +24,6 @@ import no.nav.pensjon.brev.template.Language
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
-import no.nav.pensjon.brev.template.dsl.expression.greaterThan
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
@@ -76,14 +71,10 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
                 includePhrase(EndringAfpPrivatInnhold.VedtakOverskrift)
 
                 showIf(opptjeningstype.equalTo(VedtakEndringAFPEndretOpptjeningDto.Opptjeningstype.TILVEKST)) {
-                    ifNotNull(pesysData.endretOpptjening.sisteGyldigeOpptjeningsAar) {
-                        includePhrase(EndringAfpPrivatInnhold.SkatteoppgjoerKlart(it))
-                    }
+                    includePhrase(EndringAfpPrivatInnhold.SkatteoppgjoerKlartRedigerbar)
                     includePhrase(EndringAfpPrivatInnhold.BeloepFraVirkningstidspunkt(pesysData.virkFom, pesysData.afpPrivatBeregningVedVirk.totalPensjon))
                 }.orShowIf(opptjeningstype.equalTo(VedtakEndringAFPEndretOpptjeningDto.Opptjeningstype.KORRIGERING)) {
-                    showIf(pesysData.endretOpptjening.antallAarEndretOpptjening.greaterThan(0)) {
-                        includePhrase(EndringAfpPrivatInnhold.EndretOpptjening(pesysData.endretOpptjening.endretOpptjeningsAar))
-                    }
+                    includePhrase(EndringAfpPrivatInnhold.EndretOpptjeningRedigerbar)
 
                     showIf(pesysData.belopEndring.equalTo(BeloepEndring.ENDR_OKT)) {
                         includePhrase(EndringAfpPrivatInnhold.OektPensjon(pesysData.virkFom))

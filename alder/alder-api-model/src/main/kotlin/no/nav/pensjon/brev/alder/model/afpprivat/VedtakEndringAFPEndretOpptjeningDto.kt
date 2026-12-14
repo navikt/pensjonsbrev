@@ -22,7 +22,6 @@ data class VedtakEndringAFPEndretOpptjeningDto(
         val belopEndring: BeloepEndring,
         val afpPrivatBeregningVedVirk: AFPPrivatBeregning,
         val afpPrivatBeregningGjeldende: AFPPrivatBeregning,
-        val endretOpptjening: OpptjeningInfo,
         val maanedligPensjonFoerSkattAFP: MaanedligPensjonFoerSkattAFPDto?,
         val borINorge: Boolean,
     ) : FagsystemBrevdata

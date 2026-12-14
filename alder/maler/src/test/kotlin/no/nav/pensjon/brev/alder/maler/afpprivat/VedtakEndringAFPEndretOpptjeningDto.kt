@@ -17,7 +17,6 @@ fun createVedtakEndringAFPEndretOpptjeningDto(): VedtakEndringAFPEndretOpptjenin
                     belopEndring = it.belopEndring,
                     afpPrivatBeregningVedVirk = it.afpPrivatBeregningVedVirk,
                     afpPrivatBeregningGjeldende = it.afpPrivatBeregningGjeldende,
-                    endretOpptjening = it.endretOpptjening,
                     maanedligPensjonFoerSkattAFP = it.maanedligPensjonFoerSkattAFP,
                     borINorge = false,
                 ),
