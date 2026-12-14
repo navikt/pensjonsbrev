@@ -620,6 +620,66 @@ test.describe("LetterEditor", () => {
       expect(await isSameText()).toBe(true);
     });
 
+    test("keeps later text nodes in place when a table or list is inserted above them", async ({ page }) => {
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Forste nye avsnitt");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Andre nye avsnitt");
+      await expect(page.getByText("Andre nye avsnitt")).toBeVisible();
+
+      const tagNodes = () =>
+        page.evaluate(() => {
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          (globalThis as { trackedNodes?: Record<string, Node | null> }).trackedNodes = {
+            sameBlockAfterTable: findText("CP1-2"),
+            newParagraphBelow: findText("Andre nye avsnitt"),
+            templateParagraphBelow: findText("CP4-1"),
+          };
+        });
+      const checkNodes = () =>
+        page.evaluate(() => {
+          const tracked = (globalThis as { trackedNodes?: Record<string, Node | null> }).trackedNodes ?? {};
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          return {
+            sameBlockAfterTable: findText("CP1-2") === tracked.sameBlockAfterTable,
+            newParagraphBelow: findText("Andre nye avsnitt") === tracked.newParagraphBelow,
+            templateParagraphBelow: findText("CP4-1") === tracked.templateParagraphBelow,
+          };
+        });
+
+      await tagNodes();
+
+      await page.locator("[data-literal-index]", { hasText: "CP1-1" }).click();
+      await page.getByTestId("toolbar-table-button").click();
+      await page.getByTestId("insert-table-confirm-btn").click();
+      await expect(page.getByTestId("letter-table")).toBeVisible();
+      expect(await checkNodes()).toEqual({
+        sameBlockAfterTable: true,
+        newParagraphBelow: true,
+        templateParagraphBelow: true,
+      });
+
+      await page.locator("[data-literal-index]", { hasText: "Forste nye avsnitt" }).click();
+      await page.getByTestId("bullet-list-button").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Punkt to");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Punkt to")).toBeVisible();
+      expect(await checkNodes()).toEqual({
+        sameBlockAfterTable: true,
+        newParagraphBelow: true,
+        templateParagraphBelow: true,
+      });
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],

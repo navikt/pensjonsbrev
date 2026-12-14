@@ -1297,23 +1297,6 @@ export const countMissingInRenderedBlocks = (letter: EditedDocument): number => 
   return letter.blocks.filter(isMissingInRendered).length;
 };
 
-/**
- * React keys that stay with a block when blocks before it are added or removed, so its text nodes are reused rather
- * than rewritten with another block's text, which would drop Chrome's spelling marks on them. Block ids can repeat and
- * new blocks have none, so a new block is keyed after the block before it, and repeats are counted.
- */
-export function blockKeys(blocks: readonly { id?: number | null }[]): string[] {
-  const occurrences = new Map<string, number>();
-  let previousId = "start";
-  return blocks.map((block) => {
-    if (block.id != null) previousId = String(block.id);
-    const base = block.id == null ? `new-after:${previousId}` : `id:${block.id}`;
-    const occurrence = occurrences.get(base) ?? 0;
-    occurrences.set(base, occurrence + 1);
-    return `${base}#${occurrence}`;
-  });
-}
-
 export function getBlockClassName(
   block: AnyBlock,
   isFlashHighlighted: boolean,

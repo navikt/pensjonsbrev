@@ -24,7 +24,6 @@ import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~
 
 import Actions from "./actions";
 import {
-  blockKeys,
   countMissingInRenderedBlocks,
   getBlockClassName,
   isLetterDocument,
@@ -38,6 +37,7 @@ import { SakspartView } from "./components/SakspartView";
 import { SignaturView } from "./components/SignaturView";
 import { DeletedBlocksAt } from "./diff/DeletedMarkup";
 import { applyHistoryPatches } from "./history";
+import { useStableKeys } from "./hooks/useStableKeys";
 import { isTekstValgHighlighted, useInsertedTekstValgHighlight } from "./InsertedTekstValgHighlight";
 import { remapFocus, tabEntryFocus } from "./model/remapFocus";
 import { type Focus, type LetterEditorState } from "./model/state";
@@ -81,7 +81,7 @@ export const LetterEditor = ({
   const savedTextFocus = lastTextFocus.current.focus;
   const tabEntry = useMemo(() => tabEntryFocus(letter, savedTextFocus), [letter, savedTextFocus]);
   const blocks = letter.blocks;
-  const keys = useMemo(() => blockKeys(blocks), [blocks]);
+  const keys = useStableKeys(blocks, { getId: (block) => block.id });
   const editorKeyboardShortcuts = useEditorKeyboardShortcuts(setEditorState);
   const highlightedIds = useInsertedTekstValgHighlight();
 
