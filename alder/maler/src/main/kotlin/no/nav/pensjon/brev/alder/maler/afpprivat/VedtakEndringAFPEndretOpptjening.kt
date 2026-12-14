@@ -58,7 +58,7 @@ object VedtakEndringAFPEndretOpptjening : RedigerbarTemplate<VedtakEndringAFPEnd
             languages = languages(Language.Bokmal, Language.Nynorsk, Language.English),
             letterMetadata =
                 LetterMetadata(
-                    displayTitle = "Vedtak - endring av AFP fordi opptjening er endret",
+                    displayTitle = "Vedtak - endring av AFP privat fordi opptjening er endret",
                     distribusjonstype = LetterMetadata.Distribusjonstype.VIKTIG,
                     brevtype = LetterMetadata.Brevtype.VEDTAKSBREV,
                 ),
