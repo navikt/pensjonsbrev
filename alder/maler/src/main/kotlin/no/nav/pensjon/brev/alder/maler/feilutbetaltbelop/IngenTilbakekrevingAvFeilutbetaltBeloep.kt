@@ -5,7 +5,7 @@ import no.nav.pensjon.brev.alder.maler.brev.FeatureToggles
 import no.nav.pensjon.brev.alder.maler.felles.HarDuSpoersmaal
 import no.nav.pensjon.brev.alder.maler.felles.RettTilAAKlage
 import no.nav.pensjon.brev.alder.maler.felles.RettTilInnsyn
-import no.nav.pensjon.brev.alder.maler.vedlegg.vedleggDineRettigheterOgMulighetTilAaKlage
+import no.nav.pensjon.brev.alder.maler.felles.dineRettigheterOgMulighetTilAaKlagePensjonStatisk
 import no.nav.pensjon.brev.alder.model.Aldersbrevkoder
 import no.nav.pensjon.brev.alder.model.Sakstype
 import no.nav.pensjon.brev.alder.model.maler.EmptyRedigerbarBrevdata
@@ -109,9 +109,10 @@ object IngenTilbakekrevingAvFeilutbetaltBeloep : RedigerbarTemplate<EmptyRediger
             }
 
             includePhrase(RettTilAAKlage)
-            includePhrase(RettTilInnsyn(vedlegg = vedleggDineRettigheterOgMulighetTilAaKlage))
+            includePhrase(RettTilInnsyn(vedlegg = dineRettigheterOgMulighetTilAaKlagePensjonStatisk))
             includePhrase(HarDuSpoersmaal.alder)
         }
+        includeAttachment(dineRettigheterOgMulighetTilAaKlagePensjonStatisk)
     }
 }
 
