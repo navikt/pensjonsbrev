@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 
 import Actions from "~/Brevredigering/LetterEditor/actions";
 import {
+  cleanseText,
   isBlockContentIndex,
   isItemContentIndex,
   isTable,
@@ -16,7 +17,7 @@ import { variableNextToCaret } from "~/Brevredigering/LetterEditor/actions/delet
 import { MergeTarget } from "~/Brevredigering/LetterEditor/actions/merge";
 import { logPastedClipboard } from "~/Brevredigering/LetterEditor/actions/paste";
 import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDiffContext";
-import { getEditableCharacterOffset } from "~/Brevredigering/LetterEditor/diff/DiffSegments";
+import { getEditableCharacterOffset, renderPlainText } from "~/Brevredigering/LetterEditor/diff/DiffSegments";
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
 import { tabEntryFocus as findTabEntryFocus } from "~/Brevredigering/LetterEditor/model/remapFocus";
@@ -210,6 +211,12 @@ export function EditableSurface({
   // While the browser composes (dead key or IME), its caret counts text the model doesn't have yet, so it isn't synced.
   const isComposingRef = useRef(false);
   const compositionDeletedSelectionRef = useRef(false);
+  const nativeInsertionRef = useRef<{
+    literalEl: HTMLElement;
+    literalIndex: LiteralIndex;
+    text: string;
+    cursorPosition: number;
+  } | null>(null);
 
   const { freeze, editorState, setEditorState, undo, redo, restoreFocusFromOutside, tabEntryFocus } = useEditor();
   // Whether the user has placed the caret (by pointer or keyboard), so Tab back into the letter returns there.
@@ -543,13 +550,19 @@ export function EditableSurface({
   };
 
   const handleBeforeInput = (nativeEvent: InputEvent) => {
+    nativeInsertionRef.current = null;
+    const inputType = nativeEvent.inputType ?? "";
+    // Keyboard shortcuts and toolbar controls own history; never replay the browser's separate undo stack.
+    if (inputType === "historyUndo" || inputType === "historyRedo") {
+      nativeEvent.preventDefault();
+      return;
+    }
+
     const root = hostRef.current;
     if (!root || freezeRef.current) {
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
       return;
     }
-
-    const inputType = nativeEvent.inputType ?? "";
 
     const ctx = getActiveLiteralContext();
     const diffTarget = diffMarkedEditTarget(ctx);
@@ -565,16 +578,6 @@ export function EditableSurface({
       return;
     }
 
-    if (inputType === "historyUndo") {
-      if (nativeEvent.cancelable) nativeEvent.preventDefault();
-      undo();
-      return;
-    }
-    if (inputType === "historyRedo") {
-      if (nativeEvent.cancelable) nativeEvent.preventDefault();
-      redo();
-      return;
-    }
     if (inputType.startsWith("format")) {
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
       if (inputType === "formatBold") {
@@ -645,6 +648,48 @@ export function EditableSurface({
     }
 
     if (inputType === "insertText") {
+      if (
+        nativeEvent.isTrusted &&
+        nativeEvent.cancelable &&
+        !nativeEvent.defaultPrevented &&
+        !isComposingRef.current &&
+        !selection &&
+        ctx?.content &&
+        !ctx.literalEl.hasAttribute("data-empty") &&
+        !ctx.literalEl.hasAttribute("data-fritekst") &&
+        nativeEvent.data
+      ) {
+        const node = ctx.literalEl.firstChild;
+        const ranges = nativeEvent.getTargetRanges?.() ?? [];
+        const domSelection = globalThis.getSelection();
+        const currentText = getLogicalLiteralText(ctx.content);
+        const inserted = nativeEvent.data.replaceAll("\u00A0", " ");
+        const text = currentText.slice(0, ctx.cursorPosition) + inserted + currentText.slice(ctx.cursorPosition);
+        if (
+          ctx.literalEl.childNodes.length === 1 &&
+          node?.nodeType === Node.TEXT_NODE &&
+          node.textContent === currentText &&
+          ranges.length === 1 &&
+          ranges[0].startContainer === node &&
+          ranges[0].endContainer === node &&
+          ranges[0].startOffset === ctx.cursorPosition &&
+          ranges[0].endOffset === ctx.cursorPosition &&
+          domSelection?.isCollapsed &&
+          domSelection.focusNode === node &&
+          domSelection.focusOffset === ctx.cursorPosition &&
+          !text.includes(ZERO_WIDTH_SPACE) &&
+          cleanseText(text) === text
+        ) {
+          // A real native edit activates Chrome's typing-time spellchecker; the matching render must be a no-op.
+          nativeInsertionRef.current = {
+            literalEl: ctx.literalEl,
+            literalIndex: ctx.literalIndex,
+            text,
+            cursorPosition: ctx.cursorPosition + inserted.length,
+          };
+          return;
+        }
+      }
       if (nativeEvent.cancelable) nativeEvent.preventDefault();
       const inserted = (nativeEvent.data ?? "").replaceAll("\u00A0", " ");
 
@@ -773,8 +818,34 @@ export function EditableSurface({
     }
   };
 
+  const handleInput = (event: InputEvent) => {
+    const insertion = nativeInsertionRef.current;
+    nativeInsertionRef.current = null;
+    if (!insertion || event.inputType !== "insertText" || event.isComposing || isComposingRef.current) return;
+
+    const { literalEl, literalIndex } = insertion;
+    let text = (literalEl.textContent ?? "").replaceAll("\u00A0", " ");
+    const root = hostRef.current;
+    const mapped = root ? resolveDomSelectionToModel(root) : undefined;
+    let cursorPosition =
+      mapped && !mapped.selection && isSameLiteral(mapped.focus, literalIndex)
+        ? mapped.focus.cursorPosition
+        : insertion.cursorPosition;
+    const node = literalEl.firstChild;
+    if (text !== insertion.text || literalEl.childNodes.length !== 1 || node?.nodeType !== Node.TEXT_NODE) {
+      // Only this literal was admitted. Normalize an unexpected local DOM shape to the captured edit intent.
+      text = insertion.text;
+      cursorPosition = insertion.cursorPosition;
+      renderPlainText(literalEl, text);
+    }
+    // Commit before another input, selectionchange or save can observe browser text with a stale model.
+    flushSync(() => applyAction(Actions.updateContentText, setEditorState, literalIndex, text, cursorPosition));
+  };
+
   const beforeInputHandlerRef = useRef(handleBeforeInput);
   beforeInputHandlerRef.current = handleBeforeInput;
+  const inputHandlerRef = useRef(handleInput);
+  inputHandlerRef.current = handleInput;
 
   useLayoutEffect(() => {
     const root = hostRef.current;
@@ -782,16 +853,22 @@ export function EditableSurface({
     const listener = (event: Event) => {
       beforeInputHandlerRef.current(event as InputEvent);
     };
+    const inputListener = (event: Event) => inputHandlerRef.current(event as InputEvent);
     root.addEventListener("beforeinput", listener);
-    return () => root.removeEventListener("beforeinput", listener);
+    root.addEventListener("input", inputListener);
+    return () => {
+      root.removeEventListener("beforeinput", listener);
+      root.removeEventListener("input", inputListener);
+    };
   }, []);
 
   /**
-   * Dead keys (é, ü on a Norwegian keyboard) and IMEs are the one kind of input the browser applies to the DOM itself:
+   * Dead keys (é, ü on a Norwegian keyboard) and IMEs also let the browser apply input to the DOM:
    * their beforeinput can't be cancelled. When the composition ends, the caret is in the literal the browser composed
    * into, so that literal's text is read back into the model.
    */
   const handleCompositionStart = () => {
+    nativeInsertionRef.current = null;
     const root = hostRef.current;
     if (!root || freezeRef.current) return;
 
@@ -1442,6 +1519,7 @@ export function EditableSurface({
       aria-readonly={freeze}
       contentEditable={!freeze}
       onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+        nativeInsertionRef.current = null;
         externalOnBlur?.(e);
         // selectionchange arrives after the focus has moved on, and is then ignored; keep the last caret, for Tab back.
         flushPendingDomSelectionToModel();
