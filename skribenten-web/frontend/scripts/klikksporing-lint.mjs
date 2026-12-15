@@ -13,6 +13,7 @@ const akselControls = new Set([
   "Tabs.Tab",
   "Chips.Toggle",
   "ActionMenu.Item",
+  "Search.Button",
   "Accordion.Item",
   "ExpansionCard",
   "ReadMore",
@@ -91,17 +92,36 @@ export function checkSource(text, filename = "file.tsx") {
         ["a", "button"].includes(tag) ||
         (tag === "input" && ["button", "submit", "reset", "image"].includes(literal("type"))) ||
         (/^[a-z]/.test(tag) && ["button", "link", "menuitem"].includes(literal("role")));
+      const exclusion = named("data-klikksporing-unntatt");
+      const reason = exclusion?.initializer;
+      const hasReason = reason && ts.isStringLiteral(reason) && reason.text.trim().length > 0;
+      const tracks = (name, allowed) => {
+        const value = named(name)?.initializer;
+        return value && ts.isJsxExpression(value) && value.expression && containsTracking(value.expression, allowed);
+      };
+      const report = (message) => {
+        const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
+        diagnostics.push({ line: line + 1, column: character + 1, message });
+      };
+      if (imported?.module === "@navikt/ds-react" && canonical === "Search" && !hasReason) {
+        const clearButton = named("clearButton")?.initializer;
+        const clearDisabled =
+          clearButton && ts.isJsxExpression(clearButton) && clearButton.expression?.kind === ts.SyntaxKind.FalseKeyword;
+        if (!clearDisabled && !tracks("onClear", new Set(["sporKlikk"]))) {
+          report(`<${tag}> trenger klikksporing på onClear eller data-klikksporing-unntatt med en begrunnelse.`);
+        }
+        const hasChildren =
+          ts.isJsxElement(node.parent) &&
+          node.parent.children.some((child) => !ts.isJsxText(child) || child.text.trim().length > 0);
+        if (literal("variant") !== "simple" && !hasChildren && !tracks("onSearchClick", new Set(["sporKlikk"]))) {
+          report(`<${tag}> trenger klikksporing på onSearchClick eller data-klikksporing-unntatt med en begrunnelse.`);
+        }
+      }
       if (isAksel || isRouter || isNative) {
-        const exclusion = named("data-klikksporing-unntatt");
-        const reason = exclusion?.initializer;
-        const hasReason = reason && ts.isStringLiteral(reason) && reason.text.trim().length > 0;
         const isOpening = openingControls.has(canonical) && isAksel;
         const handlers = isOpening ? ["onToggle", "onOpenChange"] : ["onClick", "onSelect"];
         const allowed = new Set(isOpening ? ["sporÅpning"] : ["sporKlikk"]);
-        const trackedHandler = handlers.some((name) => {
-          const value = named(name)?.initializer;
-          return value && ts.isJsxExpression(value) && value.expression && containsTracking(value.expression, allowed);
-        });
+        const trackedHandler = handlers.some((name) => tracks(name, allowed));
         const as = named("as")?.initializer;
         const routerAs =
           as &&
@@ -112,8 +132,8 @@ export function checkSource(text, filename = "file.tsx") {
           imports.get(as.expression.text)?.name === "Link";
         const supportsAttributes =
           !isOpening &&
-          !isRouter &&
-          (!routerAs || literal("target") === "_blank") &&
+          (!(isRouter || routerAs || tag === "a" || (isAksel && canonical === "Link") || literal("as") === "a") ||
+            literal("target") === "_blank") &&
           (canonical !== "ActionMenu.Item" || literal("as") === "a" || (routerAs && literal("target") === "_blank"));
         const trackedSpread =
           supportsAttributes &&
@@ -125,12 +145,7 @@ export function checkSource(text, filename = "file.tsx") {
           literal("data-sporing-event") === "navigere" &&
           (named("data-sporing-event-lenketekst") || named("data-sporing-event-destinasjon"));
         if (!hasReason && !trackedHandler && !trackedSpread && !trackedAttributes) {
-          const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
-          diagnostics.push({
-            line: line + 1,
-            column: character + 1,
-            message: `<${tag}> trenger klikksporing eller data-klikksporing-unntatt med en begrunnelse.`,
-          });
+          report(`<${tag}> trenger klikksporing eller data-klikksporing-unntatt med en begrunnelse.`);
         }
       }
     }

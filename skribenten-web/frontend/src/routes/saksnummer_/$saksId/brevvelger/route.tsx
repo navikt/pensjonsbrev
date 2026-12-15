@@ -31,7 +31,7 @@ import { type Nullable } from "~/types/Nullable";
 import { erBrevKladdEllerUnderRedigering, erBrevKlar } from "~/utils/brevUtils";
 import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
-import { klikksporing, sporÅpning } from "~/utils/klikksporing";
+import { klikksporing, sporKlikk, sporÅpning } from "~/utils/klikksporing";
 import { getMaltype } from "~/utils/maltype";
 
 import { baseSearchSchema } from "../route";
@@ -216,6 +216,9 @@ function Brevmaler({
           hideLabel={false}
           label="Søk etter brevmal"
           onChange={(value) => setSearchTerm(value)}
+          onClear={(event) => {
+            if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" });
+          }}
           placeholder="Søk"
           size="small"
           value={searchTerm}

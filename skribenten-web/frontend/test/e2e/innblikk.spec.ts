@@ -546,11 +546,68 @@ test("sender brevmalens navn som lenketekst når en brevmal velges", async ({ co
     await page.locator(".aksel-accordion__header").first().click();
   }
   await expect(brevmal).toBeVisible();
-  const brevmalnavn = (await brevmal.textContent())?.trim() ?? "";
+  const brevmalnavn = (await brevmal.locator(".aksel-body-short").first().textContent())?.trim() ?? "";
   expect(brevmalnavn).not.toBe("");
   await brevmal.click();
 
   await expect
     .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
     .toEqual([{ lenketekst: brevmalnavn, komponent: "brevvelger" }]);
+});
+
+test("beholder attributtklikk mens sporingsskriptet lastes uten å spore dem dobbelt", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  let releaseScript: () => void = () => {};
+  const scriptReleased = new Promise<void>((resolve) => {
+    releaseScript = resolve;
+  });
+  await context.route(SCRIPT_URL, async (route) => {
+    await scriptReleased;
+    await route.fallback();
+  });
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`, { waitUntil: "domcontentloaded" });
+  const clicks = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
+  try {
+    await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+    expect(clicks()).toHaveLength(0);
+  } finally {
+    releaseScript();
+  }
+  await expect.poll(clicks).toHaveLength(1);
+  expect(clicks()[0]).toMatchObject({
+    url: "/saksnummer/:saksId/brevvelger",
+    data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" },
+  });
+  await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+  await expect.poll(clicks).toHaveLength(2);
+});
+
+test("sporer tømming av søk uten å sende søketeksten", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+  await page.getByTestId("brevmal-search").fill("eksempel på privat søketekst");
+  await page.getByRole("button", { name: "Tøm feltet" }).click();
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([{ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" }]);
+});
+
+test("lar lenker navigere selv om sporing ikke svarer", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await page.route("https://www.datatilsynet.no/", (route) => route.fulfill({ contentType: "text/html", body: "OK" }));
+  await page.goto(`${origin}/personvern`);
+  await page.evaluate(() => {
+    globalThis.sanitizeSkribentenInnblikkPayload = () => new Promise(() => {});
+  });
+  await page.getByRole("link", { name: "Datatilsynet" }).click();
+  await expect(page).toHaveURL("https://www.datatilsynet.no/");
 });

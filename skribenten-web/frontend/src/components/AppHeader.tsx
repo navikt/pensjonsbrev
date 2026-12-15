@@ -109,9 +109,9 @@ function UserDropdown() {
       <ActionMenu.Content align="end">
         <ActionMenu.Group aria-label="Handlinger">
           <ActionMenu.Item
-            {...klikksporing({ lenketekst: "Logg ut", komponent: "toppmeny", destinasjon: "/bff/logout" })}
             as="a"
             href="/bff/logout"
+            onClick={() => sporKlikk({ lenketekst: "Logg ut", komponent: "toppmeny", destinasjon: "/bff/logout" })}
           >
             Logg ut <Spacer /> <LeaveIcon aria-hidden fontSize="1.5rem" />
           </ActionMenu.Item>

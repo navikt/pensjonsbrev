@@ -6,7 +6,7 @@ import { ApiError } from "~/components/ApiError";
 import { SamhandlerTypeSelect } from "~/components/select/SamhandlerSelect";
 import { type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
-import { klikksporing } from "~/utils/klikksporing";
+import { klikksporing, sporKlikk } from "~/utils/klikksporing";
 
 import { type CombinedFormData, Identtype, InnOgUtland, identtypeToText, Søketype } from "./EndreMottakerUtils";
 import { SamhandlerSearchResults } from "./SamhandlerSearchResults";
@@ -135,6 +135,9 @@ const SamhandlerDirekteOppslag = (properties: { control: Control<CombinedFormDat
             {...field}
             error={fieldState.error?.message}
             label="ID"
+            onClear={(event) => {
+              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm ID", komponent: "endre mottaker" });
+            }}
             size="small"
             value={field.value ?? ""}
           />
@@ -181,6 +184,10 @@ const SamhandlerOrganisasjonsnavn = (properties: { control: Control<CombinedForm
             variant="simple"
             {...field}
             error={fieldState.error?.message}
+            onClear={(event) => {
+              if (event.trigger === "Click")
+                sporKlikk({ lenketekst: "Tøm organisasjonsnavn", komponent: "endre mottaker" });
+            }}
             size="small"
             value={field.value ?? ""}
           />
@@ -209,6 +216,9 @@ const SamhandlerPersonnavn = (properties: { control: Control<CombinedFormData> }
             variant="simple"
             {...field}
             error={fieldState.error?.message}
+            onClear={(event) => {
+              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm fornavn", komponent: "endre mottaker" });
+            }}
             size="small"
             value={field.value ?? ""}
           />
@@ -223,6 +233,9 @@ const SamhandlerPersonnavn = (properties: { control: Control<CombinedFormData> }
             variant="simple"
             {...field}
             error={fieldState.error?.message}
+            onClear={(event) => {
+              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm etternavn", komponent: "endre mottaker" });
+            }}
             size="small"
             value={field.value ?? ""}
           />

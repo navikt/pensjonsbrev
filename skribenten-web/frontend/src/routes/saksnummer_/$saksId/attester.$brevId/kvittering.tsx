@@ -6,7 +6,7 @@ import { getBaseUrls } from "~/api/bff-endpoints";
 import { VerticalDivider } from "~/components/Divider";
 import KvitterteBrev from "~/components/kvitterteBrev/KvitterteBrev";
 import { toKvittertBrev } from "~/components/kvitterteBrev/KvitterteBrevUtils";
-import { klikksporing, sporKlikk } from "~/utils/klikksporing";
+import { sporKlikk } from "~/utils/klikksporing";
 
 import { useSendtBrev } from "../kvittering/-components/SendtBrevContext";
 import { Route as SakRoute } from "../route";
@@ -132,11 +132,14 @@ const NavButtons = ({
 const ButtonLink = ({ lenketekst, ...props }: React.ComponentPropsWithRef<typeof Button> & { lenketekst: string }) => {
   return (
     <Button
-      {...klikksporing({ lenketekst, komponent: "attestering kvittering" })}
       size="small"
       variant="secondary"
       {...props}
       as="a"
+      onClick={(event) => {
+        sporKlikk({ lenketekst, komponent: "attestering kvittering" });
+        props.onClick?.(event);
+      }}
     />
   );
 };

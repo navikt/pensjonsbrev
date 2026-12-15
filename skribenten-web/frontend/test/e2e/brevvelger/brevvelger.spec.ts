@@ -63,9 +63,10 @@ test.describe("Brevvelger spec", () => {
     const title = "Varsel - tilbakekreving av feilutbetalt beløp";
     await page.getByTestId("brevmal-search").fill(title);
     const category = page.getByRole("button", { name: "Feilutbetaling", exact: true });
+    const template = page.getByTestId("brevmal-button").filter({ hasText: title });
+    await expect(template).toBeVisible();
     await category.focus();
     await page.keyboard.press("Tab");
-    const template = page.getByTestId("brevmal-button").filter({ hasText: title });
     await expect(template).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(template).toHaveAttribute("aria-current", "page");
@@ -91,9 +92,15 @@ test.describe("Brevvelger spec", () => {
       }),
     ).toEqual({ hasFocusOutline: true, clippingAncestors: [] });
 
-    const icon = await template.locator("svg").boundingBox();
-    const text = await template.getByText(title, { exact: true }).boundingBox();
-    expect(icon && text ? icon.y + icon.height / 2 - (text.y + text.height / 2) : null).toBeCloseTo(0, 0);
+    await expect
+      .poll(() =>
+        template.evaluate((button) => {
+          const icon = button.querySelector("svg")?.getBoundingClientRect();
+          const text = button.querySelector(".aksel-body-short")?.getBoundingClientRect();
+          return icon && text ? icon.y + icon.height / 2 - (text.y + text.height / 2) : null;
+        }),
+      )
+      .toBeCloseTo(0, 0);
   });
 
   test("Favoritter", async ({ page }) => {

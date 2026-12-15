@@ -2,7 +2,7 @@ import { BodyLong, BodyShort, Box, Heading, Link, List, Page, VStack } from "@na
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { sporKlikk } from "~/utils/klikksporing";
 
 export const Route = createFileRoute("/personvern")({
   component: PersonvernPage,
@@ -49,13 +49,15 @@ function PersonvernPage() {
               personopplysninger i Skribenten. For utfyllende informasjon om hvordan Nav behandler personopplysninger,
               kan du lese om{" "}
               <Link
-                {...klikksporing({
-                  lenketekst: "ansattes personvern",
-                  komponent: "personvern",
-                  destinasjon:
-                    "https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx",
-                })}
                 href="https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx"
+                onClick={() =>
+                  sporKlikk({
+                    lenketekst: "ansattes personvern",
+                    komponent: "personvern",
+                    destinasjon:
+                      "https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx",
+                  })
+                }
               >
                 ansattes personvern
               </Link>{" "}
@@ -124,12 +126,14 @@ function PersonvernPage() {
                 Du har blant annet rett til innsyn i hvilke opplysninger vi har lagret om deg. Les mer her om dine
                 rettigheter og hvordan du gjør krav på disse
                 <Link
-                  {...klikksporing({
-                    lenketekst: "Personvernerklæring for ansatte i Arbeids- og velferdsetaten",
-                    komponent: "personvern",
-                    destinasjon: "https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten",
-                  })}
                   href="https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten"
+                  onClick={() =>
+                    sporKlikk({
+                      lenketekst: "Personvernerklæring for ansatte i Arbeids- og velferdsetaten",
+                      komponent: "personvern",
+                      destinasjon: "https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten",
+                    })
+                  }
                 >
                   Personvernerklæring for ansatte i Arbeids- og velferdsetaten
                 </Link>
@@ -141,12 +145,14 @@ function PersonvernPage() {
               <BodyLong>
                 Arbeids- og velferdsetaten har et{" "}
                 <Link
-                  {...klikksporing({
-                    lenketekst: "personvernombud",
-                    komponent: "personvern",
-                    destinasjon: "https://www.nav.no/personvernombudet",
-                  })}
                   href="https://www.nav.no/personvernombudet"
+                  onClick={() =>
+                    sporKlikk({
+                      lenketekst: "personvernombud",
+                      komponent: "personvern",
+                      destinasjon: "https://www.nav.no/personvernombudet",
+                    })
+                  }
                 >
                   personvernombud
                 </Link>{" "}
@@ -162,12 +168,14 @@ function PersonvernPage() {
                 personopplysninger om deg, eller hvis du mener behandlingen er i strid med personvernreglene. Ta først
                 kontakt med vårt personvernombud. Informasjon om hvordan du går frem finner du på nettsidene til{" "}
                 <Link
-                  {...klikksporing({
-                    lenketekst: "Datatilsynet",
-                    komponent: "personvern",
-                    destinasjon: "https://www.datatilsynet.no/",
-                  })}
                   href="https://www.datatilsynet.no/"
+                  onClick={() =>
+                    sporKlikk({
+                      lenketekst: "Datatilsynet",
+                      komponent: "personvern",
+                      destinasjon: "https://www.datatilsynet.no/",
+                    })
+                  }
                 >
                   Datatilsynet
                 </Link>

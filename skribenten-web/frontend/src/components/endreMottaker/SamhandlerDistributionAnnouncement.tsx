@@ -253,7 +253,14 @@ function ExampleSearchForm({
             <option value={InnOgUtland.ALLE}>Alle</option>
           </Select>
           <SamhandlerTypeSelect onChange={noop} value={example.samhandlerType} />
-          <Search label="Navn" onChange={noop} size="small" value="Statens" variant="simple" />
+          <Search
+            data-klikksporing-unntatt="Eksempel uten fungerende søk"
+            label="Navn"
+            onChange={noop}
+            size="small"
+            value="Statens"
+            variant="simple"
+          />
         </VStack>
       </VStack>
       <HStack align="start">

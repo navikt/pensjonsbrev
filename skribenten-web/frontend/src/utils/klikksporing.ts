@@ -31,8 +31,8 @@ export type Klikksporing = {
  * Attributter som får sporingsskriptet til å sende klikket selv.
  *
  * Må ligge på selve `<button>`- eller `<a>`-elementet; skriptet ser bare på nærmeste `a,button`.
- * Ikke bruk på lenker som navigerer i samme fane via ruteren (TanStack `Link`): skriptet stopper klikket og
- * laster siden på nytt med `location.href`. Bruk {@link sporKlikk} der.
+ * Ikke bruk på lenker som navigerer i samme fane: skriptet venter på sporingen før det navigerer.
+ * Bruk {@link sporKlikk} der, slik at navigasjonen ikke blokkeres.
  */
 export function klikksporing({ lenketekst, komponent, destinasjon }: Klikk): Klikksporing {
   return {
