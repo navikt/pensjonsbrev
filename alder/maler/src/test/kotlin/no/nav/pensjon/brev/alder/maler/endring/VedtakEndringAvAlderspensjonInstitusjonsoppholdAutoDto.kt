@@ -11,7 +11,8 @@ import java.time.Month
 
 fun createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
     epsPaInstitusjon: Boolean = false,
-    regelverkType: AlderspensjonRegelverkType = AlderspensjonRegelverkType.AP2011
+    regelverkType: AlderspensjonRegelverkType = AlderspensjonRegelverkType.AP2011,
+    borMedSivilstand: BorMedSivilstand = BorMedSivilstand.EKTEFELLE,
 ) =
     VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
         krav = VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.Krav(
@@ -21,7 +22,7 @@ fun createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
             totalPensjon = Kroner(20000),
             regelverkType = regelverkType
         ),
-        borMedSivilstand = BorMedSivilstand.EKTEFELLE,
+        borMedSivilstand = borMedSivilstand,
         institusjonsopphold = VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.Institusjonsopphold(
             epsPaInstitusjon = epsPaInstitusjon
         ),
