@@ -24,6 +24,11 @@ workflows:
     '.github/workflows/.salsa.yaml':
         - 'nais/attest-sign@v2.1.9'
         - 'nais/login@v0'
+    '.github/workflows/.verify-frontend.yaml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/alerts.yml':
         - 'actions/checkout@v7.0.1'
         - 'nais/deploy@v3'
@@ -112,6 +117,11 @@ dependencies:
     'actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb':
         ref: 'v5.0.1'
         commit: 'sha1-9255dc7a253b0ccc959486e2bca901246202afeb'
+        owner_id: 44036562
+        repo_id: 215566462
+    'actions/cache@v6.1.0':
+        ref: 'v6.1.0'
+        commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
     'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8':
