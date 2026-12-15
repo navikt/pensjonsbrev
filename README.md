@@ -118,9 +118,26 @@ Mer om dette på https://kotlinlang.org/docs/api-guidelines-backward-compatibili
 
 ### Utvikle brevmaler og selectors
 
-`@TemplateModelHelpers` genererer selectors med KSP. For å bruke lokale endringer i
-`pensjon-api-model`, `alder-api-model` og `ufoere-api-model` uten å publisere til Maven Local,
-anbefaler vi å legge dette i `~/.gradle/gradle.properties`:
+Når du endrer en dataklasse eller brevmal, kan Gradle kjøre KSP på nytt hver gang du
+lagrer. IntelliJ må deretter lese de genererte selectorene fra disk.
+
+1. Sett opp [lokale modellavhengigheter](#lokale-modellavhengigheter) én gang hvis du
+   skal endre en modell i `alder`, `pensjon` eller `ufoere`.
+2. Start KSP for modulen du jobber i, og la kommandoen kjøre. For `alder`:
+
+   ```bash
+   ./gradlew :alder:maler:kspKotlin --continuous
+   ```
+
+3. Endre og lagre dataklassen eller brevmalen. Vent til Gradle viser `BUILD SUCCESSFUL`.
+4. Hvis IntelliJ fortsatt ikke finner den nye selectoren, velg **File → Reload All from Disk**.
+   Med standard tasteoppsett er snarveien **⌘⌥Y** på macOS og **Ctrl+Alt+Y** på Windows/Linux.
+   Bruk **Settings → Keymap** hvis du vil sjekke eller endre snarveien.
+
+#### Lokale modellavhengigheter
+
+For å bruke lokale endringer i `pensjon-api-model`, `alder-api-model` og `ufoere-api-model`
+uten å publisere til Maven Local, legg dette i `~/.gradle/gradle.properties`:
 
 ```properties
 localTemplateModels=true
@@ -130,39 +147,39 @@ Innstillingen brukes av både terminalen og IDE-en, på tvers av worktrees som b
 Gradle-brukermappe. Synkroniser Gradle-prosjektet i IDE-en etterpå. Ikke legg innstillingen
 i repoets innsjekkede `gradle.properties`.
 
-Generer bare selectors for modulen du arbeider i, for eksempel alder:
+Bruk `-PlocalTemplateModels=false` for å bygge mot publiserte modellversjoner i én kjøring.
+Uten innstillingen bruker Gradle publiserte modeller som standard. Da kan du velge lokale
+modeller for én kjøring med `-PlocalTemplateModels=true`.
+
+#### KSP-kommandoer
+
+Hvis du vil generere selectors én gang, kjør kommandoen uten `--continuous`:
 
 ```bash
 ./gradlew :alder:maler:kspKotlin
 ```
 
-For å regenerere når du lagrer en dataklasse eller mal, la samme kommando kjøre i en terminal:
-
-```bash
-./gradlew :alder:maler:kspKotlin --continuous
-```
-
 Bruk `:pensjon:maler:kspKotlin` eller `:ufoere:maler:kspKotlin` for de andre domenene.
-`:etterlattemaler:kspKotlin` og `:planlegge-pensjon-maler:kspKotlin` kan også kjøres kontinuerlig;
-de har modellene i malmodulen og trenger ikke innstillingen. KSP bygger nødvendige avhengigheter,
-men kompilerer ikke selve malmodulen eller kjører tester.
+`:etterlattemaler:kspKotlin` og `:planlegge-pensjon-maler:kspKotlin` kan også kjøres med
+`--continuous`. De har modellene i malmodulen og trenger ikke `localTemplateModels`.
+KSP bygger nødvendige avhengigheter, men kompilerer ikke selve malmodulen eller kjører tester.
 
-Bruk `-PlocalTemplateModels=false` for å overstyre innstillingen og bygge mot publiserte
-modellversjoner i én kjøring. Uten innstillingen brukes publiserte modeller som standard;
-du kan da velge lokale modeller for én kjøring med `-PlocalTemplateModels=true`.
+Trykk Ctrl+D i terminalen (på Windows også Enter), eller stopp prosessen for å avslutte
+`--continuous`. Start prosessen på nytt etter endringer i byggfiler, avhengigheter eller
+Gradle-innstillinger.
 
-Et nytt felt blir tilgjengelig når KSP er ferdig og IDE-en har indeksert utdataene.
-Hvis DTO-en selv er ukjent, kontroller modellmodus og Gradle-synkronisering først.
-Hvis bare selectoren mangler, kontroller at KSP-kjøringen lykkes og at malen er annotert.
-Genererte filer ligger under modulens `build/generated/ksp` og skal ikke redigeres.
-Inkrementell KSP er aktivert. Ved problemer kan du prøve samme kommando med
-`-Pksp.incremental=false`.
-
-Avslutt continuous-kjøringen med Ctrl-D i terminalen (på Windows også Enter), eller stopp
-prosessen. Start den på nytt etter endringer i build-filer, avhengigheter eller Gradle-properties.
 Vanlig kompilering, tester og releasebygg kjøres separat. Lokal modellmodus erstatter ikke
-versjonsbumping og kompatibilitetskrav ved publisering av API-endringer, og publiserte
+kravene til versjonsendring og kompatibilitet når du publiserer API-endringer. Publiserte
 fellesbiblioteker må fortsatt være tilgjengelige.
+
+#### Hvis en selector mangler
+
+- Hvis IntelliJ ikke finner selve DTO-en, sjekk `localTemplateModels` og at du har synkronisert
+  Gradle-prosjektet etter at du slo på innstillingen.
+- Hvis bare selectoren mangler etter **Reload All from Disk**, sjekk at KSP-kjøringen lyktes,
+  og at malen har `@TemplateModelHelpers`. Du finner de genererte filene under modulens
+  `build/generated/ksp`. Ikke rediger dem.
+- Hvis du mistenker problemer med inkrementell KSP, prøv kommandoen med `-Pksp.incremental=false`.
 
 ### Låsing av avhengigheter i biblioteksmodulene
 
