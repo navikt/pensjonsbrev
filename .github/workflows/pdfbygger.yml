@@ -204,7 +204,7 @@ jobs:
         run: |
           mkdir -p brevbaker/pdf-bygger/build/test_visual/png/actual
           find brevbaker/pdf-bygger/build/test_visual/pdf -name '*.pdf' | xargs -P $(nproc) -I{} sh -c 'pdftocairo -png -r 230 "$1" brevbaker/pdf-bygger/build/test_visual/png/actual/$(basename "$1" .pdf)' _ {}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ github.event_name == 'pull_request' }}
         with:
           node-version-file: ".tool-versions"
