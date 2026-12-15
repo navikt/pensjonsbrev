@@ -181,6 +181,7 @@ enum class Cacheomraade(val prefix: String) {
     SKJERMING("Skjerming"),
     REDIGERBAR_MAL("Redigerbar"),
     HAR_REDIGERBARE_VEDLEGG("HarRedigerbareVedlegg"),
+    REDIGERBARE_VEDLEGG_TITLER("RedigerbareVedleggTitler"),
     SAMHANDLER("SamhandlerEnkel"),
     SAMHANDLER_ADRESSE("SamhandlerAdresse"),
     PENSJON_REPRESENTASJON("PensjonRepresentasjon"),
