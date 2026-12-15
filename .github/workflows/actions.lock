@@ -65,6 +65,8 @@ workflows:
         - 'scalablecapital/action-surefire-report@v2.0.5'
     '.github/workflows/preventSandboxCommits.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/skribenten.yml':
+        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
