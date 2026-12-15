@@ -103,7 +103,7 @@ object EndringAfpPrivatInnhold {
                     },
                 )
             }
-            paragraph() {
+            paragraph {
                 text(
                     bokmal {
                         +"Pensjonsopptjening tas med i beregningen av AFP privat fra og med året etter at skatteoppgjøret er klart."
