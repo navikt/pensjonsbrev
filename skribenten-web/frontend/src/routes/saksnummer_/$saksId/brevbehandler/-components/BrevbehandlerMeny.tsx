@@ -35,7 +35,7 @@ import { useEndreMottaker } from "~/hooks/useEndreMottaker";
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { type BrevInfo, type BrevStatus, Distribusjonstype } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevLaastForRedigering, erVedtaksbrev } from "~/utils/brevUtils";
-import { createOpenTrackingHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatStringDate, formatStringDateWithTime, isDateToday } from "~/utils/dateUtils";
 import { getErrorMessage } from "~/utils/errorUtils";
 import { trackEvent } from "~/utils/innblikk";
@@ -100,7 +100,7 @@ const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; o
     <ExpansionCard
       aria-label={properties.brev.brevtittel}
       onToggle={(open) => {
-        createOpenTrackingHandler({ lenketekst: properties.brev.brevtittel, komponent: "brevbehandler" })(open);
+        createTrackOpenHandler({ lenketekst: properties.brev.brevtittel, komponent: "brevbehandler" })(open);
         properties.onToggle();
       }}
       open={properties.open}

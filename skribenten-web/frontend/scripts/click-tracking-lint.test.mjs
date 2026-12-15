@@ -7,7 +7,7 @@ import { checkSource } from "./click-tracking-lint.mjs";
 const imports = `
   import { Button as Knapp, Accordion, ActionMenu, Search, Link } from "@navikt/ds-react";
   import { Link as RouterLink } from "@tanstack/react-router";
-  import { getClickTrackingAttributes, trackClick, createOpenTrackingHandler } from "~/utils/clickTracking";
+  import { getClickTrackingAttributes, trackClick, createTrackOpenHandler } from "~/utils/clickTracking";
   import { trackEvent } from "~/utils/innblikk";
 `;
 const check = (jsx, extra = "") => checkSource(`${imports}\n${extra}\nconst view = () => (${jsx});`);
@@ -38,8 +38,7 @@ test("accepts attribute and explicit event tracking", () => {
   assert.equal(check('<button data-sporing-event="navigere" data-sporing-event-lenketekst="Ja" />').length, 0);
   assert.equal(check("<RouterLink onClick={() => trackClick({ lenketekst: 'Hjem', komponent: 'meny' })} />").length, 0);
   assert.equal(
-    check('<Accordion.Item onOpenChange={createOpenTrackingHandler({ lenketekst: "Brev", komponent: "meny" })} />')
-      .length,
+    check('<Accordion.Item onOpenChange={createTrackOpenHandler({ lenketekst: "Brev", komponent: "meny" })} />').length,
     0,
   );
   assert.equal(

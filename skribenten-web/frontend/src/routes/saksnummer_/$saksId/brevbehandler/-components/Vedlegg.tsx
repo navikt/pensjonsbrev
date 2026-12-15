@@ -30,7 +30,7 @@ import {
   P1_BREVKODE,
 } from "~/types/brev";
 import { LANGUAGE_CODE_TO_TEXT, SPRAAK_ENUM_TO_TEXT, SPRAAKKODE_TO_LANGUAGE_CODE } from "~/types/nameMappings";
-import { createOpenTrackingHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { getErrorMessage } from "~/utils/errorUtils";
 
 type VedleggFormData = {
@@ -361,7 +361,7 @@ const VedleggModalInnhold = (props: VedleggModalInnholdProps) => {
       {ingenTilgjengelige && (
         <ReadMore
           header="Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?"
-          onOpenChange={createOpenTrackingHandler({
+          onOpenChange={createTrackOpenHandler({
             lenketekst: "Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?",
             komponent: "vedlegg",
           })}

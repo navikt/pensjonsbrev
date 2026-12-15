@@ -29,7 +29,7 @@ import { BrevSystem, type LetterMetadata } from "~/types/apiTypes";
 import { type BrevInfo } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
 import { erBrevKladdEllerUnderRedigering, erBrevKlar } from "~/utils/brevUtils";
-import { createOpenTrackingHandler, getClickTrackingAttributes, trackClick } from "~/utils/clickTracking";
+import { createTrackOpenHandler, getClickTrackingAttributes, trackClick } from "~/utils/clickTracking";
 import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
 import { getMaltype } from "~/utils/maltype";
@@ -272,7 +272,7 @@ function Brevmaler({
                   defaultOpen={type === "Favoritter"}
                   key={type}
                   onOpenChange={(open) => {
-                    createOpenTrackingHandler({ lenketekst: type, komponent: "brevvelger" })(open);
+                    createTrackOpenHandler({ lenketekst: type, komponent: "brevvelger" })(open);
                     handleOpenAccordionChange(type);
                   }}
                   open={searchTerm.length > 0 || selectedFilters.length > 0 ? true : openAccordions[type]}
@@ -351,7 +351,7 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
     return (
       <Accordion.Item
         defaultOpen
-        onOpenChange={createOpenTrackingHandler({ lenketekst: "Kladder", komponent: "brevvelger" })}
+        onOpenChange={createTrackOpenHandler({ lenketekst: "Kladder", komponent: "brevvelger" })}
       >
         <Accordion.Header
           css={{

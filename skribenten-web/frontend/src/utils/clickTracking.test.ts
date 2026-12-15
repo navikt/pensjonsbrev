@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   type ClickTrackingData,
-  createOpenTrackingHandler,
+  createTrackOpenHandler,
   getClickTrackingAttributes,
   trackClick,
 } from "~/utils/clickTracking";
@@ -46,9 +46,9 @@ describe("getClickTrackingAttributes and trackClick", () => {
   });
 });
 
-describe("createOpenTrackingHandler", () => {
+describe("createTrackOpenHandler", () => {
   it("only sends an event when the element opens", () => {
-    const trackOpen = createOpenTrackingHandler({ lenketekst: "Kladder", komponent: "brevvelger" });
+    const trackOpen = createTrackOpenHandler({ lenketekst: "Kladder", komponent: "brevvelger" });
 
     trackOpen(false);
     expect(trackMock).not.toHaveBeenCalled();

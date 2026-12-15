@@ -15,7 +15,7 @@ import {
 import { AxiosError } from "axios";
 import { useEffect } from "react";
 
-import { createOpenTrackingHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatStringDateWithTime } from "~/utils/dateUtils";
 import { logError } from "~/utils/logger";
 
@@ -91,7 +91,7 @@ export function GlobalError({ error, title }: { error: unknown; title: string })
           {correlationId && (
             <ReadMore
               header="Tekniske detaljer"
-              onOpenChange={createOpenTrackingHandler({ lenketekst: "Tekniske detaljer", komponent: "feilside" })}
+              onOpenChange={createTrackOpenHandler({ lenketekst: "Tekniske detaljer", komponent: "feilside" })}
               size="small"
             >
               <BodyShort truncate>{correlationId}</BodyShort>

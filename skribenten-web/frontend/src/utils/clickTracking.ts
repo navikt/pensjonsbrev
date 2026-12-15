@@ -53,7 +53,7 @@ export function trackClick({ lenketekst, komponent, destinasjon }: ClickTracking
 }
 
 /** Creates an `onOpenChange`/`onToggle` handler that sends `accordion åpnet` when opened. */
-export function createOpenTrackingHandler({
+export function createTrackOpenHandler({
   lenketekst,
   komponent,
 }: Omit<ClickTrackingData, "destinasjon">): (open: boolean) => void {

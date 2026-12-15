@@ -55,10 +55,10 @@ export function checkSource(text, filename = "file.tsx") {
         if (
           imported?.module.endsWith("/innblikk") &&
           imported.name === "trackEvent" &&
-          (allowed.has("trackClick") || allowed.has("createOpenTrackingHandler")) &&
+          (allowed.has("trackClick") || allowed.has("createTrackOpenHandler")) &&
           node.arguments[0] &&
           ts.isStringLiteral(node.arguments[0]) &&
-          node.arguments[0].text === (allowed.has("createOpenTrackingHandler") ? "accordion åpnet" : "navigere")
+          node.arguments[0].text === (allowed.has("createTrackOpenHandler") ? "accordion åpnet" : "navigere")
         )
           return true;
         if (!seen.has(callee.text) && functions.has(callee.text)) {
@@ -120,7 +120,7 @@ export function checkSource(text, filename = "file.tsx") {
       if (isAksel || isRouter || isNative) {
         const isOpening = openingControls.has(canonical) && isAksel;
         const handlers = isOpening ? ["onToggle", "onOpenChange"] : ["onClick", "onSelect"];
-        const allowed = new Set(isOpening ? ["createOpenTrackingHandler"] : ["trackClick"]);
+        const allowed = new Set(isOpening ? ["createTrackOpenHandler"] : ["trackClick"]);
         const trackedHandler = handlers.some((name) => tracks(name, allowed));
         const as = named("as")?.initializer;
         const routerAs =
