@@ -255,7 +255,7 @@ const TableView: React.FC<{
               setHighlight(menuTarget ? { row: menuTarget.rowIndex, col: menuTarget.colIndex } : null)
             }
             onSelect={() => {
-              sporTabellvalg("Gjør rad til overskrift");
+              trackTableAction("Gjør rad til overskrift");
               const rowIndex = menuTarget?.rowIndex ?? -1;
               if (rowIndex >= 0) {
                 applyAction(Actions.promoteRowToHeader, setEditorState, blockIndex, contentIndex, rowIndex);
@@ -274,7 +274,7 @@ const TableView: React.FC<{
               setHighlight(menuTarget ? { row: menuTarget.rowIndex, col: menuTarget.colIndex } : null)
             }
             onSelect={() => {
-              sporTabellvalg("Gjør overskrift til vanlig tekst");
+              trackTableAction("Gjør overskrift til vanlig tekst");
               applyAction(Actions.demoteHeaderToRow, setEditorState, blockIndex, contentIndex);
               setMenuTarget(null);
             }}
@@ -287,7 +287,7 @@ const TableView: React.FC<{
           disabled={isHeaderCtx}
           icon={<PlusIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Sett inn rad over");
+            trackTableAction("Sett inn rad over");
             applyAction(Actions.insertTableRowAbove, setEditorState);
           }}
         >
@@ -296,7 +296,7 @@ const TableView: React.FC<{
         <ActionMenu.Item
           icon={<PlusIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Sett inn rad under");
+            trackTableAction("Sett inn rad under");
             applyAction(Actions.insertTableRowBelow, setEditorState);
           }}
         >
@@ -305,7 +305,7 @@ const TableView: React.FC<{
         <ActionMenu.Item
           icon={<PlusIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Sett inn kolonne til venstre");
+            trackTableAction("Sett inn kolonne til venstre");
             applyAction(Actions.insertTableColumnLeft, setEditorState);
           }}
         >
@@ -314,7 +314,7 @@ const TableView: React.FC<{
         <ActionMenu.Item
           icon={<PlusIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Sett inn kolonne til høyre");
+            trackTableAction("Sett inn kolonne til høyre");
             applyAction(Actions.insertTableColumnRight, setEditorState);
           }}
         >
@@ -326,7 +326,7 @@ const TableView: React.FC<{
         <ActionMenu.Item
           icon={<TrashIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Slett rad");
+            trackTableAction("Slett rad");
             applyAction(Actions.removeTableRow, setEditorState);
           }}
           variant="danger"
@@ -337,7 +337,7 @@ const TableView: React.FC<{
           disabled={onlyOneCol}
           icon={<TrashIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Slett kolonne");
+            trackTableAction("Slett kolonne");
             applyAction(Actions.removeTableColumn, setEditorState);
           }}
           variant="danger"
@@ -347,7 +347,7 @@ const TableView: React.FC<{
         <ActionMenu.Item
           icon={<TrashIcon fontSize="1.25rem" />}
           onSelect={() => {
-            sporTabellvalg("Slett tabellen");
+            trackTableAction("Slett tabellen");
             applyAction(Actions.removeTable, setEditorState);
           }}
           variant="danger"
@@ -361,4 +361,4 @@ const TableView: React.FC<{
 
 export default TableView;
 
-const sporTabellvalg = (lenketekst: string) => trackClick({ lenketekst, komponent: "tabellmeny" });
+const trackTableAction = (linkText: string) => trackClick({ lenketekst: linkText, komponent: "tabellmeny" });
