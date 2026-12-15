@@ -14,6 +14,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
         - 'nais/docker-build-push@dd7421d5068057a020ca46ead966c26190c516b1'
+    '.github/workflows/.deploy.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'nais/deploy@v3'
     '.github/workflows/alerts.yml':
         - 'actions/checkout@v7.0.1'
         - 'nais/deploy@v3'
