@@ -67,6 +67,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/skribenten.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/template-model-generator.yml': []
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
