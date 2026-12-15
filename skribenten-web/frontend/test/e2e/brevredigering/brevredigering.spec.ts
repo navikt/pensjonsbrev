@@ -88,12 +88,12 @@ test.describe("Brevredigering", () => {
     await expect(page.getByText("Lagret")).toBeVisible();
 
     await page.getByText("Dersom vi trenger flere opplysninger").click();
-    await page.locator(":focus").pressSequentially(" hello!");
-
-    await page.waitForResponse(
+    const saved = page.waitForResponse(
       (resp) => resp.url().includes("/brev/1/redigertBrev") && resp.request().method() === "PUT",
       { timeout: 20000 },
     );
+    await page.locator(":focus").pressSequentially(" hello!");
+    await saved;
     await expect(page.getByText("Lagret")).toBeVisible();
     await expect(page.getByText("hello!")).toBeVisible();
   });

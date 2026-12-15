@@ -83,14 +83,14 @@ test.describe("autolagring", () => {
 
     await expect(page.getByLabel("Ytelse")).toBeVisible();
 
-    await page.getByLabel("Ytelse").fill("Supplerende stønad");
-
-    await page.waitForResponse(
+    const saved = page.waitForResponse(
       (resp) =>
         resp.url().includes("/sak/123456/brev/1") &&
         resp.url().includes("frigiReservasjon") &&
         resp.request().method() === "PUT",
     );
+    await page.getByLabel("Ytelse").fill("Supplerende stønad");
+    await saved;
 
     expect(capturedBody).toBeDefined();
     expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toMatchObject({
@@ -215,14 +215,14 @@ test.describe("autolagring", () => {
     await page.goto("/saksnummer/123456/brev/1");
     await expect(page.locator("span", { hasText: "Spania" })).toBeVisible();
 
-    await page.getByLabel("Land").fill("");
-
-    await page.waitForResponse(
+    const saved = page.waitForResponse(
       (resp) =>
         resp.url().includes("/sak/123456/brev/1") &&
         resp.url().includes("frigiReservasjon") &&
         resp.request().method() === "PUT",
     );
+    await page.getByLabel("Land").fill("");
+    await saved;
 
     expect(capturedBody).toBeDefined();
     expect((capturedBody as Record<string, unknown>).saksbehandlerValg).toMatchObject({
@@ -446,13 +446,13 @@ test.describe("autolagring", () => {
     await expect(page.getByText("Lagret")).toBeVisible();
     await expect(page.getByTestId("brev-editor-saksbehandler")).toContainText("Sak S. Behandler");
 
+    const saved = page.waitForResponse(
+      (resp) => resp.url().includes("/brev/1/redigertBrev") && resp.request().method() === "PUT",
+    );
     await page.getByLabel("Underskrift").fill("Min nye underskrift");
 
     await expect(page.getByTestId("brev-editor-saksbehandler")).toContainText("Min nye underskrift");
-
-    await page.waitForResponse(
-      (resp) => resp.url().includes("/brev/1/redigertBrev") && resp.request().method() === "PUT",
-    );
+    await saved;
 
     expect(autoSaveCount).toBe(1);
     expect(capturedBody).toBeDefined();
