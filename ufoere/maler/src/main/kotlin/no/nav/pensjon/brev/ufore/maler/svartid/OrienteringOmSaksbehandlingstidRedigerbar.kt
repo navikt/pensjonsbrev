@@ -161,7 +161,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                     paragraph {
                         text(
                             bokmal { +"Vi behandler søknaden din innen den måneden retten til sykepenger opphører. Hvis saksbehandlingen tar lengre tid, kontakter vi deg med mer informasjon." },
-                            nynorsk { +"Vi behandlar søknaden din innan den månaden retten til sjukepengar opphører. Dersom saksbehandlinga tek lengre tid, kontaktar vi deg med meir informasjon." },
+                            nynorsk { +"Vi behandlar søknaden din innan den månaden retten til sjukepengar opphøyrer. Dersom saksbehandlinga tek lengre tid, kontaktar vi deg med meir informasjon." },
                         )
                     }
                     title1 {

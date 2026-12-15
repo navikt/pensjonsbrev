@@ -21,7 +21,7 @@ import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 @TemplateModelHelpers
 object Styreverv : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
     override val kode = UT_INNH_OPPL_STYREVERV
-    override val kategori = Brevkategori.INFORMASJONSBREV
+    override val kategori = Brevkategori.INNHENTE_OPPLYSNINGER
     override val brevkontekst = TemplateDescription.Brevkontekst.SAK
     override val sakstyper = setOf(Sakstype.UFOREP)
 
