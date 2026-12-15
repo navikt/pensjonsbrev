@@ -65,6 +65,20 @@ object EndringAfpPrivatInnhold {
                     },
                 )
             }
+
+            paragraph {
+                text(
+                    bokmal {
+                        +"Pensjonsopptjening tas med i beregningen av AFP privat fra og med året etter at skatteoppgjøret er klart."
+                    },
+                    nynorsk {
+                        +"Pensjonsopptening blir teke med i berekninga av AFP privat frå og med året etter at skatteoppgjeret er klart."
+                    },
+                    english {
+                        +"Your pension accruals are taken into account when calculating AFP starting from the year after your tax assessment is finalised."
+                    },
+                )
+            }
         }
     }
 
@@ -86,6 +100,19 @@ object EndringAfpPrivatInnhold {
                         +"The tax settlement for " + fritekst("year") + " has been completed. " +
                             "Therefore, we have included this year’s pension earnings " +
                             "and recalculated your AFP."
+                    },
+                )
+            }
+            paragraph() {
+                text(
+                    bokmal {
+                        +"Pensjonsopptjening tas med i beregningen av AFP privat fra og med året etter at skatteoppgjøret er klart."
+                    },
+                    nynorsk {
+                        +"Pensjonsopptening blir teke med i berekninga av AFP privat frå og med året etter at skatteoppgjeret er klart."
+                    },
+                    english {
+                        +"Your pension accruals are taken into account when calculating AFP starting from the year after your tax assessment is finalised."
                     },
                 )
             }
