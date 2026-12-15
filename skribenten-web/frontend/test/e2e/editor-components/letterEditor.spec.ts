@@ -526,6 +526,38 @@ test.describe("LetterEditor", () => {
   });
 
   test.describe("Focus", () => {
+    test("keeps the edited text node and restores the caret through typing, deletion, undo and redo", async ({
+      page,
+    }) => {
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      const originalText = (await literal.textContent())!;
+      const textNode = await literal.evaluateHandle((element) => element.firstChild!);
+      await literal.evaluate((element) => getSelection()!.setPosition(element.firstChild, 5));
+      await assertCaret(page, originalText, 5, { expectExact: true });
+
+      await page.keyboard.type("XYZ");
+      const insertedText = `${originalText.slice(0, 5)}XYZ${originalText.slice(5)}`;
+      await expect(literal).toHaveText(insertedText);
+      await assertCaret(page, insertedText, 8, { expectExact: true });
+
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(literal).toHaveText(originalText);
+      await assertCaret(page, originalText, 5, { expectExact: true });
+      await page.keyboard.press("ControlOrMeta+Shift+z");
+      await expect(literal).toHaveText(insertedText);
+      await assertCaret(page, insertedText, 8, { expectExact: true });
+
+      await page.keyboard.press("Backspace");
+      const deletedText = `${originalText.slice(0, 5)}XY${originalText.slice(5)}`;
+      await expect(literal).toHaveText(deletedText);
+      await assertCaret(page, deletedText, 7, { expectExact: true });
+
+      expect(await literal.evaluate((element, node) => element.firstChild === node, textNode)).toBe(true);
+      await expect(page.getByRole("textbox", { name: "Brevinnhold" })).toBeFocused();
+      await textNode.dispose();
+    });
+
     test("leaves focusing the letter to the user on load, so Chrome spellchecks what is typed", async ({ page }) => {
       const editor = page.locator(".editor-surface");
       await expect(page.getByText("CP1-1")).toBeVisible();
