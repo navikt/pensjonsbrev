@@ -12,7 +12,7 @@ jobs:
   salsa:
     name: Generate SBOM, attest and sign image
     runs-on: ubuntu-latest
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    if: ((github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sandbox')) || github.event_name == 'workflow_dispatch'
     permissions:
       id-token: "write"
     steps:

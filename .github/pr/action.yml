@@ -6,6 +6,8 @@ branding:
 runs:
   using: "composite"
   steps:
+    - if: github.base_ref == 'main'
+      uses: ./.github/pr/prevent-sandbox-commits
     - id: ok
       shell: bash
       run: |
