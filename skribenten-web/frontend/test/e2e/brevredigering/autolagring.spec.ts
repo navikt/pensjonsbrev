@@ -411,6 +411,48 @@ test.describe("autolagring", () => {
       .toBe(beforePaste.length);
   });
 
+  test("native typing keeps rolling snapshot history groups while a template merge is pending", async ({ page }) => {
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", (route) =>
+      route.fulfill({ status: 422, json: { reason: "FritekstFelterUredigert" } }),
+    );
+    await page.goto("/saksnummer/123456/brev/1");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+    await page.getByRole("radio", { name: "Rullekake", exact: true }).check();
+    await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
+    await expect(page.getByText(/Klarte ikke lagre/)).toBeVisible();
+
+    const text = page.locator("[data-literal-index]", { hasText: "Dersom vi trenger flere opplysninger" });
+    const original = (await text.textContent())!;
+    await text.click();
+    await page.keyboard.press("Home");
+    for (const [gap, character] of [
+      [0, "A"],
+      [999, "B"],
+      [1000, "C"],
+      [1001, "D"],
+      [800, "E"],
+      [800, "F"],
+    ] as const) {
+      await page.clock.runFor(gap);
+      await page.keyboard.type(character);
+    }
+    await expect(text).toHaveText(`ABCDEF${original}`);
+    for (const [shortcut, prefixes] of [
+      ["ControlOrMeta+z", ["ABC", "AB", ""]],
+      ["ControlOrMeta+Shift+z", ["AB", "ABC", "ABCDEF"]],
+    ] as const) {
+      for (const prefix of prefixes) {
+        await page.keyboard.press(shortcut);
+        await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
+        await expect(page.locator(".editor-surface")).toHaveAttribute("contenteditable", "true");
+        await expect(text).toHaveText(`${prefix}${original}`);
+        expect(await page.evaluate(() => getSelection()?.focusOffset)).toBe(prefix.length);
+      }
+    }
+  });
+
   test("ny tekstendring lagrer siste gyldige valg uten å nullstille nyere skjemaverdier", async ({ page }) => {
     const lagringer: OppdaterBrevRequest[] = [];
     let tekstlagringer = 0;
