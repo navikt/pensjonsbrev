@@ -4,8 +4,25 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - 'README.md'
+    paths:
+      - 'brevbaker/**'
+      - 'alder/**'
+      - 'etterlattemaler/**'
+      - 'pensjon/**'
+      - 'planlegge-pensjon-maler/**'
+      - 'ufoere/**'
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - "gradle/libs.versions.toml"
+      - "gradle/settings/**"
+      - "settings.gradle.kts"
+      - "settings-gradle.lockfile"
+      - "gradle/published/**"
+      - "resources/**"
+      - ".github/workflows/.build-backend.yaml"
+      - ".github/workflows/brevbaker.yml"
+      - "gradle/wrapper/gradle-wrapper.jar"
+      - "gradle/wrapper/gradle-wrapper.properties"
 
 concurrency:
   group: sandbox-build-and-deploy
