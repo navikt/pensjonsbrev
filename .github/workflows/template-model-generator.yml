@@ -5,6 +5,7 @@ on:
     paths:
       - "build.gradle.kts"
       - "gradle.properties"
+      - "gradle/local-template-models.gradle.kts"
       - "gradle/libs.versions.toml"
       - "gradle/published/**"
       - "brevbaker/template-model-generator/**"
