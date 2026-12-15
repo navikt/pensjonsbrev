@@ -5,10 +5,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useState } from "react";
 
-import { attesteringBrevKeys, getBrevAttestering } from "~/api/brev-queries";
+import { attesteringBrevKeys, getBrev, getBrevAttestering } from "~/api/brev-queries";
 import { hentPdfForAttestering, sendBrev } from "~/api/sak-api-endpoints";
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
-import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { ApiError } from "~/components/ApiError";
 import { distribusjonstypeTilText } from "~/components/kvitterteBrev/KvitterteBrevUtils";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
@@ -248,8 +247,8 @@ const SendBrevModal = (props: {
       if (!cachedBrevData || props.pdfStatus !== "ready") return;
       setSendError(undefined);
       try {
-        const kontroll = await kontrollerTekstvalg(queryClient, props.saksId, cachedBrevData.info, cachedBrevData);
-        if (kontroll.redigertBrevHash !== cachedBrevData.redigertBrevHash) {
+        const lagretBrev = await getBrev.queryFn(props.saksId, cachedBrevData.info.id, false);
+        if (lagretBrev.redigertBrevHash !== cachedBrevData.redigertBrevHash) {
           await queryClient.invalidateQueries({
             queryKey: attesteringBrevKeys.id(Number(props.brevId)),
             exact: true,
@@ -257,16 +256,12 @@ const SendBrevModal = (props: {
           setSendError("Brevet ble endret. Kontroller forhåndsvisningen og prøv igjen.");
           return;
         }
-        if (kontroll.harUbesvarteValg) {
-          setSendError("Brevet mangler svar på tekstvalg. Be saksbehandler fylle dem ut før brevet sendes.");
-          return;
-        }
       } catch {
-        setSendError("Kunne ikke kontrollere tekstvalgene. Prøv igjen.");
+        setSendError("Kunne ikke kontrollere brevet. Prøv igjen.");
         return;
       }
 
-      // The letter or its PDF may have changed while the choices were being checked.
+      // The letter or its PDF may have changed while the saved letter was being fetched.
       const currentBrev = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
       const pdf = queryClient.getQueryState(
         hentPdfForAttestering.queryKey(Number(props.brevId), currentBrev?.redigertBrevHash),
