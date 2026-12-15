@@ -430,6 +430,7 @@ const UtsendingValg = ({
           Utsending
         </BodyShort>
         <Button
+          {...klikksporing({ lenketekst: "Mer om utsending", komponent: "brevbehandler" })}
           aria-controls={helpOpen ? helpId : undefined}
           aria-expanded={helpOpen}
           data-color="accent"
@@ -473,6 +474,7 @@ const UtsendingValg = ({
                   Utsending
                 </Heading>
                 <Button
+                  {...klikksporing({ lenketekst: "Lukk utsendingsinformasjon", komponent: "brevbehandler" })}
                   data-color="neutral"
                   icon={<XMarkIcon title="Lukk" />}
                   onClick={() => closeHelp(true)}

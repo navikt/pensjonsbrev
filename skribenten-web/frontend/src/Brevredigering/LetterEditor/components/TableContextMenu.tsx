@@ -47,7 +47,14 @@ export default function TableContextMenu({ anchor, onClose, children }: TableCon
       open={open}
     >
       <ActionMenu.Trigger>
-        <button aria-label="Tabellmeny" css={triggerStyle} ref={triggerRef} tabIndex={-1} type="button" />
+        <button
+          aria-label="Tabellmeny"
+          css={triggerStyle}
+          data-klikksporing-unntatt="Skjult anker for tabellmenyen"
+          ref={triggerRef}
+          tabIndex={-1}
+          type="button"
+        />
       </ActionMenu.Trigger>
 
       <ActionMenu.Content align="start" css={menuSize}>

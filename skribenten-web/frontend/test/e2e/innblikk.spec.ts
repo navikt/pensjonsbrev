@@ -546,7 +546,7 @@ test("sender brevmalens navn som lenketekst når en brevmal velges", async ({ co
     await page.locator(".aksel-accordion__header").first().click();
   }
   await expect(brevmal).toBeVisible();
-  const brevmalnavn = (await brevmal.innerText()).trim();
+  const brevmalnavn = (await brevmal.textContent())?.trim() ?? "";
   expect(brevmalnavn).not.toBe("");
   await brevmal.click();
 

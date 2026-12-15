@@ -119,24 +119,24 @@ const NavButtons = ({
 
   return (
     <VStack align="start" gap="space-12">
-      <ButtonLink
-        {...klikksporing({ lenketekst: "Gå til brukeroversikt", komponent: "attestering kvittering" })}
-        as="a"
-        href={urls.bruker}
-      >
+      <ButtonLink as="a" href={urls.bruker} lenketekst="Gå til brukeroversikt">
         Gå til brukeroversikt
       </ButtonLink>
-      <ButtonLink
-        {...klikksporing({ lenketekst: "Gå til dokumentoversikt", komponent: "attestering kvittering" })}
-        as="a"
-        href={urls.dokument}
-      >
+      <ButtonLink as="a" href={urls.dokument} lenketekst="Gå til dokumentoversikt">
         Gå til dokumentoversikt
       </ButtonLink>
     </VStack>
   );
 };
 
-const ButtonLink = (props: React.ComponentPropsWithRef<typeof Button>) => {
-  return <Button size="small" variant="secondary" {...props} as="a" />;
+const ButtonLink = ({ lenketekst, ...props }: React.ComponentPropsWithRef<typeof Button> & { lenketekst: string }) => {
+  return (
+    <Button
+      {...klikksporing({ lenketekst, komponent: "attestering kvittering" })}
+      size="small"
+      variant="secondary"
+      {...props}
+      as="a"
+    />
+  );
 };

@@ -200,7 +200,7 @@ export function SamhandlerDistributionAnnouncement() {
                 >
                   Avbryt
                 </Button>
-                <Button disabled size="small" type="button">
+                <Button data-klikksporing-unntatt="Deaktivert eksempelknapp" disabled size="small" type="button">
                   Lagre og lukk
                 </Button>
               </HStack>
