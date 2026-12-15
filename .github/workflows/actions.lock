@@ -63,6 +63,8 @@ workflows:
         - 'gradle/actions@v6.4.1'
         - 'nais/login@v0'
         - 'scalablecapital/action-surefire-report@v2.0.5'
+    '.github/workflows/preventSandboxCommits.yml':
+        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
