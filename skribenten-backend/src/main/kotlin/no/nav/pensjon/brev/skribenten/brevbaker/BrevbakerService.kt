@@ -243,7 +243,7 @@ class BrevbakerServiceHttp(config: BrevbakerSettings, authService: AuthService, 
         fagsystemBrevdata: FagsystemBrevdata,
         saksbehandlervalg: SaksbehandlervalgIDSL,
         felles: BrevbakerFelles,
-    ): RedigerbareVedleggTitler? = cache.cached(Cacheomraade.REDIGERBARE_VEDLEGG_TITLER, brevkode) {
+    ): RedigerbareVedleggTitler? {
         val response = client.post("/letter/redigerbar/redigerbare-vedlegg/titler") {
             metricsRoute("letter/redigerbar/redigerbare-vedlegg/titler")
             contentType(ContentType.Application.Json)
@@ -262,7 +262,7 @@ class BrevbakerServiceHttp(config: BrevbakerSettings, authService: AuthService, 
             )
         }
 
-        return@cached when {
+        return when {
             response.status.isSuccess() -> response.body<RedigerbareVedleggTitler>()
             response.status == HttpStatusCode.NotFound -> null
             else -> throw BrevbakerServiceException(
