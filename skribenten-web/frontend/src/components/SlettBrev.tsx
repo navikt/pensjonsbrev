@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { hentAlleBrevInfoForSak, slettBrev } from "~/api/sak-api-endpoints";
 import { type BrevInfo } from "~/types/brev";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 export const SlettBrev = (properties: {
   sakId: string;
@@ -34,7 +34,7 @@ export const SlettBrev = (properties: {
         />
       )}
       <Button
-        {...klikksporing({ lenketekst: properties.buttonText, komponent: "slett brev" })}
+        {...getClickTrackingAttributes({ lenketekst: properties.buttonText, komponent: "slett brev" })}
         data-color="danger"
         onClick={() => setVilSletteBrev(true)}
         size="small"
@@ -97,7 +97,7 @@ const SlettBrevModal = (properties: {
       <Modal.Footer>
         <HStack gap="space-16">
           <Button
-            {...klikksporing({
+            {...getClickTrackingAttributes({
               lenketekst: slett.isSuccess ? "Avbryt" : (properties.texts?.buttonNo ?? "Nei, behold brevet"),
               komponent: "slett brev",
             })}
@@ -111,7 +111,7 @@ const SlettBrevModal = (properties: {
           </Button>
           {!slett.isSuccess ? (
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: properties.texts?.buttonYes ?? "Ja, slett brevet",
                 komponent: "slett brev",
               })}
@@ -126,7 +126,7 @@ const SlettBrevModal = (properties: {
             </Button>
           ) : (
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Gå til brevbehandler",
                 komponent: "slett brev",
                 destinasjon: "/saksnummer/:saksId/brevbehandler",

@@ -327,7 +327,7 @@ const BlockInfo = ({ block, focus, index }: { block: AnyBlock; focus: Focus; ind
     <ExpansionCard
       aria-label={`${block.type} - ${index} - ${block.id}`}
       data-color={getHighlightColor(isNew(block), isEdited(block))}
-      data-klikksporing-unntatt="Debugpanel med brevtekst"
+      data-klikksporing-unntatt="Debug panel containing letter text"
       onToggle={setIsOpen}
       open={isOpen}
       size="small"
@@ -379,7 +379,7 @@ const ContentInfo = ({
   return (
     <Accordion.Item
       data-color={getHighlightColor(isNew(content), isEdited(content))}
-      data-klikksporing-unntatt="Debugpanel med brevtekst"
+      data-klikksporing-unntatt="Debug panel containing letter text"
       onOpenChange={setIsOpen}
       open={isOpen}
     >
@@ -434,7 +434,7 @@ const ItemBody = ({ focus, index, item }: { focus?: Focus; index: number; item: 
   return (
     <Accordion.Item
       data-color={getHighlightColor(isNew(item), isEditedItem(item))}
-      data-klikksporing-unntatt="Debugpanel med brevtekst"
+      data-klikksporing-unntatt="Debug panel containing letter text"
       onOpenChange={setIsOpen}
       open={isOpen}
     >

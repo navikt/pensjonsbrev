@@ -7,7 +7,7 @@ import { sendBrev } from "~/api/sak-api-endpoints";
 import { useSendtBrev } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo, Distribusjonstype } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
-import { sporÅpning } from "~/utils/klikksporing";
+import { createOpenTrackingHandler } from "~/utils/clickTracking";
 
 import KvittertBrevContent from "./KvittertBrevContent";
 import KvittertBrevHeader from "./KvittertBrevHeader";
@@ -86,7 +86,7 @@ const AccordionItem = (props: {
     <ExpansionCard
       aria-label={props.brevFørHandling.brevtittel}
       onToggle={(open) => {
-        sporÅpning({ lenketekst: props.brevFørHandling.brevtittel, komponent: "kvittering" })(open);
+        createOpenTrackingHandler({ lenketekst: props.brevFørHandling.brevtittel, komponent: "kvittering" })(open);
         setOpen(open);
       }}
       open={open}

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
 import { getSakContext } from "~/api/skribenten-api-endpoints";
 import { ApiError } from "~/components/ApiError";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import BrevbehandlerMeny from "./-components/BrevbehandlerMeny";
 import { FerdigstillOgSendBrevButton, FerdigstillOgSendBrevModal } from "./-components/FerdigstillBrev";
@@ -83,7 +83,7 @@ function Brevbehandler() {
         >
           <HStack gridColumn="footer" justify="space-between">
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Lag nytt brev",
                 komponent: "brevbehandler",
                 destinasjon: "/saksnummer/:saksId/brevvelger",

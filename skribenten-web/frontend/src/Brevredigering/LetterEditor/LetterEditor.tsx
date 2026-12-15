@@ -21,8 +21,8 @@ import {
   parseLiteralIndex,
 } from "~/Brevredigering/LetterEditor/services/caretUtils";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
-import { klikksporing } from "~/utils/klikksporing";
 
 import Actions from "./actions";
 import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
@@ -254,7 +254,7 @@ export const LetterEditor = ({
                         justify="end"
                       >
                         <Button
-                          {...klikksporing({ lenketekst: "Behold", komponent: "blokk fjernet fra mal" })}
+                          {...getClickTrackingAttributes({ lenketekst: "Behold", komponent: "blokk fjernet fra mal" })}
                           disabled={freeze}
                           icon={<CheckmarkIcon aria-hidden />}
                           onClick={() => {
@@ -268,7 +268,7 @@ export const LetterEditor = ({
                           Behold
                         </Button>
                         <Button
-                          {...klikksporing({ lenketekst: "Slett", komponent: "blokk fjernet fra mal" })}
+                          {...getClickTrackingAttributes({ lenketekst: "Slett", komponent: "blokk fjernet fra mal" })}
                           disabled={freeze}
                           icon={<XMarkIcon aria-hidden />}
                           onClick={() => {

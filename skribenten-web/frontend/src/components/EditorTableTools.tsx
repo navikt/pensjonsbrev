@@ -8,7 +8,7 @@ import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
 import { type Focus } from "~/Brevredigering/LetterEditor/model/state";
 import { tooltipText } from "~/Brevredigering/LetterEditor/utils";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const EditorTableTools = () => {
   const { editorState, freeze, setEditorState, focusEditor } = useEditor();
@@ -21,7 +21,7 @@ const EditorTableTools = () => {
       <HStack gap="space-8">
         <Tooltip content={tooltipText.table}>
           <Button
-            {...klikksporing({ lenketekst: "Sett inn tabell", komponent: "redigeringsverktøy" })}
+            {...getClickTrackingAttributes({ lenketekst: "Sett inn tabell", komponent: "redigeringsverktøy" })}
             aria-label={tooltipText.table}
             data-color="neutral"
             data-testid="toolbar-table-button"

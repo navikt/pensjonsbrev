@@ -1,7 +1,7 @@
 import { BodyLong, Button, Modal } from "@navikt/ds-react";
 import type React from "react";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 export type WarnModalKind = "fritekst" | "tekstValg" | "fritekstOgTekstValg" | "avsnittIkkeIMal";
 
@@ -76,7 +76,7 @@ export const WarnModal: React.FC<WarnModalProps> = ({ kind, open, onClose, onFor
       </Modal.Body>
       <Modal.Footer>
         <Button
-          {...klikksporing({ lenketekst: "Bli her", komponent: "advarsel før videre" })}
+          {...getClickTrackingAttributes({ lenketekst: "Bli her", komponent: "advarsel før videre" })}
           onClick={onClose}
           size="small"
           type="button"
@@ -84,7 +84,7 @@ export const WarnModal: React.FC<WarnModalProps> = ({ kind, open, onClose, onFor
           Bli her
         </Button>
         <Button
-          {...klikksporing({
+          {...getClickTrackingAttributes({
             lenketekst: fortsettLabel ?? "Fortsett til brevbehandler",
             komponent: "advarsel før videre",
           })}

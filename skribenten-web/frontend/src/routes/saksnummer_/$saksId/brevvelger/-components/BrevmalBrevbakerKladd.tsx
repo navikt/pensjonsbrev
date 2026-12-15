@@ -16,7 +16,7 @@ import { type LetterMetadata } from "~/types/apiTypes";
 import { type BrevInfo } from "~/types/brev";
 import { SPRAAK_ENUM_TO_TEXT } from "~/types/nameMappings";
 import { erBrevArkivert } from "~/utils/brevUtils";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
 import Oppsummeringspar from "../../kvittering/-components/Oppsummeringspar";
@@ -156,7 +156,7 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
               <Spacer />
               {props.brev.mottaker !== null && (
                 <Button
-                  {...klikksporing({ lenketekst: "Tilbakestill mottaker", komponent: "kladd" })}
+                  {...getClickTrackingAttributes({ lenketekst: "Tilbakestill mottaker", komponent: "kladd" })}
                   disabled={fjernMottakerIsPending}
                   icon={<ArrowCirclepathReverseIcon />}
                   iconPosition="right"
@@ -173,7 +173,7 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
                 </Button>
               )}
               <Button
-                {...klikksporing({ lenketekst: "Endre mottaker", komponent: "kladd" })}
+                {...getClickTrackingAttributes({ lenketekst: "Endre mottaker", komponent: "kladd" })}
                 icon={<PencilIcon />}
                 iconPosition="right"
                 onClick={() => {

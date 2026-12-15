@@ -25,7 +25,7 @@ import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-
 import { ApiError } from "~/components/ApiError";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevKlarTilAttestering } from "~/utils/brevUtils";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { queryFold } from "~/utils/tanstackUtils";
 
 import { useBrevInfoKlarTilAttestering } from "../../kvittering/-components/KlarTilAttesteringContext";
@@ -62,7 +62,7 @@ export const FerdigstillOgSendBrevButton = (properties: {
   if (!properties.valgtBrevId && properties.brevInfo.some((b) => erBrevKlar(b) || erBrevArkivert(b))) {
     return (
       <Button
-        {...klikksporing({ lenketekst: "Send ferdigstilte brev", komponent: "brevbehandler" })}
+        {...getClickTrackingAttributes({ lenketekst: "Send ferdigstilte brev", komponent: "brevbehandler" })}
         onClick={properties.åpneFerdigstillModal}
         size="small"
         type="button"
@@ -99,7 +99,7 @@ const FerdigstillValgtBrev = (properties: {
   if (harLaasteBrev && harKlarTilAttesteringBrev) {
     return (
       <Button
-        {...klikksporing({ lenketekst: "Fortsett / Send brev", komponent: "brevbehandler" })}
+        {...getClickTrackingAttributes({ lenketekst: "Fortsett / Send brev", komponent: "brevbehandler" })}
         onClick={() => {
           properties.åpneFerdigstillModal();
         }}
@@ -115,7 +115,7 @@ const FerdigstillValgtBrev = (properties: {
   } else if (harLaasteBrev) {
     return (
       <Button
-        {...klikksporing({ lenketekst: "Send brev", komponent: "brevbehandler" })}
+        {...getClickTrackingAttributes({ lenketekst: "Send brev", komponent: "brevbehandler" })}
         onClick={() => {
           properties.åpneFerdigstillModal();
         }}
@@ -131,7 +131,7 @@ const FerdigstillValgtBrev = (properties: {
   } else if (harKlarTilAttesteringBrev) {
     return (
       <Button
-        {...klikksporing({
+        {...getClickTrackingAttributes({
           lenketekst: "Fortsett",
           komponent: "brevbehandler",
           destinasjon: "/saksnummer/:saksId/kvittering",
@@ -336,7 +336,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
         <Modal.Footer>
           <HStack gap="space-16">
             <Button
-              {...klikksporing({ lenketekst: "Avbryt", komponent: "send brev" })}
+              {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "send brev" })}
               onClick={properties.onClose}
               size="small"
               type="button"
@@ -346,7 +346,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
             </Button>
 
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Ja, send valgte brev",
                 komponent: "send brev",
                 destinasjon: "/saksnummer/:saksId/kvittering",

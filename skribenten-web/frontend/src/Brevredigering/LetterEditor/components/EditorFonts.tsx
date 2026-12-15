@@ -3,7 +3,7 @@ import { type ReactNode } from "react";
 
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { FontType } from "~/types/brevbakerTypes";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import Actions from "../actions";
 import { type FormattingState, formattingStateOf } from "../actions/switchFontType";
@@ -62,7 +62,7 @@ const FontButton = (props: {
   return (
     <Tooltip content={props.tooltip}>
       <Button
-        {...klikksporing({ lenketekst: props.label, komponent: "redigeringsverktøy" })}
+        {...getClickTrackingAttributes({ lenketekst: props.label, komponent: "redigeringsverktøy" })}
         aria-pressed={props.state === "mixed" ? "mixed" : props.state === "on"}
         color="text-neutral"
         data-testid={props["data-testid"]}

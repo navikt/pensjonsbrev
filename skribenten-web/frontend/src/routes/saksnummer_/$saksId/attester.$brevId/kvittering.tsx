@@ -6,7 +6,7 @@ import { getBaseUrls } from "~/api/bff-endpoints";
 import { VerticalDivider } from "~/components/Divider";
 import KvitterteBrev from "~/components/kvitterteBrev/KvitterteBrev";
 import { toKvittertBrev } from "~/components/kvitterteBrev/KvitterteBrevUtils";
-import { sporKlikk } from "~/utils/klikksporing";
+import { trackClick } from "~/utils/clickTracking";
 
 import { useSendtBrev } from "../kvittering/-components/SendtBrevContext";
 import { Route as SakRoute } from "../route";
@@ -46,7 +46,7 @@ const Kvittering = () => {
               <BodyShort>Ingen informasjon om brevsending</BodyShort>
               <Link
                 onClick={() =>
-                  sporKlikk({
+                  trackClick({
                     lenketekst: "Tilbake til forhåndsvisning",
                     komponent: "attestering kvittering",
                     destinasjon: "/saksnummer/:saksId/attester/:brevId/forhandsvisning",
@@ -137,7 +137,7 @@ const ButtonLink = ({ lenketekst, ...props }: React.ComponentPropsWithRef<typeof
       {...props}
       as="a"
       onClick={(event) => {
-        sporKlikk({ lenketekst, komponent: "attestering kvittering" });
+        trackClick({ lenketekst, komponent: "attestering kvittering" });
         props.onClick?.(event);
       }}
     />

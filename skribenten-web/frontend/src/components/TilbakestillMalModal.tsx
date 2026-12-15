@@ -1,7 +1,7 @@
 import { BodyLong, Button, HStack, Modal } from "@navikt/ds-react";
 import { useMutation } from "@tanstack/react-query";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; resetLetter: () => Promise<void> }) => {
   const tilbakestillMutation = useMutation<void, Error>({
@@ -28,7 +28,7 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
       <Modal.Footer>
         <HStack gap="space-16">
           <Button
-            {...klikksporing({ lenketekst: "Nei, behold brevet", komponent: "tilbakestill mal" })}
+            {...getClickTrackingAttributes({ lenketekst: "Nei, behold brevet", komponent: "tilbakestill mal" })}
             onClick={props.onClose}
             size="small"
             type="button"
@@ -38,7 +38,7 @@ const TilbakestillMalModal = (props: { åpen: boolean; onClose: () => void; rese
           </Button>
 
           <Button
-            {...klikksporing({ lenketekst: "Ja, tilbakestill malen", komponent: "tilbakestill mal" })}
+            {...getClickTrackingAttributes({ lenketekst: "Ja, tilbakestill malen", komponent: "tilbakestill mal" })}
             data-color="danger"
             loading={tilbakestillMutation.isPending}
             onClick={() => tilbakestillMutation.mutate()}

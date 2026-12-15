@@ -7,7 +7,7 @@ import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { SamhandlerDistributionAnnouncement } from "~/components/endreMottaker/SamhandlerDistributionAnnouncement";
 import { NotificationBell } from "~/components/notifications/NotificationBell";
 import { useUserInfo } from "~/hooks/useUserInfo";
-import { klikksporing, sporKlikk } from "~/utils/klikksporing";
+import { getClickTrackingAttributes, trackClick } from "~/utils/clickTracking";
 
 export function AppHeader() {
   const letterEditor = useMatch({ from: "/saksnummer_/$saksId/brev/$brevId", shouldThrow: false });
@@ -20,7 +20,7 @@ export function AppHeader() {
         <InternalHeader.Title as={letterEditor || attestantEditor ? "div" : "h1"}>
           <RouterLink
             css={{ color: "inherit", textDecoration: "inherit" }}
-            onClick={() => sporKlikk({ lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" })}
+            onClick={() => trackClick({ lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" })}
             params={(current) => current}
             search={(current) => current}
             to="/"
@@ -48,7 +48,7 @@ function UsefulLinksMenu() {
   return (
     <ActionMenu>
       <ActionMenu.Trigger>
-        <InternalHeader.Button {...klikksporing({ lenketekst: "Nyttige lenker", komponent: "toppmeny" })}>
+        <InternalHeader.Button {...getClickTrackingAttributes({ lenketekst: "Nyttige lenker", komponent: "toppmeny" })}>
           <MenuGridIcon fontSize="1.5rem" title="Nyttige lenker" />
         </InternalHeader.Button>
       </ActionMenu.Trigger>
@@ -57,7 +57,7 @@ function UsefulLinksMenu() {
         <ActionMenu.Content align="end">
           <ActionMenu.Group aria-label="Nyttige lenker">
             <ActionMenu.Item
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Dokumentasjon og veiledning",
                 komponent: "toppmeny",
                 destinasjon: DOCUMENTATION_URL,
@@ -72,7 +72,7 @@ function UsefulLinksMenu() {
               <span className="aksel-sr-only"> (åpnes i ny fane)</span>
             </ActionMenu.Item>
             <ActionMenu.Item
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Personvernerklæring",
                 komponent: "toppmeny",
                 destinasjon: "/personvern",
@@ -100,7 +100,7 @@ function UserDropdown() {
     <ActionMenu>
       <ActionMenu.Trigger>
         <InternalHeader.UserButton
-          {...klikksporing({ lenketekst: "Brukermeny", komponent: "toppmeny" })}
+          {...getClickTrackingAttributes({ lenketekst: "Brukermeny", komponent: "toppmeny" })}
           css={{ svg: { width: "24px", height: "24px" } }}
           description={userInfo?.navident ? `id: ${userInfo.navident}` : ""}
           name={userInfo?.name ?? ""}
@@ -111,7 +111,7 @@ function UserDropdown() {
           <ActionMenu.Item
             as="a"
             href="/bff/logout"
-            onClick={() => sporKlikk({ lenketekst: "Logg ut", komponent: "toppmeny", destinasjon: "/bff/logout" })}
+            onClick={() => trackClick({ lenketekst: "Logg ut", komponent: "toppmeny", destinasjon: "/bff/logout" })}
           >
             Logg ut <Spacer /> <LeaveIcon aria-hidden fontSize="1.5rem" />
           </ActionMenu.Item>

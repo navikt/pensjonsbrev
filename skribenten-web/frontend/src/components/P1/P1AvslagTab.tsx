@@ -4,7 +4,7 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 
 import { SOFT_HYPHEN } from "~/Brevredigering/LetterEditor/model/utils";
 import { type LandOption, type P1RedigerbarForm } from "~/types/p1FormTypes";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { emptyAvslaattRow } from "./emptyP1";
 import { P1AvslagTabRow } from "./P1AvslagTabRow";
@@ -60,7 +60,7 @@ export const P1AvslagTab = ({ landListe }: { landListe: LandOption[] }) => {
       </Table>
       <Box asChild marginBlock="space-16 space-0" minWidth="fit-content" width="100%">
         <Button
-          {...klikksporing({ lenketekst: "Legg til ny rad", komponent: "P1 avslag" })}
+          {...getClickTrackingAttributes({ lenketekst: "Legg til ny rad", komponent: "P1 avslag" })}
           icon={<PlusIcon />}
           onClick={addRow}
           size="small"

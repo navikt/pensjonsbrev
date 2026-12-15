@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { getSakContext } from "~/api/skribenten-api-endpoints";
 import { ApiError } from "~/components/ApiError";
 import { type SakContextDto } from "~/types/apiTypes";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 type RootSearch = { enhetsId: string | undefined };
 
@@ -60,7 +60,7 @@ function SaksnummerPage() {
             />
           )}
           <Button
-            {...klikksporing({
+            {...getClickTrackingAttributes({
               lenketekst: "Åpne brevvelger",
               komponent: "saksnummer",
               destinasjon: "/saksnummer/:saksId/brevvelger",

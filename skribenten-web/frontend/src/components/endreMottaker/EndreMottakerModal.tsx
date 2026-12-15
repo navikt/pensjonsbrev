@@ -9,7 +9,7 @@ import { ApiError } from "~/components/ApiError";
 import { type Adresse, type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
 import { ManueltAdressertTil } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import BekreftAvbrytelse from "./BekreftAvbrytelse";
 import {
@@ -210,13 +210,13 @@ const ModalTabs = (properties: {
       >
         <Tabs.List>
           <Tabs.Tab
-            {...klikksporing({ lenketekst: "Finn samhandler", komponent: "endre mottaker" })}
+            {...getClickTrackingAttributes({ lenketekst: "Finn samhandler", komponent: "endre mottaker" })}
             label="Finn samhandler"
             value="samhandler"
           />
           {properties.skalKunOppdatereSamhandler ? null : (
             <Tabs.Tab
-              {...klikksporing({ lenketekst: "Legg til manuelt", komponent: "endre mottaker" })}
+              {...getClickTrackingAttributes({ lenketekst: "Legg til manuelt", komponent: "endre mottaker" })}
               label="Legg til manuelt"
               value="manuellAdresse"
             />
@@ -248,7 +248,7 @@ const ModalTabs = (properties: {
       {properties.tab.tab === "samhandler" && (
         <HStack justify="space-between">
           <Button
-            {...klikksporing({ lenketekst: "Avbryt", komponent: "endre mottaker" })}
+            {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "endre mottaker" })}
             onClick={properties.onClose}
             size="small"
             type="button"
@@ -257,7 +257,7 @@ const ModalTabs = (properties: {
             Avbryt
           </Button>
           <Button
-            {...klikksporing({ lenketekst: "Lagre og lukk", komponent: "endre mottaker" })}
+            {...getClickTrackingAttributes({ lenketekst: "Lagre og lukk", komponent: "endre mottaker" })}
             data-testid="lagre-samhandler"
             disabled={!selectedSamhandler}
             loading={properties.isPending ?? false}

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { useActiveDocument } from "~/components/brevOgVedlegg/ActiveDocumentContext";
 import { useRedigerbareVedlegg } from "~/components/vedlegg/useRedigerbareVedlegg";
 import { VedleggPanel } from "~/components/vedlegg/VedleggPanel";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const BREVMAL_TAB = "brevmal";
 const VEDLEGG_TAB = "vedlegg";
@@ -79,14 +79,14 @@ export const BrevOgVedleggEditorSidepanel = (props: { saksId: string; brevId: nu
         {showTabs && (
           <Tabs.List>
             <Tabs.Tab
-              {...klikksporing({ lenketekst: "Brevmal", komponent: "sidepanel brev og vedlegg" })}
+              {...getClickTrackingAttributes({ lenketekst: "Brevmal", komponent: "sidepanel brev og vedlegg" })}
               aria-controls={brevmalPanelId}
               id={brevmalTabId}
               label="Brevmal"
               value={BREVMAL_TAB}
             />
             <Tabs.Tab
-              {...klikksporing({ lenketekst: "Vedlegg", komponent: "sidepanel brev og vedlegg" })}
+              {...getClickTrackingAttributes({ lenketekst: "Vedlegg", komponent: "sidepanel brev og vedlegg" })}
               label="Vedlegg"
               value={VEDLEGG_TAB}
             />

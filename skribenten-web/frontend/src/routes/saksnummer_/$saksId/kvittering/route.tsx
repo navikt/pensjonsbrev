@@ -5,7 +5,7 @@ import { VerticalDivider } from "~/components/Divider";
 import KvittertDelautomatiskBrev from "~/components/kvitterteBrev/KvittertDelautomatiskBrev";
 import KvitterteBrev from "~/components/kvitterteBrev/KvitterteBrev";
 import { type KvittertBrev, toKvittertBrev } from "~/components/kvitterteBrev/KvitterteBrevUtils";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { useBrevInfoKlarTilAttestering } from "./-components/KlarTilAttesteringContext";
 import { useSendtBrev } from "./-components/SendtBrevContext";
@@ -66,7 +66,11 @@ function Kvittering() {
           <VStack align="start" gap="space-16">
             <Heading size="medium">Hva vil du gjøre nå?</Heading>
             <Button
-              {...klikksporing({ lenketekst: "Åpne annen sak", komponent: "kvittering", destinasjon: "/saksnummer" })}
+              {...getClickTrackingAttributes({
+                lenketekst: "Åpne annen sak",
+                komponent: "kvittering",
+                destinasjon: "/saksnummer",
+              })}
               onClick={() => navigate({ to: "/saksnummer", search: { enhetsId } })}
               size="small"
               type="button"
@@ -75,7 +79,7 @@ function Kvittering() {
               Åpne annen sak
             </Button>
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Lage nytt brev på denne saken",
                 komponent: "kvittering",
                 destinasjon: "/saksnummer/:saksId/brevvelger",
@@ -90,7 +94,7 @@ function Kvittering() {
               Lage nytt brev på denne saken
             </Button>
             <Button
-              {...klikksporing({
+              {...getClickTrackingAttributes({
                 lenketekst: "Gå til brevbehandler",
                 komponent: "kvittering",
                 destinasjon: "/saksnummer/:saksId/brevbehandler",

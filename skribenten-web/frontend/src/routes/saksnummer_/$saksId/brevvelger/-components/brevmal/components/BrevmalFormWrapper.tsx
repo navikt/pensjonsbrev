@@ -3,7 +3,7 @@ import { type AxiosError } from "axios";
 import type React from "react";
 
 import { ApiError } from "~/components/ApiError";
-import { sporKlikk } from "~/utils/klikksporing";
+import { trackClick } from "~/utils/clickTracking";
 
 const BrevmalFormWrapper = (props: {
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
@@ -38,7 +38,7 @@ export const OrderLetterResult = (props: {
             Åpnet ikke brevet seg?{" "}
             <Link
               href={props.data}
-              onClick={() => sporKlikk({ lenketekst: "Klikk her for å prøve igjen", komponent: "bestill brev" })}
+              onClick={() => trackClick({ lenketekst: "Klikk her for å prøve igjen", komponent: "bestill brev" })}
             >
               Klikk her for å prøve igjen
             </Link>

@@ -1,6 +1,6 @@
 import { BodyShort, Button, HStack, VStack } from "@navikt/ds-react";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const BekreftAvbrytelse = (properties: { onBekreftAvbryt: () => void; onIkkeAvbryt: () => void }) => {
   return (
@@ -10,7 +10,7 @@ const BekreftAvbrytelse = (properties: { onBekreftAvbryt: () => void; onIkkeAvbr
       </BodyShort>
       <HStack gap="space-16" justify="end">
         <Button
-          {...klikksporing({ lenketekst: "Nei, ikke avbryt", komponent: "endre mottaker" })}
+          {...getClickTrackingAttributes({ lenketekst: "Nei, ikke avbryt", komponent: "endre mottaker" })}
           onClick={properties.onIkkeAvbryt}
           size="small"
           type="button"
@@ -19,7 +19,7 @@ const BekreftAvbrytelse = (properties: { onBekreftAvbryt: () => void; onIkkeAvbr
           Nei, ikke avbryt
         </Button>
         <Button
-          {...klikksporing({ lenketekst: "Ja, avbryt", komponent: "endre mottaker" })}
+          {...getClickTrackingAttributes({ lenketekst: "Ja, avbryt", komponent: "endre mottaker" })}
           data-color="danger"
           onClick={properties.onBekreftAvbryt}
           size="small"

@@ -15,8 +15,8 @@ import {
 import { AxiosError } from "axios";
 import { useEffect } from "react";
 
+import { createOpenTrackingHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatStringDateWithTime } from "~/utils/dateUtils";
-import { klikksporing, sporÅpning } from "~/utils/klikksporing";
 import { logError } from "~/utils/logger";
 
 export function GlobalError({ error, title }: { error: unknown; title: string }) {
@@ -48,7 +48,7 @@ export function GlobalError({ error, title }: { error: unknown; title: string })
             <BodyLong>
               Kopier ID-en nedenfor og{" "}
               <Link
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "meld fra i Porten",
                   komponent: "feilside",
                   destinasjon: "https://jira.adeo.no/plugins/servlet/desk/portal/541",
@@ -74,7 +74,7 @@ export function GlobalError({ error, title }: { error: unknown; title: string })
                 <HGrid align="center" columns="auto max-content" paddingInline="space-6 space-0">
                   <BodyShort truncate>{correlationId}</BodyShort>
                   <CopyButton
-                    {...klikksporing({ lenketekst: "Kopier", komponent: "feilside" })}
+                    {...getClickTrackingAttributes({ lenketekst: "Kopier", komponent: "feilside" })}
                     copyText={correlationId}
                     data-color="accent"
                     icon={<FilesIcon />}
@@ -91,7 +91,7 @@ export function GlobalError({ error, title }: { error: unknown; title: string })
           {correlationId && (
             <ReadMore
               header="Tekniske detaljer"
-              onOpenChange={sporÅpning({ lenketekst: "Tekniske detaljer", komponent: "feilside" })}
+              onOpenChange={createOpenTrackingHandler({ lenketekst: "Tekniske detaljer", komponent: "feilside" })}
               size="small"
             >
               <BodyShort truncate>{correlationId}</BodyShort>

@@ -6,7 +6,7 @@ import { useSakGjelderNavnFormatert } from "~/hooks/useSakGjelderNavn";
 import { useSamhandlerMottaker } from "~/hooks/useSamhandlerMottaker";
 import Oppsummeringspar from "~/routes/saksnummer_/$saksId/kvittering/-components/Oppsummeringspar";
 import { type DelautomatiskBrevResult } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
-import { sporÅpning } from "~/utils/klikksporing";
+import { createOpenTrackingHandler } from "~/utils/clickTracking";
 
 import { ApiError } from "../ApiError";
 import { KvittertBrevHeaderLayout } from "./KvittertBrevHeader";
@@ -26,7 +26,7 @@ const KvittertDelautomatiskBrev = (props: {
     <ExpansionCard
       aria-label={result.brevtittel}
       onToggle={(open) => {
-        sporÅpning({ lenketekst: result.brevtittel, komponent: "kvittering" })(open);
+        createOpenTrackingHandler({ lenketekst: result.brevtittel, komponent: "kvittering" })(open);
         setOpen(open);
       }}
       open={open}

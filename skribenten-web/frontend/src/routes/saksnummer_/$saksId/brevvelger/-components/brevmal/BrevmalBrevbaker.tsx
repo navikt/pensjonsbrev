@@ -16,8 +16,8 @@ import { type LetterMetadata, type SpraakKode } from "~/types/apiTypes";
 import { type BrevInfo, type BrevResponse, type Mottaker, type SaksbehandlerValg } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
 import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { trackEvent } from "~/utils/innblikk";
-import { klikksporing } from "~/utils/klikksporing";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
 import { Route } from "../../route";
@@ -57,7 +57,7 @@ const EksisterendeKladdModal = (props: {
       <Modal.Footer>
         <HStack gap="space-16">
           <Button
-            {...klikksporing({ lenketekst: "Nei, lag nytt brev", komponent: "eksisterende kladd" })}
+            {...getClickTrackingAttributes({ lenketekst: "Nei, lag nytt brev", komponent: "eksisterende kladd" })}
             onClick={props.onFormSubmit}
             size="small"
             type="button"
@@ -66,7 +66,7 @@ const EksisterendeKladdModal = (props: {
             Nei, lag nytt brev
           </Button>
           <Button
-            {...klikksporing({
+            {...getClickTrackingAttributes({
               lenketekst: "Ja, bruk eksisterende kladd",
               komponent: "eksisterende kladd",
               destinasjon: "/saksnummer/:saksId/brev/:brevId",
@@ -214,7 +214,7 @@ const BrevmalBrevbaker = (props: {
                 <Spacer />
                 {mottaker !== null && (
                   <Button
-                    {...klikksporing({ lenketekst: "Tilbakestill mottaker", komponent: "brevmal" })}
+                    {...getClickTrackingAttributes({ lenketekst: "Tilbakestill mottaker", komponent: "brevmal" })}
                     icon={<ArrowCirclepathReverseIcon />}
                     iconPosition="right"
                     onClick={() => {
@@ -229,7 +229,7 @@ const BrevmalBrevbaker = (props: {
                   </Button>
                 )}
                 <Button
-                  {...klikksporing({ lenketekst: "Endre mottaker", komponent: "brevmal" })}
+                  {...getClickTrackingAttributes({ lenketekst: "Endre mottaker", komponent: "brevmal" })}
                   data-testid="toggle-endre-mottaker-modal"
                   icon={<PencilIcon />}
                   iconPosition="right"

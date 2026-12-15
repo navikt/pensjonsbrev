@@ -507,55 +507,55 @@ for (const environment of [
   });
 }
 
-test("sender klikk fra attributter og egen sporing likt til Klikkoversikten", async ({ context, page, baseURL }) => {
+test("sends attribute and explicit clicks to Klikkoversikt in the same format", async ({ context, page, baseURL }) => {
   const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
   const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
-  const brevvelger = "/saksnummer/:saksId/brevvelger";
+  const brevvelgerRoute = "/saksnummer/:saksId/brevvelger";
   await page.goto(`${origin}/saksnummer/123456/brevvelger`);
-  const klikk = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
+  const clicks = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
 
   await page.getByRole("button", { name: "Vedtaksbrev" }).click();
   await expect
-    .poll(klikk)
+    .poll(clicks)
     .toEqual([
-      expect.objectContaining({ url: brevvelger, data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" } }),
+      expect.objectContaining({ url: brevvelgerRoute, data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" } }),
     ]);
 
-  await page.evaluate(() => Object.assign(globalThis, { __ingenFullLasting: true }));
+  await page.evaluate(() => Object.assign(globalThis, { __noFullReload: true }));
   await page.getByRole("link", { name: "Skribenten" }).click();
-  await expect.poll(klikk).toHaveLength(2);
-  expect(klikk()[1]).toMatchObject({
-    url: brevvelger,
+  await expect.poll(clicks).toHaveLength(2);
+  expect(clicks()[1]).toMatchObject({
+    url: brevvelgerRoute,
     data: { lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" },
   });
-  expect(Object.keys(klikk()[1])).toEqual(Object.keys(klikk()[0]));
-  // Ruterlenken skal fortsatt navigere i appen, uten at sporingsskriptet laster siden på nytt.
+  expect(Object.keys(clicks()[1])).toEqual(Object.keys(clicks()[0]));
+  // The router link should still navigate without the tracking script reloading the page.
   await expect(page).not.toHaveURL(/brevvelger/);
-  expect(await page.evaluate(() => "__ingenFullLasting" in globalThis)).toBe(true);
+  expect(await page.evaluate(() => "__noFullReload" in globalThis)).toBe(true);
 });
 
-test("sender brevmalens navn som lenketekst når en brevmal velges", async ({ context, page, baseURL }) => {
+test("sends the template name as lenketekst when selecting a brevmal", async ({ context, page, baseURL }) => {
   const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
   const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
   await page.goto(`${origin}/saksnummer/123456/brevvelger`);
 
-  const brevmal = page.getByTestId("brevmal-button").first();
-  if (!(await brevmal.isVisible())) {
+  const template = page.getByTestId("brevmal-button").first();
+  if (!(await template.isVisible())) {
     await page.locator(".aksel-accordion__header").first().click();
   }
-  await expect(brevmal).toBeVisible();
-  const brevmalnavn = (await brevmal.locator(".aksel-body-short").first().textContent())?.trim() ?? "";
-  expect(brevmalnavn).not.toBe("");
-  await brevmal.click();
+  await expect(template).toBeVisible();
+  const templateName = (await template.locator(".aksel-body-short").first().textContent())?.trim() ?? "";
+  expect(templateName).not.toBe("");
+  await template.click();
 
   await expect
     .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
-    .toEqual([{ lenketekst: brevmalnavn, komponent: "brevvelger" }]);
+    .toEqual([{ lenketekst: templateName, komponent: "brevvelger" }]);
 });
 
-test("beholder attributtklikk mens sporingsskriptet lastes uten å spore dem dobbelt", async ({
+test("buffers attribute clicks while the tracking script loads without tracking them twice", async ({
   context,
   page,
   baseURL,
@@ -588,7 +588,7 @@ test("beholder attributtklikk mens sporingsskriptet lastes uten å spore dem dob
   await expect.poll(clicks).toHaveLength(2);
 });
 
-test("sporer tømming av søk uten å sende søketeksten", async ({ context, page, baseURL }) => {
+test("tracks clearing search without sending the search text", async ({ context, page, baseURL }) => {
   const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
   const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
@@ -600,7 +600,7 @@ test("sporer tømming av søk uten å sende søketeksten", async ({ context, pag
     .toEqual([{ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" }]);
 });
 
-test("lar lenker navigere selv om sporing ikke svarer", async ({ context, page, baseURL }) => {
+test("allows links to navigate when tracking does not respond", async ({ context, page, baseURL }) => {
   const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
   await interceptAnalytics(context, baseURL as string, origin, "q2");
   await page.route("https://www.datatilsynet.no/", (route) => route.fulfill({ contentType: "text/html", body: "OK" }));

@@ -2,7 +2,7 @@ import { BodyLong, BodyShort, Box, Heading, Link, List, Page, VStack } from "@na
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
-import { sporKlikk } from "~/utils/klikksporing";
+import { trackClick } from "~/utils/clickTracking";
 
 export const Route = createFileRoute("/personvern")({
   component: PersonvernPage,
@@ -51,7 +51,7 @@ function PersonvernPage() {
               <Link
                 href="https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx"
                 onClick={() =>
-                  sporKlikk({
+                  trackClick({
                     lenketekst: "ansattes personvern",
                     komponent: "personvern",
                     destinasjon:
@@ -128,7 +128,7 @@ function PersonvernPage() {
                 <Link
                   href="https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten"
                   onClick={() =>
-                    sporKlikk({
+                    trackClick({
                       lenketekst: "Personvernerklæring for ansatte i Arbeids- og velferdsetaten",
                       komponent: "personvern",
                       destinasjon: "https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten",
@@ -147,7 +147,7 @@ function PersonvernPage() {
                 <Link
                   href="https://www.nav.no/personvernombudet"
                   onClick={() =>
-                    sporKlikk({
+                    trackClick({
                       lenketekst: "personvernombud",
                       komponent: "personvern",
                       destinasjon: "https://www.nav.no/personvernombudet",
@@ -170,7 +170,7 @@ function PersonvernPage() {
                 <Link
                   href="https://www.datatilsynet.no/"
                   onClick={() =>
-                    sporKlikk({
+                    trackClick({
                       lenketekst: "Datatilsynet",
                       komponent: "personvern",
                       destinasjon: "https://www.datatilsynet.no/",

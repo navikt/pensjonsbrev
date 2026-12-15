@@ -10,7 +10,7 @@ import { DeletedCellContentAt, DeletedCellsAt, DeletedRowsAt } from "~/Brevredig
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
 import { type Cell as CellType, type ColumnSpec, type Table } from "~/types/brevbakerTypes";
-import { sporKlikk } from "~/utils/klikksporing";
+import { trackClick } from "~/utils/clickTracking";
 
 import { type TableCellIndex } from "../model/state";
 import { isEmptyTableHeader } from "../model/utils";
@@ -361,4 +361,4 @@ const TableView: React.FC<{
 
 export default TableView;
 
-const sporTabellvalg = (lenketekst: string) => sporKlikk({ lenketekst, komponent: "tabellmeny" });
+const sporTabellvalg = (lenketekst: string) => trackClick({ lenketekst, komponent: "tabellmeny" });

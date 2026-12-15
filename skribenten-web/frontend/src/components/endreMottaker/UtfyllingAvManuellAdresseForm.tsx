@@ -8,7 +8,7 @@ import { ApiError } from "~/components/ApiError";
 import { useLandData } from "~/hooks/useLandData";
 import { ManueltAdressertTil } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { type CombinedFormData } from "./EndreMottakerUtils";
 
@@ -65,7 +65,7 @@ const UtfyllingAvManuellAdresseForm = (properties: {
       <VStack gap="space-16">
         <Alert size="small" variant="warning">
           <Link
-            {...klikksporing({
+            {...getClickTrackingAttributes({
               lenketekst: "Les rutinen for manuell adresseendring",
               komponent: "endre mottaker",
               destinasjon:
@@ -240,7 +240,7 @@ const UtfyllingAvManuellAdresseForm = (properties: {
       </VStack>
       <HStack gap="space-16" justify="space-between">
         <Button
-          {...klikksporing({ lenketekst: "Avbryt", komponent: "endre mottaker" })}
+          {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "endre mottaker" })}
           onClick={properties.onCloseIntent}
           size="small"
           type="button"
@@ -249,7 +249,7 @@ const UtfyllingAvManuellAdresseForm = (properties: {
           Avbryt
         </Button>
         <Button
-          {...klikksporing({ lenketekst: "Lagre og lukk", komponent: "endre mottaker" })}
+          {...getClickTrackingAttributes({ lenketekst: "Lagre og lukk", komponent: "endre mottaker" })}
           loading={properties.isPending ?? false}
           size="small"
         >

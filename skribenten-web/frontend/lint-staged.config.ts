@@ -7,7 +7,7 @@ export default {
     (files: string[]) => {
       const tsxFiles = files.filter((file) => file.endsWith(".tsx"));
       return tsxFiles.length > 0
-        ? [`npm run lint:klikksporing -- ${tsxFiles.map((file) => JSON.stringify(file)).join(" ")}`]
+        ? [`npm run lint:click-tracking -- ${tsxFiles.map((file) => JSON.stringify(file)).join(" ")}`]
         : [];
     },
   ],

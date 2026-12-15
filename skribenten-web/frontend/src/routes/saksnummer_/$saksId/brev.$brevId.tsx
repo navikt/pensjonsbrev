@@ -40,9 +40,9 @@ import { useUserInfo } from "~/hooks/useUserInfo";
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
 import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
-import { klikksporing } from "~/utils/klikksporing";
 import { queryFold } from "~/utils/tanstackUtils";
 
 const brevRedigeringSearchSchema = baseSearchSchema.extend({
@@ -172,7 +172,7 @@ function RedigerBrevPage() {
             <ApiError error={error} title="Finner ikke brevet i databasen" />
             <HStack gap="space-8">
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Gå til brevvelger",
                   komponent: "brev låst",
                   destinasjon: "/saksnummer/:saksId/brevvelger",
@@ -190,7 +190,7 @@ function RedigerBrevPage() {
                 Gå til brevvelger
               </Button>
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Gå til brevbehandler",
                   komponent: "brev låst",
                   destinasjon: "/saksnummer/:saksId/brevbehandler",
@@ -217,7 +217,7 @@ function RedigerBrevPage() {
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
             <HStack gap="space-8">
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Gå til brevvelger",
                   komponent: "brev låst",
                   destinasjon: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
@@ -235,7 +235,7 @@ function RedigerBrevPage() {
                 Gå til brevvelger
               </Button>
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Gå til brevbehandler",
                   komponent: "brev låst",
                   destinasjon: "/saksnummer/:saksId/brevbehandler/brev/:brevId",
@@ -540,7 +540,7 @@ function RedigerBrev({
                 bottom={
                   <HStack justify="space-between" width="100%">
                     <Button
-                      {...klikksporing({
+                      {...getClickTrackingAttributes({
                         lenketekst: "Tilbake til brevvelger",
                         komponent: "brevredigering",
                         destinasjon: "/saksnummer/:saksId/brevvelger",
@@ -554,7 +554,7 @@ function RedigerBrev({
                       Tilbake til brevvelger
                     </Button>
                     <Button
-                      {...klikksporing({
+                      {...getClickTrackingAttributes({
                         lenketekst: "Fortsett",
                         komponent: "brevredigering",
                         destinasjon: "/saksnummer/:saksId/brevbehandler",

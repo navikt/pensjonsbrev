@@ -50,7 +50,7 @@ export default function TableContextMenu({ anchor, onClose, children }: TableCon
         <button
           aria-label="Tabellmeny"
           css={triggerStyle}
-          data-klikksporing-unntatt="Skjult anker for tabellmenyen"
+          data-klikksporing-unntatt="Hidden anchor for the table menu"
           ref={triggerRef}
           tabIndex={-1}
           type="button"

@@ -1,7 +1,7 @@
 import { BodyLong, Button, Modal } from "@navikt/ds-react";
 
 import { type ReservasjonResponse } from "~/types/brev";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const ReservertBrevError = ({
   reservasjon,
@@ -30,7 +30,7 @@ const ReservertBrevError = ({
         </Modal.Body>
         <Modal.Footer>
           <Button
-            {...klikksporing({ lenketekst: "Ja, åpne på nytt", komponent: "brev reservert" })}
+            {...getClickTrackingAttributes({ lenketekst: "Ja, åpne på nytt", komponent: "brev reservert" })}
             onClick={doRetry}
             size="small"
             type="button"
@@ -38,7 +38,7 @@ const ReservertBrevError = ({
             Ja, åpne på nytt
           </Button>
           <Button
-            {...klikksporing({
+            {...getClickTrackingAttributes({
               lenketekst: "Nei, gå til brevbehandler",
               komponent: "brev reservert",
               destinasjon: "/saksnummer/:saksId/brevbehandler",

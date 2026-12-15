@@ -2,7 +2,7 @@ import { css } from "@emotion/react";
 import { Button, HStack, Modal, TextField, VStack } from "@navikt/ds-react";
 import { useState } from "react";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 interface InsertTableDialogProps {
   open: boolean;
@@ -84,7 +84,7 @@ function InsertTableDialog({ open, onCancel, onInsert }: InsertTableDialogProps)
       <Modal.Footer>
         <HStack gap="space-16">
           <Button
-            {...klikksporing({ lenketekst: "Avbryt", komponent: "sett inn tabell" })}
+            {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "sett inn tabell" })}
             data-testid="insert-table-cancel-btn"
             onClick={onCancel}
             size="small"
@@ -94,7 +94,7 @@ function InsertTableDialog({ open, onCancel, onInsert }: InsertTableDialogProps)
             Avbryt
           </Button>
           <Button
-            {...klikksporing({ lenketekst: "Sett inn tabell", komponent: "sett inn tabell" })}
+            {...getClickTrackingAttributes({ lenketekst: "Sett inn tabell", komponent: "sett inn tabell" })}
             data-testid="insert-table-confirm-btn"
             disabled={numCols < 1 || numRows < 1}
             onClick={() => onInsert(Math.max(1, numCols), Math.max(1, numRows))}

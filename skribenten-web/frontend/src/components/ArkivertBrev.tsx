@@ -1,6 +1,6 @@
 import { Box, Button, Label, VStack } from "@navikt/ds-react";
 
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 const ArkivertBrev = (props: { onGaTilBrevbehandler: () => void }) => {
   return (
@@ -8,7 +8,7 @@ const ArkivertBrev = (props: { onGaTilBrevbehandler: () => void }) => {
       <VStack align="start" gap="space-8">
         <Label size="small">Brevet er arkivert, og kan derfor ikke redigeres.</Label>
         <Button
-          {...klikksporing({
+          {...getClickTrackingAttributes({
             lenketekst: "Gå til brevbehandler",
             komponent: "arkivert brev",
             destinasjon: "/saksnummer/:saksId/brevbehandler",

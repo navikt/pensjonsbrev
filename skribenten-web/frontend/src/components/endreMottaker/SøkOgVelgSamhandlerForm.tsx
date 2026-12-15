@@ -6,7 +6,7 @@ import { ApiError } from "~/components/ApiError";
 import { SamhandlerTypeSelect } from "~/components/select/SamhandlerSelect";
 import { type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
-import { klikksporing, sporKlikk } from "~/utils/klikksporing";
+import { getClickTrackingAttributes, trackClick } from "~/utils/clickTracking";
 
 import { type CombinedFormData, Identtype, InnOgUtland, identtypeToText, Søketype } from "./EndreMottakerUtils";
 import { SamhandlerSearchResults } from "./SamhandlerSearchResults";
@@ -56,7 +56,7 @@ const SøkOgVelgSamhandlerForm = (properties: {
       {watchedSøketype && (
         <HStack align="start">
           <Button
-            {...klikksporing({ lenketekst: "Søk", komponent: "endre mottaker" })}
+            {...getClickTrackingAttributes({ lenketekst: "Søk", komponent: "endre mottaker" })}
             data-testid="endre-mottaker-søk-button"
             loading={properties.onFinnSamhandlerSubmit.isPending}
             size="small"
@@ -136,7 +136,7 @@ const SamhandlerDirekteOppslag = (properties: { control: Control<CombinedFormDat
             error={fieldState.error?.message}
             label="ID"
             onClear={(event) => {
-              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm ID", komponent: "endre mottaker" });
+              if (event.trigger === "Click") trackClick({ lenketekst: "Tøm ID", komponent: "endre mottaker" });
             }}
             size="small"
             value={field.value ?? ""}
@@ -186,7 +186,7 @@ const SamhandlerOrganisasjonsnavn = (properties: { control: Control<CombinedForm
             error={fieldState.error?.message}
             onClear={(event) => {
               if (event.trigger === "Click")
-                sporKlikk({ lenketekst: "Tøm organisasjonsnavn", komponent: "endre mottaker" });
+                trackClick({ lenketekst: "Tøm organisasjonsnavn", komponent: "endre mottaker" });
             }}
             size="small"
             value={field.value ?? ""}
@@ -217,7 +217,7 @@ const SamhandlerPersonnavn = (properties: { control: Control<CombinedFormData> }
             {...field}
             error={fieldState.error?.message}
             onClear={(event) => {
-              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm fornavn", komponent: "endre mottaker" });
+              if (event.trigger === "Click") trackClick({ lenketekst: "Tøm fornavn", komponent: "endre mottaker" });
             }}
             size="small"
             value={field.value ?? ""}
@@ -234,7 +234,7 @@ const SamhandlerPersonnavn = (properties: { control: Control<CombinedFormData> }
             {...field}
             error={fieldState.error?.message}
             onClear={(event) => {
-              if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm etternavn", komponent: "endre mottaker" });
+              if (event.trigger === "Click") trackClick({ lenketekst: "Tøm etternavn", komponent: "endre mottaker" });
             }}
             size="small"
             value={field.value ?? ""}

@@ -51,14 +51,14 @@ export function checkSource(text, filename = "file.tsx") {
       const callee = node.expression;
       if (ts.isIdentifier(callee)) {
         const imported = imports.get(callee.text);
-        if (imported?.module.endsWith("/klikksporing") && allowed.has(imported.name)) return true;
+        if (imported?.module.endsWith("/clickTracking") && allowed.has(imported.name)) return true;
         if (
           imported?.module.endsWith("/innblikk") &&
           imported.name === "trackEvent" &&
-          (allowed.has("sporKlikk") || allowed.has("sporÅpning")) &&
+          (allowed.has("trackClick") || allowed.has("createOpenTrackingHandler")) &&
           node.arguments[0] &&
           ts.isStringLiteral(node.arguments[0]) &&
-          node.arguments[0].text === (allowed.has("sporÅpning") ? "accordion åpnet" : "navigere")
+          node.arguments[0].text === (allowed.has("createOpenTrackingHandler") ? "accordion åpnet" : "navigere")
         )
           return true;
         if (!seen.has(callee.text) && functions.has(callee.text)) {
@@ -107,20 +107,20 @@ export function checkSource(text, filename = "file.tsx") {
         const clearButton = named("clearButton")?.initializer;
         const clearDisabled =
           clearButton && ts.isJsxExpression(clearButton) && clearButton.expression?.kind === ts.SyntaxKind.FalseKeyword;
-        if (!clearDisabled && !tracks("onClear", new Set(["sporKlikk"]))) {
-          report(`<${tag}> trenger klikksporing på onClear eller data-klikksporing-unntatt med en begrunnelse.`);
+        if (!clearDisabled && !tracks("onClear", new Set(["trackClick"]))) {
+          report(`<${tag}> requires click tracking on onClear or data-klikksporing-unntatt with a reason.`);
         }
         const hasChildren =
           ts.isJsxElement(node.parent) &&
           node.parent.children.some((child) => !ts.isJsxText(child) || child.text.trim().length > 0);
-        if (literal("variant") !== "simple" && !hasChildren && !tracks("onSearchClick", new Set(["sporKlikk"]))) {
-          report(`<${tag}> trenger klikksporing på onSearchClick eller data-klikksporing-unntatt med en begrunnelse.`);
+        if (literal("variant") !== "simple" && !hasChildren && !tracks("onSearchClick", new Set(["trackClick"]))) {
+          report(`<${tag}> requires click tracking on onSearchClick or data-klikksporing-unntatt with a reason.`);
         }
       }
       if (isAksel || isRouter || isNative) {
         const isOpening = openingControls.has(canonical) && isAksel;
         const handlers = isOpening ? ["onToggle", "onOpenChange"] : ["onClick", "onSelect"];
-        const allowed = new Set(isOpening ? ["sporÅpning"] : ["sporKlikk"]);
+        const allowed = new Set(isOpening ? ["createOpenTrackingHandler"] : ["trackClick"]);
         const trackedHandler = handlers.some((name) => tracks(name, allowed));
         const as = named("as")?.initializer;
         const routerAs =
@@ -138,14 +138,16 @@ export function checkSource(text, filename = "file.tsx") {
         const trackedSpread =
           supportsAttributes &&
           attrs.some(
-            (attr) => ts.isJsxSpreadAttribute(attr) && containsTracking(attr.expression, new Set(["klikksporing"])),
+            (attr) =>
+              ts.isJsxSpreadAttribute(attr) &&
+              containsTracking(attr.expression, new Set(["getClickTrackingAttributes"])),
           );
         const trackedAttributes =
           supportsAttributes &&
           literal("data-sporing-event") === "navigere" &&
           (named("data-sporing-event-lenketekst") || named("data-sporing-event-destinasjon"));
         if (!hasReason && !trackedHandler && !trackedSpread && !trackedAttributes) {
-          report(`<${tag}> trenger klikksporing eller data-klikksporing-unntatt med en begrunnelse.`);
+          report(`<${tag}> requires click tracking or data-klikksporing-unntatt with a reason.`);
         }
       }
     }

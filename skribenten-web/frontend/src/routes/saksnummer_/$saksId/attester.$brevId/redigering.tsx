@@ -42,8 +42,8 @@ import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOn
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
-import { klikksporing } from "~/utils/klikksporing";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 import { queryFold } from "~/utils/tanstackUtils";
 
@@ -135,7 +135,7 @@ const VedtakWrapper = () => {
             <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
               <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Gå til brevbehandler",
                   komponent: "attestering redigering",
                   destinasjon: "/saksnummer/:saksId/brevbehandler",
@@ -437,7 +437,7 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
           <ThreeSectionLayout
             bottom={
               <Button
-                {...klikksporing({
+                {...getClickTrackingAttributes({
                   lenketekst: "Fortsett",
                   komponent: "attestering redigering",
                   destinasjon: "/saksnummer/:saksId/attester/:brevId/forhandsvisning",

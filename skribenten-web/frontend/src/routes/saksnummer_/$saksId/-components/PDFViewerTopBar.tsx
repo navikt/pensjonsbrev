@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { VerticalDivider } from "~/components/Divider";
 import { SlettBrev } from "~/components/SlettBrev";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { Route } from "../route";
 
@@ -208,7 +208,7 @@ const BasicPDFViewerButton = (properties: {
 }) => {
   return (
     <Button
-      {...klikksporing({ lenketekst: properties.lenketekst, komponent: "PDF-visning" })}
+      {...getClickTrackingAttributes({ lenketekst: properties.lenketekst, komponent: "PDF-visning" })}
       css={properties.size !== undefined ? sizeStyles[properties.size] : { padding: 0, height: "fit-content" }}
       data-color="neutral"
       disabled={properties.disabled}

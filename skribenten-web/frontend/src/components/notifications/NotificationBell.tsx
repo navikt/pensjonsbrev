@@ -11,8 +11,8 @@ import {
   requestAnnouncementReplay,
   useIsAnnouncementAvailable,
 } from "~/components/featureAnnouncement/featureAnnouncementState";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatStringDate } from "~/utils/dateUtils";
-import { klikksporing } from "~/utils/klikksporing";
 
 import { listedUntil, PRODUCT_ANNOUNCEMENTS, type ProductAnnouncement } from "./productAnnouncements";
 
@@ -71,7 +71,7 @@ export function NotificationBell({ announcements = PRODUCT_ANNOUNCEMENTS }: { an
   return (
     <>
       <InternalHeader.Button
-        {...klikksporing({ lenketekst: "Nyheter", komponent: "toppmeny" })}
+        {...getClickTrackingAttributes({ lenketekst: "Nyheter", komponent: "toppmeny" })}
         aria-controls={open ? modalId : undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -191,7 +191,7 @@ const AnnouncementItem = ({
       <HStack align="center" css={{ marginTop: "var(--ax-space-8)" }} gap="space-12">
         {availableHere && (
           <Button
-            {...klikksporing({ lenketekst: "Se hvordan", komponent: "nyheter" })}
+            {...getClickTrackingAttributes({ lenketekst: "Se hvordan", komponent: "nyheter" })}
             aria-describedby={titleId}
             onClick={() => onShowMe(announcement)}
             size="small"
@@ -201,7 +201,7 @@ const AnnouncementItem = ({
           </Button>
         )}
         <Button
-          {...klikksporing({ lenketekst: "Les mer", komponent: "nyheter" })}
+          {...getClickTrackingAttributes({ lenketekst: "Les mer", komponent: "nyheter" })}
           aria-describedby={titleId}
           as="a"
           href={announcement.documentationUrl}

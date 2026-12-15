@@ -15,7 +15,7 @@ import {
 import { ApiError } from "~/components/ApiError";
 import { type SakContextDto } from "~/types/apiTypes";
 import { sakstypeText } from "~/types/nameMappings";
-import { klikksporing } from "~/utils/klikksporing";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { humanizeName } from "~/utils/stringUtils";
 
 import { MottakerContextProvider } from "./brevvelger/-components/endreMottaker/MottakerContext";
@@ -123,7 +123,7 @@ function Subheader({ sakContext }: { sakContext: SakContextDto }) {
             {datoDel} {personnummerDel}
             <Box asChild marginInline="space-4 space-8">
               <CopyButton
-                {...klikksporing({ lenketekst: "Kopier fødselsnummer", komponent: "saksinformasjon" })}
+                {...getClickTrackingAttributes({ lenketekst: "Kopier fødselsnummer", komponent: "saksinformasjon" })}
                 copyText={sak.pid}
                 data-color="accent"
                 size="small"
@@ -199,7 +199,7 @@ function Subheader({ sakContext }: { sakContext: SakContextDto }) {
             {sak.saksId}{" "}
             <Box asChild marginInline="space-8 space-0">
               <CopyButton
-                {...klikksporing({ lenketekst: "Kopier saksnummer", komponent: "saksinformasjon" })}
+                {...getClickTrackingAttributes({ lenketekst: "Kopier saksnummer", komponent: "saksinformasjon" })}
                 copyText={sak.saksId.toString()}
                 data-color="accent"
                 size="small"

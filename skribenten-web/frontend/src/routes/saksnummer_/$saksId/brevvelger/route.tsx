@@ -29,9 +29,9 @@ import { BrevSystem, type LetterMetadata } from "~/types/apiTypes";
 import { type BrevInfo } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
 import { erBrevKladdEllerUnderRedigering, erBrevKlar } from "~/utils/brevUtils";
+import { createOpenTrackingHandler, getClickTrackingAttributes, trackClick } from "~/utils/clickTracking";
 import { formatStringDate } from "~/utils/dateUtils";
 import { trackEvent } from "~/utils/innblikk";
-import { klikksporing, sporKlikk, sporÅpning } from "~/utils/klikksporing";
 import { getMaltype } from "~/utils/maltype";
 
 import { baseSearchSchema } from "../route";
@@ -217,7 +217,7 @@ function Brevmaler({
           label="Søk etter brevmal"
           onChange={(value) => setSearchTerm(value)}
           onClear={(event) => {
-            if (event.trigger === "Click") sporKlikk({ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" });
+            if (event.trigger === "Click") trackClick({ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" });
           }}
           placeholder="Søk"
           size="small"
@@ -229,7 +229,7 @@ function Brevmaler({
         <Chips size="small">
           {filters.map((filter) => (
             <Chips.Toggle
-              {...klikksporing({ lenketekst: filter, komponent: "brevvelger" })}
+              {...getClickTrackingAttributes({ lenketekst: filter, komponent: "brevvelger" })}
               data-color="accent"
               key={filter}
               onClick={() =>
@@ -272,7 +272,7 @@ function Brevmaler({
                   defaultOpen={type === "Favoritter"}
                   key={type}
                   onOpenChange={(open) => {
-                    sporÅpning({ lenketekst: type, komponent: "brevvelger" })(open);
+                    createOpenTrackingHandler({ lenketekst: type, komponent: "brevvelger" })(open);
                     handleOpenAccordionChange(type);
                   }}
                   open={searchTerm.length > 0 || selectedFilters.length > 0 ? true : openAccordions[type]}
@@ -349,7 +349,10 @@ const Kladder = (props: { alleBrevPåSaken: BrevInfo[]; brevmetadata: Record<str
 
   if (kladder.length > 0) {
     return (
-      <Accordion.Item defaultOpen onOpenChange={sporÅpning({ lenketekst: "Kladder", komponent: "brevvelger" })}>
+      <Accordion.Item
+        defaultOpen
+        onOpenChange={createOpenTrackingHandler({ lenketekst: "Kladder", komponent: "brevvelger" })}
+      >
         <Accordion.Header
           css={{
             flexDirection: "row-reverse",
@@ -417,7 +420,7 @@ const BrevmalButton = (props: {
 }) => {
   return (
     <Button
-      {...klikksporing({ lenketekst: props.lenketekst, komponent: "brevvelger" })}
+      {...getClickTrackingAttributes({ lenketekst: props.lenketekst, komponent: "brevvelger" })}
       aria-current={props.selected ? "page" : undefined}
       css={{
         color: "var(--ax-text-neutral)",

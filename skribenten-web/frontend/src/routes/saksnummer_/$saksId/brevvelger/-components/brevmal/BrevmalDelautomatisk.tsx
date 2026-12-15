@@ -12,8 +12,8 @@ import { Divider } from "~/components/Divider";
 import { useSendtBrev } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
 import { type LetterMetadata, type OrderExstreamLetterRequest, type SpraakKode } from "~/types/apiTypes";
 import { type Nullable } from "~/types/Nullable";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { trackEvent } from "~/utils/innblikk";
-import { klikksporing } from "~/utils/klikksporing";
 
 import { Route } from "../../route";
 import { useFooterSubmitForm } from "../BrevvelgerContext";
@@ -179,7 +179,7 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
       </Modal.Body>
       <Modal.Footer>
         <Button
-          {...klikksporing({ lenketekst: "Ja, bestill og send brevet", komponent: "bestill brev" })}
+          {...getClickTrackingAttributes({ lenketekst: "Ja, bestill og send brevet", komponent: "bestill brev" })}
           data-testid="send-delautomatisk-brev"
           onClick={props.onConfirm}
           size="small"
@@ -188,7 +188,7 @@ const BekreftBestillingModal = (props: { onConfirm: () => void; onClose: () => v
           Ja, bestill og send brevet
         </Button>
         <Button
-          {...klikksporing({ lenketekst: "Nei", komponent: "bestill brev" })}
+          {...getClickTrackingAttributes({ lenketekst: "Nei", komponent: "bestill brev" })}
           onClick={props.onClose}
           size="small"
           type="button"

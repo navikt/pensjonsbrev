@@ -30,8 +30,8 @@ import {
   P1_BREVKODE,
 } from "~/types/brev";
 import { LANGUAGE_CODE_TO_TEXT, SPRAAK_ENUM_TO_TEXT, SPRAAKKODE_TO_LANGUAGE_CODE } from "~/types/nameMappings";
+import { createOpenTrackingHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { getErrorMessage } from "~/utils/errorUtils";
-import { klikksporing, sporÅpning } from "~/utils/klikksporing";
 
 type VedleggFormData = {
   valgteVedlegg: AlltidValgbartVedleggBrevkode[];
@@ -160,7 +160,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         </BodyShort>
         {!props.erLaast && (
           <Button
-            {...klikksporing({ lenketekst: "Legg til vedlegg", komponent: "vedlegg" })}
+            {...getClickTrackingAttributes({ lenketekst: "Legg til vedlegg", komponent: "vedlegg" })}
             css={css`
               margin-left: auto;
             `}
@@ -179,7 +179,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
           {!props.erLaast && (
             <Box asChild borderRadius="4">
               <Button
-                {...klikksporing({ lenketekst: "Rediger P1", komponent: "vedlegg" })}
+                {...getClickTrackingAttributes({ lenketekst: "Rediger P1", komponent: "vedlegg" })}
                 data-testid="p1-edit-button"
                 icon={<PencilIcon />}
                 onClick={() => setIsP1ModalOpen(true)}
@@ -199,7 +199,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
               <BodyShort size="small">{getVedleggLabel(vedlegg)}</BodyShort>
               {!props.erLaast && (
                 <Button
-                  {...klikksporing({ lenketekst: "Fjern vedlegg", komponent: "vedlegg" })}
+                  {...getClickTrackingAttributes({ lenketekst: "Fjern vedlegg", komponent: "vedlegg" })}
                   icon={<TrashIcon title="Fjern vedlegg" />}
                   loading={fjernVedleggMutation.isPending && fjernVedleggMutation.variables?.kode === vedlegg.kode}
                   onClick={() => fjernVedleggMutation.mutate(vedlegg)}
@@ -241,7 +241,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         <Modal.Footer>
           <HStack gap="space-8" justify="space-between" width="100%">
             <Button
-              {...klikksporing({ lenketekst: "Avbryt", komponent: "legg til vedlegg" })}
+              {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "legg til vedlegg" })}
               onClick={handleCloseModal}
               size="small"
               variant="tertiary"
@@ -249,7 +249,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
               Avbryt
             </Button>
             <Button
-              {...klikksporing({ lenketekst: "Lagre", komponent: "legg til vedlegg" })}
+              {...getClickTrackingAttributes({ lenketekst: "Lagre", komponent: "legg til vedlegg" })}
               loading={leggTilVedleggMutation.isPending}
               onClick={handleLeggTil}
               size="small"
@@ -361,7 +361,7 @@ const VedleggModalInnhold = (props: VedleggModalInnholdProps) => {
       {ingenTilgjengelige && (
         <ReadMore
           header="Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?"
-          onOpenChange={sporÅpning({
+          onOpenChange={createOpenTrackingHandler({
             lenketekst: "Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?",
             komponent: "vedlegg",
           })}
