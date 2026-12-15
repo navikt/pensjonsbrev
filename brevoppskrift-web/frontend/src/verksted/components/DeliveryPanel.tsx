@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { workshopApi, workshopKeys } from "../api";
 import { capabilityState } from "../capabilities";
-import { type ArchiveReason, type DraftRecord, type DraftStatus, type Integrations } from "../types";
+import { type ArchiveReason, type DraftStatus, type Integrations } from "../types";
 import { ProblemMessage } from "./Problems";
 
 const CAPABILITIES: [keyof Integrations, string][] = [
@@ -43,9 +43,11 @@ export function DeliveryPanel({
   status,
   dirty,
   canEdit,
+  writing,
   blocking,
   integrations,
-  onRecord,
+  onSetStatus,
+  onArchive,
   onArchived,
 }: {
   draftId: string;
@@ -53,15 +55,18 @@ export function DeliveryPanel({
   status: DraftStatus;
   dirty: boolean;
   canEdit: boolean;
+  /** En annen skriving mot utkastet pågår (lagring, status, grunnlinje eller arkivering). */
+  writing: boolean;
   blocking: boolean;
   integrations: Integrations | undefined;
-  onRecord: (record: DraftRecord) => void;
+  /** Eies av utkastøkten; kvitterer revisjonen uten å overskrive lokale endringer. */
+  onSetStatus: (next: DraftStatus) => Promise<boolean>;
+  onArchive: (reason: ArchiveReason) => Promise<boolean>;
   onArchived: () => void;
 }) {
   const client = useQueryClient();
   const [reason, setReason] = useState<ArchiveReason>("DONE");
   const [confirmArchive, setConfirmArchive] = useState(false);
-  const [notice, setNotice] = useState<{ draftId: string; message: string }>();
   const context = useMemo(
     () => ({ draftId, revision, dirty, status, canEdit }),
     [draftId, revision, dirty, status, canEdit],
@@ -76,31 +81,14 @@ export function DeliveryPanel({
   const prEnabled = integrations ? capabilityState(integrations.pullRequests).enabled : false;
 
   const statusMutation = useMutation({
-    mutationFn: (input: { context: typeof context; next: DraftStatus }) =>
-      workshopApi.setStatus(input.context.draftId, input.context.revision, input.next),
-    onSuccess: (record, input) => {
-      if (activeContext.current === input.context) onRecord(record);
-      else if (activeContext.current?.draftId === input.context.draftId) {
-        setNotice({
-          draftId: input.context.draftId,
-          message: "Statusen ble endret for den lagrede versjonen. Lokale endringer er beholdt.",
-        });
-      }
-      void client.invalidateQueries({ queryKey: workshopKeys.drafts });
-    },
+    mutationFn: (input: { context: typeof context; next: DraftStatus }) => onSetStatus(input.next),
+    onSettled: () => void client.invalidateQueries({ queryKey: workshopKeys.drafts }),
   });
   const archive = useMutation({
-    mutationFn: (input: { context: typeof context; reason: ArchiveReason }) =>
-      workshopApi.archive(input.context.draftId, input.context.revision, input.reason),
-    onSuccess: (_, input) => {
+    mutationFn: (input: { context: typeof context; reason: ArchiveReason }) => onArchive(input.reason),
+    onSuccess: (applied, input) => {
       void client.invalidateQueries({ queryKey: workshopKeys.drafts });
-      if (activeContext.current === input.context) onArchived();
-      else if (activeContext.current?.draftId === input.context.draftId) {
-        setNotice({
-          draftId: input.context.draftId,
-          message: "Den lagrede versjonen er arkivert. Lokale endringer er beholdt i denne fanen.",
-        });
-      }
+      if (applied && activeContext.current?.draftId === input.context.draftId) onArchived();
     },
   });
   const pr = useQuery({
@@ -123,12 +111,11 @@ export function DeliveryPanel({
   const locked = dirty ? "Lagre endringene først." : undefined;
   const job = pr.data;
   const running = job?.status === "PENDING" || job?.status === "RUNNING";
-  const busy = statusMutation.isPending || archive.isPending || createPr.isPending;
+  const busy = writing || statusMutation.isPending || archive.isPending || createPr.isPending;
 
   return (
     <VStack gap="space-16">
       <IntegrationStatus integrations={integrations} />
-      {notice?.draftId === draftId ? <span role="status">{notice.message}</span> : null}
 
       <VStack gap="space-8">
         <HStack align="center" gap="space-8">
@@ -143,7 +130,6 @@ export function DeliveryPanel({
               disabled={dirty || busy || (status === "WORK" && blocking)}
               loading={statusMutation.isPending}
               onClick={() => {
-                setNotice(undefined);
                 statusMutation.mutate({ context, next: status === "READY" ? "WORK" : "READY" });
               }}
               size="small"
@@ -222,7 +208,6 @@ export function DeliveryPanel({
                 disabled={dirty || busy}
                 loading={archive.isPending}
                 onClick={() => {
-                  setNotice(undefined);
                   archive.mutate({ context, reason });
                 }}
                 size="small"

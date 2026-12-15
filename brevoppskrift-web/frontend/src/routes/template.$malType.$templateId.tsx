@@ -146,7 +146,7 @@ function TemplateExplorer() {
             {templateId}
           </Heading>
           <HStack flexBasis="0" flexGrow="1" gap="space-16" justify="end" wrap>
-            <StartDraftFromTemplate templateId={templateId} />
+            <StartDraftFromTemplate malType={malType} templateId={templateId} />
             <ExportTemplateButton documentation={documentation} language={language} templateId={templateId} />
           </HStack>
         </HStack>

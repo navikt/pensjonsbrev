@@ -1,4 +1,4 @@
-import { Box, Button, Checkbox, HStack, Select, Textarea, TextField, VStack } from "@navikt/ds-react";
+import { Box, Button, Checkbox, HStack, InlineMessage, Select, Textarea, TextField, VStack } from "@navikt/ds-react";
 
 import {
   allFields,
@@ -40,7 +40,8 @@ function FieldNode({
   onDelete: () => void;
   depth: number;
 }) {
-  const { canEditStructure: canEdit, typing } = useEditor();
+  const { canEditStructure: canEdit, typing, issues } = useEditor();
+  const fieldIssues = issues.filter((issue) => issue.fieldId === field.id);
   const references = allFields([field]).reduce((total, nested) => total + countFieldReferences(draft, nested.id), 0);
   const hasChildren = field.kind === "OBJECT" || field.kind === "LIST";
   return (
@@ -103,6 +104,11 @@ function FieldNode({
             </Button>
           ) : null}
         </HStack>
+        {fieldIssues.map((issue) => (
+          <InlineMessage key={issue.key} size="small" status={issue.severity === "error" ? "error" : "warning"}>
+            {issue.message}
+          </InlineMessage>
+        ))}
         {references > 0 ? (
           <span>
             Brukt {references} gang{references === 1 ? "" : "er"} i brev, scenarier eller vedlegg.

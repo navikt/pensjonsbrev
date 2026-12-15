@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type ApiProblem, toApiProblem, workshopApi } from "./api";
 import { createHistory, type History, pushHistory, redo, undo } from "./history";
-import { type Draft, type DraftRecord, type DraftStatus } from "./types";
+import { type ArchiveReason, type Draft, type DraftRecord, type DraftStatus } from "./types";
 
 export type SaveState =
   | { state: "idle" }
@@ -11,21 +11,29 @@ export type SaveState =
   | { state: "conflict"; currentRevision?: number }
   | { state: "error"; message: string; status?: number; unavailable: boolean };
 
+/** Serverskriving som endrer revisjonen. Bare én kan pågå om gangen. */
+export type WriteKind = "save" | "status" | "baseline" | "archive";
+
 export type Session = {
   history: History<Draft>;
   saved: Draft;
   revision: number;
   status: DraftStatus;
   save: SaveState;
+  pendingWrite?: WriteKind;
+  archived: boolean;
 };
 
 export type SessionAction =
   | { type: "edit"; next: Draft; key?: string }
   | { type: "undo" }
   | { type: "redo" }
+  | { type: "writeStarted"; kind: WriteKind }
+  | { type: "writeFailed" }
   | { type: "saveStarted" }
   | { type: "saveSucceeded"; record: DraftRecord; sent: Draft }
   | { type: "saveFailed"; problem: ApiProblem }
+  | { type: "archived" }
   | { type: "adoptRecord"; record: DraftRecord };
 
 export function createSession(record: DraftRecord): Session {
@@ -35,6 +43,7 @@ export function createSession(record: DraftRecord): Session {
     revision: record.revision,
     status: record.status,
     save: { state: "idle" },
+    archived: Boolean(record.archivedAt),
   };
 }
 
@@ -71,13 +80,26 @@ export function mergeServerStamps(local: Draft, server: Draft): Draft {
 export function sessionReducer(session: Session, action: SessionAction): Session {
   switch (action.type) {
     case "edit":
+      // Arkivering låser utkastet; en sen redigering skal ikke kunne bli et ulagret, uløselig utkast.
+      if (session.archived || session.pendingWrite === "archive") return session;
       return { ...session, history: pushHistory(session.history, action.next, action.key) };
     case "undo":
       return { ...session, history: undo(session.history) };
     case "redo":
       return { ...session, history: redo(session.history) };
+    case "writeStarted":
+      return { ...session, history: { ...session.history, lastKey: undefined }, pendingWrite: action.kind };
+    case "writeFailed":
+      return { ...session, pendingWrite: undefined };
+    case "archived":
+      return { ...session, pendingWrite: undefined, archived: true };
     case "saveStarted":
-      return { ...session, history: { ...session.history, lastKey: undefined }, save: { state: "saving" } };
+      return {
+        ...session,
+        history: { ...session.history, lastKey: undefined },
+        save: { state: "saving" },
+        pendingWrite: "save",
+      };
     case "saveSucceeded": {
       const { record, sent } = action;
       const mergeSaved = (draft: Draft) =>
@@ -88,6 +110,7 @@ export function sessionReducer(session: Session, action: SessionAction): Session
         status: record.status,
         saved: record.draft,
         save: { state: "idle" },
+        pendingWrite: undefined,
         history:
           Object.is(session.history.present, sent) && session.history.future.length === 0
             ? createHistory(record.draft)
@@ -102,6 +125,7 @@ export function sessionReducer(session: Session, action: SessionAction): Session
     case "saveFailed":
       return {
         ...session,
+        pendingWrite: undefined,
         save: action.problem.isConflict
           ? { state: "conflict", currentRevision: action.problem.currentRevision }
           : {
@@ -151,7 +175,7 @@ export function useDraftSession(initial: DraftRecord, draftId: string) {
   );
   const save = useCallback(async (): Promise<boolean> => {
     const current = ref.current;
-    if (identity.current !== draftId || current.save.state === "saving" || current.save.state === "conflict")
+    if (identity.current !== draftId || current.pendingWrite || current.archived || current.save.state === "conflict")
       return false;
     const sent = current.history.present;
     const id = ++sequence.current;
@@ -173,29 +197,56 @@ export function useDraftSession(initial: DraftRecord, draftId: string) {
     },
     [apply],
   );
-  const approveBaseline = useCallback(async (): Promise<boolean> => {
-    const current = ref.current;
-    if (
-      identity.current !== draftId ||
-      current.save.state === "saving" ||
-      current.save.state === "conflict" ||
-      isDirty(current)
-    )
-      return false;
-    const sent = current.history.present;
-    const id = ++sequence.current;
-    const record = await workshopApi.approveBaseline(draftId, current.revision);
-    if (
-      id !== sequence.current ||
-      identity.current !== draftId ||
-      record.id !== draftId ||
-      ref.current.revision !== current.revision
-    )
-      return false;
-    sequence.current++;
-    apply({ type: "saveSucceeded", record, sent });
-    return true;
-  }, [apply, draftId]);
+
+  /**
+   * Skriver mot den lagrede revisjonen. Svaret kvitterer for skrivingen (ny revisjon, status og
+   * serverstempler) uten å erstatte lokale endringer som er gjort mens forespørselen pågikk.
+   * Returnerer false når svaret ikke lenger gjelder (annet utkast, adoptert versjon) eller når
+   * skrivingen ikke kunne starte. Feil fra serveren kastes videre.
+   */
+  const writeSaved = useCallback(
+    async (kind: Exclude<WriteKind, "save">, call: (revision: number) => Promise<DraftRecord | undefined>) => {
+      const current = ref.current;
+      if (
+        identity.current !== draftId ||
+        current.pendingWrite ||
+        current.archived ||
+        current.save.state === "conflict" ||
+        isDirty(current)
+      )
+        return false;
+      const sent = current.history.present;
+      const id = ++sequence.current;
+      apply({ type: "writeStarted", kind });
+      let record: DraftRecord | undefined;
+      try {
+        record = await call(current.revision);
+      } catch (error) {
+        if (id === sequence.current) apply({ type: "writeFailed" });
+        throw error;
+      }
+      if (id !== sequence.current || identity.current !== draftId || (record && record.id !== draftId)) return false;
+      apply(record ? { type: "saveSucceeded", record, sent } : { type: "archived" });
+      return true;
+    },
+    [apply, draftId],
+  );
+  const approveBaseline = useCallback(
+    () => writeSaved("baseline", (revision) => workshopApi.approveBaseline(draftId, revision)),
+    [writeSaved, draftId],
+  );
+  const setStatus = useCallback(
+    (status: DraftStatus) => writeSaved("status", (revision) => workshopApi.setStatus(draftId, revision, status)),
+    [writeSaved, draftId],
+  );
+  const archive = useCallback(
+    (reason: ArchiveReason) =>
+      writeSaved("archive", async (revision) => {
+        await workshopApi.archive(draftId, revision, reason);
+        return undefined;
+      }),
+    [writeSaved, draftId],
+  );
 
   return {
     session,
@@ -207,5 +258,7 @@ export function useDraftSession(initial: DraftRecord, draftId: string) {
     redo: useCallback(() => apply({ type: "redo" }), [apply]),
     adoptRecord,
     approveBaseline,
+    setStatus,
+    archive,
   };
 }

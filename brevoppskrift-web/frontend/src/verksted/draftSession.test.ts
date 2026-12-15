@@ -207,7 +207,7 @@ describe("draft session", () => {
     expect(result.current.dirty).toBe(true);
   });
 
-  it.each(["adopt", "navigate", "save"] as const)("ignores pending approval after %s", async (action) => {
+  it.each(["adopt", "navigate"] as const)("ignores pending approval after %s", async (action) => {
     const pending = Promise.withResolvers<DraftRecord>();
     vi.spyOn(workshopApi, "approveBaseline").mockReturnValue(pending.promise);
     const initial = record();
@@ -221,19 +221,120 @@ describe("draft session", () => {
       id: action === "navigate" ? "00000000-0000-0000-0000-000000000002" : initial.id,
     };
     if (action === "navigate") rerender(next);
-    else if (action === "adopt") act(() => result.current.adoptRecord(next));
-    else {
-      vi.spyOn(workshopApi, "save").mockResolvedValue(next);
-      act(() => result.current.edit(() => next.draft));
-      await act(async () => {
-        expect(await result.current.save()).toBe(true);
-      });
-    }
+    else act(() => result.current.adoptRecord(next));
     await act(async () => {
       pending.resolve(record({ ...initial.draft, baseline: { kind: "APPROVED", draft: initial.draft } }, 2));
       expect(await outcome).toBe(false);
     });
     expect(result.current.draft).toEqual(next.draft);
     expect(result.current.session.revision).toBe(8);
+  });
+
+  it("refuses overlapping writes against the same revision", async () => {
+    const pending = Promise.withResolvers<DraftRecord>();
+    vi.spyOn(workshopApi, "approveBaseline").mockReturnValue(pending.promise);
+    const save = vi.spyOn(workshopApi, "save");
+    const status = vi.spyOn(workshopApi, "setStatus");
+    const initial = record();
+    const { result } = renderHook(() => useDraftSession(initial, initial.id));
+    let outcome!: Promise<boolean>;
+    act(() => {
+      outcome = result.current.approveBaseline();
+    });
+    act(() => result.current.edit((value) => ({ ...value, title: { NB: "Senere" } })));
+    await act(async () => {
+      expect(await result.current.save()).toBe(false);
+      expect(await result.current.setStatus("READY")).toBe(false);
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(status).not.toHaveBeenCalled();
+    await act(async () => {
+      pending.resolve(record({ ...initial.draft, baseline: { kind: "APPROVED", draft: initial.draft } }, 2));
+      expect(await outcome).toBe(true);
+    });
+    expect(result.current.session.revision).toBe(2);
+    expect(result.current.draft.title).toEqual({ NB: "Senere" });
+    expect(result.current.draft.baseline?.kind).toBe("APPROVED");
+  });
+
+  it("acknowledges a status write without discarding edits made while it was pending", async () => {
+    const pending = Promise.withResolvers<DraftRecord>();
+    const status = vi.spyOn(workshopApi, "setStatus").mockReturnValue(pending.promise);
+    const save = vi.spyOn(workshopApi, "save");
+    const initial = record();
+    const { result } = renderHook(() => useDraftSession(initial, initial.id));
+    let outcome!: Promise<boolean>;
+    act(() => {
+      outcome = result.current.setStatus("READY");
+    });
+    expect(status).toHaveBeenCalledExactlyOnceWith(initial.id, 1, "READY");
+    act(() => result.current.edit((value) => ({ ...value, title: { NB: "Senere" } })));
+    await act(async () => {
+      pending.resolve({ ...record(initial.draft, 2), status: "READY" });
+      expect(await outcome).toBe(true);
+    });
+    expect(result.current.draft.title).toEqual({ NB: "Senere" });
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.session).toMatchObject({ revision: 2, status: "READY" });
+    save.mockResolvedValueOnce(record(result.current.draft, 3));
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    expect(save).toHaveBeenCalledExactlyOnceWith(initial.id, 2, expect.objectContaining({ title: { NB: "Senere" } }));
+  });
+
+  it("rethrows a failed status write and allows a new write afterwards", async () => {
+    vi.spyOn(workshopApi, "setStatus").mockRejectedValueOnce(new ApiProblem({ message: "Logg inn", status: 401 }));
+    const initial = record();
+    const { result } = renderHook(() => useDraftSession(initial, initial.id));
+    await act(async () => {
+      await expect(result.current.setStatus("READY")).rejects.toMatchObject({ status: 401 });
+    });
+    expect(result.current.session.pendingWrite).toBeUndefined();
+    expect(result.current.session.revision).toBe(1);
+  });
+
+  it("locks the draft while archiving and marks it archived", async () => {
+    const pending = Promise.withResolvers<void>();
+    const archive = vi.spyOn(workshopApi, "archive").mockReturnValue(pending.promise);
+    const initial = record();
+    const { result } = renderHook(() => useDraftSession(initial, initial.id));
+    let outcome!: Promise<boolean>;
+    act(() => {
+      outcome = result.current.archive("DONE");
+    });
+    expect(archive).toHaveBeenCalledExactlyOnceWith(initial.id, 1, "DONE");
+    act(() => result.current.edit((value) => ({ ...value, title: { NB: "Sen endring" } })));
+    expect(result.current.dirty).toBe(false);
+    await act(async () => {
+      pending.resolve();
+      expect(await outcome).toBe(true);
+    });
+    expect(result.current.session.archived).toBe(true);
+    act(() => result.current.edit((value) => ({ ...value, title: { NB: "Etter arkivering" } })));
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("does not archive a dirty draft or report a late archive after navigating", async () => {
+    const pending = Promise.withResolvers<void>();
+    const archive = vi.spyOn(workshopApi, "archive").mockReturnValue(pending.promise);
+    const initial = record();
+    const { result, rerender } = renderHook((value) => useDraftSession(value, value.id), { initialProps: initial });
+    act(() => result.current.edit((value) => ({ ...value, title: { NB: "Ulagret" } })));
+    await act(async () => {
+      expect(await result.current.archive("DONE")).toBe(false);
+    });
+    expect(archive).not.toHaveBeenCalled();
+    act(() => result.current.undo());
+    let outcome!: Promise<boolean>;
+    act(() => {
+      outcome = result.current.archive("DONE");
+    });
+    rerender({ ...record(), id: "00000000-0000-0000-0000-000000000002" });
+    await act(async () => {
+      pending.resolve();
+      expect(await outcome).toBe(false);
+    });
+    expect(result.current.session.archived).toBe(false);
   });
 });

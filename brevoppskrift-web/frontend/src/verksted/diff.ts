@@ -111,7 +111,15 @@ function blockLabel(block: Block, language: string, fieldName: (id: string) => s
 }
 
 /** Diff fra grunnlinjen. Testverdier (scenarier), kommentarer og kildehash er ikke faglige endringer og tas ikke med. */
-export function diffDrafts(base: Draft, current: Draft): DraftDiff {
+/**
+ * `words: false` hopper over ordvis diff. Editoren trenger bare blokkmarkører mens brukeren skriver;
+ * gjennomgangspanelet ber om ordene.
+ */
+export function diffDrafts(
+  base: Draft,
+  current: Draft,
+  { words: withWords = true }: { words?: boolean } = {},
+): DraftDiff {
   const items: DiffItem[] = [];
   const blocks = new Map<string, BlockChange>();
   const languages = current.metadata.languages.length > 0 ? current.metadata.languages : base.metadata.languages;
@@ -166,14 +174,16 @@ export function diffDrafts(base: Draft, current: Draft): DraftDiff {
       before.branch !== now.branch ||
       basePositions.get(id) !== currentPositions.get(id);
     const baseSame = isEqual(ownContent(before.block), ownContent(now.block));
-    const words = languages
-      .map((language) => ({
-        language,
-        before: blockText(before.block, language, baseName),
-        after: blockText(now.block, language, currentName),
-      }))
-      .filter((w) => w.before !== w.after)
-      .map((w) => ({ language: w.language, parts: wordDiff(w.before, w.after) }));
+    const words = !withWords
+      ? undefined
+      : languages
+          .map((language) => ({
+            language,
+            before: blockText(before.block, language, baseName),
+            after: blockText(now.block, language, currentName),
+          }))
+          .filter((w) => w.before !== w.after)
+          .map((w) => ({ language: w.language, parts: wordDiff(w.before, w.after) }));
     if (!baseSame) {
       blocks.set(id, "changed");
       items.push({
@@ -206,10 +216,13 @@ export function diffDrafts(base: Draft, current: Draft): DraftDiff {
     }
   }
 
-  const titleWords = languages
+  const titleWords = (withWords ? languages : [])
     .filter((l) => (base.title[l] ?? "") !== (current.title[l] ?? ""))
     .map((language) => ({ language, parts: wordDiff(base.title[language] ?? "", current.title[language] ?? "") }));
-  if (titleWords.length > 0) {
+  if (
+    titleWords.length > 0 ||
+    (!withWords && languages.some((l) => (base.title[l] ?? "") !== (current.title[l] ?? "")))
+  ) {
     items.push({ key: "title", area: "Tittel", change: "changed", label: "Tittel", words: titleWords });
   }
 

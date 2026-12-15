@@ -178,4 +178,18 @@ describe("validateDraft", () => {
     expect(issues.some((issue) => issue.message.includes("samme ID"))).toBe(true);
     expect(issues.some((issue) => issue.blockId === "t")).toBe(true);
   });
+
+  it("reports an attachment binding at the field once the bound object no longer matches", () => {
+    const attachmentDraft = draft({ metadata: { ...draft().metadata, type: "VEDLEGG" }, fields: [field("amount")] });
+    const bound = (children: Field[]) =>
+      validateDraft({
+        ...base([paragraph("p")]),
+        fields: [{ ...field("data"), kind: "OBJECT", children }],
+        attachments: [{ id: "a", revision: 1, draft: attachmentDraft, fieldId: "data" }],
+      });
+    expect(bound([field("amount")])).toEqual([]);
+    const renamed = bound([{ ...field("amount"), name: "belop" }]).find((issue) => issue.fieldId === "data");
+    expect(renamed?.severity).toBe("error");
+    expect(bound([{ ...field("amount"), nullable: true }]).some((issue) => issue.fieldId === "data")).toBe(true);
+  });
 });
