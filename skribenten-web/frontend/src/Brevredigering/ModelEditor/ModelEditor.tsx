@@ -1,15 +1,13 @@
 import { VStack } from "@navikt/ds-react";
 import { partition } from "lodash";
 import { useMemo } from "react";
-import { useFormContext } from "react-hook-form";
 
 import { useModelSpecification } from "~/api/brev-queries";
-import { ApiError } from "~/components/ApiError";
 import { type FieldType, type LetterModelSpecification, type PropertyUsage } from "~/types/brevbakerTypes";
 
 import { EnumEditor } from "./components/EnumEditor";
 import { ScalarEditor } from "./components/ScalarEditor";
-import { type EditableField, isBooleanField, isEditableField } from "./components/utils";
+import { type EditableField, isEditableField } from "./components/utils";
 
 export const useModelSpecificationForm = (brevkode: string) => {
   const brevKodeSpecification = useModelSpecification(brevkode, (s) => s);
@@ -74,25 +72,6 @@ export const useEditableModelSpecification = (brevkode: string, propertyUsage?: 
 export const orderFieldsForEditing = (fields: [string, EditableField][]) => {
   const [enums, others] = partition(fields, ([, field]) => field.type === "enum");
   return [...enums, ...others];
-};
-
-/**
- * Brevvelgeren viser ingen saksbehandlervalg, men sender false som standardverdi for bryterne.
- */
-export const SaksbehandlerValgStandardverdier = (props: { brevkode: string }) => {
-  const { register } = useFormContext();
-  const { status, fields, error } = useEditableModelSpecification(props.brevkode);
-
-  if (status === "error") {
-    return <ApiError error={error} title="Feil oppstod ved henting av alternativer for brevmal" />;
-  }
-
-  for (const [field, fieldType] of fields) {
-    if (isBooleanField(fieldType)) {
-      register(`saksbehandlerValg.${field}`, { value: false });
-    }
-  }
-  return null;
 };
 
 export const SaksbehandlerValgModelEditor = (props: {

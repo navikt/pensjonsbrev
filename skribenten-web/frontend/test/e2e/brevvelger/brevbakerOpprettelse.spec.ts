@@ -2,29 +2,14 @@ import { expect, test } from "@playwright/test";
 
 import { setupSakStubs } from "~test/e2e/support/helpers";
 
-import modelSpecificationBrukertestBrevPensjon2025 from "../fixtures/modelSpecificationBrukertestBrevPensjon2025.json" with {
-  type: "json",
-};
-
 test.describe("Oppretter brevbakerbrev", () => {
   test.beforeEach(async ({ page }) => {
     await setupSakStubs(page);
   });
 
   test("viser ingen saksbehandlervalg ved opprettelse av brev", async ({ page }) => {
-    await page.route(
-      "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
-      (route) => {
-        return route.fulfill({ path: "test/e2e/fixtures/modelSpecification.json", contentType: "application/json" });
-      },
-    );
-
-    const modelSpecResponsePromise = page.waitForResponse(
-      (r) => r.url().includes("/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification") && r.status() === 200,
-    );
     await page.goto("/saksnummer/123456/brevvelger/mal/exstream/INFORMASJON_OM_SAKSBEHANDLINGSTID");
     await expect(page).toHaveURL(/\/mal\/brevbaker\/INFORMASJON_OM_SAKSBEHANDLINGSTID$/);
-    await modelSpecResponsePromise;
     await expect(page.locator("select[name=spraak]")).toBeVisible();
     await expect(page.getByLabel("Ytelse")).toHaveCount(0);
     await expect(page.getByLabel("Land")).toHaveCount(0);
@@ -33,31 +18,13 @@ test.describe("Oppretter brevbakerbrev", () => {
   });
 
   test("validering trigges", async ({ page }) => {
-    await page.route(
-      "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
-      (route) => {
-        return route.fulfill({ path: "test/e2e/fixtures/modelSpecification.json", contentType: "application/json" });
-      },
-    );
-
-    const modelSpecResponsePromise = page.waitForResponse(
-      (r) => r.url().includes("/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification") && r.status() === 200,
-    );
     await page.goto("/saksnummer/123456/brevvelger?templateId=INFORMASJON_OM_SAKSBEHANDLINGSTID");
-    await modelSpecResponsePromise;
     await page.getByRole("button", { name: "Fortsett" }).click();
     await expect(page.locator(".aksel-error-message")).toHaveCount(1);
     await expect(page.getByText("Du må velge avsenderenhet")).toBeVisible();
   });
 
   test("oppretter brev", async ({ page }) => {
-    await page.route(
-      "**/bff/skribenten-backend/brevmal/INFORMASJON_OM_SAKSBEHANDLINGSTID/modelSpecification",
-      (route) => {
-        return route.fulfill({ path: "test/e2e/fixtures/modelSpecification.json", contentType: "application/json" });
-      },
-    );
-
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
@@ -89,17 +56,7 @@ test.describe("Oppretter brevbakerbrev", () => {
     expect(page.url()).toContain("enhetsId");
   });
 
-  test("oppretter brev med standardverdi for avkrysningsvalg som ikke vises", async ({ page }) => {
-    await page.route(
-      "**/bff/skribenten-backend/brevmal/UT_ORIENTERING_OM_SAKSBEHANDLINGSTID/modelSpecification",
-      (route) => {
-        return route.fulfill({
-          path: "test/e2e/fixtures/modelSpecificationOrienteringOmSaksbehandlingstid.json",
-          contentType: "application/json",
-        });
-      },
-    );
-
+  test("oppretter brev uten standardverdi for avkrysningsvalg som ikke vises", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
@@ -124,9 +81,7 @@ test.describe("Oppretter brevbakerbrev", () => {
       spraak: "NB",
       avsenderEnhetsId: "4405",
       mottaker: null,
-      saksbehandlerValg: {
-        søknadOversendesTilUtlandet: false,
-      },
+      saksbehandlerValg: {},
       vedtaksId: null,
     });
 
@@ -135,13 +90,6 @@ test.describe("Oppretter brevbakerbrev", () => {
   });
 
   test("kan opprette brev som har tom saksbehandlerValg", async ({ page }) => {
-    await page.route(
-      "**/bff/skribenten-backend/brevmal/PE_BEKREFTELSE_PAA_FLYKTNINGSTATUS/modelSpecification",
-      (route) => {
-        return route.fulfill({ json: { types: {}, letterModelTypeName: null } });
-      },
-    );
-
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
         return route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" });
@@ -171,10 +119,6 @@ test.describe("Oppretter brevbakerbrev", () => {
   });
 
   test("oppretter brev uten å kreve tekstvalg i brevvelgeren", async ({ page }) => {
-    await page.route("**/bff/skribenten-backend/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification", (route) => {
-      return route.fulfill({ json: modelSpecificationBrukertestBrevPensjon2025 });
-    });
-
     await page.route("**/bff/skribenten-backend/sak/123456/brev", async (route) => {
       if (route.request().method() === "POST") {
         return route.fulfill({ path: "test/e2e/fixtures/brevResponseTestBrev.json", contentType: "application/json" });
@@ -182,11 +126,7 @@ test.describe("Oppretter brevbakerbrev", () => {
       return route.fallback();
     });
 
-    const modelSpecResponsePromise = page.waitForResponse(
-      (r) => r.url().includes("/brevmal/BRUKERTEST_BREV_PENSJON_2025/modelSpecification") && r.status() === 200,
-    );
     await page.goto("/saksnummer/123456/brevvelger/mal/brevbaker/BRUKERTEST_BREV_PENSJON_2025");
-    await modelSpecResponsePromise;
 
     await expect(page.getByRole("heading", { name: "Brevvelger" })).toBeVisible();
 
