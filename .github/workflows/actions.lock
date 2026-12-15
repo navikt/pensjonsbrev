@@ -36,6 +36,7 @@ workflows:
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'gradle/actions@v6.4.1'
+    '.github/workflows/deploy-brevoppskrift-backend.yaml': []
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
