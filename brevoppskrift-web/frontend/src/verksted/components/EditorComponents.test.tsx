@@ -64,7 +64,6 @@ function Harness({
         blockChanges: new Map(),
         commentCounts: new Map(),
         onComment: vi.fn(),
-        typing: vi.fn(),
         moveTargets: (id) => blockMoveTargets(value.outline, id),
         onRelocate: (id, target) =>
           update({
