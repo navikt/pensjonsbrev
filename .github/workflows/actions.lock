@@ -50,6 +50,8 @@ workflows:
     '.github/workflows/mergeMainToSandbox.yml':
         - 'actions/checkout@v7.0.1'
         - 'robotology/gh-action-nightly-merge@v1.5.2'
+    '.github/workflows/nais-validation.yml':
+        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
