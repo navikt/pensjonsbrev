@@ -23,6 +23,6 @@ jobs:
           team: pensjonsbrev
       - name: Generate SBOM, attest and sign image
         id: attest-sign
-        uses: nais/attest-sign@7e00e8439c266ec6d28b7f429d607e35e20acf6f # v2.1.7
+        uses: nais/attest-sign@bd2c77d4b9823efbb63458e643ea4d5acab15734 # v2.1.9
         with:
           image_ref: ${{ inputs.image }}
