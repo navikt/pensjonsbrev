@@ -184,8 +184,7 @@ Du legger til signaturen din ved å klikke på underskrift i venstremenyen, og s
 Lukk brevet i Skribenten. Saksbehandler kan da åpne brevet igjen og fortsette å redigere.
 
 
-[[hurtigtaster]] == Hurtigtaster
-
+[[hurtigtaster]]
 == Hurtigtaster
 
 |===
