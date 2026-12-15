@@ -47,6 +47,9 @@ workflows:
     '.github/workflows/label-pr.yml':
         - 'actions/github-script@v9.0.0'
         - 'actions/labeler@v7.0.0'
+    '.github/workflows/mergeMainToSandbox.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'robotology/gh-action-nightly-merge@v1.5.2'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -137,6 +140,11 @@ dependencies:
         commit: 'sha1-fb8692f65df9c904e2cdac5d395630ac876abdcf'
         owner_id: 29488289
         repo_id: 1048418871
+    'robotology/gh-action-nightly-merge@v1.5.2':
+        ref: 'v1.5.2'
+        commit: 'sha1-81570ba03dd370f582bd3f52d47672d29191829f'
+        owner_id: 1587191
+        repo_id: 206350291
     'scalablecapital/action-surefire-report@v2.0.5':
         ref: 'v2.0.5'
         commit: 'sha1-4004a71652495d6ed111f5b717c2cf9aa0f37627'
