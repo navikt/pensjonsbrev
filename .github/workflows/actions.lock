@@ -28,6 +28,8 @@ workflows:
         - 'advanced-security/filter-sarif@v1.1'
         - 'github/codeql-action@v4.39.5'
         - 'gradle/actions@v6.4.1'
+    '.github/workflows/deleteAndCreateSandbox.yml':
+        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
