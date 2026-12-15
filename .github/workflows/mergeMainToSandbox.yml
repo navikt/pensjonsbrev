@@ -19,6 +19,10 @@ on:
       - "settings-gradle.lockfile"
       - "gradle/published/**"
       - "resources/**"
+      - ".github/workflows/.build-backend.yaml"
+      - ".github/workflows/brevbaker.yml"
+      - "gradle/wrapper/gradle-wrapper.jar"
+      - "gradle/wrapper/gradle-wrapper.properties"
 
 concurrency:
   group: sandbox-build-and-deploy
