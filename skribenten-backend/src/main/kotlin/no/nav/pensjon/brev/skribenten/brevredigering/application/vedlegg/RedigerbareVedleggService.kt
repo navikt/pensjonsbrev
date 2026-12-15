@@ -17,34 +17,17 @@ class RedigerbareVedleggService(
     private val brevdataService: BrevdataService,
 ) {
 
-    suspend fun hentTitler(brev: BrevredigeringEntity, mergeMotMal: Boolean): List<RedigerbartVedleggInfo>? {
+    suspend fun hentTitler(brev: BrevredigeringEntity): List<RedigerbartVedleggInfo>? {
         if (!brevmalService.harRedigerbareVedlegg(brev.brevkode)) {
             return emptyList()
         }
 
-        val pesysdata = brevdataService.hentBrevdata(brev)
-        val kanIkkeFlettes = if (mergeMotMal) {
-            val rendredeVedlegg = brevmalService.renderRedigerteVedlegg(brev, pesysdata)
-            if (!Features.kunFlettVedUendretMal.isEnabled()) {
-                brev.mergeRendredeVedlegg(rendredeVedlegg)
-                emptySet()
-            } else {
-                val endredeMaler = rendredeVedlegg
-                    .filter { (vedleggId, rendret) -> !brev.harUendretVedleggmal(vedleggId, rendret.stableHashCode) }
-                    .keys
-                brev.mergeRendredeVedleggMedUendretHash(rendredeVedlegg)
-                endredeMaler
-            }
-        } else {
-            emptySet()
-        }
-
-        return brevmalService.hentRedigerbareVedleggTitler(brev, pesysdata)?.vedlegg
+        return brevmalService.hentRedigerbareVedleggTitler(brev, brevdataService.hentBrevdata(brev))?.vedlegg
             ?.map { vedlegg ->
                 RedigerbartVedleggInfo(
                     vedleggId = vedlegg.id,
                     tittel = brev.hentRedigertVedlegg(vedlegg.id)?.tittel ?: vedlegg.tittel,
-                    kanFletteEndringer = vedlegg.id !in kanIkkeFlettes,
+                    kanFletteEndringer = true
                 )
             }
     }
