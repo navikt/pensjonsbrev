@@ -52,6 +52,17 @@ workflows:
         - 'robotology/gh-action-nightly-merge@v1.5.2'
     '.github/workflows/nais-validation.yml':
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/pdfbygger.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/setup-java@v6.3.0'
+        - 'actions/setup-node@v7.2.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'docker/login-action@v4.8.0'
+        - 'dorny/paths-filter@v4.0.3'
+        - 'gradle/actions@v6.4.1'
+        - 'nais/login@v0'
+        - 'scalablecapital/action-surefire-report@v2.0.5'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -115,6 +126,21 @@ dependencies:
         commit: 'sha1-2da736ff05ef065cb2894ac6892e47b5eac2c3c0'
         owner_id: 71494179
         repo_id: 517930493
+    'docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121':
+        ref: 'v4.1.0'
+        commit: 'sha1-4907a6ddec9925e35a0a9e82d7399ccc52663121'
+        owner_id: 5429470
+        repo_id: 287743349
+    'docker/login-action@v4.8.0':
+        ref: 'v4.8.0'
+        commit: 'sha1-8aa5831fb8d48d8f76594c7ddde61ae58019f550'
+        owner_id: 5429470
+        repo_id: 287743349
+    'docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd':
+        ref: 'v4.0.0'
+        commit: 'sha1-4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd'
+        owner_id: 5429470
+        repo_id: 288485773
     'dorny/paths-filter@v4.0.3':
         ref: 'v4.0.3'
         commit: 'sha1-ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d'
@@ -125,6 +151,11 @@ dependencies:
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
+    'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093':
+        ref: 'v3.0.0'
+        commit: 'sha1-7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'
+        owner_id: 71461757
+        repo_id: 407242578
     'gradle/actions@v6.4.1':
         ref: 'v6.4.1'
         commit: 'sha1-8da46b539cd8fe6ab27ca75128919a18d757604c'
@@ -137,6 +168,15 @@ dependencies:
         repo_id: 166402203
         uses:
             - 'nais/setup@fb8692f65df9c904e2cdac5d395630ac876abdcf'
+    'nais/login@v0':
+        ref: 'v0'
+        commit: 'sha1-40b72a35a18ddf2ad74b632461139ab838cc2a2f'
+        owner_id: 29488289
+        repo_id: 591230608
+        uses:
+            - 'docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121'
+            - 'docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd'
+            - 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'
     'nais/setup@fb8692f65df9c904e2cdac5d395630ac876abdcf':
         ref: 'v1.0.3'
         commit: 'sha1-fb8692f65df9c904e2cdac5d395630ac876abdcf'

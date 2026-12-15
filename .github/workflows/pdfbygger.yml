@@ -72,22 +72,22 @@ jobs:
       packages: "write"
       id-token: "write"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Download jar
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8.0.2
         with:
           name: pdf-bygger-jar
           path: brevbaker/pdf-bygger/build/install/pdf-bygger/lib
       - name: Docker login
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: "https://ghcr.io"
           username: ${{ github.repository }}
           password: ${{ github.token }}
       - name: Login to Google Artifact Registry (Chainguard-baseimage)
-        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f # v0
+        uses: nais/login@v0
         with:
           team: pensjonsbrev
       - name: "Build Docker image"
@@ -119,10 +119,10 @@ jobs:
     outputs:
       brevmal-design: ${{ steps.changes.outputs['brevmal-design'] }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+      - uses: dorny/paths-filter@v4.0.3
         id: changes
         with:
           filters: |
@@ -141,13 +141,13 @@ jobs:
       pull-requests: write
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1
         with:
           cache-encryption-key: ${{ secrets.GRADLEKEY }}
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@v6.3.0
         with:
           "distribution": ${{ env.JavaDistribution }}
           "java-version": ${{ env.JavaVersion }}
@@ -170,7 +170,7 @@ jobs:
           report_paths: "**/build/test-results/integrationTest/TEST-*.xml"
       - name: Upload images
         if: ${{ needs.changes.outputs.brevmal-design == 'true' || (github.ref == 'refs/heads/main' && github.event_name == 'push') }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: visuals
           path: brevbaker/pdf-bygger/build/test_visual/
@@ -186,13 +186,13 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Download visuals
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8.0.2
         with:
           name: visuals
           path: brevbaker/pdf-bygger/build/test_visual/
@@ -204,7 +204,7 @@ jobs:
         run: |
           mkdir -p brevbaker/pdf-bygger/build/test_visual/png/actual
           find brevbaker/pdf-bygger/build/test_visual/pdf -name '*.pdf' | xargs -P $(nproc) -I{} sh -c 'pdftocairo -png -r 230 "$1" brevbaker/pdf-bygger/build/test_visual/png/actual/$(basename "$1" .pdf)' _ {}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@v7.2.0
         if: ${{ github.event_name == 'pull_request' }}
         with:
           node-version-file: ".tool-versions"
@@ -212,7 +212,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         run: npm install --no-save reg-suit reg-publish-gcs-plugin reg-notify-github-with-api-plugin reg-simple-keygen-plugin
       - name: Authenticate to Google Cloud
-        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f # v0
+        uses: nais/login@v0
         with:
           team: pensjonsbrev
       - name: Run reg-suit
@@ -259,7 +259,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/pr
