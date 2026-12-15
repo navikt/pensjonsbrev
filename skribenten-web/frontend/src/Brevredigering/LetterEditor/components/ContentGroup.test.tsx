@@ -140,9 +140,12 @@ function placeCaret(element: HTMLElement, edge: "start" | "end") {
   const range = document.createRange();
   range.setStart(textNode, edge === "start" ? 0 : (textNode.textContent?.length ?? 0));
   range.collapse(true);
-  const selection = globalThis.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
+  act(() => {
+    const selection = globalThis.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    document.dispatchEvent(new Event("selectionchange"));
+  });
 }
 
 describe("updateContent", () => {
@@ -337,7 +340,7 @@ describe("onClickHandler", () => {
     const middle = screen.getByText("middle literal");
 
     await user.tripleClick(middle);
-    document.dispatchEvent(new Event("selectionchange"));
+    fireEvent(document, new Event("selectionchange"));
 
     expect(globalThis.getSelection()?.toString()).toBe("middle literal");
     expect(middle.isContentEditable).toBe(true);
@@ -522,18 +525,18 @@ describe("single-root surface interactions", () => {
     const range = document.createRange();
     range.setStart(first.firstChild!, 3);
     range.setEnd(second.firstChild!, 4);
-    const selection = globalThis.getSelection()!;
-    selection.removeAllRanges();
-    selection.addRange(range);
-
     const beforeInput = new InputEvent("beforeinput", {
       bubbles: true,
       cancelable: true,
       inputType: "insertText",
       data: "X",
     });
-    const allowed = first.dispatchEvent(beforeInput);
-    expect(allowed).toBe(false);
+    act(() => {
+      const selection = globalThis.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      expect(first.dispatchEvent(beforeInput)).toBe(false);
+    });
 
     const updated = setEditorState.mock.lastCall?.[0](state);
     expect(updated?.redigertBrev.blocks[0].content).toHaveLength(2);
