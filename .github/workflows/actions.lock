@@ -19,6 +19,7 @@ workflows:
         - 'actions/setup-java@v6.3.0'
         - 'gradle/actions@v6.4.1'
         - 'scalablecapital/action-surefire-report@v2.0.5'
+    '.github/workflows/buildSandbox.yml': []
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
