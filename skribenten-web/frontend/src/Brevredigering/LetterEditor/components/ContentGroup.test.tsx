@@ -544,11 +544,13 @@ describe("single-root surface interactions", () => {
     const singleCharState = letter(paragraph([literal({ id: 1, text: "x" })]));
     const { user } = setupComplex(singleCharState);
     const span = screen.getByText("x");
+    const textNode = span.firstChild;
     await user.click(span);
     placeCaret(span, "end");
     await user.keyboard("{Backspace}");
 
     expect(span.isConnected).toBe(true);
+    expect(span.firstChild).toBe(textNode);
     expect(span.textContent).toBe("\u200B");
     expect(setEditorState.mock.lastCall?.[0](singleCharState)).toEqual(
       Actions.updateContentText(singleCharState, { blockIndex: 0, contentIndex: 0 }, "", 0),
