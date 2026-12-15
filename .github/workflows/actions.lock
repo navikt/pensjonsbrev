@@ -20,12 +20,19 @@ workflows:
         - 'gradle/actions@v6.4.1'
         - 'scalablecapital/action-surefire-report@v2.0.5'
     '.github/workflows/buildSandbox.yml': []
+    '.github/workflows/cleanup.yml':
+        - 'actions/delete-package-versions@v5.0.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/delete-package-versions@v5.0.0':
+        ref: 'v5.0.0'
+        commit: 'sha1-e5bc658cc4c965c472efe991f8beea3981499c55'
+        owner_id: 44036562
+        repo_id: 237012274
     'actions/deploy-pages@v5.0.1':
         ref: 'v5.0.1'
         commit: 'sha1-368f82528645a54fb793d4d04e342629a3f51346'
