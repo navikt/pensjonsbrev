@@ -11,6 +11,11 @@ workflows:
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/setup-node@v7.2.0'
         - 'actions/upload-pages-artifact@v5.0.0'
+    '.github/workflows/brevbaker.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'gradle/actions@v6.4.1'
+        - 'scalablecapital/action-surefire-report@v2.0.5'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -22,6 +27,11 @@ dependencies:
         commit: 'sha1-368f82528645a54fb793d4d04e342629a3f51346'
         owner_id: 44036562
         repo_id: 438112499
+    'actions/setup-java@v6.3.0':
+        ref: 'v6.3.0'
+        commit: 'sha1-d1374f8ac74474200d16ef8ecee22c7ae7a51880'
+        owner_id: 44036562
+        repo_id: 196057608
     'actions/setup-node@v7.2.0':
         ref: 'v7.2.0'
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
@@ -39,6 +49,11 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
+    'gradle/actions@v6.4.1':
+        ref: 'v6.4.1'
+        commit: 'sha1-8da46b539cd8fe6ab27ca75128919a18d757604c'
+        owner_id: 124156
+        repo_id: 743626948
     'nais/deploy@v3':
         ref: 'v3'
         commit: 'sha1-427e29c94d911626a023a76f402f6dcae1f840b7'
@@ -51,3 +66,8 @@ dependencies:
         commit: 'sha1-fb8692f65df9c904e2cdac5d395630ac876abdcf'
         owner_id: 29488289
         repo_id: 1048418871
+    'scalablecapital/action-surefire-report@v2.0.5':
+        ref: 'v2.0.5'
+        commit: 'sha1-4004a71652495d6ed111f5b717c2cf9aa0f37627'
+        owner_id: 268396913
+        repo_id: 1230897896
