@@ -1,0 +1,69 @@
+name: 'Delete and create new Sandbox-branch'
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+      timezone: "Europe/Oslo"
+  workflow_dispatch:
+
+concurrency:
+  group: sandbox-build-and-deploy
+  queue: max
+
+jobs:
+  createNewSandbox:
+    permissions:
+      contents: "write"
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require workflow to run from main
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Run this workflow from the main branch."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Recreate sandbox branch from main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sandbox
+          printf " # This \"dummy\" file belongs to the \"sandbox\" git branch. \n\nDo not move or delete this file! It is here to detect whether changes \nhave been included from the \"sandbox\" git branch or not.\n\nThis is to prevent changes from the sandbox branch to end up\nin the main branch." > .github/SANDBOX.md
+          git add .github/SANDBOX.md
+          git commit -m "Created SANDBOX.md"
+          git push --force origin sandbox
+
+  notifySandboxReset:
+    name: "Varsle om tilbakestilt sandbox"
+    needs: createNewSandbox
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send Slack-varsel
+        shell: bash
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SANDBOX_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg url "$RUN_URL" \
+            '{text: "Sandbox er tilbakestilt til main. Endringer som fortsatt skal testes, må merges inn på nytt.\n<\($url)|Se kjøringen>"}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
+
+  call-buildAndDeploySandbox:
+    needs: createNewSandbox
+    permissions:
+      contents: "read"
+      checks: "write"
+      id-token: "write"
+      packages: "write"
+      statuses: "write"
+      pull-requests: "write"
+    secrets: inherit
+    uses: ./.github/workflows/brevbaker.yml
+    with:
+      branch: sandbox

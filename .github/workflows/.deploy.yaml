@@ -3,6 +3,10 @@ name: .deploy.yaml
 on:
   workflow_call:
     inputs:
+      branch:
+        description: 'Branch to check out'
+        required: false
+        type: string
       image:
         description: 'Image to deploy'
         required: true
@@ -28,11 +32,12 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     if: ${{
-      (inputs.cluster == 'dev-gcp' && (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' )  || github.event_name == 'workflow_dispatch')) ||
-      (inputs.cluster == 'prod-gcp' && (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))) }}
+      (inputs.cluster == 'dev-gcp' && (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/sandbox' && inputs.branch == 'sandbox') || github.event_name == 'workflow_dispatch')) ||
+      (inputs.cluster == 'prod-gcp' && ((inputs.branch || github.ref) == 'main' || (inputs.branch || github.ref) == 'refs/heads/main') && (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.branch || github.ref }}
           persist-credentials: false
       - name: Deploy to ${{ inputs.cluster }}
         uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
