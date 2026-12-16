@@ -2,19 +2,24 @@ package no.nav.pensjon.brev.skribenten.brevredigering.domain
 
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
+import org.assertj.core.api.Assertions.assertThat
 
 fun VersjonertBrev.asV1(): Edit.Letter = (this as VersjonertBrev.V1).brev
 
 fun VersjonertBrev.asV2(): EditV2.Letter = (this as VersjonertBrev.V2).brev
 
-fun VersjonertBrev.blocks(): List<Any> = when (this) {
-    is VersjonertBrev.V1 -> brev.blocks
-    is VersjonertBrev.V2 -> brev.blocks
+fun assertSammeBlokker(actual: VersjonertBrev, expected: VersjonertBrev) {
+    when (actual) {
+        is VersjonertBrev.V1 -> assertThat(actual.brev.blocks).isEqualTo(expected.asV1().blocks)
+        is VersjonertBrev.V2 -> assertThat(actual.brev.blocks).isEqualTo(expected.asV2().blocks)
+    }
 }
 
-fun VersjonertBrev.title(): Any = when (this) {
-    is VersjonertBrev.V1 -> brev.title
-    is VersjonertBrev.V2 -> brev.title
+fun assertSammeTittel(actual: VersjonertBrev, expected: VersjonertBrev) {
+    when (actual) {
+        is VersjonertBrev.V1 -> assertThat(actual.brev.title).isEqualTo(expected.asV1().title)
+        is VersjonertBrev.V2 -> assertThat(actual.brev.title).isEqualTo(expected.asV2().title)
+    }
 }
 
 fun VersjonertBrev.gjelderNavn(): String = when (this) {
