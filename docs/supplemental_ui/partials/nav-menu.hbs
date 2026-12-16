@@ -9,9 +9,9 @@
       </svg>
     </button>
     {{#with @root.page.componentVersion}}
-    <h3 class="title"><a href="{{{relativize ./url}}}">{{./title}}</a></h3>
+    <h3 class="title"><a href="{{{relativize ./url}}}"{{#if (eq ./url @root.page.url)}} aria-current="page"{{/if}}>{{./title}}</a></h3>
     {{/with}}
-{{> nav-tree navigation=this}}
+{{> nav-tree navigation=(sidebar-navigation this @root.site.homeUrl)}}
   </nav>
 </div>
 {{/with}}
