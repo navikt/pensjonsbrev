@@ -52,7 +52,7 @@ object InntektOgAldersovergangNesteArRedigerbar : RedigerbarTemplate<InntektOgAl
         outline {
             includePhrase(InntektOgAldersovergangNesteAr.Outline(pesysData.data))
         }
-        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING), pesysData.data.pe)
+        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING_PGA_INNTEKT), pesysData.data.pe)
         includeAttachment(vedleggDineRettigheterOgPlikterUfoere, pesysData.data.orienteringOmRettigheterUfoere)
     }
 }

@@ -41,7 +41,7 @@ object InntektOgAldersovergangNesteArAuto : AutobrevTemplate<InntektOgAldersover
         outline {
             includePhrase(InntektOgAldersovergangNesteAr.Outline(data))
         }
-        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING), data.pe)
+        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING_PGA_INNTEKT), data.pe)
         includeAttachment(vedleggDineRettigheterOgPlikterUfoere, data.orienteringOmRettigheterUfoere)
     }
 }

@@ -41,7 +41,7 @@ object OktBunnfradragNesteArAuto : AutobrevTemplate<OktBunnfradragNesteArAutoDto
         outline {
             includePhrase(OktBunnfradragNesteAr.Outline(data))
         }
-        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING), data.pe)
+        includeAttachment(vedleggOpplysningerBruktIBeregningUTLegacy(OpplysningerBruktIBeregningUTProfil.ENDRING_PGA_INNTEKT), data.pe)
         includeAttachment(vedleggDineRettigheterOgPlikterUfoere, data.orienteringOmRettigheterUfoere)
 
     }
