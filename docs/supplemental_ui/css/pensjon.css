@@ -29,6 +29,10 @@ html {
     font-size: 1rem;
 }
 
+.doc p:not(table.tableblock *) {
+    hyphens: none;
+}
+
 .doc .sect2 + .sect2 > h3,
 .doc .sect3 + .sect3 > h4 {
     margin-block-start: 1.75rem;
