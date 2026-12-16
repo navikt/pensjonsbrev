@@ -81,7 +81,6 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
             val beregningsresultattilrevurderingtotalnetto = pe.vedtaksdata_beregningsdata_beregningsresultattilrevurderingtotalnetto()//OK
 
             val bunnfradrag = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag()//OK
-            val bunnfradragFaktisk = pe.ut_bunnfradrag_faktisk()//OK neste år
             val reduksjonsprosent = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_kompensasjonsgrad()//OK
 
             val yrkesskadebest = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_ytelsesgrunnlag_beregningsgrunnlagyrkesskadebest()//OK
@@ -926,8 +925,8 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
                         )
                     }
                     text(
-                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
+                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt er " + bunnfradrag.format() + ". " },
+                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt er " + bunnfradrag.format() + ". " },
                     )
                 }
                 showIf(pesysData.fribelopsperioder.isNotEmpty()) {

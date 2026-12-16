@@ -98,13 +98,6 @@ fun Expression<PEgruppe10>.ut_barnet_barna_serkull(): Expression<String> {
     )
 }
 
-fun Expression<PEgruppe10>.ut_bunnfradrag_faktisk() =
-    ifElse(not (localDateNow.year.equalTo(this.vedtaksdata_virkningfom().year) and this.vedtaksdata_virkningfom().month.equalTo(Month.DECEMBER))
-            or vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradragnestear().equalTo(0),
-        vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag(),
-        vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradragnestear()
-    )
-
 //IF FF_GetArrayElement_Date(PE_Vedtaksdata_VilkarsVedtakList_VilkarsVedtak_BeregningsVilkar_Virkningstidpunkt) >= DateValue("01/01/2016") THEN
 //   isGrater = true
 //ENDIF

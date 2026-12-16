@@ -822,8 +822,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                             )
                         }
                         text(
-                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
-                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
+                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt er " + beregning.bunnfradrag.format() + ". " },
+                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt er " + beregning.bunnfradrag.format() + ". " },
                         )
                     }
                     showIf(fribelopsperioder.isNotEmpty()) {

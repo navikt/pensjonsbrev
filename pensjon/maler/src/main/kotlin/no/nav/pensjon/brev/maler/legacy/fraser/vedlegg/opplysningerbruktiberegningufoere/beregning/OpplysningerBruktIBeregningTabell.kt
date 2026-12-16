@@ -158,8 +158,8 @@ data class OpplysningerBruktIBeregningTabell(
                         }
                         cell {
                             text(
-                                bokmal { + pe.ut_bunnfradrag_faktisk().format(false) + " kr" },
-                                nynorsk { + pe.ut_bunnfradrag_faktisk().format(false) + " kr" },
+                                bokmal { + pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag().format(false) + " kr" },
+                                nynorsk { + pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag().format(false) + " kr" },
                             )
                         }
 

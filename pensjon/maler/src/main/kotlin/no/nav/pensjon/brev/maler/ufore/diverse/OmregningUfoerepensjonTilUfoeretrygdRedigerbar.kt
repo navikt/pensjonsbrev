@@ -872,7 +872,7 @@ object OmregningUfoerepensjonTilUfoeretrygdRedigerbar : RedigerbarTemplate<Omreg
                     }
 
                     //[TBU2510]
-                    paragraph { text(bokmal { +"Blir uføretrygden din redusert på grunn av inntekt, beholder du likevel uføregraden på " + pe.vedtaksdata_beregningsdata_beregningufore_uforetrygdberegning_uforegrad().format() + " prosent. Du får utbetalt hele uføretrygden igjen dersom du tjener mindre enn " + pe.ut_bunnfradrag_faktisk().format() + "." }) }
+                    paragraph { text(bokmal { +"Blir uføretrygden din redusert på grunn av inntekt, beholder du likevel uføregraden på " + pe.vedtaksdata_beregningsdata_beregningufore_uforetrygdberegning_uforegrad().format() + " prosent. Du får utbetalt hele uføretrygden igjen dersom du tjener mindre enn " + pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag().format() + "." }) }
 
                     //[TBU1133_konvertering]
                     paragraph(uniqueness = "inntekt_avkorting") {
