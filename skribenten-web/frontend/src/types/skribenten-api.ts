@@ -2937,7 +2937,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiV2OppdaterBrevRequest"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3032,7 +3036,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EditV2Letter"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3125,7 +3133,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiValgteVedleggRequest"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3314,7 +3326,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EditV2Letter"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3435,7 +3451,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiV2RedigertVedleggRequest"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3687,7 +3707,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiV2OppdaterAttesteringRequest"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3782,7 +3806,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EditV2Letter"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -3954,7 +3982,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ApiV2RedigertVedleggRequest"];
+                };
+            };
             responses: {
                 200: {
                     headers: {
@@ -6091,6 +6123,13 @@ export interface components {
             };
             valgteVedlegg?: components["schemas"]["AlltidValgbartVedleggBrevkode"][] | null;
         };
+        /** ApiV2OppdaterBrevRequest */
+        ApiV2OppdaterBrevRequest: {
+            redigertBrev: components["schemas"]["EditV2Letter"];
+            saksbehandlerValg: {
+                [key: string]: components["schemas"]["SaksbehandlervalgVerdi"];
+            };
+        };
         /**
          * ContentIndexV2Type
          * @enum {string}
@@ -6214,21 +6253,45 @@ export interface components {
              */
             type: "SPLIT";
         };
-        /** UnifiedDiffV2DeletedTextSegment */
-        UnifiedDiffV2DeletedTextSegment: {
+        /**
+         * UnifiedDiffV2TextSegmentType
+         * @enum {string}
+         */
+        UnifiedDiffV2TextSegmentType: "UNCHANGED" | "INSERTED" | "DELETED";
+        /** UnifiedDiffV2TextSegmentDeleted */
+        UnifiedDiffV2TextSegmentDeleted: {
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "DELETED";
+        };
+        /** UnifiedDiffV2TextSegmentInserted */
+        UnifiedDiffV2TextSegmentInserted: {
             endOffset: number;
             startOffset: number;
-            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "INSERTED";
+        };
+        /** UnifiedDiffV2TextSegmentUnchanged */
+        UnifiedDiffV2TextSegmentUnchanged: {
+            endOffset: number;
+            startOffset: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "UNCHANGED";
         };
         /** UnifiedDiffV2TextSegment */
-        UnifiedDiffV2TextSegment: {
-            endOffset: number;
-            startOffset: number;
-        };
+        UnifiedDiffV2TextSegment: components["schemas"]["UnifiedDiffV2TextSegmentDeleted"] | components["schemas"]["UnifiedDiffV2TextSegmentInserted"] | components["schemas"]["UnifiedDiffV2TextSegmentUnchanged"];
         /** UnifiedDiffV2TextEdit */
         UnifiedDiffV2TextEdit: {
-            deletes: components["schemas"]["UnifiedDiffV2DeletedTextSegment"][];
-            inserts: components["schemas"]["UnifiedDiffV2TextSegment"][];
+            segments: components["schemas"]["UnifiedDiffV2TextSegment"][];
         };
         /** UnifiedDiffV2TextOnlyEdit */
         UnifiedDiffV2TextOnlyEdit: {
@@ -6326,6 +6389,14 @@ export interface components {
             inkluderSaksinformasjon: boolean;
             title: components["schemas"]["EditV2Title"];
             version: number;
+        };
+        /** ApiV2RedigertVedleggRequest */
+        ApiV2RedigertVedleggRequest: {
+            redigertVedlegg: components["schemas"]["EditV2Attachment"];
+        };
+        /** ApiV2OppdaterAttesteringRequest */
+        ApiV2OppdaterAttesteringRequest: {
+            redigertBrev: components["schemas"]["EditV2Letter"];
         };
         /** Duration */
         Duration: {
@@ -6816,6 +6887,7 @@ export type EditV2Signatur = components['schemas']['EditV2Signatur'];
 export type EditV2Title = components['schemas']['EditV2Title'];
 export type EditV2Letter = components['schemas']['EditV2Letter'];
 export type ApiV2BrevResponse = components['schemas']['ApiV2BrevResponse'];
+export type ApiV2OppdaterBrevRequest = components['schemas']['ApiV2OppdaterBrevRequest'];
 export type ContentIndexV2Type = components['schemas']['ContentIndexV2Type'];
 export type ContentIndexV2BlockContentIndex = components['schemas']['ContentIndexV2BlockContentIndex'];
 export type ContentIndexV2BlockIndex = components['schemas']['ContentIndexV2BlockIndex'];
@@ -6830,7 +6902,10 @@ export type ContentIndexV2 = components['schemas']['ContentIndexV2'];
 export type DiffSegmentV2 = components['schemas']['DiffSegmentV2'];
 export type DiffBrevHandlerResponseType = components['schemas']['DiffBrevHandlerResponseType'];
 export type DiffBrevHandlerResponseV2Split = components['schemas']['DiffBrevHandlerResponseV2Split'];
-export type UnifiedDiffV2DeletedTextSegment = components['schemas']['UnifiedDiffV2DeletedTextSegment'];
+export type UnifiedDiffV2TextSegmentType = components['schemas']['UnifiedDiffV2TextSegmentType'];
+export type UnifiedDiffV2TextSegmentDeleted = components['schemas']['UnifiedDiffV2TextSegmentDeleted'];
+export type UnifiedDiffV2TextSegmentInserted = components['schemas']['UnifiedDiffV2TextSegmentInserted'];
+export type UnifiedDiffV2TextSegmentUnchanged = components['schemas']['UnifiedDiffV2TextSegmentUnchanged'];
 export type UnifiedDiffV2TextSegment = components['schemas']['UnifiedDiffV2TextSegment'];
 export type UnifiedDiffV2TextEdit = components['schemas']['UnifiedDiffV2TextEdit'];
 export type UnifiedDiffV2TextOnlyEdit = components['schemas']['UnifiedDiffV2TextOnlyEdit'];
@@ -6843,6 +6918,8 @@ export type UnifiedDiffV2BlockEdit = components['schemas']['UnifiedDiffV2BlockEd
 export type DiffBrevHandlerResponseV2Unified = components['schemas']['DiffBrevHandlerResponseV2Unified'];
 export type DiffBrevHandlerResponseV2 = components['schemas']['DiffBrevHandlerResponseV2'];
 export type EditV2Attachment = components['schemas']['EditV2Attachment'];
+export type ApiV2RedigertVedleggRequest = components['schemas']['ApiV2RedigertVedleggRequest'];
+export type ApiV2OppdaterAttesteringRequest = components['schemas']['ApiV2OppdaterAttesteringRequest'];
 export type Duration = components['schemas']['Duration'];
 export type ApiReservasjonResponse = components['schemas']['ApiReservasjonResponse'];
 export type ContentIndexType = components['schemas']['ContentIndexType'];
