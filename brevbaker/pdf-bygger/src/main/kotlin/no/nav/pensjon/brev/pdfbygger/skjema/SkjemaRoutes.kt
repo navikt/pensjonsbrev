@@ -16,6 +16,7 @@ import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import no.nav.brev.skjema.SkjemaSpraak
 
 data class SkjemaValidationErrorResponse(val errors: List<ValidationError>)
 
@@ -67,9 +68,20 @@ fun Route.skjemaRoutes(
 
 private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefinition? {
     val id = parameters["skjemaId"]
-    val definition = id?.let { registry.get(it) }
-    if (definition == null) respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
-    return definition
+    val type = id?.let { registry.type(it) }
+    if (type == null) {
+        respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
+        return null
+    }
+    val spraakParameter = request.queryParameters["spraak"]
+    val spraak = if (spraakParameter == null) {
+        type.spraak.first()
+    } else {
+        SkjemaSpraak.entries.firstOrNull { it.name == spraakParameter }
+            ?: return null.also { respond(HttpStatusCode.BadRequest, "Ukjent språk $spraakParameter") }
+    }
+    return registry.get(type.id, spraak)
+        ?: null.also { respond(HttpStatusCode.NotFound, "Skjema ${type.id} finnes ikke på språk $spraak") }
 }
 
 private suspend fun RoutingCall.model(definition: SkjemaDefinition, mapper: ObjectMapper): JsonNode =

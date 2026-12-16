@@ -15,7 +15,6 @@ class BestillBrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillBrevRequest<*>) return false
@@ -24,12 +23,11 @@ class BestillBrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestilling == other.skjemabestilling
     }
 
-    override fun hashCode() = Objects.hash(kode, letterData, felles, language, pdfVedlegg, skjemabestilling)
+    override fun hashCode() = Objects.hash(kode, letterData, felles, language, pdfVedlegg)
 
-    override fun toString() = "BestillBrevRequest(kode=$kode, letterData=$letterData, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
+    override fun toString() = "BestillBrevRequest(kode=$kode, letterData=$letterData, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg)"
 }
 
 class BestillAutobrevRequest<T : Brevkode<T>>(
@@ -39,7 +37,6 @@ class BestillAutobrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillAutobrevRequest<*>) return false
@@ -49,13 +46,12 @@ class BestillAutobrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestilling == other.skjemabestilling
     }
 
-    override fun hashCode() = Objects.hash(kode, letterData, fagsystemBrevdata, felles, language, pdfVedlegg, skjemabestilling)
+    override fun hashCode() = Objects.hash(kode, letterData, fagsystemBrevdata, felles, language, pdfVedlegg)
 
     override fun toString() =
-        "BestillAutobrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
+        "BestillAutobrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg)"
 }
 
 class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
@@ -66,7 +62,6 @@ class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
     val felles: BrevbakerFelles,
     val language: LanguageCode,
     val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
-    val skjemabestilling: Any? = null,
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillRedigerbartBrevRequest<*>) return false
@@ -77,14 +72,13 @@ class BestillRedigerbartBrevRequest<T : Brevkode<T>>(
                 && felles == other.felles
                 && language == other.language
                 && pdfVedlegg == other.pdfVedlegg
-                && skjemabestilling == other.skjemabestilling
     }
 
     override fun hashCode() =
-        Objects.hash(kode, letterData, fagsystemBrevdata, saksbehandlervalg, felles, language, pdfVedlegg, skjemabestilling)
+        Objects.hash(kode, letterData, fagsystemBrevdata, saksbehandlervalg, felles, language, pdfVedlegg)
 
     override fun toString() =
-        "BestillRedigerbartBrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, saksbehandlervalg=$saksbehandlervalg felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg, skjemabestilling=$skjemabestilling)"
+        "BestillRedigerbartBrevRequest(kode=$kode, letterData=$letterData, fagsystemBrevdata=$fagsystemBrevdata, saksbehandlervalg=$saksbehandlervalg felles=$felles, language=$language, pdfVedlegg=$pdfVedlegg)"
 }
 
 

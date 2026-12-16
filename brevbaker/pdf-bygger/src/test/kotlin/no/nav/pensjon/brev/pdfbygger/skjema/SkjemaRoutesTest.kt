@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjemaType
 import io.ktor.client.request.post
 import io.ktor.client.request.get
 import io.ktor.client.request.setBody
@@ -34,14 +35,34 @@ class SkjemaRoutesTest {
 
     private fun test(block: suspend io.ktor.server.testing.ApplicationTestBuilder.() -> Unit) = testApplication {
         environment { config = MapApplicationConfig() }
-        application { setUp(TypstCompileService(), fakeWeasyPrint, StubFoersteside, SkjemaRegistry(listOf(TestSkjemaDefinition))) }
+        application { setUp(TypstCompileService(), fakeWeasyPrint, StubFoersteside, SkjemaRegistry(listOf(TestSkjemaType))) }
         block()
     }
 
     @Test
     fun `lister skjema`() = test {
-        assertEquals("""[{"id":"TEST","title":"Testskjema"}]""", client.get("/skjema").bodyAsText())
+        assertEquals(
+            """[{"id":"TEST","tittel":{"BOKMAL":"Testskjema","NYNORSK":"Testskjema nynorsk"},"spraak":["BOKMAL","NYNORSK"]}]""",
+            client.get("/skjema").bodyAsText(),
+        )
     }
+
+    @Test
+    fun `html rendres paa valgt spraak`() = test {
+        suspend fun html(spraak: String?) = client.post("/skjema/TEST/html?mode=display" + (spraak?.let { "&spraak=$it" } ?: "")) {
+            contentType(ContentType.Application.Json)
+            setBody("""{"navn":"Ola"}""")
+        }
+        val nynorsk = Jsoup.parse(html("NYNORSK").bodyAsText())
+        assertEquals("nn", nynorsk.selectFirst("html")!!.attr("lang"))
+        assertTrue(nynorsk.text().contains("Namn:"))
+        val standard = Jsoup.parse(html(null).bodyAsText())
+        assertEquals("nb", standard.selectFirst("html")!!.attr("lang"))
+        assertTrue(standard.text().contains("Navn:"))
+        assertEquals(HttpStatusCode.NotFound, html("ENGELSK").status)
+        assertEquals(HttpStatusCode.BadRequest, html("TULL").status)
+    }
+
 
     @Test
     fun `html i fill- og display-modus`() = test {

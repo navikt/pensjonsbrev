@@ -153,7 +153,7 @@ Do this when the input is an existing blankett PDF. The goal is visual parity, n
 
 ### 7. Tests
 
-- **`SkjemaVisualTestCases.examples`:** add one `<ID>_eksempel` case that fills **every** field with fake data. `SkjemaVisualTestCasesTest` fails if an example leaves a leaf field empty or fails validation. `<ID>_tom` (empty) and `<ID>_maks` (`MaxFilledModel`, every field at its max length) are generated automatically for every registered definition.
+- **`SkjemaVisualTestCases.examples`:** add one `<ID>_eksempel` case that fills **every** field with fake data. `SkjemaVisualTestCasesTest` fails if an example leaves a leaf field empty or fails validation. `<ID>_maks` (`MaxFilledModel`, every field at its max length) is generated automatically for every registered definition.
 - **Model↔HTML parity:** `SkjemaRendererTest` asserts `leafFields == data-path set` and validation-attribute parity for every catalog entry automatically.
 - Add page-count assertions if the skjema uses `repeat-for`.
 - Validation messages must stay value-free. Jackson errors go through `toSafeError()` (`SafeJacksonError.kt`).
@@ -175,22 +175,19 @@ To derive a free-text limit, find the largest number of `i` that renders without
 
 ### 8. Render locally
 
-WeasyPrint is not a JVM dependency. The tests use `WEASYPRINT_CMD`:
+WeasyPrint is not a JVM dependency. It is installed self-contained under `/opt/weasyprint` in the pdf-bygger image (Wolfi build stage in the `Dockerfile`), and every test that needs it runs against that image through Testcontainers. `SkjemaVisualITest` calls `/skjema/<ID>/pdf` and the development-only `/utvikling/weasyprint` endpoint:
 
 ```bash
-python3 -m venv /tmp/wp && /tmp/wp/bin/pip install -r brevbaker/pdf-bygger/containerFiles/weasyprint/requirements.txt
-WEASYPRINT_CMD=$PWD/brevbaker/pdf-bygger/containerFiles/weasyprint/weasyprint-pdfaua \
-PATH=/tmp/wp/bin:$PATH \
-./gradlew :brevbaker:pdf-bygger:integrationTest --tests '*SkjemaVisualITest*'
+./gradlew :brevbaker:pdf-bygger:build
+docker compose build pdf-bygger
+BRUK_LOKAL_PDF_BYGGER=true ./gradlew :brevbaker:pdf-bygger:integrationTest --tests '*SkjemaVisualITest*'
 ```
 
 Output:
 - `brevbaker/pdf-bygger/build/test_visual/pdf/skjema_<case>.pdf`, which CI picks up for visual regression.
 - `brevbaker/pdf-bygger/build/test_html/skjema_<case>-{fill,display}.html` (CSS inlined), which you can open in a browser. These are written by the unit test `SkjemaVisualTestCasesTest` on every `:brevbaker:pdf-bygger:test` run, without WeasyPrint.
 
-`SkjemaVisualITest` is skipped without `WEASYPRINT_CMD` unless `CI=true`. A skipped run leaves **stale** PDFs in `build/test_visual`, so don't read them as current.
-
-If system fonts aren't readable (sandbox), point `FONTCONFIG_FILE` at a config that lists `/usr/share/fonts`.
+The `TEST` skjema and `/utvikling/weasyprint` exist only when pdf-bygger runs with `-Dio.ktor.development=true` (Testcontainers and docker-compose set it).
 
 Optional conformance check: `verapdf -f 3a file.pdf` and `-f ua1`. A merged letter + skjema PDF is not PDF/A/UA conformant. Only the standalone skjema part is.
 
@@ -206,7 +203,7 @@ End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with a `
 ## Common mistakes
 
 - Putting handwritten fields (signatures, witnesses, dates, anything only the recipient can write) in the model. Only fields Nav fills belong there.
-- Non-null model fields, or fields without defaults. Partial prefill and the `_tom` visual case then break.
+- Non-null model fields, or fields without defaults. Partial prefill then breaks.
 - Bulk renames that touch model field names, which are domain names and JSON keys. Revert any such hits.
 - Forgetting to add the entry to `Skjemakatalog.alle`, `updateKotlinAbi`, or the example test case.
 - Adding per-skjema Kotlin code in pdf-bygger. Everything is derived from the catalog entry and the resource folder.

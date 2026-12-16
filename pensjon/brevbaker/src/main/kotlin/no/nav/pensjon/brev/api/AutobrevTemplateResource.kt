@@ -19,10 +19,10 @@ class AutobrevTemplateResource<Kode : Brevkode<Kode>, out T : BrevTemplate<Autob
     private val letterFactory: LetterFactory<Kode> = LetterFactory(emptySet())
 
     override suspend fun renderPDF(brevbestilling: BestillBrevRequest<Kode>): LetterResponse =
-        brevbaker.renderPDF(createLetter(brevbestilling), brevbestilling.pdfVedlegg, brevbestilling.skjemabestilling)
+        brevbaker.renderPDF(createLetter(brevbestilling), brevbestilling.pdfVedlegg)
 
     suspend fun renderPDFV2(brevbestilling: BestillBrevRequest<Kode>): LetterResponse =
-        brevbaker.renderPDFV2(createLetter(brevbestilling), brevbestilling.pdfVedlegg, brevbestilling.skjemabestilling)
+        brevbaker.renderPDFV2(createLetter(brevbestilling), brevbestilling.pdfVedlegg)
 
     override fun renderHTML(brevbestilling: BestillBrevRequest<Kode>): LetterResponse =
         brevbaker.renderHTML(createLetter(brevbestilling))

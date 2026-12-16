@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjema
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.skjema.E001Skjema
 import org.junit.jupiter.api.Assertions.assertEquals

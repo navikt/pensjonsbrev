@@ -6,7 +6,6 @@ services:
     image: pensjonsbrev-pdf-bygger:latest
     build:
       context: ./brevbaker/pdf-bygger
-      target: skjema-poc
     environment:
       - JAVA_TOOL_OPTIONS=-Dio.ktor.development=true -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5016 -Dlog4j2.configurationFile=log4j2-local.xml
     ports:

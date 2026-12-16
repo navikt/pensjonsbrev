@@ -4,4 +4,5 @@ import java.time.LocalDate
 
 data class PaaminnelseLeveattestAutoDto(
     val frist: LocalDate,
+    val foersteside: FoerstesideData?,
 ) : AutobrevData

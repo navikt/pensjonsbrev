@@ -8,7 +8,7 @@ import java.nio.file.Path
 class SkjemaVisualTestCasesTest {
     @Test
     fun `visuelle testmodeller er gyldige`() {
-        SkjemaVisualTestCases.allCases.filter { it.shouldValidate }.forEach { testCase ->
+        SkjemaVisualTestCases.allCases.forEach { testCase ->
             assertEquals(emptyList<ValidationError>(), SkjemaValidator.validate(testCase.definition.spec, testCase.model), testCase.name)
         }
     }

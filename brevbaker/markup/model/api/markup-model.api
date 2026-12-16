@@ -555,7 +555,27 @@ public final class no/nav/brev/brevbaker/markup/outline/Text$Variable : no/nav/b
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class no/nav/brev/brevbaker/pdfbygger/api/Foersteside {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;
+	public static synthetic fun copy$default (Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBrukerId ()Ljava/lang/String;
+	public final fun getEnhetsnummer ()Ljava/lang/String;
+	public final fun getSaksnummer ()Ljava/lang/String;
+	public final fun getTema ()Ljava/lang/String;
+	public final fun getTittel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class no/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes : java/lang/Enum {
+	public static final field BadGateway Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public static final field BadRequest Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public static final field InternalServerError Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public static final field ServiceUnavailable Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
@@ -573,27 +593,42 @@ public final class no/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest {
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Lno/nav/brev/brevbaker/markup/Markup$Spraak;
 	public final fun component5 ()Lno/nav/brev/brevbaker/markup/Markup$Brevtype;
-	public final fun component6 ()Ljava/lang/Object;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachments ()Ljava/util/List;
 	public final fun getBrevtype ()Lno/nav/brev/brevbaker/markup/Markup$Brevtype;
+	public final fun getFoersteside ()Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;
 	public final fun getLetterMarkup ()Lno/nav/brev/brevbaker/markup/LetterMarkup;
 	public final fun getPdfVedlegg ()Ljava/util/List;
-	public final fun getSkjemabestilling ()Ljava/lang/Object;
+	public final fun getSkjemaer ()Ljava/util/List;
 	public final fun getSpraak ()Lno/nav/brev/brevbaker/markup/Markup$Spraak;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class no/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequestKt {
-	public static final fun letterPDFRequest (Lno/nav/brev/brevbaker/markup/LetterMarkup;Lno/nav/brev/brevbaker/markup/Markup$Spraak;Lno/nav/brev/brevbaker/markup/Markup$Brevtype;Ljava/util/List;Ljava/util/List;Ljava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest;
-	public static synthetic fun letterPDFRequest$default (Lno/nav/brev/brevbaker/markup/LetterMarkup;Lno/nav/brev/brevbaker/markup/Markup$Spraak;Lno/nav/brev/brevbaker/markup/Markup$Brevtype;Ljava/util/List;Ljava/util/List;Ljava/lang/Object;ILjava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest;
+	public static final fun letterPDFRequest (Lno/nav/brev/brevbaker/markup/LetterMarkup;Lno/nav/brev/brevbaker/markup/Markup$Spraak;Lno/nav/brev/brevbaker/markup/Markup$Brevtype;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;)Lno/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest;
+	public static synthetic fun letterPDFRequest$default (Lno/nav/brev/brevbaker/markup/LetterMarkup;Lno/nav/brev/brevbaker/markup/Markup$Spraak;Lno/nav/brev/brevbaker/markup/Markup$Brevtype;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lno/nav/brev/brevbaker/pdfbygger/api/Foersteside;ILjava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest;
 }
 
 public final class no/nav/brev/brevbaker/pdfbygger/api/PDFCompilationOutput {
 	public fun <init> ([B)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBytes ()[B
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/brevbaker/pdfbygger/api/Skjemabestilling {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/Skjemabestilling;
+	public static synthetic fun copy$default (Lno/nav/brev/brevbaker/pdfbygger/api/Skjemabestilling;Ljava/lang/String;Ljava/lang/Object;ILjava/lang/Object;)Lno/nav/brev/brevbaker/pdfbygger/api/Skjemabestilling;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getData ()Ljava/lang/Object;
+	public final fun getId ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

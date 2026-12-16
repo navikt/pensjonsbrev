@@ -44,8 +44,9 @@ class SkjemaRenderer(
 
     fun render(definition: SkjemaDefinition, model: JsonNode, mode: RenderMode): String {
         val document = Jsoup.parse(
-            """<!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"></head><body></body></html>"""
+            """<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>"""
         )
+        document.selectFirst("html")?.attr("lang", definition.htmlLang)
         document.outputSettings().prettyPrint(false)
         document.head().appendElement("meta").attr("http-equiv", "Content-Security-Policy").attr("content", contentSecurityPolicy(mode))
         document.title(definition.title)

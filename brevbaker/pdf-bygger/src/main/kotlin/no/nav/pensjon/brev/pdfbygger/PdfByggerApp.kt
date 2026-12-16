@@ -23,17 +23,20 @@ import io.ktor.util.logging.Logger
 import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
+import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
+import no.nav.brev.skjema.SkjemaSpraak
+import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
 import no.nav.pensjon.brev.pdfbygger.assemble.SkjemabestillingHandler
-import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest.Spraakkode
 import no.nav.brev.brevbaker.markup.Markup
-import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brev.pdfbygger.foersteside.AzureM2mTokenClient
 import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesidegeneratorClient
 import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideException
 import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
 import no.nav.pensjon.brev.pdfbygger.foersteside.StubFoersteside
+import no.nav.pensjon.brev.pdfbygger.utvikling.utviklingRoutes
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
@@ -73,6 +76,7 @@ fun Application.module() {
             TypstCompileService(),
             WeasyPrintService(),
             createFoerstesideSource(environment.config.config("pdfbygger"), developmentMode),
+            if (developmentMode) SkjemaRegistry.utvikling else SkjemaRegistry.standard,
         )
     } catch (e: Exception) {
         logger.error(e.message, e)
@@ -137,7 +141,7 @@ internal fun Application.setUp(
         }
         exception<FoerstesideException> { call, cause ->
             call.application.log.error(cause.message, cause)
-            call.respond(HttpStatusCode.BadGateway, cause.message ?: "Feil fra foerstesidegenerator")
+            call.respond(HttpStatusCode.BadGateway, FoerstesideFeil(cause.message ?: "Feil fra foerstesidegenerator"))
         }
     }
 
@@ -164,32 +168,24 @@ internal fun Application.setUp(
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                val sak = SkjemabestillingHandler.Sak(
-                    brukerId = request.letterMarkup.sakspart.gjelderFoedselsnummer.value,
-                    saksnummer = request.letterMarkup.sakspart.saksnummer,
-                    spraak = when (request.language) {
-                        LanguageCode.BOKMAL -> Spraakkode.NB
-                        LanguageCode.NYNORSK -> Spraakkode.NN
-                        LanguageCode.ENGLISH -> Spraakkode.EN
-                    },
-                )
-                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemabestilling, sak) { writer, vedleggstitler ->
+                val spraak = when (request.language) {
+                    LanguageCode.BOKMAL -> SkjemaSpraak.BOKMAL
+                    LanguageCode.NYNORSK -> SkjemaSpraak.NYNORSK
+                    LanguageCode.ENGLISH -> SkjemaSpraak.ENGELSK
+                }
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, request.foersteside, spraak) { writer, vedleggstitler ->
                     TypstLetterRenderer.render(request, writer, vedleggstitler)
                 }
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                val sak = SkjemabestillingHandler.Sak(
-                    brukerId = request.letterMarkup.saksinformasjon.gjelderPersonidentifikator.value,
-                    saksnummer = request.letterMarkup.saksinformasjon.saksnummer.value,
-                    spraak = when (request.spraak) {
-                        Markup.Spraak.BOKMAL -> Spraakkode.NB
-                        Markup.Spraak.NYNORSK -> Spraakkode.NN
-                        Markup.Spraak.ENGLISH -> Spraakkode.EN
-                    },
-                )
-                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemabestilling, sak) { writer, vedleggstitler ->
+                val spraak = when (request.spraak) {
+                    Markup.Spraak.BOKMAL -> SkjemaSpraak.BOKMAL
+                    Markup.Spraak.NYNORSK -> SkjemaSpraak.NYNORSK
+                    Markup.Spraak.ENGLISH -> SkjemaSpraak.ENGELSK
+                }
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, request.foersteside, spraak) { writer, vedleggstitler ->
                     TypstLetterRendererV2.render(request, writer, vedleggstitler)
                 }
             }
@@ -203,6 +199,9 @@ internal fun Application.setUp(
             }
 
             skjemaRoutes(skjemaRegistry, skjemaRenderer, skjemaPdfProducer, objectMapper)
+            if (developmentMode) {
+                utviklingRoutes(weasyPrintService)
+            }
         }
 
         get("/isAlive") {
@@ -216,6 +215,10 @@ internal fun Application.setUp(
 
 }
 
+data class FoerstesideFeil(val melding: String) {
+    val kode = "FOERSTESIDE"
+}
+
 private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> Unit) {
     if (name != null) {
         authenticate(name, optional =false, build = build)
@@ -227,12 +230,13 @@ private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> U
 private suspend fun RoutingContext.produserBrevMedSkjema(
     handler: SkjemabestillingHandler,
     typstCompileService: TypstCompileService,
-    skjemabestilling: Any?,
-    sak: SkjemabestillingHandler.Sak,
+    skjemaer: List<Skjemabestilling>,
+    foersteside: Foersteside?,
+    spraak: SkjemaSpraak,
     render: (TypstFileWriter, List<String>) -> Unit,
 ) {
     val log = call.application.environment.log
-    when (val vedlegg = handler.prepare(skjemabestilling, sak)) {
+    when (val vedlegg = handler.prepare(skjemaer, foersteside, spraak)) {
         is SkjemabestillingHandler.Prepared.Invalid ->
             call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
         is SkjemabestillingHandler.Prepared.Failed ->

@@ -28,6 +28,7 @@ dependencyResolutionManagement {
             library("brevbaker-api", "no.nav.brev.brevbaker", "brevbaker-api").versionRef("brevbakerApiVersion")
             library("markup-model", "no.nav.brev.brevbaker", "markup-model").versionRef("markupVersion")
             library("markup-dsl", "no.nav.brev.brevbaker", "markup-dsl").versionRef("markupVersion")
+            library("skjema-model", "no.nav.brev.brevbaker", "skjema-model").versionRef("skjemaModelVersion")
         }
     }
 }

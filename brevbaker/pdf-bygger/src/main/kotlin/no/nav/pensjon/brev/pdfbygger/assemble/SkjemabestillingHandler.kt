@@ -1,11 +1,12 @@
 package no.nav.pensjon.brev.pdfbygger.assemble
 
 import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
-import no.nav.brev.skjema.Skjemabestilling
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
+import no.nav.brev.skjema.SkjemaSpraak
 import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
 import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest
@@ -17,7 +18,6 @@ import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaValidator
 import no.nav.pensjon.brev.pdfbygger.skjema.toSafeError
 
 private const val STANDARD_NETS_POSTBOKS = "1400"
-private const val BESTILLING = "skjemabestilling"
 
 class SkjemabestillingHandler(
     private val registry: SkjemaRegistry,
@@ -25,8 +25,6 @@ class SkjemabestillingHandler(
     private val foerstesideSource: FoerstesideSource,
     private val mapper: ObjectMapper,
 ) {
-    data class Sak(val brukerId: String, val saksnummer: String, val spraak: Spraakkode)
-
     data class InvalidPart(val part: String, val message: String, val path: String? = null)
 
     data class ErrorResponse(val errors: List<InvalidPart>)
@@ -51,27 +49,15 @@ class SkjemabestillingHandler(
 
     private class ValidSkjema(val definition: SkjemaDefinition, val model: JsonNode)
 
-    private val reader = mapper.readerFor(Skjemabestilling::class.java)
-        .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-        .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-
-    suspend fun prepare(skjemabestilling: Any?, sak: Sak): Prepared {
-        if (skjemabestilling == null) return Prepared.None
-        val bestilling = try {
-            reader.readValue<Skjemabestilling>(mapper.valueToTree<JsonNode>(skjemabestilling)) ?: return Prepared.None
-        } catch (e: JacksonException) {
-            val error = e.toSafeError()
-            return Prepared.Invalid(listOf(InvalidPart(BESTILLING, "Ugyldig skjemabestilling: ${error.message}", error.path)))
-        }
-        if (bestilling.foersteside == null && bestilling.skjemaer.isEmpty()) return Prepared.None
+    suspend fun prepare(skjemaer: List<Skjemabestilling>, foersteside: Foersteside?, spraak: SkjemaSpraak): Prepared {
+        if (skjemaer.isEmpty() && foersteside == null) return Prepared.None
 
         val errors = mutableListOf<InvalidPart>()
-        val skjemaer = bestilling.skjemaer.mapNotNull { validate(it, errors) }
+        val gyldige = skjemaer.mapNotNull { validate(it, spraak, errors) }
         if (errors.isNotEmpty()) return Prepared.Invalid(errors)
 
         val pdfs = buildList {
-            bestilling.foersteside?.let { add(foerstesideSource.createFoersteside(foerstesideRequest(it, sak, skjemaer.map { s -> s.definition }))) }
-            for (skjema in skjemaer) {
+            for (skjema in gyldige) {
                 when (val result = skjemaPdfProducer.createPdf(skjema.definition, skjema.model)) {
                     is SkjemaPdfProducer.Result.Ok -> add(result.pdf)
                     is SkjemaPdfProducer.Result.Invalid ->
@@ -80,8 +66,9 @@ class SkjemabestillingHandler(
                         return Prepared.Failed("Skjema ${skjema.definition.id}: ${result.reason} ${result.details.orEmpty()}")
                 }
             }
+            foersteside?.let { add(foerstesideSource.createFoersteside(foerstesideRequest(it, spraak, gyldige.map { s -> s.definition.title }))) }
         }
-        return Prepared.Ready(pdfs, skjemaer.map { it.definition.title })
+        return Prepared.Ready(pdfs, gyldige.map { it.definition.title })
     }
 
     fun append(letter: PDFCompilationResponse, prepared: Prepared): PDFCompilationResponse {
@@ -89,10 +76,15 @@ class SkjemabestillingHandler(
         return PDFCompilationResponse.Success(PDFCompilationOutput(PdfMerger.merge(listOf(letter.pdfCompilationOutput.bytes) + prepared.pdfs)))
     }
 
-    private fun validate(skjema: Skjemabestilling.Skjema, errors: MutableList<InvalidPart>): ValidSkjema? {
-        val definition = registry.get(skjema.id)
-        if (definition == null) {
+    private fun validate(skjema: Skjemabestilling, spraak: SkjemaSpraak, errors: MutableList<InvalidPart>): ValidSkjema? {
+        val type = registry.type(skjema.id)
+        if (type == null) {
             errors += InvalidPart(part(skjema.id), "Ukjent skjema")
+            return null
+        }
+        val definition = registry.get(skjema.id, spraak)
+        if (definition == null) {
+            errors += InvalidPart(part(skjema.id), "Skjemaet støtter ikke språk $spraak")
             return null
         }
         return try {
@@ -103,24 +95,42 @@ class SkjemabestillingHandler(
             val error = e.toSafeError()
             errors += InvalidPart(part(skjema.id), "Ugyldig modell: ${error.message}", error.path)
             null
+        } catch (e: IllegalArgumentException) {
+            errors += InvalidPart(part(skjema.id), "Ugyldig modell")
+            null
         }
     }
 
     private fun part(id: String) = "skjema $id"
 
-    private fun foerstesideRequest(foersteside: Skjemabestilling.Foersteside, sak: Sak, skjema: List<SkjemaDefinition>) =
+    private fun foerstesideRequest(foersteside: Foersteside, spraak: SkjemaSpraak, skjemaTitler: List<String>) =
         GenererFoerstesideRequest(
-            spraakkode = sak.spraak,
+            spraakkode = spraak.spraakkode,
             netsPostboks = STANDARD_NETS_POSTBOKS,
-            bruker = GenererFoerstesideRequest.Bruker(sak.brukerId),
+            bruker = GenererFoerstesideRequest.Bruker(foersteside.brukerId),
             tema = foersteside.tema,
             arkivtittel = foersteside.tittel,
             vedleggsliste = emptyList(),
             navSkjemaId = null,
             overskriftstittel = foersteside.tittel,
-            dokumentlisteFoersteside = skjema.map { it.title }.ifEmpty { listOf(foersteside.tittel) },
+            dokumentlisteFoersteside = skjemaTitler.ifEmpty { listOf(seBrevForDetaljer(spraak)) },
             foerstesidetype = GenererFoerstesideRequest.Foerstesidetype.SKJEMA,
             enhetsnummer = foersteside.enhetsnummer,
-            arkivsak = GenererFoerstesideRequest.Arkivsak(sak.saksnummer),
+            arkivsak = GenererFoerstesideRequest.Arkivsak(foersteside.saksnummer),
         )
+
+    companion object {
+        fun seBrevForDetaljer(spraak: SkjemaSpraak) = when (spraak) {
+            SkjemaSpraak.BOKMAL -> "Se brev for detaljer"
+            SkjemaSpraak.NYNORSK -> "Sjå brev for detaljar"
+            SkjemaSpraak.ENGELSK -> "See letter for details"
+        }
+    }
 }
+
+private val SkjemaSpraak.spraakkode: Spraakkode
+    get() = when (this) {
+        SkjemaSpraak.BOKMAL -> Spraakkode.NB
+        SkjemaSpraak.NYNORSK -> Spraakkode.NN
+        SkjemaSpraak.ENGELSK -> Spraakkode.EN
+    }

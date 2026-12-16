@@ -25,6 +25,8 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
     val attachments: List<IncludeAttachment<Lang, *>> = emptyList(),
     val saksbehandlervalg: Map<String, SaksbehandlervalgVerdi<*>>? = null,
     val letterMetadata: LetterMetadata,
+    val skjemaer: List<IncludeSkjema<*>> = emptyList(),
+    val foersteside: IncludeFoersteside? = null,
 ) : StableHash {
     private val stableHashCode: Int by lazy(LazyThreadSafetyMode.PUBLICATION) {
         StableHash.hash(
@@ -38,17 +40,23 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
         if (title.isEmpty()) {
             throw MissingTitleInTemplateException("Missing title in template: ${letterMetadata.displayTitle}")
         }
+        skjemaer.forEach { inkludert ->
+            val mangler = language.all().map { it.toSkjemaSpraak() }.filterNot { it in inkludert.skjema.spraak }
+            require(mangler.isEmpty()) {
+                "Skjema ${inkludert.skjema.id} støtter ikke språkene $mangler som malen ${letterMetadata.displayTitle} støtter"
+            }
+        }
     }
 
     override fun equals(other: Any?): Boolean {
         if (other !is LetterTemplate<*, *>) return false
         return title == other.title && letterDataType == other.letterDataType
                 && language == other.language && outline == other.outline && attachments == other.attachments
-                && letterMetadata == other.letterMetadata
+                && letterMetadata == other.letterMetadata && skjemaer == other.skjemaer && foersteside == other.foersteside
     }
-    override fun hashCode() = Objects.hash(title, letterDataType, language, outline, attachments, letterMetadata)
+    override fun hashCode() = Objects.hash(title, letterDataType, language, outline, attachments, letterMetadata, skjemaer, foersteside)
     override fun toString() =
-        "LetterTemplate(title=$title, letterDataType=$letterDataType, language=$language, outline=$outline, attachments=$attachments, letterMetadata=$letterMetadata)"
+        "LetterTemplate(title=$title, letterDataType=$letterDataType, language=$language, outline=$outline, attachments=$attachments, letterMetadata=$letterMetadata, skjemaer=$skjemaer, foersteside=$foersteside)"
     
     fun medEkstraVedlegg(attachments: List<IncludeAttachment<*, *>>) =
         if (attachments.isEmpty()) {
@@ -61,7 +69,9 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
                 outline = this.outline,
                 attachments = this.attachments + attachments,
                 saksbehandlervalg = this.saksbehandlervalg,
-                letterMetadata = this.letterMetadata
+                letterMetadata = this.letterMetadata,
+                skjemaer = this.skjemaer,
+                foersteside = this.foersteside,
             )
         }
 }

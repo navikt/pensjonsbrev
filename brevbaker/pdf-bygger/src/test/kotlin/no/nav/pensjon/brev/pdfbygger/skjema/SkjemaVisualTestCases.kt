@@ -1,9 +1,11 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjema
 import com.fasterxml.jackson.databind.JsonNode
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.skjema.E001Skjema
 import no.nav.brev.skjema.LeveattestSkjema
+import no.nav.brev.skjema.SkjemaSpraak
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -11,7 +13,6 @@ data class SkjemaVisualTestCase(
     val name: String,
     val definition: SkjemaDefinition,
     val model: JsonNode,
-    val shouldValidate: Boolean = true,
 ) {
     override fun toString(): String = name
 }
@@ -19,7 +20,7 @@ data class SkjemaVisualTestCase(
 object SkjemaVisualTestCases {
     private val mapper = internalObjectMapper()
 
-    private val allSkjema: List<SkjemaDefinition> = SkjemaRegistry.standard.definitions + TestSkjemaDefinition
+    private val allSkjema: List<SkjemaDefinition> = SkjemaRegistry.utvikling.definitions.toList()
 
     val examples: List<SkjemaVisualTestCase> = listOf(
         SkjemaVisualTestCase(
@@ -133,15 +134,9 @@ object SkjemaVisualTestCases {
     )
 
     val allCases: List<SkjemaVisualTestCase> =
-        allSkjema.flatMap { definition ->
-            listOf(
-                SkjemaVisualTestCase(
-                    name = "${definition.id}_tom",
-                    definition = definition,
-                    model = mapper.valueToTree(definition.modelClass.getDeclaredConstructor().newInstance()),
-                    shouldValidate = false,
-                ),
-                SkjemaVisualTestCase("${definition.id}_maks", definition, MaxFilledModel.create(definition.spec)),
-            )
+        allSkjema.map { definition ->
+            SkjemaVisualTestCase("${definition.navn()}_maks", definition, MaxFilledModel.create(definition.spec))
         } + examples
 }
+
+private fun SkjemaDefinition.navn() = if (spraak == SkjemaSpraak.BOKMAL) id else "${id}_$htmlLang"

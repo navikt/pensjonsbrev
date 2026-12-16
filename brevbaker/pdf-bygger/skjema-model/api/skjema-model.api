@@ -398,51 +398,28 @@ public abstract interface annotation class no/nav/brev/skjema/Required : java/la
 public abstract interface class no/nav/brev/skjema/SkjemaModell {
 }
 
+public final class no/nav/brev/skjema/SkjemaSpraak : java/lang/Enum {
+	public static final field BOKMAL Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field ENGELSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field NYNORSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun values ()[Lno/nav/brev/skjema/SkjemaSpraak;
+}
+
 public final class no/nav/brev/skjema/SkjemaType {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/lang/Class;)V
 	public final fun getId ()Ljava/lang/String;
 	public final fun getModelClass ()Ljava/lang/Class;
-	public final fun getTittel ()Ljava/lang/String;
+	public final fun getSpraak ()Ljava/util/Set;
+	public final fun getTittel ()Ljava/util/Map;
+	public final fun tittel (Lno/nav/brev/skjema/SkjemaSpraak;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class no/nav/brev/skjema/Skjemabestilling {
-	public fun <init> ()V
-	public fun <init> (Lno/nav/brev/skjema/Skjemabestilling$Foersteside;Ljava/util/List;)V
-	public synthetic fun <init> (Lno/nav/brev/skjema/Skjemabestilling$Foersteside;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFoersteside ()Lno/nav/brev/skjema/Skjemabestilling$Foersteside;
-	public final fun getSkjemaer ()Ljava/util/List;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class no/nav/brev/skjema/Skjemabestilling$Foersteside {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getEnhetsnummer ()Ljava/lang/String;
-	public final fun getTema ()Ljava/lang/String;
-	public final fun getTittel ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class no/nav/brev/skjema/Skjemabestilling$Skjema {
-	public static final field Companion Lno/nav/brev/skjema/Skjemabestilling$Skjema$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/Object;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Ljava/lang/Object;
-	public final fun getId ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class no/nav/brev/skjema/Skjemabestilling$Skjema$Companion {
-	public final fun av (Lno/nav/brev/skjema/SkjemaType;Lno/nav/brev/skjema/SkjemaModell;)Lno/nav/brev/skjema/Skjemabestilling$Skjema;
 }
 
 public final class no/nav/brev/skjema/Skjemakatalog {
 	public static final field INSTANCE Lno/nav/brev/skjema/Skjemakatalog;
+	public final fun get (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaType;
 	public final fun getAlle ()Ljava/util/List;
 	public final fun getE001 ()Lno/nav/brev/skjema/SkjemaType;
 	public final fun getLEVEATTEST ()Lno/nav/brev/skjema/SkjemaType;

@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger
 
+import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjemaType
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
@@ -28,11 +29,12 @@ import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import no.nav.brev.skjema.Skjemabestilling
+import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
+import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideException
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
 import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
 import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
-import no.nav.pensjon.brev.pdfbygger.skjema.TestSkjemaDefinition
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
 import org.apache.pdfbox.Loader
 import java.io.ByteArrayOutputStream
@@ -250,7 +252,7 @@ class PdfByggerAppTest {
         }
     }
 
-    private fun v2Request(skjemabestilling: Skjemabestilling) = letterPDFRequest(
+    private fun v2Request(skjema: Skjemabestilling) = letterPDFRequest(
         spraak = Markup.Spraak.BOKMAL,
         brevtype = Markup.Brevtype.INFORMASJONSBREV,
         letterMarkup = letterMarkup(
@@ -265,13 +267,11 @@ class PdfByggerAppTest {
             title1("En fin tittel")
             outline { paragraph("Hei, dette er et brev.") }
         },
-        skjemabestilling = skjemabestilling,
+        skjemaer = listOf(skjema),
+        foersteside = Foersteside("PEN", "0000", "En fin tittel", "00000000000", "123"),
     )
 
-    private fun skjemabestilling(navn: String) = Skjemabestilling(
-        foersteside = Skjemabestilling.Foersteside("PEN", "0000", "Testskjema"),
-        skjemaer = listOf(Skjemabestilling.Skjema("TEST", mapOf("navn" to navn))),
-    )
+    private fun skjemabestilling(navn: String) = Skjemabestilling("TEST", mapOf("navn" to navn))
 
     private class TypstSpion : TypstCompileService() {
         val innhold = mutableListOf<String>()
@@ -292,7 +292,7 @@ class PdfByggerAppTest {
         val typst = TypstSpion()
         testApplication {
             environment { config = MapApplicationConfig() }
-            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaDefinition))) }
+            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaType))) }
 
             val response = client.post("/v2/produserBrev") {
                 contentType(ContentType.Application.Json)
@@ -310,7 +310,7 @@ class PdfByggerAppTest {
         val typst = TypstSpion()
         testApplication {
             environment { config = MapApplicationConfig() }
-            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaDefinition))) }
+            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaType))) }
 
             val response = client.post("/v2/produserBrev") {
                 contentType(ContentType.Application.Json)
@@ -321,6 +321,24 @@ class PdfByggerAppTest {
             assertTrue(typst.innhold.single().contains("Testskjema"))
             val output = mapper.readValue(response.bodyAsText(), PDFCompilationOutput::class.java)
             assertEquals(6, Loader.loadPDF(output.bytes).use { it.numberOfPages })
+        }
+    }
+
+    @Test
+    fun `v2 produserBrev svarer 502 med kode naar foerstesiden feiler`() {
+        testApplication {
+            environment { config = MapApplicationConfig() }
+            application {
+                setUp(TypstSpion(), fakeWeasyPrint, FoerstesideSource { throw FoerstesideException("nede") }, SkjemaRegistry(listOf(TestSkjemaType)))
+            }
+
+            val response = client.post("/v2/produserBrev") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(v2Request(skjemabestilling("Ola"))))
+            }
+
+            assertEquals(HttpStatusCode.BadGateway, response.status)
+            assertTrue(response.bodyAsText().contains("\"kode\":\"FOERSTESIDE\""), response.bodyAsText())
         }
     }
 }
