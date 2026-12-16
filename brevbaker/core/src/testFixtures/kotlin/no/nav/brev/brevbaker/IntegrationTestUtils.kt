@@ -79,27 +79,23 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDF(
     val sti = path.resolve(pdfFileName.replace(" ", "_")).createDirectories()
 
     val markup = Letter2Markup.render(this)
-    val hash = hash(markup, objectMapper)
+    val pdfRequest = PDFRequest(
+        letterMarkup = markup.letterMarkup,
+        attachments = markup.attachments,
+        language = language.toCode(),
+        brevtype = template.letterMetadata.brevtype,
+        pdfVedlegg = Letter2Markup.renderPDFTitle(toScope(), listOf()),
+        skjemaer = skjemaer(this),
+        foersteside = foersteside(this, markup.letterMarkup.title.joinToString("") { it.text }),
+    )
+    val hash = hash(pdfRequest, objectMapper)
 
     if (sti.resolve("hash.txt").takeIf { it.exists() }?.takeIf { it.readBytes().contentEquals(hash) } != null) {
         return this
     }
     Files.write(sti.resolve("hash.txt"), hash)
 
-    markup
-        .let {
-            runBlocking {
-                pdfBygger.producePDF(
-                    PDFRequest(
-                        it.letterMarkup,
-                        it.attachments,
-                        language.toCode(),
-                        template.letterMetadata.brevtype,
-                        Letter2Markup.renderPDFTitle(this@renderTestPDF.toScope(), listOf())
-                    ),
-                )
-            }
-        }
+    runBlocking { pdfBygger.producePDF(pdfRequest) }
         .also { writeTestPDF(pdfFileName, it.bytes, sti) }
     return this
 }
@@ -132,6 +128,8 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDFV2(
                         brevtype = template.letterMetadata.brevtype.toMarkup(),
                         attachments = rendered.attachments,
                         pdfVedlegg = Letter2MarkupV2.renderPDFTitle(this@renderTestPDFV2.toScope(), listOf()),
+                        skjemaer = skjemaer(this@renderTestPDFV2),
+                        foersteside = foersteside(this@renderTestPDFV2, rendered.letterMarkup.title1.joinToString("") { it.text }),
                     ),
                 )
             }

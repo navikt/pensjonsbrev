@@ -85,26 +85,6 @@ internal class BrevbakerPDF(
             )
         }
 
-    private fun skjemaer(letter: Letter<BrevbakerBrevdata>): List<Skjemabestilling> =
-        letter.toScope().let { scope ->
-            letter.template.skjemaer
-                .filter { it.predicate.eval(scope) }
-                .map { Skjemabestilling(it.skjema.id, it.prefill(scope)) }
-        }
-
-    private fun foersteside(letter: Letter<BrevbakerBrevdata>, tittel: String): Foersteside? =
-        letter.template.foersteside?.let { include ->
-            include.data.eval(letter.toScope())?.let { data ->
-                Foersteside(
-                    tema = include.tema.name,
-                    enhetsnummer = data.enhetsnummer,
-                    tittel = tittel,
-                    brukerId = letter.felles.bruker.foedselsnummer.value,
-                    saksnummer = letter.felles.saksnummer,
-                )
-            }
-        }
-
     private fun renderCompleteMarkupV2(
         letter: Letter<BrevbakerBrevdata>,
         redigertBrev: MarkupLetterMarkup? = null,
@@ -116,3 +96,23 @@ internal class BrevbakerPDF(
         )
     }
 }
+
+internal fun skjemaer(letter: Letter<*>): List<Skjemabestilling> =
+    letter.toScope().let { scope ->
+        letter.template.skjemaer
+            .filter { it.predicate.eval(scope) }
+            .map { Skjemabestilling(it.skjema.id, it.prefill(scope)) }
+    }
+
+internal fun foersteside(letter: Letter<*>, tittel: String): Foersteside? =
+    letter.template.foersteside?.let { include ->
+        include.data.eval(letter.toScope())?.let { data ->
+            Foersteside(
+                tema = include.tema.name,
+                enhetsnummer = data.enhetsnummer,
+                tittel = tittel,
+                brukerId = letter.felles.bruker.foedselsnummer.value,
+                saksnummer = letter.felles.saksnummer,
+            )
+        }
+    }

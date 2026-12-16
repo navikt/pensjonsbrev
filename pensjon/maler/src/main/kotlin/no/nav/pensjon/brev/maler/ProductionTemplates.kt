@@ -189,7 +189,6 @@ object ProductionTemplates : AllTemplates {
         OversendelsesbrevTilKlageinstansPE,
         OversendelsesbrevTilKlageinstansUT,
         OversettelseAvDokumenter,
-        PaaminnelseLeveattest,
         ReverseringLavereMinstesatsRedigerbar,
         SamletMeldingOmPensjonsvedtakV2,
         TilbakekrevingAvFeilutbetaltBeloep,
