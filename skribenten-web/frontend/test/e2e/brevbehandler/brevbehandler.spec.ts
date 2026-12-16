@@ -661,7 +661,6 @@ test.describe("Brevbehandler", () => {
     const slettResponse = await slettResponsePromise;
     expect(slettResponse.status()).toBe(204);
 
-    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler$/);
   });
 

@@ -1,0 +1,120 @@
+import { expect, test } from "@playwright/test";
+
+import { setupSakStubs } from "~test/e2e/support/helpers";
+
+test.describe("Brevredigering 422-feil fra Pesys", () => {
+  test("viser 422-feil og lar bruker slette kladd etter omdirigering fra /aapne/brev/$brevId", async ({ page }) => {
+    await setupSakStubs(page);
+
+    await page.route("**/bff/skribenten-backend/brev/1/info", (route) => {
+      return route.fulfill({
+        json: {
+          id: 1,
+          saksId: 123456,
+          vedtaksId: 999,
+          brevkode: "PE_UT_VEDTAK_TEST",
+          brevtittel: "Vedtak om uføretrygd",
+          spraak: "BOKMAAL",
+          avsenderEnhet: { enhetsId: "4803", navn: "NAV Pensjon" },
+          opprettetAv: { id: "Z990297", navn: "F_Z990297 E_Z990297" },
+          status: { type: "Kladd" },
+          mottaker: null,
+          erVedtaksbrev: true,
+        },
+      });
+    });
+
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1*", (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({
+            tittel: "Kunne ikke hente brevdata",
+            melding: "Vedtaket er endret eller mangler nødvendig datagrunnlag.",
+          }),
+        });
+      }
+      if (route.request().method() === "DELETE") {
+        return route.fulfill({ status: 204 });
+      }
+      return route.fallback();
+    });
+
+    await page.goto("/aapne/brev/1");
+
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brev\/1$/);
+
+    const alert = page.locator('[data-testid="functional-error-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText("Kunne ikke hente brevdata");
+    await expect(alert).toContainText("Vedtaket er endret eller mangler nødvendig datagrunnlag.");
+
+    await expect(page.getByRole("button", { name: "Gå til brevvelger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gå til brevbehandler" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Slett kladd" }).click();
+    await expect(page.getByRole("heading", { name: "Vil du slette kladden?" })).toBeVisible();
+    await expect(
+      page.getByText("Kladden «Vedtak om uføretrygd» vil bli slettet, og du kan ikke angre denne handlingen."),
+    ).toBeVisible();
+
+    const deleteRequest = page.waitForRequest(
+      (req) => req.url().includes("/bff/skribenten-backend/sak/123456/brev/1") && req.method() === "DELETE",
+    );
+    await page.getByRole("button", { name: "Ja, slett kladden" }).click();
+    await deleteRequest;
+
+    await expect(page.getByRole("heading", { name: "Brevet er slettet" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+  });
+
+  test("viser ikke Slett kladd-knapp ved 422 når brevet ikke har status Kladd eller UnderRedigering", async ({
+    page,
+  }) => {
+    await setupSakStubs(page);
+
+    await page.route("**/bff/skribenten-backend/brev/1/info", (route) => {
+      return route.fulfill({
+        json: {
+          id: 1,
+          saksId: 123456,
+          vedtaksId: 999,
+          brevkode: "PE_UT_VEDTAK_TEST",
+          brevtittel: "Vedtak om uføretrygd",
+          spraak: "BOKMAAL",
+          avsenderEnhet: { enhetsId: "4803", navn: "NAV Pensjon" },
+          opprettetAv: { id: "Z990297", navn: "F_Z990297 E_Z990297" },
+          status: { type: "Attestering" },
+          mottaker: null,
+          erVedtaksbrev: true,
+        },
+      });
+    });
+
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1*", (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({
+            tittel: "For tidlig virkningsdato",
+            melding: "Brevet skal bare brukes på vedtak med virkning fra 1. oktober 2026 og senere",
+          }),
+        });
+      }
+      return route.fallback();
+    });
+
+    const infoResponse = page.waitForResponse(
+      (r) => r.url().includes("/bff/skribenten-backend/brev/1/info") && r.status() === 200,
+    );
+    await page.goto("/saksnummer/123456/brev/1");
+    await infoResponse;
+
+    await expect(page.locator('[data-testid="functional-error-alert"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gå til brevvelger" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gå til brevbehandler" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Slett kladd" })).toHaveCount(0);
+  });
+});

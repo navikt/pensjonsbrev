@@ -500,7 +500,6 @@ test.describe("attestering", () => {
     const slettBrev2Response = await slettBrev2ResponsePromise;
     expect(slettBrev2Response.status()).toBe(204);
 
-    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?enhetsId=0001/);
   });
 });

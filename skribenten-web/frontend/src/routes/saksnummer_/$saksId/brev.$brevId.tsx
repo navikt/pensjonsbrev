@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { z } from "zod";
 
-import { getBrev, getBrevmetadata, getBrevReservasjon } from "~/api/brev-queries";
+import { getBrev, getBrevInfo, getBrevmetadata, getBrevReservasjon } from "~/api/brev-queries";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { useOppdaterBrevMutation } from "~/Brevredigering/hooks/useOppdaterBrevMutation";
 import {
@@ -33,6 +33,7 @@ import {
 } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 import { UnderskriftTextField } from "~/components/ManagedLetterEditor/UnderskriftTextField";
 import ReservertBrevError from "~/components/ReservertBrevError";
+import { SlettBrev } from "~/components/SlettBrev";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
@@ -87,6 +88,11 @@ function RedigerBrevPage() {
       return failureCount < queryRetries && !shouldSkipRetry(error.response?.status);
     },
     throwOnError: (error: AxiosError) => !shouldHandleLocally(error.response?.status),
+  });
+
+  const brevInfoQuery = useQuery({
+    ...getBrevInfo(brevId),
+    enabled: brevQuery.isError && brevQuery.error.response?.status === 422,
   });
 
   useEffect(() => {
@@ -188,6 +194,67 @@ function RedigerBrevPage() {
                   navigate({
                     to: "/saksnummer/$saksId/brevbehandler",
                     params: { saksId },
+                    search: { enhetsId, vedtaksId },
+                  })
+                }
+                size="small"
+                variant="secondary"
+              >
+                Gå til brevbehandler
+              </Button>
+            </HStack>
+          </VStack>
+        );
+      }
+      if (errorStatus === 422) {
+        const kladdNavn = brevInfoQuery.data?.brevtittel;
+        const statusType = brevInfoQuery.data?.status.type;
+        const erKladd = statusType === "Kladd" || statusType === "UnderRedigering";
+        return (
+          <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
+            <ApiError error={error} title="En feil skjedde ved henting av brev" />
+            <HStack gap="space-8">
+              {erKladd && (
+                <SlettBrev
+                  alignEnd={false}
+                  brevId={brevId}
+                  buttonText="Slett kladd"
+                  modalTexts={{
+                    heading: "Vil du slette kladden?",
+                    body: kladdNavn
+                      ? `Kladden «${kladdNavn}» vil bli slettet, og du kan ikke angre denne handlingen.`
+                      : "Kladden vil bli slettet, og du kan ikke angre denne handlingen.",
+                    buttonYes: "Ja, slett kladden",
+                    buttonNo: "Nei, behold kladden",
+                  }}
+                  onSlettSuccess={() =>
+                    navigate({
+                      to: "/saksnummer/$saksId/brevvelger",
+                      params: { saksId },
+                      search: { enhetsId, vedtaksId },
+                    })
+                  }
+                  sakId={saksId}
+                />
+              )}
+              <Button
+                onClick={() =>
+                  navigate({
+                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                    params: { saksId, kladdId: brevId },
+                    search: { enhetsId, vedtaksId },
+                  })
+                }
+                size="small"
+                variant="secondary"
+              >
+                Gå til brevvelger
+              </Button>
+              <Button
+                onClick={() =>
+                  navigate({
+                    to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+                    params: { saksId, brevId },
                     search: { enhetsId, vedtaksId },
                   })
                 }
