@@ -29,10 +29,17 @@ html {
     font-size: 1rem;
 }
 
+.doc > :not(.toc) {
+    /* About 78ch in the body font, shared by text and blocks of any font size. */
+    max-inline-size: 43.75rem;
+}
+
 .doc p:not(table.tableblock *) {
     hyphens: none;
-    /* With proportional fonts, 80ch can fit more than 80 characters. */
-    max-inline-size: 55ch;
+}
+
+.doc .tablecontainer {
+    overflow-x: auto;
 }
 
 .doc .sect2 + .sect2 > h3,
