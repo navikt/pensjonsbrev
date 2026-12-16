@@ -65,6 +65,17 @@
     height: auto;
 }
 
+.skribenten-101 .doc :is(.image, .imageblock) img,
+.skribenten-101 .doc .videoblock video {
+    border: 1px solid #e1e1e1;
+    border-radius: 6px;
+}
+
+/* Left menu - scale down slightly */
+.nav-list .nav-item .nav-list .nav-item {
+    font-size: .8rem;
+}
+
 html {
     font-size: 100%;
 }

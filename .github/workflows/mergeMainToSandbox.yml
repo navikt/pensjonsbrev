@@ -36,12 +36,12 @@ jobs:
       id-token: "write"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Merge Main to Sandbox
-        uses: robotology/gh-action-nightly-merge@81570ba03dd370f582bd3f52d47672d29191829f # v1.5.2
+        uses: robotology/gh-action-nightly-merge@v1.5.2
         with:
           stable_branch: 'main'
           development_branch: 'sandbox'
