@@ -1,7 +1,7 @@
 * xref:index.adoc[Hjem]
 
-.Skribenten
-* xref:skribenten-101.adoc[Brukerveiledning]
+.xref:skribenten.adoc[Skribenten]
+* xref:skribenten-brukerveiledning.adoc[Brukerveiledning]
 * xref:skribenten-produktoppdateringer.adoc[Produktoppdateringer]
 
 .Brevoppskrift
