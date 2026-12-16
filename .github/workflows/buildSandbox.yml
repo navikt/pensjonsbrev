@@ -1,0 +1,24 @@
+name: 'Build and deploy sandbox'
+
+on:
+  push:
+    branches:
+      - sandbox
+
+concurrency:
+  group: sandbox-build-and-deploy
+  queue: max
+
+jobs:
+  buildAndDeploySandbox:
+    permissions:
+      contents: "read"
+      checks: "write"
+      id-token: "write"
+      packages: "write"
+      statuses: "write"
+      pull-requests: "write"
+    secrets: inherit
+    uses: ./.github/workflows/brevbaker.yml
+    with:
+      branch: sandbox

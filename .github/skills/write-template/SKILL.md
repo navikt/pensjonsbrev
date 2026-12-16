@@ -82,20 +82,48 @@ Place the Dto in the module's `api-model` under the same domain folder as the te
 
 ### Iterating on the Dto locally
 
-Maler modules consume their `api-model` as a published artifact. While iterating on a new Dto locally you **must** bump the version in two places **and** publish to mavenLocal — otherwise the maler module sees stale bytecode and every reference to the new Dto / its `…DtoSelectors` is unresolved.
+Pensjon, alder and ufoere maler modules consume published `api-model` artifacts by default.
+For development, recommend adding this to `~/.gradle/gradle.properties`:
 
-Concrete locations (replace `<module>` with the relevant domain module — `pensjon`, `alder`, `ufoere`, `etterlattemaler`, `planlegge-pensjon-maler`, …):
+```properties
+localTemplateModels=true
+```
+
+This substitutes all three with their local Gradle projects, avoiding publication or version
+changes just to regenerate selectors. The setting applies to both terminal and IDE across
+worktrees using the same Gradle User Home. Sync the IDE's Gradle project after setting it.
+Do not add this development setting to the repository's checked-in `gradle.properties`.
+
+```bash
+./gradlew :alder:maler:kspKotlin
+# Optional: regenerate on saved Dto/template changes until stopped.
+./gradlew :alder:maler:kspKotlin --continuous
+```
+
+Replace `:alder:maler` with `:pensjon:maler` or `:ufoere:maler` as appropriate.
+Etterlattemaler and planlegge-pensjon-maler keep models in the maler module; use
+`:etterlattemaler:kspKotlin` or `:planlegge-pensjon-maler:kspKotlin` without this setting.
+
+Override with `-PlocalTemplateModels=false` to use published models for one invocation.
+Without the persistent setting, `-PlocalTemplateModels=true` enables local models for one invocation.
+Stop continuous mode with Ctrl-D (also Enter on Windows); restart after build-logic,
+dependency or Gradle-property changes. KSP must finish and the IDE must index the outputs
+before a new selector is available. See [README](../../../README.md#utvikle-brevmaler-og-selectors).
+Incremental KSP is enabled; use `-Pksp.incremental=false` when troubleshooting its caches.
+
+Local mode does **not** replace version bumps and publication for API changes that will
+be released. For published mode, update both the model version and its consumer:
 
 | File | What to change |
 |---|---|
-| `<module>/api-model/gradle.properties` | `version=<N>` → `version=<N+1>` |
-| `<module>/maler/build.gradle.kts` | `val apiModelVersion = <N>` → `val apiModelVersion = <N+1>` |
+| `<domain>/<domain>-api-model/gradle.properties` | `version=<N>` → `version=<N+1>` |
+| `<domain>/maler/build.gradle.kts` | Bump the domain's `*ApiModelVersion` / `apiModelVersion` |
 
 Then publish and rebuild:
 
 ```bash
-./gradlew :<module>:api-model:publishToMavenLocal
-./gradlew :<module>:maler:compileKotlin   # forces KSP to regenerate selectors against the new artifact
+./gradlew :alder:alder-api-model:publishToMavenLocal
+./gradlew :alder:maler:kspKotlin -PlocalTemplateModels=false
 ```
 
 ## Template object skeleton
@@ -124,21 +152,26 @@ object X : AutobrevTemplate<XDto> {                        // or RedigerbarTempl
 
 `@TemplateModelHelpers` is non-optional — without it the KSP processor does not generate `XDtoSelectors`, and the DSL body is red.
 
-### Build after the first commit of a new Dto or template
+### Resolve Dto and selector references
 
 Two unresolved-reference symptoms look identical at the call site but have different causes and different fixes. Diagnose which one you have before chasing anything else.
 
 **Symptom A — selectors unresolved (`pesysData.…`, `saksbehandlerValg.…`, `it.field` after `ifNotNull`).**
-`XDtoSelectors` (and every nested `…Selectors` class) is produced by KSP at build time from `@TemplateModelHelpers`. They **do not exist until a Gradle build has run**, so the first time you author a template against a new Dto, the IDE marks every selector red. Fix:
+Selector extensions are produced by KSP from `@TemplateModelHelpers`. They do not exist
+until generation has run, so a new Dto's selectors can initially be unresolved. Generate
+for the relevant module rather than running a full build:
 
 ```bash
-./gradlew :<module>:maler:build   # regenerates selectors under build/generated/ksp/
+./gradlew :alder:maler:kspKotlin
 ```
 
-The IDE usually picks the new files up on the next re-index; otherwise *File → Invalidate Caches*.
+Wait for successful generation and IDE indexing. If the generated directory is not recognised
+as a source root, re-sync the Gradle project.
 
 **Symptom B — the Dto class itself is unresolved (`import …XDto` red, `RedigerbarTemplate<XDto>` shows `ERROR CLASS: Symbol not found`).**
-The maler module consumes its sibling `api-model` as a **published Maven artifact**, not a source dependency. A new Dto added under `<module>/api-model/src/…` is invisible to the maler module until you publish it locally and bump the consumer's version. See *Iterating on the Dto locally* below.
+In default mode the maler module consumes a published Maven artifact. Enable local model
+mode in both terminal and IDE and sync, or publish the model and update the consumer's
+version. See *Iterating on the Dto locally* above.
 
 > KSP side-effect of Symptom B: `:<module>:maler:kspKotlin` will print `w: [ksp] Some annotated symbols does not validate: [YourTemplate]` and silently produce **no** `XDtoSelectors` file. Every selector then looks like Symptom A — but rebuilding KSP will not fix it until the Dto resolves. Always clear Symptom B first.
 

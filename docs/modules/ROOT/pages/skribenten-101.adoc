@@ -1,33 +1,52 @@
 = Skribenten 101
+:page-role: skribenten-101
+:note-caption: Merk
+:important-caption: Viktig
+:warning-caption: Advarsel
+:tip-caption: Tips
 
-== Kort om Skribenten
+== *Kort om Skribenten*
+=== Brevvelger
+I brevvelger velger du hvilket brev du vil lage ut ifra en liste av kategorier, søk eller
+via favoritter. Det er også her du setter mottaker, velger avsenderenhet og hvilket språk/målform brevet skal ha.
 
-=== Skribenten består av 3 deler
-1. *Brevvelger* – her velger du hvilket brev du vil lage ut ifra en liste av kategorier, søk eller
-via favoritter. Det er også her du setter mottaker, velger avsenderenhet og språk.
-2. *Brevredigering* – her redigerer du brevet og legger til relevant informasjon til mottaker.
-3. *Brevbehandler* – her vil du se brevet slik det vil bli seende ut for mottaker. Det er herfra
-du velger distribusjonsmetode og sender brevet fra. Etter brevbehandler vil du bli
+=== Brevredigering
+Her redigerer du brevet og legger til relevant informasjon til mottaker. 
+I mange brev har du mulighet til å legge til ferdige maltekster via venstremenyen.
+
+=== Brevbehandler 
+I brevbehandler ser du brevet slik det vil bli seende ut for mottaker. Det er her
+du velger utsendingsmetode og ferdigstiller/sender brevet. Etter du har ferdigstilt/sendt brevet blir du
 sendt videre til kvitteringssiden hvor brevet har fått en journalpost ID.
 
 === Fint å vite
-1. Du har nesten full redigeringsfrihet i Skribenten. Unntaket er foreløpig kun de grå
-boksene. Les mer om dem lenger nede.
-2. Du kan sende brev til Skatteetaten via sentralprint.
-3. Automatisk formatering av innlimt tekst.
-4. Automatisk datering av brev.
+1. All tekst kan redigeres i Skribenten. Det eneste som ikke kan redigeres er variabler som hentes fra Pesys. <<teksttyper,Les om dem her.>>
+2. Du kan sende brev til Skatteetaten via Altinn ved å velge automatisk utsending.
+3. Tekst du limer inn blir automatisk formatert.
+4. Brevet dateres automatisk med datoen det blir sendt.
 
-== Brevvelger
+== *Brevvelger*
 === Hvordan legger jeg til et brev som favoritt?
 For å legge til et brev som favoritt, må du først velge brevet. I toppen av høyremenyen er det en knapp «legg til som favoritt». Brevet blir liggende som favoritt helt til du fjerner det som favoritt. Det gjøres på samme måte.
 
-=== Hvordan endrer jeg adresse i brevet?
-For å endre adresse, trykk på «Endre mottaker» og «Legg til manuelt». 
+.Legg til eller fjern en favoritt
+video::../_attachments/legg-til-favoritt.mp4[preload=metadata,options=loop]
 
+=== Hvordan endrer jeg brukers adresse?
+For å sende brevet til bruker men på en annen adresse, trykk på «Endre mottaker» og deretter «Legg til manuelt».
+Huk av boksen for "Overstyring av brukers adresse", og fyll inn feltene. 
+
+.Overstyr adressen og lagre
+video::../_attachments/overstyre-brukers-adresse.mp4[preload=metadata,options=loop]
+
+[TIP]
+====
 Relevante rutiner for endring av navn og adresse i brev:
 
 - https://navno.sharepoint.com/sites/fag-og-ytelser-pensjon-alderspensjon/SitePages/Maler/Mal-for-rutiner.aspx#rutine-for-endring-av-navn-og-adressefelt-i-brev[Endre navn og adresse]
 - https://navno.sharepoint.com/sites/fag-og-ytelser-pesys/SitePages/Skrive-brev-og-notat.aspx[Generell rutine for skriving av brev og notat i Pesys]
+====
+
 
 === Hvordan sender jeg brev til en samhandler?
 
@@ -41,93 +60,127 @@ image:samhandler-utenorgnr.png[Uten organisasjonsnummer,width=300,link=self]
 
 
 === Jeg åpnet feil brev, hva gjør jeg?
-Hvis du åpnet feil brev kan du gå tilbake til brevmenyen via knappen nede til høyre. Brevet du åpnet er nå lagret som en kladd i Skribenten, og vil også dukke opp i dokumentoversikten, men det er ikke journalført. Ingen Skribenten-brev blir journalført før de er sendt til mottaker. Du kan slette kladden ved å trykke på «slett kladd» i toppen av høyremenyen når kladden er valgt.
+Hvis du åpnet feil brev kan du gå tilbake til brevmenyen via knappen nede til høyre. Brevet du åpnet er nå lagret som en kladd i Skribenten, og vil også dukke opp i 
+dokumentoversikten, men det er ikke journalført. Du kan slette kladden ved å trykke på «slett kladd» i toppen av høyremenyen når kladden er valgt.
 
-== Brevredigering
-
-Skjermbildet for redigering er delt i to:
-
-* **Venstremenyen** viser tekstvalg og feltet **Underskrift**. Har brevet redigerbare vedlegg, vises fanene **Brevmal** og **Vedlegg**.
-* **Høyrepanelet** er visnings- og redigeringsflaten for brev og redigerbare vedlegg (hvis brevet har redigerbare vedlegg).
-
-Under følger mer informasjon om venstremenyen og høyrepanelet.
-
-=== Venstremenyen
-
-==== Hva er forskjellen på de ulike tekstvalgene?
-I Skribenten-brev har du to ulike tekstvalg. Den ene typen er radioknapper, hvor du må velge ett av alternativene. Den andre typen er vis/ikke vis og kan velges ut ifra hva som er relevant for bruker. Du har mulighet til å redigere tekstene som kommer fra venstremenyen.
-
-==== Hvordan redigerer jeg underskriften?
-
-Du kan redigere underskriften i Underskrift feltet i venstremenyen.
+NOTE: Ingen Skribenten-brev blir journalført før de er sendt til mottaker.
 
 
-=== Redigeringsflate (høyrepanelet)
+== *Brevredigering*
+=== Hva finner jeg i venstremenyen i brevredigering? 
+I venstremenyen finner du tekststyring og feltet for underskrift. Hvis brevet har redigerbare vedlegg, vises også fanene "Brev" og "Vedlegg".
 
-==== Hva er den blå, understrekede teksten i brevmalen?
-De blå, understrekede tekstene kalles fritekstfelt. Fritekstfeltene kan klikkes 1 gang på for å markere og erstatte innholdet. Du kan også klikke deg inn i feltet for å plassere markøren akkurat der du vil. Du kan gå til neste fritekstfelt ved å bruke hurtigtasten tab.
+=== Hvordan velger og legger jeg til tekst i brevet?
+Under tekststyring kan du velge hvilke tekster som skal være med i brevet.
+Det finnes to typer tekstvalg (begge kan redigeres etter de er valgt):
 
-==== Hvordan legger jeg til overskrift?
+*Obligatorisk:* du må velge ett av alternativene.
 
-Du kan legge til overskrift ved å markere tekst eller trykke midt i en setning, og velge alternativet «overskrift» i nedtrekksmenyen i verktøylinjen. «Overskrift» er den vanligste typen. Underoverskrift kan brukes hvis det er et overordnet tema med behov for ytterligere presisering av innhold.
+*Valgfritt:* du kan slå av eller på tekster ut fra hva som er relevant for saken.
 
 
-==== Hvilke formateringsalternativer har jeg?
+=== Hvordan endrer jeg underskriften min?
+Du kan endre underskriften din i underskriftsfeltet i venstremenyen.
 
-Du kan enten gjøre tekst fet eller kursiv. De kan ikke kombineres. Utover det har du tre overskriftsnivåer, vanlig tekst og kulepunkter. Fet og kursiv formatering kan brukes på tvers av flere avsnitt uten å påvirke overskriftene.
+[#teksttyper]
+=== Hva er de blå og grå tekstboksene?
+*Fritekstfelt* er de blå boksene. Disse skal du erstatte med egen tekst. Fritekstfeltene kan klikkes 1 gang på for å markere og erstatte innholdet. Du kan gå til neste fritekstfelt ved å bruke hurtigtasten tab.
 
-==== Hvordan legger jeg til og redigerer tabeller?
+*Variabler* er de grå boksene. Det er data som hentes fra pesys. Disse kan ikke endres, men de kan slettes fra brevet. 
+Hvis variablene inneholder feil informasjon er det noe som er feil i Pesys, og feilen bør rettes der. 
 
-Du kan legge til tabell ved å trykke på tabell-ikonet i verktøylinjen. Da får du opp et vindu som spør hvor mange rader og kolonner du vil ha. For å redigere tabellen, f.eks. fjerne en rad, høyreklikker du i tabellen. Du kan markere flere celler samtidig og endre formateringen i alle de markerte cellene. Det å skrive tekst etter variabler i tabellceller fungerer på samme måte som ellers i brevet.
+image::tekstyper.png["Redigerbart fritekstfelt med blå understreking og en variabel som ikke kan redigeres, vist i en grå ramme", width=500]
 
-==== Hvordan limer jeg inn bilder i Skribenten-brev?
-
-Skribenten tillater ikke innliming av bilder i brev. Du kan fortsatt lime inn bilder i notat.
-
-==== Hvorfor kan jeg ikke redigere de grå boksene?
-
-De grå boksene eller variablene er informasjon som er hentet ut fra Pesys som ikke kan endres, men de kan slettes. Hvis informasjonen i boksene er feil, må det endres noe i Pesys/saksbehandlingen.
-
-Fint å vite at
-
+[NOTE]
+====
+* Variabler oppdateres automatisk hver gang brevet lagres eller åpnes på nytt. 
 * Variabler kan slettes ved å klikke på variabelteksten og trykke på Backspace eller Delete-tasten.
 * Ved kopiering og innliming av variabler, limes verdien inn som vanlig tekst.
 * Du kan klikke på en variabel for å plassere markøren rett etter den.
-* Variabler oppdateres automatisk hver gang brevet lagres eller åpnes på nytt. 
-
-==== Hvordan lagrer jeg brevet?
-
-Skribenten har innebygget automatisk lagring. Du finner brev du har startet på i kladdlisten i brevmenyen, eller i brevbehandler. Brevene finnes også i dokumentoversikten. Brevet journalføres ikke under redigering. Journalføring skjer som del av utsending.
+====
 
 
-==== Hvordan fjerner jeg alle endringene jeg har gjort?
+=== Hvordan legger jeg til overskrift?
+Du kan legge til overskrift ved å markere teksten du vil bruke eller trykke midt i en setning, og velge alternativet «overskrift» i nedtrekksmenyen i verktøylinjen. «Overskrift» er den vanligste typen. Underoverskrift kan brukes hvis det er et overordnet tema med behov for ytterligere presisering av innhold.
 
-Du kan gjenopprette malen ved å trykke på tilbakestill-knappen. Da vil alle endringer du har gjort i brevet forsvinne, og du kan begynne å redigere på nytt. Tilbakestillingen kan ikke angres.
+.Velg overskriftsnivå i verktøylinjen
+video::../_attachments/legg-til-overskrift.mp4[preload=metadata,options=loop]
+
+=== Hvilke tekstformateringsalternativer har jeg?
+Du kan gjøre tekst fet eller kursiv (de kan ikke kombineres). Du kan også lage nummerert liste og punktliste. 
+
+.Bruk fet tekst, kursiv og lister
+video::../_attachments/tekstformatering.mp4[preload=metadata,options=loop]
+
+=== Hvordan legger jeg til tabeller?
+Du kan legge til tabell ved å trykke på tabell-ikonet i verktøylinjen. 
+Da får du opp et vindu som spør hvor mange rader og kolonner du vil ha. Trykk på "sett inn tabell" for å få tabellen inn i brevet. 
+
+.Velg antall kolonner og rader, og sett inn tabellen
+video::../_attachments/sett-inn-tabell.mp4[preload=metadata,options=loop]
+
+=== Hvordan redigerer jeg tabeller?
+For å redigere en tabell, f.eks. fjerne en rad, høyreklikker du i tabellen. 
+Du kan markere flere celler samtidig og endre formateringen i alle de markerte cellene. 
+Du kan også legge til tekst etter variabler. 
+
+.Formater celler og rediger tabellen med høyreklikkmenyen
+video::../_attachments/rediger-tabell.mp4[preload=metadata,options=loop]
+
+=== Jeg vil lime inn bilder, hvordan gjør jeg det i Skribenten-brev?
+Skribenten tillater ikke innliming av bilder i brev. Du kan fortsatt lime inn bilder i notat i gammel brevløsning.
+
+=== Hvordan lagrer jeg brevet?
+Skribenten har innebygget automatisk lagring. Du finner brev du har startet på i kladdlisten i brevmenyen, i brevbehandler, og i dokumentoversikten. 
+
+NOTE: Brevet journalføres ikke før brevet er sendt.
+
+
+=== Hvordan fjerner jeg alle endringene jeg har gjort?
+Du kan tilbakestille malen ved å trykke på tilbakestill-knappen. Da vil alle endringer du har gjort i brevet forsvinne, og du kan begynne å redigere på nytt. Tilbakestillingen kan ikke angres.
+
+[[hurtigtaster]]
+=== *Hurtigtaster i brevredigering*
+|===
+| Aksjon | Snarvei
+
+| Gå til neste fritekstfelt | Tab
+| Marker all tekst | Ctrl + A
+| Slette tegn og variabler bakover | Backspace
+| Slette tegn og variabler fremover | Delete
+| Slette ord bakover | Ctrl + Backspace
+| Slette ord fremover | Ctrl + Delete
+| Kopier | Ctrl+C
+| Lim inn | Ctrl+V
+| Gjør tekst til overskrift 1 | Alt+1
+| Gjør tekst til overskrift 2 | Alt+2
+| Gjør tekst til overskrift 3 | Alt+3
+| Gjør tekst til vanlig tekst | Alt+4
+| Fet tekst | Ctrl+F
+| Kursiv tekst | Ctrl+K
+| Angre | Ctrl+Z
+| Gjør om | Ctrl+Shift+Z
+|===
 
 
 
-
-== Brevbehandler
-
+== *Brevbehandler*
 === Hvordan legger jeg til vedlegg i brevet?
-Det er mulig å legge til valgfrie vedlegg i brev. Tilgjengelige vedlegg vises i venstremenyen i Brevbehandler når man klikker på pluss(+)knappen rett til høyre for teksten Vedlegg. Disse kan legges til ved behov.
+Det er mulig å legge til valgfrie vedlegg i brev. Tilgjengelige vedlegg vises i venstremenyen i Brevbehandler når man klikker på pluss(+) knappen rett til høyre for teksten Vedlegg. Disse kan legges til ved behov.
 
-=== Skal brevet sendes automatisk, eller skal du skrive det ut selv?
+=== Hvilken type utsending skal jeg velge?
+Velg *automatisk* når brevet skal sendes automatisk digitalt eller per post basert på mottakers opplysninger i kontakt- og reservasjonsregisteret.
 
-* Sentralprint - automatisk utsending
-
-Velg sentralprint når brevet skal sendes gjennom den sentrale utsendingsløsningen (dokumentløsningen). Løsningen velger digital utsending eller papirpost basert på opplysningene mottakeren har registrert i Kontakt- og reservasjonsregisteret (KRR).
-
-* Lokalprint – skriv ut og send selv
-
-Velg lokalprint når du skal sende papirbrevet selv.  Velg «Åpne PDF» i kvitteringen, og skriv ut brevet.
-
+Velg *print og send selv* når du skal printe ut og sende brevet per post selv. Fra kvitteringssiden kan du åpne PDF og skrive ut brevet.
 
 === Hvorfor kommer ikke adressen opp i selve brevet?
 Nav har besluttet å bruke konvolutter uten vindu. Vi holder på å undersøke mulige løsninger for Skribenten-brev som må sendes lokalt og som må bruke konvolutter med vindu.
 
 === Adressen i brevet er feil. Kan jeg endre den fra Brevbehandler?
 Ja, du kan endre adresse i brevbehandler. Klikk på «endre mottaker» (det forutsetter at brevet ikke er markert «klart til sending/attestering»).
+
+.Åpne Endre mottaker med blyantikonet
+video::../_attachments/endre-adresse-fra-brevbehandler.mp4[preload=metadata,options=loop]
 
 === Vedtaksbrevet skal videre til attestering – hva gjør jeg?
 For at brevet skal kunne attesteres må du markere brevet «klart til attestering» og klikke på fortsett (evt fortsett/send brev). Attestant vil da kunne åpne brevet i riktig modus, og få mulighet til å legge til sin egen underskrift.
@@ -139,68 +192,47 @@ For å gå tilbake til redigering må du først fjerne markeringen «klar for se
 Nei, du kan ikke attestere brev du selv har opprettet.
 
 === Jeg får ikke redigert brevet etter at attestant har sett på det. Hva gjør jeg?
-Attestant må lukke brevet hos seg. Vent litt, og prøv deretter å åpne brevet igjen.
+Attestant må lukke brevet hos seg. Vent litt, og prøv å åpne brevet igjen.
 
-== Attestering
+
+
+
+== *Attestering*
 === Hvordan attesterer jeg brevet?
-For å attestere et vedtaksbrev, må brevet først og fremst være markert «klar for attestering». Dette gjøres av saksbehandler. Du kan ikke attestere et brev du selv har opprettet.
+For å attestere et vedtaksbrev, må brevet være markert «klar for attestering». Dette gjøres av saksbehandler. 
+Du åpner brevet fra dokumentoversikten hvor brevet har status "under arbeid (attestering)". Deretter fungerer det på samme måte som vanlig brevredigering, med unntak av at du bare kan se og ikke endre tekstvalg i venstremenyen.
+[NOTE] 
+====
+* Du kan ikke attestere et brev du selv har opprettet.
+* Brevet sendes ikke når du legger inn underskriften din.
+* Ved utsendelsesmetode print og send selv, må du huske å printe og sende brevet. 
+====
 
-1. Åpne brevet fra dokumentoversikten. Brevet har status  «under arbeid (attestering)».
-2. Les gjennom brevet og gjør eventuelle endringer i brevteksten. Tekstvalgene i sidepanelet kan du se, men ikke endre.
-Dersom brevet har redigerbare vedlegg, vises fanen «Vedlegg». Åpne fanen, velg vedlegget og les gjennom og eventuelt rediger teksten.
-3. Legg inn underskriften din i feltet «Underskrift» i venstremenyen.
-4. Klikk på «Fortsett» for å åpne forhåndsvisningen.
-5. Kontroller PDF-en. Hvis noe må endres, velger du «Tilbake til redigering».
-6. Klikk på «Send brev» og bekreft med «Ja, send brevet».
-7. Kontroller kvitteringen. Ved lokalprint må du også åpne PDF-en og skrive ut brevet.
-
-
-**Merk:** Brevet sendes ikke når du legger inn underskriften din.
-
-=== Hvilke endringer er gjort i brevet?
-
-Attestanten kan enklere se hvilke endringer saksbehandler har gjort i brevet. Attestanten kan velge å vise:
-
-* tekst som er lagt til, markert i grønt
-* tekst som er slettet, markert i rosa med gjennomstreking
-* eller begge samtidig
+[#_hvilke_endringer_er_gjort_i_brevet]
+=== Kan jeg som attestant se hvilke endringer saksbehandler har gjort?
+Ja, du kan se hvilke endringer som er gjort ved å velge å vise tekst som er lagt til, tekst som er slettet, eller begge samtidig.
 
 image::attestering-endringer-saksbehandler.png[]
 
-
-Viktig å vite:
-
+[NOTE]
+====
 * Endringsmarkeringene er kun en visning i redigeringsmodus, og vises ikke i det endelige brevet
-* Endringsmarkeringene forsvinner når brevet redigeres
-* Endringsmarkeringene viser tekst som er tatt inn eller ut av brevet, men ikke endringer i formatering
-* Dersom det ikke er gjort noen endringer, vises ikke endringsmarkeringer.
-* Hvis endringsmarkering ikke er tilgjengelig, kan brevet fortsatt gjennomgås og attesteres
 
-=== Hvordan legger jeg til signaturen min?
-Du legger til signaturen din ved å klikke på underskrift i venstremenyen, og skriver den inn. Den vil da dukke opp på venstre side av saksbehandlers underskrift.
+* Endringsmarkeringene forsvinner når brevet redigeres
+
+* Endringsmarkeringene viser tekst som er tatt inn eller ut av brevet, men ikke endringer i formatering
+
+* Dersom det ikke er gjort noen endringer, vises ikke endringsmarkeringer.
+
+* Hvis endringsmarkering ikke er tilgjengelig, kan brevet fortsatt gjennomgås og attesteres
+====
+
+=== Hvordan legger jeg til underskriften min?
+Du legger til underskriften din ved å klikke på underskrift i venstremenyen, og skriver den inn. Den vil da dukke opp på venstre side av saksbehandlers underskrift.
+
 
 === Brevet inneholder feil/mangler, og jeg vil sende det tilbake til saksbehandler
 Lukk brevet i Skribenten. Saksbehandler kan da åpne brevet igjen og fortsette å redigere.
 
-== Hurtigtaster
 
-|===
-| Aksjon | Snarvei
 
-| Gå til neste fritekstfelt | Tab
-| Markere hele teksten | Ctrl + A
-| Markere ett ord | dobbeltklikk på ordet
-| Slette ord bakover | Ctrl + Backspace
-| Slette ord fremover | Ctrl + Delete
-| Markere deler av teksten | Shift + klikk hvor du vil ende seleksjonen
-| Slette grå boks/variabler | klikk på feltet og tast Delete eller Backspace
-| Kopier | Ctrl+C
-| Lim inn | Ctrl+V
-| Gjør tekst til overskrift 1 | Alt+1
-| Gjør tekst til overskrift 2 | Alt+2
-| Gjør tekst til vanlig tekst | Alt+3
-| Fet tekst | Ctrl+F
-| Kursiv tekst | Ctrl+K
-| Angre | Ctrl+Z
-| Gjør om | Ctrl+Shift+Z
-|===
