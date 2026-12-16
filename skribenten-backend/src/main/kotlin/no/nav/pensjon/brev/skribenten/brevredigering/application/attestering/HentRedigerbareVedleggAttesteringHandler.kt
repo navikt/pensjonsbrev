@@ -20,6 +20,6 @@ class HentRedigerbareVedleggAttesteringHandler(
 
     suspend operator fun invoke(request: Request): Outcome<List<RedigerbartVedleggInfo>, Nothing>? =
         brevtilgang.forLesing(request.brevId, request.saksId) {
-            success(redigerbareVedleggService.hentTitler(brev, mergeMotMal = false) ?: return@forLesing null)
+            success(redigerbareVedleggService.hentTitler(brev) ?: return@forLesing null)
         }
 }

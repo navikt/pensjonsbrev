@@ -77,6 +77,7 @@ object Ufoerebrevkoder {
         UT_INNH_OPPL_NY_SIVILSTAND,
         UT_INNH_OPPL_ANTATT_DOD,
         UT_INNH_OPPL_OPPGITT_SAMBOER,
+        UT_INNH_OPPL_STYREVERV,
         UT_S_HVILENDE_RETT_INFO_4_AAR,
         UT_S_HVILENDE_RETT_MIDL_OPPHOER,
         UT_S_HVILENDE_RETT_OPPHOER,
@@ -92,6 +93,9 @@ object Ufoerebrevkoder {
         UT_FORELOPIG_EKSPORTVURDERING,
         UT_AVKALL_PA_UFORETRYGD,
         UT_OPPHOR_UFORETRYGD,
+        UT_BREV_FRA_NAV,
+        UT_ORIENTERING_OM_MULIG_RETT_TIL_BARNETILLEGG,
+        UT_INNH_OPPL_ENDRING_AV_BUNNFRADRAG,
         ;
 
         override fun kode(): String = this.name
