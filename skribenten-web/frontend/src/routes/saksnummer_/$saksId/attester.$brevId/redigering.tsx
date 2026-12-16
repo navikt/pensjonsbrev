@@ -81,7 +81,7 @@ const VedtakWrapper = () => {
   const { saksId, brevId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const { vedtaksId, enhetsId } = Route.useSearch();
-  const tilbakeTilBrevvelger = () =>
+  const navigateToBrevvelger = () =>
     navigate({
       to: "/saksnummer/$saksId/brevvelger",
       params: { saksId },
@@ -139,7 +139,7 @@ const VedtakWrapper = () => {
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
             <HStack gap="space-8">
-              <Button onClick={tilbakeTilBrevvelger} size="small" variant="secondary">
+              <Button onClick={navigateToBrevvelger} size="small" variant="secondary">
                 Gå til brevvelger
               </Button>
               <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
