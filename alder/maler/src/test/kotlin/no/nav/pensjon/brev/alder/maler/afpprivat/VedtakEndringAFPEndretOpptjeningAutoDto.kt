@@ -82,6 +82,4 @@ internal fun createMaanedligPensjonFoerSkattAFPDto(): MaanedligPensjonFoerSkattA
                     ),
                 ),
         ),
-    opptjeningType = OpptjeningType.KORRIGERING,
-    belopEndring = BeloepEndring.ENDR_OKT,
 )
