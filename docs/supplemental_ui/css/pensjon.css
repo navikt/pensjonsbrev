@@ -1,10 +1,3 @@
-/* Somewhat wider main view */
-@media screen and (min-width: 1024px) {
-    .doc {
-        max-width: 1080px;
-    }
-}
-
 /* These are default not that easily distuingished from paragraphs */
 .doc h4, .doc h5, .doc h6 {
     font-weight: bold;
@@ -27,6 +20,110 @@ html {
 
 .doc {
     font-size: 1rem;
+    line-height: 1.5;
+}
+
+.doc .tablecontainer {
+    overflow-x: auto;
+}
+
+@property --doc-frame-width {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+@media screen {
+    body.article {
+        --doc-frame-border: #e1e1e1;
+        background-color: #fafafa;
+    }
+
+    body.article > .body {
+        position: relative;
+    }
+
+    body.article > .body::after {
+        content: "";
+        position: absolute;
+        inset: 2.5rem 0 0;
+        border: 1px solid var(--doc-frame-border);
+        border-block-start: 0;
+        pointer-events: none;
+    }
+
+    .body > main.article > .content {
+        background-color: #fff;
+    }
+
+    .body > main.article .doc {
+        max-inline-size: calc(90ch + 2rem);
+    }
+
+    .toc .toc-menu a {
+        border-inline-start-width: 1px;
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    body.article {
+        --doc-menu-gap: 3rem;
+        --doc-viewport-reserve: 600px;
+        /* Antora's two menus (15rem + 9rem), plus the gaps around the text. */
+        --doc-frame-menus: calc(24rem + 2 * var(--doc-menu-gap));
+        --doc-frame-width: calc(min(90ch, 100vw - var(--doc-viewport-reserve)) + var(--doc-frame-menus));
+        --doc-frame-gutter: max(0px, (100% - var(--doc-frame-width)) / 2);
+    }
+
+    body.article > .body {
+        max-inline-size: var(--doc-frame-width);
+        margin-inline: auto;
+        background-color: #fff;
+    }
+
+    body.article > .body::after {
+        inset-block-start: 0;
+    }
+
+    body.article > .body > .nav-container {
+        position: relative;
+        background-color: #fafafa;
+    }
+
+    body.article > .body > .nav-container::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        border-inline-end: 1px solid var(--doc-frame-border);
+        pointer-events: none;
+    }
+
+    .body > main.article > .toolbar {
+        background-color: transparent;
+        box-shadow: none;
+        position: relative;
+        top: auto;
+    }
+
+    .body > main.article .doc {
+        flex: 1 1 0;
+        max-inline-size: 90ch;
+        margin-inline: var(--doc-menu-gap);
+        padding-inline: 0;
+    }
+
+    body.article > .header .navbar,
+    body.article > footer.footer {
+        padding-inline: var(--doc-frame-gutter);
+    }
+}
+
+@media screen and (min-width: 1216px) {
+    body.article {
+        --doc-viewport-reserve: 660px;
+        --doc-frame-menus: calc(27rem + 2 * var(--doc-menu-gap));
+    }
 }
 
 .doc .sect2 + .sect2 > h3,
