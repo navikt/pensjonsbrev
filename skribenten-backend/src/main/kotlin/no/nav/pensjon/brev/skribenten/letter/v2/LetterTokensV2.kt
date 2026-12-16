@@ -110,7 +110,7 @@ internal class LetterTokensV2 private constructor(val tokens: List<Token>, val e
     fun texts(): List<Element> = elements.filter { it.level == Level.TEXT }
 
     companion object {
-        fun of(letter: EditV2.Letter): LetterTokensV2 = Builder().apply { letter.blocks.forEachIndexed(::block) }.build()
+        fun of(letter: EditV2.Letter): LetterTokensV2 = Builder().apply { letter.blocks.forEachIndexed { position, block -> block(position, block) } }.build()
 
         private val WORD_OR_WHITESPACE = Regex("\\S+|\\s+")
     }
