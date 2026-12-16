@@ -57,6 +57,7 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
         val utelatVedDoedsfall = profil.utelatVedDoedsfall.expr()
         val erOmregningUPtilUT = profil.erOmregningUPtilUT.expr()
         val erIkkeInntektsendring = (!profil.erInntektsendring).expr()
+        val erInntektsendring = pe.erInntektsendring(profil.erInntektsendring.expr())
         val erIkkeBarnetilleggsbrev = (!profil.erBarnetilleggsbrev).expr()
         val erIkkeNyBeregningAvBarnetillegg = (!profil.erNyBeregningAvBarnetillegg).expr()
         val erIkkeBarnetilleggsbrevUtenEndring = (!profil.erBarnetilleggsbrevUtenEndring).expr()
@@ -266,6 +267,7 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
                     visForklaringOmRettTilBarnetillegg = profil.visForklaringOmRettTilBarnetillegg.expr(),
                     visBarnetilleggsberegning = profil.visBarnetilleggsberegning.expr(),
                     utelatVedDoedsfall = utelatVedDoedsfall,
+                    erInntektsendring = erInntektsendring,
                 )
             )
         }
@@ -276,6 +278,7 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
                 erBeregningsendring = erBeregningsendring,
                 visDetaljertReduksjonsberegning = (!profil.erEndringEllerOekning).expr() and
                     erIkkeInntektsendring,
+                erInntektsendring = erInntektsendring,
             )
         )
 
@@ -284,12 +287,13 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
                 SlikBeregnerViUtbetalingAvUforetrygdenNaarInntektenDinEndres(
                     pe = pe,
                     utelatVedDoedsfall = utelatVedDoedsfall,
+                    erInntektsendring = erInntektsendring,
                 )
             )
         }
 
         showIf(erIkkeNyBeregningAvBarnetillegg) {
-            includePhrase(SlikBeregnerViReduksjonenAvUfoeretrygden(pe))
+            includePhrase(SlikBeregnerViReduksjonenAvUfoeretrygden(pe, erInntektsendring))
         }
 
         includePhrase(
@@ -302,7 +306,7 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
         // ============================================================
         // Barnetillegg og andre tillegg
         // ============================================================
-        showIf(pe.erInntektsendringMedEndretBarnetillegg()) {
+        showIf(pe.erInntektsendringMedEndretBarnetillegg(erInntektsendring)) {
             includePhrase(SlikRedusererViBarnetilleggetUtFraInntekt(pe))
         }
         includePhrase(
@@ -318,6 +322,7 @@ private fun lagVedlegg(profil: OpplysningerBruktIBeregningUTProfil) =
                 pe = pe,
                 visForklaringForBrevtype = profil.visBarnetilleggsberegning.expr(),
                 utelatVedDoedsfall = utelatVedDoedsfall,
+                erInntektsendring = erInntektsendring,
             )
         )
 

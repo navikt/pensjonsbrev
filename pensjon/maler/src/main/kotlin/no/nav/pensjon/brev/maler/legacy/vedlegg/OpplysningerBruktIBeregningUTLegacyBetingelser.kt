@@ -77,10 +77,11 @@ fun Expression<PEgruppe10>.erIkkeSoknadOmBarnetillegg(): Expression<Boolean> =
     vedtaksdata_kravhode_kravarsaktype().notEqualTo("soknad_bt")
 
 /**
- * DATASTYRT/BREVKODE: inntektsendring (05_100 eller kravårsak `endret_inntekt`).
+ * Inntektsendring: brevet er et inntektsendringsbrev (profilvalg fra kallstedet) eller kravårsaken er
+ * `endret_inntekt` (DATA). Resultatet sendes videre til gatene og frasene som `erInntektsendring`.
  */
-fun Expression<PEgruppe10>.erInntektsendring(): Expression<Boolean> =
-    pebrevkode().equalTo("PE_UT_05_100") or vedtaksdata_kravhode_kravarsaktype().equalTo("endret_inntekt")
+fun Expression<PEgruppe10>.erInntektsendring(erInntektsendringsbrev: Expression<Boolean>): Expression<Boolean> =
+    erInntektsendringsbrev or vedtaksdata_kravhode_kravarsaktype().equalTo("endret_inntekt")
 
 /**
  * Tidl. `ut_tbu069v` (Exstream TBU069V): innvilget barnetillegg som faktisk er utbetalt, med
@@ -102,6 +103,7 @@ fun Expression<PEgruppe10>.skalViseBarnetilleggsberegning(
 fun Expression<PEgruppe10>.skalViseBarnetilleggsstoerrelse(
     visForklaringForBrevtype: Expression<Boolean>,
     utelatVedDoedsfall: Expression<Boolean>,
+    erInntektsendring: Expression<Boolean>,
 ): Expression<Boolean> =
     (
         (
@@ -110,7 +112,7 @@ fun Expression<PEgruppe10>.skalViseBarnetilleggsstoerrelse(
                 (visForklaringForBrevtype and oppfyllerDoedsfallsvilkaar(utelatVedDoedsfall))
             ) or
             (
-                    erInntektsendring() and
+                    erInntektsendring and
                     (vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopgammelbtfb()
                         .notEqualTo(vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopnybtfb()) or
                         vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopgammelbtsb()
@@ -206,20 +208,20 @@ fun Expression<PEgruppe10>.skalViseEtteroppgjoer(profil: OpplysningerBruktIBereg
 
 // --- Seksjon: "Slik beregner vi utbetaling av uføretrygden når inntekten din endres" ---
 
-/** DATASTYRT: kravårsaken er inntektsendring og det utbetalte uførebeløpet er faktisk endret. */
-fun Expression<PEgruppe10>.erInntektsendringMedEndretUtbetaling(): Expression<Boolean> =
-    erInntektsendring() and
+/** Inntektsendring (se `erInntektsendring`) og det utbetalte uførebeløpet er faktisk endret. */
+fun Expression<PEgruppe10>.erInntektsendringMedEndretUtbetaling(erInntektsendring: Expression<Boolean>): Expression<Boolean> =
+    erInntektsendring and
         vedtaksdata_beregningsdata_beregningufore_belopsendring_uforetrygdordineryk_belopgammelut()
             .notEqualTo(vedtaksdata_beregningsdata_beregningufore_belopsendring_uforetrygdordineryk_belopnyut())
 
 /** Gate for tittel + intro i inntektsendrings-utbetalingsseksjonen. */
-fun Expression<PEgruppe10>.skalViseUtbetalingVedInntektsendringTittel(): Expression<Boolean> =
-    erInntektsendringMedEndretUtbetaling() and
+fun Expression<PEgruppe10>.skalViseUtbetalingVedInntektsendringTittel(erInntektsendring: Expression<Boolean>): Expression<Boolean> =
+    erInntektsendringMedEndretUtbetaling(erInntektsendring) and
         bunnfradragUnderInntektstak()
 
 /** Gate for detalj-avsnittene (reduksjon + bunnfradrag) i samme seksjon (identisk gate for begge). */
-fun Expression<PEgruppe10>.skalViseUtbetalingVedInntektsendringDetaljer(): Expression<Boolean> =
-    erInntektsendringMedEndretUtbetaling() and
+fun Expression<PEgruppe10>.skalViseUtbetalingVedInntektsendringDetaljer(erInntektsendring: Expression<Boolean>): Expression<Boolean> =
+    erInntektsendringMedEndretUtbetaling(erInntektsendring) and
         vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_forventetinntekt()
             .greaterThanOrEqual(vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag()) and
         bunnfradragUnderInntektstak() and
@@ -275,18 +277,21 @@ fun Expression<PEgruppe10>.bunnfradragUnderInntektstak(): Expression<Boolean> =
  * endret utbetaling (DATA) – og brevet er ikke en søknad om barnetillegg (DATA), og inntektstaket er
  * over bunnfradraget (DATA). Brevtypevalget kommer fra kallstedet; resten er datastyrt og overlever porten.
  */
-fun Expression<PEgruppe10>.skalViseReduksjonsprosentavsnitt(erBeregningsendring: Expression<Boolean>): Expression<Boolean> =
-    (erBeregningsendring or erInntektsendringMedEndretUtbetaling()) and
+fun Expression<PEgruppe10>.skalViseReduksjonsprosentavsnitt(
+    erBeregningsendring: Expression<Boolean>,
+    erInntektsendring: Expression<Boolean>,
+): Expression<Boolean> =
+    (erBeregningsendring or erInntektsendringMedEndretUtbetaling(erInntektsendring)) and
         erIkkeSoknadOmBarnetillegg() and
         bunnfradragUnderInntektstak()
 
 /**
- * DATASTYRT (tidl. Exstream TBU601V/TBU604V): kravårsaken er inntektsendring og barnetilleggsbeløpet
+ * Tidl. Exstream TBU601V/TBU604V: inntektsendring (se `erInntektsendring`) og barnetilleggsbeløpet
  * (felles- eller særkullsbarn) er faktisk endret. Brukes kun i dette vedlegget.
  */
-fun Expression<PEgruppe10>.erInntektsendringMedEndretBarnetillegg(): Expression<Boolean> {
+fun Expression<PEgruppe10>.erInntektsendringMedEndretBarnetillegg(erInntektsendring: Expression<Boolean>): Expression<Boolean> {
     val belopsendring = vedtaksbrev.safe { vedtaksdata }.safe { beregningsdata }.safe { beregningufore }.safe { belopsendring }
-    return erInntektsendring() and
+    return erInntektsendring and
             (belopsendring.safe { barnetilleggfellesyk }.safe { belopgammelbtfb.ifNull(Kroner(0)) }.notEqualTo(belopsendring.safe { barnetilleggfellesyk }.safe { belopnybtfb.ifNull(Kroner(0)) }) or
                     belopsendring.safe { barnetilleggserkullyk }.safe { belopgammelbtsb.ifNull(Kroner(0)) }.notEqualTo(belopsendring.safe { barnetilleggserkullyk }.safe { belopnybtsb.ifNull(Kroner(0)) }))
 }
