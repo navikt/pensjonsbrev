@@ -507,7 +507,7 @@ for (const environment of [
   });
 }
 
-test("sends attribute and explicit clicks to Klikkoversikt in the same format", async ({ context, page, baseURL }) => {
+test("sends attribute and explicit clicks to Innblikk in the same format", async ({ context, page, baseURL }) => {
   const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
   const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
   await setupSakStubs(page);
