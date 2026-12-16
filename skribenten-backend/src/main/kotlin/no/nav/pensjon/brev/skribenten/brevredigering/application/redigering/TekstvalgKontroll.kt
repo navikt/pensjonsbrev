@@ -28,10 +28,22 @@ class TekstvalgKontroll(
     suspend fun kontroller(
         brev: Brevredigering,
         pesysData: BrevdataResponse.Data? = null,
-    ): Outcome<Unit, BrevredigeringError> {
+    ): Outcome<Unit, BrevredigeringError> =
+        when (val resultat = finnUbesvarteTekstvalg(brev, pesysData)) {
+            is Outcome.Failure -> failure(resultat.error)
+            is Outcome.Success ->
+                if (resultat.value.isEmpty()) success(Unit)
+                else failure(FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart(resultat.value))
+        }
+
+    /** Visningsnavnene til tekstvalgene som brukes i brevet, men mangler et gyldig svar. */
+    suspend fun finnUbesvarteTekstvalg(
+        brev: Brevredigering,
+        pesysData: BrevdataResponse.Data? = null,
+    ): Outcome<List<String>, BrevredigeringError> {
         val modelSpec = brevmalService.getModelSpecification(brev.brevkode)
             ?: return failure(BrevmalFinnesIkke(brev.brevkode))
-        val saksbehandlerValgType = modelSpec.saksbehandlerValgType() ?: return success(Unit)
+        val saksbehandlerValgType = modelSpec.saksbehandlerValgType() ?: return success(emptyList())
         val saksbehandlerValgSpec = modelSpec.types[saksbehandlerValgType]
             ?: return failure(UgyldigModelspesifikasjon(brev.brevkode, saksbehandlerValgType))
         val tekstvalg = saksbehandlerValgSpec
@@ -40,7 +52,7 @@ class TekstvalgKontroll(
 
         val ubesvarteTekstvalg = ferdigRedigertPolicy.ubesvarteTekstvalg(brev.saksbehandlerValg, tekstvalg)
         if (ubesvarteTekstvalg.isEmpty()) {
-            return success(Unit)
+            return success(emptyList())
         }
 
         val saksbehandlerValgForRendring = SaksbehandlervalgMap(
@@ -52,7 +64,9 @@ class TekstvalgKontroll(
             brevdata,
             saksbehandlerValgForRendring,
         ).letterDataUsage
-        return ferdigRedigertPolicy.harBesvartTekstvalg(brev.saksbehandlerValg, tekstvalg, saksbehandlerValgType, usage)
+        return success(
+            ferdigRedigertPolicy.brukteUbesvarteTekstvalg(brev.saksbehandlerValg, tekstvalg, saksbehandlerValgType, usage)
+        )
     }
 
     private fun TemplateModelSpecification.saksbehandlerValgType(): String? =

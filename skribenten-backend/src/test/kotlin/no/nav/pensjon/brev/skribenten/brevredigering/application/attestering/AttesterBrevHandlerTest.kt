@@ -150,6 +150,27 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `kan ikke attestere v2-brev med ugyldig tekstvalg som brukes`() {
+        stageMarkupV2()
+        val brev = opprettBrev(
+            brevkode = Testbrevkoder.VEDTAKSBREV,
+            vedtaksId = VedtaksId(1234),
+            markupVersjon = MarkupVersjon.V2,
+            saksbehandlerValg = SaksbehandlervalgMap(
+                listOf("kake" to SaksbehandlervalgVerdi.String("GAMMEL_VERDI"))
+            ),
+        ).resultOrFail()
+        veksleKlarStatus(brev, klar = true).resultOrFail()
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(attester(brev, attestant = attestant1Principal))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg).containsExactly("Velg kake")
+            }
+        assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isNull()
+    }
+
+    @Test
     @OptIn(BrevbakerDSLInternal::class, InternKonstruktoer::class)
     suspend fun `attestering av ugyldig enum gir valideringsfeil foer brevet rendres`() {
         stageTekstvalgKake(brukt = true)

@@ -11,6 +11,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenAdresseManglerException
@@ -204,6 +205,22 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stageTekstvalgKake(brukt = true)
 
         assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `sender ikke klart v2-brev naar et ubesvart tekstvalg har blitt brukt i brevet`() {
+        stageMarkupV2()
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+            assertThat(it.tekstvalg).containsExactly("Velg kake")
+        }
         assertThat(penService.utfoerteSendBrevKall).isEmpty()
     }
 

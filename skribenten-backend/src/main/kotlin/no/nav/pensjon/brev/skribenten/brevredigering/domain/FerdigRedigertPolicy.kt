@@ -31,20 +31,18 @@ class FerdigRedigertPolicy {
     /**
      * Saksbehandler må svare på alle tekstvalg (enum-saksbehandlervalg) som brevet faktisk bruker, selv om de er nullable.
      * Hvilke valg som brukes avhenger av saksbehandlervalg og fagsystemdata, og leses fra [dataUsage] fra en ny rendring.
+     * Returnerer visningsnavnene til tekstvalgene som brukes i brevet, men mangler et gyldig svar.
      */
-    fun harBesvartTekstvalg(
+    fun brukteUbesvarteTekstvalg(
         saksbehandlerValg: SaksbehandlervalgMap,
         tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
         saksbehandlerValgType: String,
         dataUsage: Set<LetterMarkupWithDataUsage.Property>,
-    ): Outcome<Unit, IkkeFerdigRedigert.TekstvalgUbesvart> {
+    ): List<String> {
         val brukteValg = dataUsage.filter { it.typeName == saksbehandlerValgType }.map { it.propertyName }.toSet()
-        val ubesvarte = ubesvarteTekstvalg(saksbehandlerValg, tekstvalg).filterKeys { it in brukteValg }
-        return if (ubesvarte.isEmpty()) {
-            success(Unit)
-        } else {
-            failure(IkkeFerdigRedigert.TekstvalgUbesvart(ubesvarte.map { (navn, felt) -> felt.displayText ?: navn }))
-        }
+        return ubesvarteTekstvalg(saksbehandlerValg, tekstvalg)
+            .filterKeys { it in brukteValg }
+            .map { (navn, felt) -> felt.displayText ?: navn }
     }
 
     fun ubesvarteTekstvalg(

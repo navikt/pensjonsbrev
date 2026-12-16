@@ -165,6 +165,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
     protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy, tekstvalgKontroll) }
+    protected val kontrollerTekstvalg by lazy { KontrollerTekstvalgHandler(brevtilgang, tekstvalgKontroll) }
     protected val hentBrevAttestering by lazy { HentBrevAttesteringHandler(brevtilgang, brevmalService, brevdataService, navAnsattService) }
     protected val hentBrevInfoHandler by lazy { HentBrevInfoHandler(brevtilgang) }
     protected val hentBrevForSakHandler by lazy { HentBrevForSakHandler(transactional, brevreservasjonPolicy) }
@@ -731,7 +732,9 @@ abstract class BrevredigeringHandlerTestBase {
                 renderMarkupKall.add(Pair(brevkode, spraak))
                 sjekkSaksbehandlervalgVedRendring?.invoke(saksbehandlervalg)
             },
-            letterDataUsage = emptySet(),
+            letterDataUsage = letterDataUsageResultat
+                .map { MarkupModel.letterMarkupWithDataUsageProperty(it.typeName, it.propertyName) }
+                .toSet(),
             brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) Markup.Brevtype.VEDTAKSBREV else Markup.Brevtype.INFORMASJONSBREV,
             stableHashCode = StableHashCode(123),
         )

@@ -241,6 +241,19 @@ fun Route.sakBrev() =
                 apiRespond(dto2ApiService, brevInfo)
             }
 
+            val kontrollerTekstvalg: KontrollerTekstvalgHandler by app.dependencies
+            get("/tekstvalgkontroll") {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                val brevId = call.parameters.brevId()
+                val sak: Fagsak = call.attributes[SakKey]
+
+                val result = kontrollerTekstvalg(KontrollerTekstvalgHandler.Request(brevId = brevId, saksId = sak.saksId))
+
+                respondOutcome(dto2ApiService, result) {
+                    respond(HttpStatusCode.OK, Api.TekstvalgKontrollResponse(ubesvarteTekstvalg = it))
+                }
+            }
+
             val slettBrev: SlettBrevHandler by app.dependencies
             delete {
                 val brevId = call.parameters.brevId()

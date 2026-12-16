@@ -184,13 +184,11 @@ class FerdigRedigertPolicyTest {
             )
         )
 
-        assertThat(policy.harBesvartTekstvalg(valg, tekstvalg, "Valg", bruk))
-            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-                assertThat(it.tekstvalg).containsExactly("kake", "Velg is", "boolsk", "antall", "ukjent")
-            }
+        assertThat(policy.brukteUbesvarteTekstvalg(valg, tekstvalg, "Valg", bruk))
+            .containsExactly("kake", "Velg is", "boolsk", "antall", "ukjent")
 
         assertThat(
-            policy.harBesvartTekstvalg(
+            policy.brukteUbesvarteTekstvalg(
                 SaksbehandlervalgMap(
                     listOf(
                         "kake" to SaksbehandlervalgVerdi.String("A"),
@@ -204,6 +202,6 @@ class FerdigRedigertPolicyTest {
                 "Valg",
                 bruk,
             )
-        ).isSuccess()
+        ).isEmpty()
     }
 }

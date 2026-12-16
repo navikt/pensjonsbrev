@@ -36,6 +36,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.pdf.HentEllerOp
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.DiffBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreDistribusjonstypeHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreMottakerHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.KontrollerTekstvalgHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.LeggVedFoerstesideHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
@@ -174,6 +175,7 @@ fun Application.configureDependencies() {
         provide(HentRedigertVedleggAttesteringHandler::class)
         provide(HentRedigertVedleggHandler::class)
         provide(HentNyhetsvarslerHandler::class)
+        provide(KontrollerTekstvalgHandler::class)
         provide(LagreAttestertBrevHandler::class)
         provide(LagreAttestertVedleggHandler::class)
         provide(LagreP1DataHandler::class)

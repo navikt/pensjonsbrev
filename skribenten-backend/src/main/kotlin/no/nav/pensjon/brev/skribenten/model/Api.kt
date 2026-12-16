@@ -52,6 +52,7 @@ object Api {
     )
 
     data class OppdaterKlarStatusRequest(val klar: Boolean)
+    data class TekstvalgKontrollResponse(val ubesvarteTekstvalg: List<String>)
     data class DistribusjonstypeRequest(val distribusjon: Distribusjon)
     data class OppdaterMottakerRequest(val mottaker: OverstyrtMottaker)
     data class ValgteVedleggRequest(val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>)
