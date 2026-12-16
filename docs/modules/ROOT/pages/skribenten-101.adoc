@@ -29,13 +29,15 @@ sendt videre til kvitteringssiden hvor brevet har fått en journalpost ID.
 === Hvordan legger jeg til et brev som favoritt?
 For å legge til et brev som favoritt, må du først velge brevet. I toppen av høyremenyen er det en knapp «legg til som favoritt». Brevet blir liggende som favoritt helt til du fjerner det som favoritt. Det gjøres på samme måte.
 
-image::legg-til-favoritt.gif[Bruk knappen øverst i høyremenyen for å legge til og fjerne en brevmal som favoritt]
+.Legg til eller fjern en favoritt
+video::../_attachments/legg-til-favoritt.mp4[preload=metadata,options=loop]
 
 === Hvordan endrer jeg brukers adresse?
 For å sende brevet til bruker men på en annen adresse, trykk på «Endre mottaker» og deretter «Legg til manuelt».
 Huk av boksen for "Overstyring av brukers adresse", og fyll inn feltene. 
 
-image::overstyre-brukers-adresse.gif["Velg Endre mottaker og Legg til manuelt, huk av for overstyring, fyll inn den nye adressen og velg Lagre og lukk"]
+.Overstyr adressen og lagre
+video::../_attachments/overstyre-brukers-adresse.mp4[preload=metadata,options=loop]
 
 [TIP]
 ====
@@ -101,25 +103,29 @@ image::tekstyper.png["Redigerbart fritekstfelt med blå understreking og en vari
 === Hvordan legger jeg til overskrift?
 Du kan legge til overskrift ved å markere teksten du vil bruke eller trykke midt i en setning, og velge alternativet «overskrift» i nedtrekksmenyen i verktøylinjen. «Overskrift» er den vanligste typen. Underoverskrift kan brukes hvis det er et overordnet tema med behov for ytterligere presisering av innhold.
 
-image::legg-til-overskrift.gif["Sett markøren i teksten og velg overskriftsnivå i nedtrekksmenyen i verktøylinjen"]
+.Velg overskriftsnivå i verktøylinjen
+video::../_attachments/legg-til-overskrift.mp4[preload=metadata,options=loop]
 
 === Hvilke tekstformateringsalternativer har jeg?
 Du kan gjøre tekst fet eller kursiv (de kan ikke kombineres). Du kan også lage nummerert liste og punktliste. 
 
-image::tekstformatering.gif["Marker tekst og bruk verktøylinjen for å velge fet eller kursiv. Bruk listeikonene for å lage en punktliste eller en nummerert liste."]
+.Bruk fet tekst, kursiv og lister
+video::../_attachments/tekstformatering.mp4[preload=metadata,options=loop]
 
 === Hvordan legger jeg til tabeller?
 Du kan legge til tabell ved å trykke på tabell-ikonet i verktøylinjen. 
 Da får du opp et vindu som spør hvor mange rader og kolonner du vil ha. Trykk på "sett inn tabell" for å få tabellen inn i brevet. 
 
-image::sett-inn-tabell.gif["Velg tabellikonet, angi antall kolonner og rader, og velg Sett inn tabell"]
+.Velg antall kolonner og rader, og sett inn tabellen
+video::../_attachments/sett-inn-tabell.mp4[preload=metadata,options=loop]
 
 === Hvordan redigerer jeg tabeller?
 For å redigere en tabell, f.eks. fjerne en rad, høyreklikker du i tabellen. 
 Du kan markere flere celler samtidig og endre formateringen i alle de markerte cellene. 
 Du kan også legge til tekst etter variabler. 
 
-image::rediger-tabell.gif["Marker flere celler for å formatere teksten. Høyreklikk i tabellen for å legge til en kolonne, slette en rad eller slette hele tabellen."]
+.Formater celler og rediger tabellen med høyreklikkmenyen
+video::../_attachments/rediger-tabell.mp4[preload=metadata,options=loop]
 
 === Jeg vil lime inn bilder, hvordan gjør jeg det i Skribenten-brev?
 Skribenten tillater ikke innliming av bilder i brev. Du kan fortsatt lime inn bilder i notat i gammel brevløsning.
@@ -172,7 +178,8 @@ Nav har besluttet å bruke konvolutter uten vindu. Vi holder på å undersøke m
 === Adressen i brevet er feil. Kan jeg endre den fra Brevbehandler?
 Ja, du kan endre adresse i brevbehandler. Klikk på «endre mottaker» (det forutsetter at brevet ikke er markert «klart til sending/attestering»).
 
-image::endre-adresse-fra-brevbehandler.gif[Klikk på blyantikonet ved mottakeren i Brevbehandler for å åpne dialogen Endre mottaker.]
+.Åpne Endre mottaker med blyantikonet
+video::../_attachments/endre-adresse-fra-brevbehandler.mp4[preload=metadata,options=loop]
 
 === Vedtaksbrevet skal videre til attestering – hva gjør jeg?
 For at brevet skal kunne attesteres må du markere brevet «klart til attestering» og klikke på fortsett (evt fortsett/send brev). Attestant vil da kunne åpne brevet i riktig modus, og få mulighet til å legge til sin egen underskrift.
@@ -200,6 +207,7 @@ Du åpner brevet fra dokumentoversikten hvor brevet har status "under arbeid (at
 * Ved utsendelsesmetode print og send selv, må du huske å printe og sende brevet. 
 ====
 
+[#_hvilke_endringer_er_gjort_i_brevet]
 === Kan jeg som attestant se hvilke endringer saksbehandler har gjort?
 Ja, du kan se hvilke endringer som er gjort ved å velge å vise tekst som er lagt til, tekst som er slettet, eller begge samtidig.
 
