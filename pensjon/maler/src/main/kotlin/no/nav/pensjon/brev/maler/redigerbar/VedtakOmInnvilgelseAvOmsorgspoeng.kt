@@ -8,6 +8,7 @@ import no.nav.pensjon.brev.api.model.maler.redigerbar.selectors.vedtakOmInnvilge
 import no.nav.pensjon.brev.api.model.maler.redigerbar.selectors.vedtakOmInnvilgelseAvOmsorgspoengDto.*
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.DIN_PENSJON_URL_INNLOGGET
+import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.fraser.common.Vedtak
 import no.nav.pensjon.brev.model.Brevkategori
@@ -40,35 +41,36 @@ object VedtakOmInnvilgelseAvOmsorgspoeng : RedigerbarTemplate<VedtakOmInnvilgels
             brevtype = LetterMetadata.Brevtype.VEDTAKSBREV
         )
     ) {
+        //[PE_IY_04_001_TB253, PE_IY_04_001_TE253]
         title {
             text(
-                bokmal { +"Du har rett til pensjonsopptjening" },
-                nynorsk { +"Du har rett til pensjonsopptening " },
-                english { +"You are entitled to pension accrual " }
+                bokmal { +"Godskriving av pensjonsopptjening ved omsorgsarbeid - melding om vedtak" },
+                nynorsk { +"Godskriving av pensjonsopptjening ved omsorgsarbeid - melding om vedtak" },
+                english { +"Crediting of acquired rights for care work - notification of decision" }
             )
         }
         outline {
-            includePhrase(Vedtak.Overskrift)
-
+            //[PE_IY_04_001_TB253,TB1888, TB1181, PE_IY_04_001_TE253,TE1888, TE1181]
             paragraph {
                 text(
-                    bokmal { +"Nav har godkjent at du får omsorgsopptjening for " + pesysData.omsorgsopptjeningsaar + "." },
-                    nynorsk { +"Nav har godkjent at du får omsorgsopptening for " + pesysData.omsorgsopptjeningsaar + "." },
-                    english { +"Nav has approved that you will be credited with acquired rights for care work in " + pesysData.omsorgsopptjeningsaar + "." }
+                    bokmal { +"$NAV_URL har vedtatt at du skal godskrives omsorgsopptjening for " + pesysData.omsorgsopptjeningsaar + "." },
+                    nynorsk { +"$NAV_URL har vedtatt at du skal godskrivast omsorgsopptjening for " + pesysData.omsorgsopptjeningsaar + "." },
+                    english { +"$NAV_URL has decided that you should be credited with acquired rights for care work in respect of " + pesysData.omsorgsopptjeningsaar + "." }
+                )
+            }
+            //[PE_IY_04_001_TB253,TB1888, TB1181, PE_IY_04_001_TE253,TE1888, TE1181]
+            title1{
+                text(
+                    bokmal { +"Hva betyr dette for deg?" },
+                    nynorsk { +"Kva betyr dette for deg?" },
+                    english { +"What does this mean for you?" }
                 )
             }
             paragraph {
                 text(
-                    bokmal { +"Vi har lagt til grunn at omsorgsarbeidet for " + pesysData.omsorgspersonNavn + " er minst 22 timer per uke i minst seks måneder i " + pesysData.omsorgsopptjeningsaar + "." },
-                    nynorsk { +"Vi har lagt til grunn at omsorgsarbeidet for " + pesysData.omsorgspersonNavn + " er minst 22 timar per veke i minst seks månader i " + pesysData.omsorgsopptjeningsaar + "." },
-                    english { +"We have assumed that the care work for " + pesysData.omsorgspersonNavn + " is at least 22 hours per week for at least six months in " + pesysData.omsorgsopptjeningsaar + "." }
-                )
-            }
-            paragraph {
-                text(
-                    bokmal { +"Vedtaket er gjort etter folketrygdloven § 3-16 første ledd bokstav b, og §§ 20-8 første ledd bokstav b og 20-21." },
+                    bokmal { +"Begrunnelse for vedtaketVedtaket er gjort etter folketrygdloven paragraf 3-16 første ledd bokstav b, og paragrafene 20-8 første ledd bokstav b og 20-21 hvis du er født etter 1953. Det er lagt til grunn for vedtaket at omsorgen for" },
                     nynorsk { +"Vedtaket er gjort etter folketrygdlova § 3‑16 første ledd bokstav b, og §§ 20‑8 første ledd bokstav b og 20‑21." },
-                    english { +"The decision has been made pursuant to the National Insurance Act § 3-16, first paragraph, letter b, and §§ 20-8, first paragraph, letter b, and 20-21." }
+                    english { +" letter b, and 20-21." }
                 )
             }
             title1 {
