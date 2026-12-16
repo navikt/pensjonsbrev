@@ -7,8 +7,6 @@ import no.nav.brev.skjema.SkjemaSpraak
 import no.nav.brev.skjema.SkjemaType
 import no.nav.brev.skjema.Skjemakatalog
 import no.nav.pensjon.brev.api.model.maler.EmptyAutobrevdata
-import no.nav.pensjon.brev.api.model.maler.FoerstesideData
-import no.nav.pensjon.brev.template.dsl.expression.expr
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
@@ -24,28 +22,14 @@ class IncludeSkjemaTest {
     private val bareBokmalSkjema = SkjemaType("BARE_BOKMAL", mapOf(SkjemaSpraak.BOKMAL to "Bare bokmål"), BareBokmal::class.java)
 
     @Test
-    fun `includeSkjema og includeFoersteside legges paa malen`() {
+    fun `includeSkjema legges paa malen`() {
         val template = createTemplate(EmptyAutobrevdata::class, languages(Language.Bokmal), metadata) {
             title { text(bokmal { +"Tittel" }) }
             outline { }
             includeSkjema(Skjemakatalog.LEVEATTEST) { _, _ -> LeveattestSkjema() }
-            includeFoersteside(Foerstesidetema.PEN, FoerstesideData("4817").expr())
         }
 
         assertThat(template.skjemaer.map { it.skjema.id }).containsExactly("LEVEATTEST")
-        assertThat(template.foersteside?.tema).isEqualTo(Foerstesidetema.PEN)
-    }
-
-    @Test
-    fun `kan ikke inkludere mer enn en foersteside`() {
-        assertThrows<IllegalArgumentException> {
-            createTemplate(EmptyAutobrevdata::class, languages(Language.Bokmal), metadata) {
-                title { text(bokmal { +"Tittel" }) }
-                outline { }
-                includeFoersteside(Foerstesidetema.PEN, FoerstesideData("4817").expr())
-                includeFoerstesideIfNotNull(Foerstesidetema.UFO, null.expr<FoerstesideData?>())
-            }
-        }
     }
 
     @Test

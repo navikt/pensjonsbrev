@@ -14,7 +14,6 @@ import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMarkup
 import no.nav.brev.brevbaker.markup.LetterMarkup as MarkupLetterMarkup
 import no.nav.brev.brevbaker.markup.Attachment as MarkupAttachment
-import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
 import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
 import no.nav.pensjon.brevbaker.api.model.PDFVedleggTittel
@@ -37,7 +36,6 @@ internal class BrevbakerPDF(
                     brevtype = letter.template.letterMetadata.brevtype,
                     pdfVedlegg = Letter2Markup.renderPDFTitle(letter.toScope(), pdfVedleggTitler),
                     skjemaer = skjemaer(letter),
-                    foersteside = foersteside(letter, markup.letterMarkup.title.joinToString("") { it.text }),
                 ),
             )
         }.let { pdf ->
@@ -74,7 +72,6 @@ internal class BrevbakerPDF(
                     spraak = letter.language.toCode().toMarkup(),
                     brevtype = letter.template.letterMetadata.brevtype.toMarkup(),
                     skjemaer = skjemaer(letter),
-                    foersteside = foersteside(letter, markup.letterMarkup.title1.joinToString("") { it.text }),
                 ),
             )
         }.let { pdf ->
@@ -102,17 +99,4 @@ internal fun skjemaer(letter: Letter<*>): List<Skjemabestilling> =
         letter.template.skjemaer
             .filter { it.predicate.eval(scope) }
             .map { Skjemabestilling(it.skjema.id, it.prefill(scope)) }
-    }
-
-internal fun foersteside(letter: Letter<*>, tittel: String): Foersteside? =
-    letter.template.foersteside?.let { include ->
-        include.data.eval(letter.toScope())?.let { data ->
-            Foersteside(
-                tema = include.tema.name,
-                enhetsnummer = data.enhetsnummer,
-                tittel = tittel,
-                brukerId = letter.felles.bruker.foedselsnummer.value,
-                saksnummer = letter.felles.saksnummer,
-            )
-        }
     }

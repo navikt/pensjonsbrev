@@ -636,14 +636,6 @@ public final class no/nav/pensjon/brev/template/ExpressionScope$DefaultImpls {
 	public static fun assign (Lno/nav/pensjon/brev/template/ExpressionScope;Ljava/lang/Object;Lno/nav/pensjon/brev/template/Expression$FromScope$Assigned;)Lno/nav/pensjon/brev/template/ExpressionScope;
 }
 
-public final class no/nav/pensjon/brev/template/Foerstesidetema : java/lang/Enum {
-	public static final field PEN Lno/nav/pensjon/brev/template/Foerstesidetema;
-	public static final field UFO Lno/nav/pensjon/brev/template/Foerstesidetema;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lno/nav/pensjon/brev/template/Foerstesidetema;
-	public static fun values ()[Lno/nav/pensjon/brev/template/Foerstesidetema;
-}
-
 public final class no/nav/pensjon/brev/template/Fritekst : no/nav/pensjon/brev/template/SpesialkonstruksjonIMal {
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lno/nav/pensjon/brev/template/Fritekst;
 	public fun equals (Ljava/lang/Object;)Z
@@ -673,15 +665,6 @@ public final class no/nav/pensjon/brev/template/IncludeAttachment : no/nav/pensj
 
 public final class no/nav/pensjon/brev/template/IncludeAttachmentKt {
 	public static final fun createAttachment (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;)Lno/nav/pensjon/brev/template/AttachmentTemplate;
-}
-
-public final class no/nav/pensjon/brev/template/IncludeFoersteside : no/nav/pensjon/brev/template/StableHash {
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getData ()Lno/nav/pensjon/brev/template/Expression;
-	public final fun getTema ()Lno/nav/pensjon/brev/template/Foerstesidetema;
-	public fun hashCode ()I
-	public fun stableHashCode ()I
-	public fun toString ()Ljava/lang/String;
 }
 
 public final class no/nav/pensjon/brev/template/IncludeSkjema : no/nav/pensjon/brev/template/StableHash {
@@ -741,7 +724,6 @@ public abstract interface class no/nav/pensjon/brev/template/LanguageSupport$Tri
 public final class no/nav/pensjon/brev/template/LetterTemplate : no/nav/pensjon/brev/template/StableHash {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAttachments ()Ljava/util/List;
-	public final fun getFoersteside ()Lno/nav/pensjon/brev/template/IncludeFoersteside;
 	public final fun getLanguage ()Lno/nav/pensjon/brev/template/LanguageSupport;
 	public final fun getLetterDataType ()Lkotlin/reflect/KClass;
 	public final fun getLetterMetadata ()Lno/nav/pensjon/brevbaker/api/model/LetterMetadata;
@@ -1393,8 +1375,6 @@ public final class no/nav/pensjon/brev/template/dsl/TemplateRootScope : no/nav/p
 	public final fun includeAttachmentRedigerbar-sE91ttY (Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;)V
 	public static synthetic fun includeAttachmentRedigerbar-sE91ttY$default (Lno/nav/pensjon/brev/template/dsl/TemplateRootScope;Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;ILjava/lang/Object;)V
 	public final fun includeAttachmentRedigerbarIfNotNull-sE91ttY (Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;)V
-	public final fun includeFoersteside (Lno/nav/pensjon/brev/template/Foerstesidetema;Lno/nav/pensjon/brev/template/Expression;)V
-	public final fun includeFoerstesideIfNotNull (Lno/nav/pensjon/brev/template/Foerstesidetema;Lno/nav/pensjon/brev/template/Expression;)V
 	public final fun includeSkjema (Lno/nav/brev/skjema/SkjemaType;Lno/nav/pensjon/brev/template/Expression;Lkotlin/jvm/functions/Function2;)V
 	public static synthetic fun includeSkjema$default (Lno/nav/pensjon/brev/template/dsl/TemplateRootScope;Lno/nav/brev/skjema/SkjemaType;Lno/nav/pensjon/brev/template/Expression;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public fun nynorsk (Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;

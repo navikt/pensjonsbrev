@@ -1,10 +1,8 @@
 package no.nav.brev.brevbaker
 
-import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
-import no.nav.brev.brevbaker.selectors.skjemaTestData.foersteside
 import no.nav.brev.brevbaker.selectors.skjemaTestData.medSkjema
 import no.nav.brev.skjema.LeveattestSkjema
 import no.nav.brev.skjema.Skjemakatalog
@@ -12,8 +10,6 @@ import no.nav.pensjon.brev.template.Letter
 import no.nav.pensjon.brev.template.LetterImpl
 import no.nav.pensjon.brev.api.model.maler.AutobrevData
 import no.nav.pensjon.brev.api.model.maler.BrevbakerBrevdata
-import no.nav.pensjon.brev.api.model.maler.FoerstesideData
-import no.nav.pensjon.brev.template.Foerstesidetema
 import no.nav.pensjon.brev.template.HasModel
 import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
@@ -26,7 +22,7 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 
-data class SkjemaTestData(val medSkjema: Boolean, val foersteside: FoerstesideData?) : AutobrevData
+data class SkjemaTestData(val medSkjema: Boolean) : AutobrevData
 
 @TemplateModelHelpers
 object SkjemaTestHelpers : HasModel<SkjemaTestData>
@@ -57,7 +53,6 @@ class BrevbakerPDFSkjemaTest {
         includeSkjema(Skjemakatalog.LEVEATTEST, medSkjema) { _, felles ->
             LeveattestSkjema(LeveattestSkjema.Pensjonist(navn = felles.bruker.fornavn, foedselsnummer = felles.bruker.foedselsnummer.value))
         }
-        includeFoerstesideIfNotNull(Foerstesidetema.PEN, foersteside)
     }
 
     private val felles = FellesFactory.felles
@@ -76,32 +71,26 @@ class BrevbakerPDFSkjemaTest {
     }
 
     @Test
-    fun `v1 inkluderer skjema med prefill og foersteside naar data er satt`() {
+    fun `v1 inkluderer skjema med prefill`() {
         val service = CapturingPDFByggerService()
-        runBlocking { BrevbakerPDF(service).renderPDF(letter(SkjemaTestData(true, FoerstesideData("4817")))) }
+        runBlocking { BrevbakerPDF(service).renderPDF(letter(SkjemaTestData(true))) }
 
         assertThat(service.v1!!.skjemaer).containsExactly(forventetSkjema)
-        assertThat(service.v1!!.foersteside).isEqualTo(
-            Foersteside(tema = "PEN", enhetsnummer = "4817", tittel = "Tittel på brev", brukerId = "01019878910", saksnummer = felles.saksnummer)
-        )
     }
 
     @Test
-    fun `v2 inkluderer skjema med prefill og foersteside naar data er satt`() {
+    fun `v2 inkluderer skjema med prefill`() {
         val service = CapturingPDFByggerService()
-        runBlocking { BrevbakerPDF(service).renderPDFV2(letter(SkjemaTestData(true, FoerstesideData("4817")))) }
+        runBlocking { BrevbakerPDF(service).renderPDFV2(letter(SkjemaTestData(true))) }
 
         assertThat(service.v2!!.skjemaer).containsExactly(forventetSkjema)
-        assertThat(service.v2!!.foersteside?.tittel).isEqualTo("Tittel på brev")
-        assertThat(service.v2!!.foersteside?.enhetsnummer).isEqualTo("4817")
     }
 
     @Test
-    fun `utelater skjema naar predikat er usant og foersteside naar data mangler`() {
+    fun `utelater skjema naar predikat er usant`() {
         val service = CapturingPDFByggerService()
-        runBlocking { BrevbakerPDF(service).renderPDF(letter(SkjemaTestData(false, null))) }
+        runBlocking { BrevbakerPDF(service).renderPDF(letter(SkjemaTestData(false))) }
 
         assertThat(service.v1!!.skjemaer).isEmpty()
-        assertThat(service.v1!!.foersteside).isNull()
     }
 }

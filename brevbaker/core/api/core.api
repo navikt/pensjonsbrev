@@ -31,10 +31,6 @@ public final class no/nav/brev/brevbaker/ContentTypes {
 	public static final field TEXT_HTML_UTF8 Ljava/lang/String;
 }
 
-public final class no/nav/brev/brevbaker/FoerstesideFeiletException : java/lang/Exception {
-	public fun <init> (Ljava/lang/String;)V
-}
-
 public abstract interface class no/nav/brev/brevbaker/PDFByggerService {
 	public abstract fun producePDF (Lno/nav/brev/brevbaker/PDFRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun producePDFV2 (Lno/nav/brev/brevbaker/pdfbygger/api/LetterPDFRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

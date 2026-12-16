@@ -29,10 +29,7 @@ import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideException
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
 import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
@@ -268,7 +265,6 @@ class PdfByggerAppTest {
             outline { paragraph("Hei, dette er et brev.") }
         },
         skjemaer = listOf(skjema),
-        foersteside = Foersteside("PEN", "0000", "En fin tittel", "00000000000", "123"),
     )
 
     private fun skjemabestilling(navn: String) = Skjemabestilling("TEST", mapOf("navn" to navn))
@@ -292,7 +288,7 @@ class PdfByggerAppTest {
         val typst = TypstSpion()
         testApplication {
             environment { config = MapApplicationConfig() }
-            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaType))) }
+            application { setUp(typst, fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
 
             val response = client.post("/v2/produserBrev") {
                 contentType(ContentType.Application.Json)
@@ -306,11 +302,11 @@ class PdfByggerAppTest {
     }
 
     @Test
-    fun `v2 produserBrev med skjemabestilling legger til foersteside og skjema og lister skjemaet som vedlegg`() {
+    fun `v2 produserBrev med skjemabestilling legger til skjema og lister skjemaet som vedlegg`() {
         val typst = TypstSpion()
         testApplication {
             environment { config = MapApplicationConfig() }
-            application { setUp(typst, fakeWeasyPrint, FoerstesideSource { testPdf(1) }, SkjemaRegistry(listOf(TestSkjemaType))) }
+            application { setUp(typst, fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
 
             val response = client.post("/v2/produserBrev") {
                 contentType(ContentType.Application.Json)
@@ -320,25 +316,7 @@ class PdfByggerAppTest {
             assertEquals(HttpStatusCode.OK, response.status)
             assertTrue(typst.innhold.single().contains("Testskjema"))
             val output = mapper.readValue(response.bodyAsText(), PDFCompilationOutput::class.java)
-            assertEquals(6, Loader.loadPDF(output.bytes).use { it.numberOfPages })
-        }
-    }
-
-    @Test
-    fun `v2 produserBrev svarer 502 med kode naar foerstesiden feiler`() {
-        testApplication {
-            environment { config = MapApplicationConfig() }
-            application {
-                setUp(TypstSpion(), fakeWeasyPrint, FoerstesideSource { throw FoerstesideException("nede") }, SkjemaRegistry(listOf(TestSkjemaType)))
-            }
-
-            val response = client.post("/v2/produserBrev") {
-                contentType(ContentType.Application.Json)
-                setBody(mapper.writeValueAsString(v2Request(skjemabestilling("Ola"))))
-            }
-
-            assertEquals(HttpStatusCode.BadGateway, response.status)
-            assertTrue(response.bodyAsText().contains("\"kode\":\"FOERSTESIDE\""), response.bodyAsText())
+            assertEquals(4, Loader.loadPDF(output.bytes).use { it.numberOfPages })
         }
     }
 }

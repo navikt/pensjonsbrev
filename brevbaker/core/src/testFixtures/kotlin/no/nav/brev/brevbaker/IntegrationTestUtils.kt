@@ -86,7 +86,6 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDF(
         brevtype = template.letterMetadata.brevtype,
         pdfVedlegg = Letter2Markup.renderPDFTitle(toScope(), listOf()),
         skjemaer = skjemaer(this),
-        foersteside = foersteside(this, markup.letterMarkup.title.joinToString("") { it.text }),
     )
     val hash = hash(pdfRequest, objectMapper)
 
@@ -129,7 +128,6 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDFV2(
                         attachments = rendered.attachments,
                         pdfVedlegg = Letter2MarkupV2.renderPDFTitle(this@renderTestPDFV2.toScope(), listOf()),
                         skjemaer = skjemaer(this@renderTestPDFV2),
-                        foersteside = foersteside(this@renderTestPDFV2, rendered.letterMarkup.title1.joinToString("") { it.text }),
                     ),
                 )
             }

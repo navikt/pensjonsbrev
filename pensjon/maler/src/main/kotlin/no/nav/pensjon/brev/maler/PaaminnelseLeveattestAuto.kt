@@ -4,12 +4,10 @@ import no.nav.brev.skjema.LeveattestSkjema
 import no.nav.brev.skjema.Skjemakatalog
 import no.nav.pensjon.brev.api.model.maler.PaaminnelseLeveattestAutoDto
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder
-import no.nav.pensjon.brev.api.model.maler.selectors.paaminnelseLeveattestAutoDto.foersteside
 import no.nav.pensjon.brev.api.model.maler.selectors.paaminnelseLeveattestAutoDto.frist
 import no.nav.pensjon.brev.maler.fraser.PaaminnelseLeveattestTekst
 import no.nav.pensjon.brev.maler.fraser.PaaminnelseLeveattestTittel
 import no.nav.pensjon.brev.template.AutobrevTemplate
-import no.nav.pensjon.brev.template.Foerstesidetema
 import no.nav.pensjon.brev.template.Language.Bokmal
 import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
@@ -39,6 +37,5 @@ object PaaminnelseLeveattestAuto : AutobrevTemplate<PaaminnelseLeveattestAutoDto
                 )
             )
         }
-        includeFoerstesideIfNotNull(Foerstesidetema.PEN, foersteside)
     }
 }

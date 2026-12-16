@@ -14,7 +14,6 @@ import io.ktor.server.testing.testApplication
 import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
 import no.nav.pensjon.brev.pdfbygger.setUp
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
-import no.nav.pensjon.brev.pdfbygger.foersteside.StubFoersteside
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -35,7 +34,7 @@ class SkjemaRoutesTest {
 
     private fun test(block: suspend io.ktor.server.testing.ApplicationTestBuilder.() -> Unit) = testApplication {
         environment { config = MapApplicationConfig() }
-        application { setUp(TypstCompileService(), fakeWeasyPrint, StubFoersteside, SkjemaRegistry(listOf(TestSkjemaType))) }
+        application { setUp(TypstCompileService(), fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
         block()
     }
 

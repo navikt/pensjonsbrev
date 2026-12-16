@@ -9,7 +9,6 @@ class PDFTimeoutException(msg: String, cause: Throwable? = null) : Exception(msg
 class PDFInvalidException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 
 class SkjemabestillingUgyldigException(msg: String) : Exception(msg)
-class FoerstesideFeiletException(msg: String) : Exception(msg)
 
 interface PDFByggerService {
     suspend fun producePDF(pdfRequest: PDFRequest): PDFCompilationOutput
@@ -27,13 +26,6 @@ interface PDFByggerService {
             UnprocessableEntity.code -> {
                 logWarning("Invalid skjemabestilling")
                 throw SkjemabestillingUgyldigException(getBody())
-            }
-
-            BadGateway.code -> {
-                if (getBody().contains("\"FOERSTESIDE\"")) {
-                    logWarning("Couldn't produce foersteside")
-                    throw FoerstesideFeiletException("Couldn't produce foersteside")
-                }
             }
 
             InternalServerError.code -> {

@@ -23,7 +23,6 @@ import io.ktor.util.logging.Logger
 import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
 import no.nav.brev.skjema.SkjemaSpraak
@@ -31,11 +30,6 @@ import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
 import no.nav.pensjon.brev.pdfbygger.assemble.SkjemabestillingHandler
 import no.nav.brev.brevbaker.markup.Markup
-import no.nav.pensjon.brev.pdfbygger.foersteside.AzureM2mTokenClient
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesidegeneratorClient
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideException
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
-import no.nav.pensjon.brev.pdfbygger.foersteside.StubFoersteside
 import no.nav.pensjon.brev.pdfbygger.utvikling.utviklingRoutes
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
@@ -75,7 +69,6 @@ fun Application.module() {
         setUp(
             TypstCompileService(),
             WeasyPrintService(),
-            createFoerstesideSource(environment.config.config("pdfbygger"), developmentMode),
             if (developmentMode) SkjemaRegistry.utvikling else SkjemaRegistry.standard,
         )
     } catch (e: Exception) {
@@ -84,31 +77,9 @@ fun Application.module() {
     }
 }
 
-internal fun Application.createFoerstesideSource(config: ApplicationConfig, development: Boolean): FoerstesideSource {
-    val url = config.propertyOrNull("foerstesidegenerator.url")?.getString()?.takeIf { it.isNotBlank() }
-    if (url == null) {
-        check(development) { "FOERSTESIDEGENERATOR_URL må være satt" }
-        log.warn("FOERSTESIDEGENERATOR_URL er ikke satt, bruker stub-forside")
-        return StubFoersteside
-    }
-    val tokenClient = AzureM2mTokenClient(
-        tokenEndpoint = config.getProperty("azureAD.tokenEndpoint"),
-        clientId = config.getProperty("azureAD.clientId"),
-        clientSecret = config.getProperty("azureAD.clientSecret"),
-        scope = config.getProperty("foerstesidegenerator.scope"),
-    )
-    val client = FoerstesidegeneratorClient(url, tokenClient::getToken)
-    monitor.subscribe(ApplicationStopped) {
-        client.close()
-        tokenClient.close()
-    }
-    return client
-}
-
 internal fun Application.setUp(
     typstCompileService: TypstCompileService,
     weasyPrintService: WeasyPrintService = WeasyPrintService(),
-    foerstesideSource: FoerstesideSource = StubFoersteside,
     skjemaRegistry: SkjemaRegistry = SkjemaRegistry.standard,
 ) {
     monitor.subscribe(ApplicationStopPreparing) {
@@ -139,10 +110,6 @@ internal fun Application.setUp(
                 call.respond(HttpStatusCode.BadRequest, cause.message ?: "Unknown failure")
             }
         }
-        exception<FoerstesideException> { call, cause ->
-            call.application.log.error(cause.message, cause)
-            call.respond(HttpStatusCode.BadGateway, FoerstesideFeil(cause.message ?: "Feil fra foerstesidegenerator"))
-        }
     }
 
     install(CallId) {
@@ -161,7 +128,7 @@ internal fun Application.setUp(
 
     val skjemaRenderer = SkjemaRenderer()
     val skjemaPdfProducer = SkjemaPdfProducer(skjemaRenderer, weasyPrintService)
-    val skjemabestillingHandler = SkjemabestillingHandler(skjemaRegistry, skjemaPdfProducer, foerstesideSource, objectMapper)
+    val skjemabestillingHandler = SkjemabestillingHandler(skjemaRegistry, skjemaPdfProducer, objectMapper)
 
     routing {
 
@@ -173,7 +140,7 @@ internal fun Application.setUp(
                     LanguageCode.NYNORSK -> SkjemaSpraak.NYNORSK
                     LanguageCode.ENGLISH -> SkjemaSpraak.ENGELSK
                 }
-                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, request.foersteside, spraak) { writer, vedleggstitler ->
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, spraak) { writer, vedleggstitler ->
                     TypstLetterRenderer.render(request, writer, vedleggstitler)
                 }
             }
@@ -185,7 +152,7 @@ internal fun Application.setUp(
                     Markup.Spraak.NYNORSK -> SkjemaSpraak.NYNORSK
                     Markup.Spraak.ENGLISH -> SkjemaSpraak.ENGELSK
                 }
-                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, request.foersteside, spraak) { writer, vedleggstitler ->
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, spraak) { writer, vedleggstitler ->
                     TypstLetterRendererV2.render(request, writer, vedleggstitler)
                 }
             }
@@ -215,10 +182,6 @@ internal fun Application.setUp(
 
 }
 
-data class FoerstesideFeil(val melding: String) {
-    val kode = "FOERSTESIDE"
-}
-
 private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> Unit) {
     if (name != null) {
         authenticate(name, optional =false, build = build)
@@ -231,12 +194,11 @@ private suspend fun RoutingContext.produserBrevMedSkjema(
     handler: SkjemabestillingHandler,
     typstCompileService: TypstCompileService,
     skjemaer: List<Skjemabestilling>,
-    foersteside: Foersteside?,
     spraak: SkjemaSpraak,
     render: (TypstFileWriter, List<String>) -> Unit,
 ) {
     val log = call.application.environment.log
-    when (val vedlegg = handler.prepare(skjemaer, foersteside, spraak)) {
+    when (val vedlegg = handler.prepare(skjemaer, spraak)) {
         is SkjemabestillingHandler.Prepared.Invalid ->
             call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
         is SkjemabestillingHandler.Prepared.Failed ->

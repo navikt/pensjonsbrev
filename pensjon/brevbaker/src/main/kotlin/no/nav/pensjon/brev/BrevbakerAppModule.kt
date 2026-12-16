@@ -18,7 +18,6 @@ import io.ktor.server.response.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import no.nav.brev.brevbaker.AllTemplates
-import no.nav.brev.brevbaker.FoerstesideFeiletException
 import no.nav.brev.brevbaker.PDFCompileException
 import no.nav.brev.brevbaker.PDFInvalidException
 import no.nav.brev.brevbaker.PDFTimeoutException
@@ -89,10 +88,6 @@ fun Application.brevbakerModule(
         exception<SkjemabestillingUgyldigException> { call, cause ->
             call.application.log.info("Ugyldig skjemabestilling")
             call.respond(HttpStatusCode.UnprocessableEntity, cause.message ?: "Ugyldig skjemabestilling")
-        }
-        exception<FoerstesideFeiletException> { call, cause ->
-            call.application.log.warn("Klarte ikke lage førsteside", cause)
-            call.respond(HttpStatusCode.BadGateway, mapOf("kode" to "FOERSTESIDE", "melding" to (cause.message ?: "Klarte ikke lage førsteside")))
         }
         exception<ParameterConversionException> { call, cause ->
             call.respond(

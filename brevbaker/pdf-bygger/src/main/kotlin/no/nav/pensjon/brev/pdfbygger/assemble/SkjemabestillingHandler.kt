@@ -3,26 +3,19 @@ package no.nav.pensjon.brev.pdfbygger.assemble
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import no.nav.brev.brevbaker.pdfbygger.api.Foersteside
 import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
 import no.nav.brev.skjema.SkjemaSpraak
 import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
-import no.nav.pensjon.brev.pdfbygger.foersteside.FoerstesideSource
-import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest
-import no.nav.pensjon.brev.pdfbygger.foersteside.GenererFoerstesideRequest.Spraakkode
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaDefinition
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaValidator
 import no.nav.pensjon.brev.pdfbygger.skjema.toSafeError
 
-private const val STANDARD_NETS_POSTBOKS = "1400"
-
 class SkjemabestillingHandler(
     private val registry: SkjemaRegistry,
     private val skjemaPdfProducer: SkjemaPdfProducer,
-    private val foerstesideSource: FoerstesideSource,
     private val mapper: ObjectMapper,
 ) {
     data class InvalidPart(val part: String, val message: String, val path: String? = null)
@@ -49,8 +42,8 @@ class SkjemabestillingHandler(
 
     private class ValidSkjema(val definition: SkjemaDefinition, val model: JsonNode)
 
-    suspend fun prepare(skjemaer: List<Skjemabestilling>, foersteside: Foersteside?, spraak: SkjemaSpraak): Prepared {
-        if (skjemaer.isEmpty() && foersteside == null) return Prepared.None
+    suspend fun prepare(skjemaer: List<Skjemabestilling>, spraak: SkjemaSpraak): Prepared {
+        if (skjemaer.isEmpty()) return Prepared.None
 
         val errors = mutableListOf<InvalidPart>()
         val gyldige = skjemaer.mapNotNull { validate(it, spraak, errors) }
@@ -66,7 +59,6 @@ class SkjemabestillingHandler(
                         return Prepared.Failed("Skjema ${skjema.definition.id}: ${result.reason} ${result.details.orEmpty()}")
                 }
             }
-            foersteside?.let { add(foerstesideSource.createFoersteside(foerstesideRequest(it, spraak, gyldige.map { s -> s.definition.title }))) }
         }
         return Prepared.Ready(pdfs, gyldige.map { it.definition.title })
     }
@@ -103,34 +95,4 @@ class SkjemabestillingHandler(
 
     private fun part(id: String) = "skjema $id"
 
-    private fun foerstesideRequest(foersteside: Foersteside, spraak: SkjemaSpraak, skjemaTitler: List<String>) =
-        GenererFoerstesideRequest(
-            spraakkode = spraak.spraakkode,
-            netsPostboks = STANDARD_NETS_POSTBOKS,
-            bruker = GenererFoerstesideRequest.Bruker(foersteside.brukerId),
-            tema = foersteside.tema,
-            arkivtittel = foersteside.tittel,
-            vedleggsliste = emptyList(),
-            navSkjemaId = null,
-            overskriftstittel = foersteside.tittel,
-            dokumentlisteFoersteside = skjemaTitler.ifEmpty { listOf(seBrevForDetaljer(spraak)) },
-            foerstesidetype = GenererFoerstesideRequest.Foerstesidetype.SKJEMA,
-            enhetsnummer = foersteside.enhetsnummer,
-            arkivsak = GenererFoerstesideRequest.Arkivsak(foersteside.saksnummer),
-        )
-
-    companion object {
-        fun seBrevForDetaljer(spraak: SkjemaSpraak) = when (spraak) {
-            SkjemaSpraak.BOKMAL -> "Se brev for detaljer"
-            SkjemaSpraak.NYNORSK -> "Sjå brev for detaljar"
-            SkjemaSpraak.ENGELSK -> "See letter for details"
-        }
-    }
 }
-
-private val SkjemaSpraak.spraakkode: Spraakkode
-    get() = when (this) {
-        SkjemaSpraak.BOKMAL -> Spraakkode.NB
-        SkjemaSpraak.NYNORSK -> Spraakkode.NN
-        SkjemaSpraak.ENGELSK -> Spraakkode.EN
-    }

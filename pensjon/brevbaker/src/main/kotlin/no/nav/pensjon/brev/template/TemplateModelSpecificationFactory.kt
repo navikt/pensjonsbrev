@@ -3,7 +3,6 @@ package no.nav.pensjon.brev.template
 import no.nav.brev.InternKonstruktoer
 import no.nav.pensjon.brev.api.model.maler.EmptyAutobrevdata
 import no.nav.pensjon.brev.api.model.maler.EmptyVedleggData
-import no.nav.pensjon.brev.api.model.maler.FoerstesideData
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgIDSL
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgVerdi
@@ -119,7 +118,7 @@ class TemplateModelSpecificationFactory(private val from: KClass<*>) {
                     FieldType.Object(isMarkedNullable, qname)
                 }
 
-                Broek::class.qualifiedName, Period::class.qualifiedName, FoerstesideData::class.qualifiedName -> {
+                Broek::class.qualifiedName, Period::class.qualifiedName -> {
                     toProcess.add(theClassifier)
                     FieldType.Object(isMarkedNullable, qname!!)
                 }

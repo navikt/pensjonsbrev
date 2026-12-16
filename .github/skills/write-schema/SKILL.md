@@ -16,7 +16,7 @@ applies_to:
 
 | Piece | Location | Role |
 |---|---|---|
-| Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(foersteside?, skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
+| Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
 | Catalog | `skjema-model/.../Skjemakatalog.kt` | One typed `SkjemaType(id, tittel, modelClass)` per skjema, plus `alle`. The **single source of truth** for metadata and the only registration. Consumers list schemas with `Skjemakatalog.alle.map { it.id to it.tittel }` (no reflection), and pdf-bygger builds `SkjemaRegistry.standard` from it. |
 | Definition | `pdfbygger/skjema/SkjemaDefinition.kt` | Generic. It is created from the model class by convention, so you write no per-skjema code in pdf-bygger. |
 | Pages + CSS | `src/main/resources/skjema/<ID>/side1.html`, `side2.html`, …, optional `<id lowercase>.css`, optional `header.html` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
@@ -25,7 +25,7 @@ applies_to:
 Flow:
 1. The caller puts a `Skjemabestilling` object in the `skjemabestilling` field of the brevbaker request. The field is typed `Any?`, so brevbaker-api does not depend on skjema-model, and a new skjema needs no brevbaker-api release.
 2. Brevbaker passes the value through unchanged.
-3. pdf-bygger's `SkjemabestillingHandler` parses the envelope and every model **strictly**: unknown fields are rejected. It validates **all** schemas before rendering anything, then renders HTML, runs WeasyPrint, and appends the result after the letter (and after the førsteside, if one is ordered).
+3. pdf-bygger's `SkjemabestillingHandler` parses the envelope and every model **strictly**: unknown fields are rejected. It validates **all** schemas before rendering anything, then renders HTML, runs WeasyPrint, and appends the result after the letter.
 
 Brevbaker knows nothing about skjema models. pdf-bygger never accepts caller HTML or PDF; it only renders its own templates from typed data.
 
@@ -47,7 +47,7 @@ Ask **one question at a time**. You must know:
 - **Which fields Nav prefills or fills in, and which the recipient writes by hand.** Only the Nav fields belong in the model. Fields that are written by hand, plus signatures, stamps and dates, are blank boxes in the HTML with **no** `path`. For example, in Leveattest only section 1 is in the model; the signature and witness sections are plain boxes.
 - Which fields are required, and their max lengths and line counts. Take these from the reference layout. Every field has a **fixed size**: no dynamic growth and no page reflow.
 - Which lists repeat. A list repeats the **whole page** (`repeat-for`), never as flowing content.
-- Whether to drop the original's barcodes or other machine-readable marks. They have usually been dropped, because the førsteside covers routing.
+- Which barcodes or other machine-readable marks the original has. Keep them, because they are used for routing when the form is returned.
 
 ### 2. Model in `skjema-model`
 
@@ -104,7 +104,7 @@ Add a typed entry to `Skjemakatalog` in skjema-model and include it in `alle`. T
 val MITT_SKJEMA = SkjemaType("MITT_SKJEMA", "Mitt skjema", MittSkjema::class.java)
 ```
 
-`tittel` becomes the title in the letter's attachment list and on the førsteside. The entry holds only what the ordering system needs; rendering details such as page count live in pdf-bygger's resources. `SkjemakatalogTest` checks that each model class is used by only one entry.
+`tittel` becomes the title in the letter's attachment list. The entry holds only what the ordering system needs; rendering details such as page count live in pdf-bygger's resources. `SkjemakatalogTest` checks that each model class is used by only one entry.
 
 pdf-bygger then:
 - reads pages `skjema/<ID>/side1.html`, `side2.html`, … until the next number is missing (so never leave a gap),
@@ -198,7 +198,7 @@ Optional conformance check: `verapdf -f 3a file.pdf` and `-f ua1`. A merged lett
 # plus the visual render in step 8
 ```
 
-End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with a `skjemabestilling` object. Use `POST /skjema/<ID>/validate` for a quick check without WeasyPrint. In `developmentMode` the førsteside is a stub.
+End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with a `skjemabestilling` object. Use `POST /skjema/<ID>/validate` for a quick check without WeasyPrint.
 
 ## Common mistakes
 

@@ -26,7 +26,6 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
     val saksbehandlervalg: Map<String, SaksbehandlervalgVerdi<*>>? = null,
     val letterMetadata: LetterMetadata,
     val skjemaer: List<IncludeSkjema<*>> = emptyList(),
-    val foersteside: IncludeFoersteside? = null,
 ) : StableHash {
     private val stableHashCode: Int by lazy(LazyThreadSafetyMode.PUBLICATION) {
         StableHash.hash(
@@ -52,11 +51,11 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
         if (other !is LetterTemplate<*, *>) return false
         return title == other.title && letterDataType == other.letterDataType
                 && language == other.language && outline == other.outline && attachments == other.attachments
-                && letterMetadata == other.letterMetadata && skjemaer == other.skjemaer && foersteside == other.foersteside
+                && letterMetadata == other.letterMetadata && skjemaer == other.skjemaer
     }
-    override fun hashCode() = Objects.hash(title, letterDataType, language, outline, attachments, letterMetadata, skjemaer, foersteside)
+    override fun hashCode() = Objects.hash(title, letterDataType, language, outline, attachments, letterMetadata, skjemaer)
     override fun toString() =
-        "LetterTemplate(title=$title, letterDataType=$letterDataType, language=$language, outline=$outline, attachments=$attachments, letterMetadata=$letterMetadata, skjemaer=$skjemaer, foersteside=$foersteside)"
+        "LetterTemplate(title=$title, letterDataType=$letterDataType, language=$language, outline=$outline, attachments=$attachments, letterMetadata=$letterMetadata, skjemaer=$skjemaer)"
     
     fun medEkstraVedlegg(attachments: List<IncludeAttachment<*, *>>) =
         if (attachments.isEmpty()) {
@@ -71,7 +70,6 @@ class LetterTemplate<Lang : LanguageSupport, out LetterData : Any> internal cons
                 saksbehandlervalg = this.saksbehandlervalg,
                 letterMetadata = this.letterMetadata,
                 skjemaer = this.skjemaer,
-                foersteside = this.foersteside,
             )
         }
 }

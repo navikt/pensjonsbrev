@@ -7,7 +7,7 @@ import no.nav.brev.brevbaker.markup.PDFTittel
 
 /**
  * En ferdig bestilling som pdf-bygger kan rendre til PDF: hovedbrevet, eventuelle brevvedlegg,
- * frittstående PDF-vedlegg-titler, skjema som skal legges ved og eventuell førsteside, sammen med språk og brevtype.
+ * frittstående PDF-vedlegg-titler og skjema som skal legges ved, sammen med språk og brevtype.
  */
 @ConsistentCopyVisibility
 data class LetterPDFRequest internal constructor(
@@ -17,7 +17,6 @@ data class LetterPDFRequest internal constructor(
     val spraak: Markup.Spraak,
     val brevtype: Markup.Brevtype,
     val skjemaer: List<Skjemabestilling> = emptyList(),
-    val foersteside: Foersteside? = null,
 )
 
 /**
@@ -25,17 +24,6 @@ data class LetterPDFRequest internal constructor(
  * [data] er skjemaets modell slik den er definert i `skjema-model`.
  */
 data class Skjemabestilling(val id: String, val data: Any)
-
-/**
- * Førsteside som pdf-bygger skal hente fra foerstesidegenerator og legge sist i dokumentet.
- */
-data class Foersteside(
-    val tema: String,
-    val enhetsnummer: String,
-    val tittel: String,
-    val brukerId: String,
-    val saksnummer: String,
-)
 
 /**
  * Konstruerer en [LetterPDFRequest].
@@ -51,7 +39,6 @@ fun letterPDFRequest(
     attachments: List<Attachment> = emptyList(),
     pdfVedlegg: List<PDFTittel> = emptyList(),
     skjemaer: List<Skjemabestilling> = emptyList(),
-    foersteside: Foersteside? = null,
 ): LetterPDFRequest = LetterPDFRequest(
     letterMarkup = letterMarkup,
     attachments = attachments,
@@ -59,5 +46,4 @@ fun letterPDFRequest(
     spraak = spraak,
     brevtype = brevtype,
     skjemaer = skjemaer,
-    foersteside = foersteside,
 )
