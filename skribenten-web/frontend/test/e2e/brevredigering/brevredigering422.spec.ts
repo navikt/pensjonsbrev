@@ -66,7 +66,7 @@ test.describe("Brevredigering 422-feil fra Pesys", () => {
     await deleteRequest;
 
     await expect(page.getByRole("heading", { name: "Brevet er slettet" })).toHaveCount(0);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger\?vedtaksId=%22999%22$/);
   });
 
   test("viser ikke Slett kladd-knapp ved 422 når brevet ikke har status Kladd eller UnderRedigering", async ({
@@ -118,8 +118,38 @@ test.describe("Brevredigering 422-feil fra Pesys", () => {
     await expect(page.getByRole("button", { name: "Slett kladd" })).toHaveCount(0);
   });
 
-  test("viser navigeringsknapper uten slett-knapp ved 422 i attestering redigering", async ({ page }) => {
+  test("viser navigeringsknapper uten slett-knapp og beholder vedtaksId ved 422 i attestering redigering etter omdirigering fra /aapne/brev/$brevId", async ({
+    page,
+  }) => {
     await setupSakStubs(page);
+
+    await page.route("**/bff/skribenten-backend/me/userinfo", (route) => {
+      return route.fulfill({
+        json: {
+          navident: "Z999999",
+          name: "Attestant Bruker",
+          erAttestant: true,
+        },
+      });
+    });
+
+    await page.route("**/bff/skribenten-backend/brev/1/info", (route) => {
+      return route.fulfill({
+        json: {
+          id: 1,
+          saksId: 123456,
+          vedtaksId: 999,
+          brevkode: "PE_UT_VEDTAK_TEST",
+          brevtittel: "Vedtak om uføretrygd",
+          spraak: "BOKMAAL",
+          avsenderEnhet: { enhetsId: "4803", navn: "NAV Pensjon" },
+          opprettetAv: { id: "Z990297", navn: "F_Z990297 E_Z990297" },
+          status: { type: "Attestering" },
+          mottaker: null,
+          erVedtaksbrev: true,
+        },
+      });
+    });
 
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering*", (route) => {
       if (route.request().method() === "GET") {
@@ -135,7 +165,9 @@ test.describe("Brevredigering 422-feil fra Pesys", () => {
       return route.fallback();
     });
 
-    await page.goto("/saksnummer/123456/attester/1/redigering");
+    await page.goto("/aapne/brev/1");
+
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/attester\/1\/redigering$/);
 
     const alert = page.locator('[data-testid="functional-error-alert"]');
     await expect(alert).toBeVisible();
@@ -144,6 +176,6 @@ test.describe("Brevredigering 422-feil fra Pesys", () => {
     await expect(page.getByRole("button", { name: "Gå til brevbehandler" })).toBeVisible();
 
     await page.getByRole("button", { name: "Gå til brevvelger" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger\?vedtaksId=%22999%22$/);
   });
 });

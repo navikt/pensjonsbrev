@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
+import { getBrevAttestering, getBrevInfo, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
@@ -81,18 +81,6 @@ const VedtakWrapper = () => {
   const { saksId, brevId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const { vedtaksId, enhetsId } = Route.useSearch();
-  const navigateToBrevvelger = () =>
-    navigate({
-      to: "/saksnummer/$saksId/brevvelger",
-      params: { saksId },
-      search: { vedtaksId, enhetsId },
-    });
-  const tilbakeTilBrevbehandler = () =>
-    navigate({
-      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
-      params: { saksId, brevId: Number(brevId) },
-      search: { vedtaksId, enhetsId },
-    });
 
   const hentBrevQuery = useQuery({
     ...getBrevAttestering(saksId, Number(brevId)),
@@ -100,6 +88,26 @@ const VedtakWrapper = () => {
     retry: (failureCount: number, error: AxiosError) =>
       failureCount < queryRetries && !shouldSkipRetry(error.response?.status),
   });
+
+  const brevInfoQuery = useQuery({
+    ...getBrevInfo(Number(brevId)),
+    enabled: hentBrevQuery.isError && vedtaksId === undefined,
+  });
+
+  const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
+
+  const navigateToBrevvelger = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevvelger",
+      params: { saksId },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
+  const tilbakeTilBrevbehandler = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: Number(brevId) },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
 
   return queryFold({
     query: hentBrevQuery,

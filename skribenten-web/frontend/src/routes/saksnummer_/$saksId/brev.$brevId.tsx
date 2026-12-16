@@ -207,22 +207,23 @@ function RedigerBrevPage() {
         );
       }
       if (errorStatus === 422) {
-        const kladdNavn = brevInfoQuery.data?.brevtittel;
+        const draftTitle = brevInfoQuery.data?.brevtittel;
         const statusType = brevInfoQuery.data?.status.type;
-        const erKladd = statusType === "Kladd" || statusType === "UnderRedigering";
+        const isDraft = statusType === "Kladd" || statusType === "UnderRedigering";
+        const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
         return (
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
             <HStack gap="space-8">
-              {erKladd && (
+              {isDraft && (
                 <SlettBrev
                   alignEnd={false}
                   brevId={brevId}
                   buttonText="Slett kladd"
                   modalTexts={{
                     heading: "Vil du slette kladden?",
-                    body: kladdNavn
-                      ? `Kladden «${kladdNavn}» vil bli slettet, og du kan ikke angre denne handlingen.`
+                    body: draftTitle
+                      ? `Kladden «${draftTitle}» vil bli slettet, og du kan ikke angre denne handlingen.`
                       : "Kladden vil bli slettet, og du kan ikke angre denne handlingen.",
                     buttonYes: "Ja, slett kladden",
                     buttonNo: "Nei, behold kladden",
@@ -231,7 +232,7 @@ function RedigerBrevPage() {
                     navigate({
                       to: "/saksnummer/$saksId/brevvelger",
                       params: { saksId },
-                      search: { enhetsId, vedtaksId },
+                      search: { enhetsId, vedtaksId: resolvedVedtaksId },
                     })
                   }
                   sakId={saksId}
@@ -242,7 +243,7 @@ function RedigerBrevPage() {
                   navigate({
                     to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
                     params: { saksId, kladdId: brevId },
-                    search: { enhetsId, vedtaksId },
+                    search: { enhetsId, vedtaksId: resolvedVedtaksId },
                   })
                 }
                 size="small"
@@ -255,7 +256,7 @@ function RedigerBrevPage() {
                   navigate({
                     to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
                     params: { saksId, brevId },
-                    search: { enhetsId, vedtaksId },
+                    search: { enhetsId, vedtaksId: resolvedVedtaksId },
                   })
                 }
                 size="small"
