@@ -106,6 +106,10 @@ export async function setupSakStubs(page: Page) {
     return route.fulfill({ path: "test/e2e/fixtures/helloWorldPdf.txt", contentType: "application/json" });
   });
 
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/*/tekstvalgkontroll", (route) =>
+    route.fulfill({ json: { ubesvarteTekstvalg: [] } }),
+  );
+
   await page.route("**/bff/skribenten-backend/me/favourites", (route) => {
     return route.fulfill({ json: [] });
   });

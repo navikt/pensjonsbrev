@@ -16,6 +16,7 @@ import {
   type OppdaterMottakerRequest,
   type ValgteVedleggRequest,
 } from "~/types/brev";
+import { type ApiTekstvalgKontrollResponse } from "~/types/skribenten-api";
 
 import { SKRIBENTEN_API_BASE_PATH } from "./skribenten-api-endpoints";
 
@@ -95,6 +96,13 @@ export const fjernOverstyrtMottaker = async ({ saksId, brevId }: { saksId: strin
 
 export const slettBrev = async (saksId: string, brevId: string | number) =>
   (await axios.delete<void>(`${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}`)).data;
+
+export const kontrollerTekstvalg = async (saksId: string, brevId: number) =>
+  (
+    await axios.get<ApiTekstvalgKontrollResponse>(
+      `${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/tekstvalgkontroll`,
+    )
+  ).data;
 
 export const sendBrev = async (saksId: string, brevId: string | number): Promise<BestillBrevResponse> =>
   (await axios.post<BestillBrevResponse>(`${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/pdf/send`)).data;

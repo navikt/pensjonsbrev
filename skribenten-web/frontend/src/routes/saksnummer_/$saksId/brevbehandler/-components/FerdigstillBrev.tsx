@@ -22,8 +22,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-endpoints";
-import { kontrollerTekstvalg } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { hentAlleBrevInfoForSak, hentPdfForBrev, kontrollerTekstvalg, sendBrev } from "~/api/sak-api-endpoints";
 import { ApiError } from "~/components/ApiError";
 import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
@@ -213,14 +212,10 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     if (toSend.length !== values.valgteBrevSomSkalSendes.length) return;
     setSendError(undefined);
     try {
-      const missing = await Promise.all(
-        toSend.map(async (brev) => {
-          if (erBrevArkivert(brev)) return false;
-          const kontroll = await kontrollerTekstvalg(queryClient, properties.sakId, brev);
-          return kontroll.harUbesvarteValg;
-        }),
+      const kontroller = await Promise.all(
+        toSend.filter((brev) => !erBrevArkivert(brev)).map((brev) => kontrollerTekstvalg(properties.sakId, brev.id)),
       );
-      if (missing.some(Boolean)) {
+      if (kontroller.some(({ ubesvarteTekstvalg }) => ubesvarteTekstvalg.length > 0)) {
         setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
         return;
       }

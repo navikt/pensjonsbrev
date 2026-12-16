@@ -43,26 +43,13 @@ test.describe("Brevbehandler", () => {
   });
 
   test("kan ikke lukke sendemodalen mens tekstvalg kontrolleres eller brev sendes", async ({ page }) => {
-    const specification = JSON.parse(
-      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
-    );
-    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
     const kontroll = Promise.withResolvers<void>();
     const sending = Promise.withResolvers<void>();
     let sendRequests = 0;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
-    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
-      route.fulfill({ json: specification }),
-    );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", async (route) => {
       await kontroll.promise;
-      return route.fulfill({
-        json: {
-          info: klarBrev,
-          saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
-          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
-        },
-      });
+      return route.fulfill({ json: { ubesvarteTekstvalg: [] } });
     });
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", async (route) => {
       sendRequests++;
@@ -77,7 +64,7 @@ test.describe("Brevbehandler", () => {
     await expect(valg).toBeEnabled();
     await expect(valg).toBeChecked();
     await expect(dialog.getByRole("img", { name: "Lukk" })).toBeVisible();
-    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1/tekstvalgkontroll");
     await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await kontrollRequest;
     await expect(valg).toBeDisabled();
@@ -102,27 +89,11 @@ test.describe("Brevbehandler", () => {
   });
 
   test("hindrer sending av klarmarkert brev med ubesvarte tekstvalg", async ({ page }) => {
-    const specification = JSON.parse(
-      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
-    );
-    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
-    let valg: Record<string, string> = { denBesteKaken: "RULLEKAKE" };
+    let ubesvarteTekstvalg = ["Utsikten fra kontoret"];
     let sendRequests = 0;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
-    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
-      route.fulfill({ json: specification }),
-    );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", (route) =>
-      route.fulfill({
-        json: {
-          info: klarBrev,
-          saksbehandlerValg: valg,
-          propertyUsage: [
-            { typeName: valgType, propertyName: "utsiktenFraKontoret" },
-            { typeName: valgType, propertyName: "denBesteKaken" },
-          ],
-        },
-      }),
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg } }),
     );
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
       sendRequests += 1;
@@ -138,33 +109,20 @@ test.describe("Brevbehandler", () => {
     await expect(page.getByRole("dialog").getByRole("img", { name: "Lukk" })).toBeVisible();
     expect(sendRequests).toBe(0);
 
-    valg = { ...valg, utsiktenFraKontoret: "MOT_PARKERINGSPLASSEN" };
+    ubesvarteTekstvalg = [];
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page).toHaveURL(/\/kvittering$/);
     expect(sendRequests).toBe(1);
   });
 
   test("avbryter sending når brevutvalget endres ved oppdatering under kontroll", async ({ page }) => {
-    const specification = JSON.parse(
-      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
-    );
-    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
     const kontroll = Promise.withResolvers<void>();
     let brevListe = [klarBrev];
     let sendRequests = 0;
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: brevListe }));
-    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) =>
-      route.fulfill({ json: specification }),
-    );
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=false", async (route) => {
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", async (route) => {
       await kontroll.promise;
-      return route.fulfill({
-        json: {
-          info: klarBrev,
-          saksbehandlerValg: { denBesteKaken: "RULLEKAKE" },
-          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
-        },
-      });
+      return route.fulfill({ json: { ubesvarteTekstvalg: [] } });
     });
     await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
       sendRequests++;
@@ -174,7 +132,7 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
     await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
     const dialog = page.getByRole("dialog");
-    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1?reserver=false");
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1/tekstvalgkontroll");
     await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await kontrollRequest;
 
@@ -200,10 +158,6 @@ test.describe("Brevbehandler", () => {
   });
 
   test("sender arkivert brev på nytt, men kontrollerer andre valgte brev", async ({ page }) => {
-    const specification = JSON.parse(
-      readFileSync("test/e2e/fixtures/modelSpecificationBrukertestBrevPensjon2025.json", "utf-8"),
-    );
-    const valgType = specification.types[specification.letterModelTypeName].saksbehandlerValg.typeName;
     const arkivertBrev = {
       ...klarBrev,
       brevkode: "ARKIVERT_BREV",
@@ -212,27 +166,18 @@ test.describe("Brevbehandler", () => {
       journalpostId: 123456,
     };
     const nyttBrev = { ...klarBrev, id: 2, brevtittel: "Nytt brev" };
-    let valg: Record<string, string> = {};
+    let ubesvarteTekstvalg = ["Velg kake"];
     let arkivertKontroller = 0;
     const sendteBrev: number[] = [];
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
       route.fulfill({ json: [arkivertBrev, nyttBrev] }),
     );
-    await page.route("**/bff/skribenten-backend/brevmal/*/modelSpecification", (route) => {
-      if (route.request().url().includes("ARKIVERT_BREV")) {
-        arkivertKontroller++;
-        return route.fulfill({ status: 500 });
-      }
-      return route.fulfill({ json: specification });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", (route) => {
+      arkivertKontroller++;
+      return route.fulfill({ status: 500 });
     });
-    await page.route("**/bff/skribenten-backend/sak/123456/brev/2?reserver=false", (route) =>
-      route.fulfill({
-        json: {
-          info: nyttBrev,
-          saksbehandlerValg: valg,
-          propertyUsage: [{ typeName: valgType, propertyName: "denBesteKaken" }],
-        },
-      }),
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/2/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg } }),
     );
     await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
       const id = Number(
@@ -252,7 +197,7 @@ test.describe("Brevbehandler", () => {
     expect(sendteBrev).toEqual([]);
     expect(arkivertKontroller).toBe(0);
 
-    valg = { denBesteKaken: "RULLEKAKE" };
+    ubesvarteTekstvalg = [];
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page).toHaveURL(/\/kvittering$/);
     expect(sendteBrev.sort()).toEqual([1, 2]);
