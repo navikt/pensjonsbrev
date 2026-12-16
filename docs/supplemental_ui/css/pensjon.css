@@ -10,8 +10,8 @@
     font-weight: bold;
 }
 
-.skribenten-101 .doc :is(.image, .imageblock) img,
-.skribenten-101 .doc .videoblock video {
+.skribenten-brukerveiledning .doc :is(.image, .imageblock) img,
+.skribenten-brukerveiledning .doc .videoblock video {
     border: 1px solid #e1e1e1;
     border-radius: 6px;
 }
