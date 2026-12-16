@@ -15,6 +15,7 @@ on:
       - ".github/skills/**/*.json"
       - ".github/workflows/.deploy.yaml"
       - ".github/workflows/.salsa.yaml"
+      - ".github/workflows/actions.lock"
       - ".github/workflows/buildSandbox.yml"
       - ".github/workflows/cleanup.yml"
       - ".github/workflows/deleteAndCreateSandbox.yml"
