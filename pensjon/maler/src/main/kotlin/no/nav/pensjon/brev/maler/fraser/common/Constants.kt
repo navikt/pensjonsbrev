@@ -32,7 +32,7 @@ object Constants {
     const val NAV_KONTAKTSENTER_OPEN_HOURS = "09:00-15:00"
     const val NAV_KONTAKTSENTER_TELEFON = "55 55 33 33"
     val navKontaktsenterPensjon = Telefonnummer("55553334")
-    val navKontaktsenterUtland = Telefonnummer("+4721073100")
+    val navKontaktsenterUtland = Telefonnummer("+4721073700")
     val NAV_KONTAKTSENTER_TELEFON_PENSJON = navKontaktsenterPensjon.format()
     val NAV_KONTAKTSENTER_UTLAND = navKontaktsenterUtland.format()
     const val OMSORGSOPPTJENING_URL = "$NAV_URL/omsorgsopptjening"
