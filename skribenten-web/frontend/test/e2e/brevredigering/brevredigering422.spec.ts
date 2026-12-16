@@ -117,4 +117,33 @@ test.describe("Brevredigering 422-feil fra Pesys", () => {
     await expect(page.getByRole("button", { name: "Gå til brevbehandler" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Slett kladd" })).toHaveCount(0);
   });
+
+  test("viser navigeringsknapper uten slett-knapp ved 422 i attestering redigering", async ({ page }) => {
+    await setupSakStubs(page);
+
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering*", (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({
+          status: 422,
+          contentType: "application/json",
+          body: JSON.stringify({
+            tittel: "For tidlig virkningsdato",
+            melding: "Brevet skal bare brukes på vedtak med virkning fra 1. oktober 2026 og senere",
+          }),
+        });
+      }
+      return route.fallback();
+    });
+
+    await page.goto("/saksnummer/123456/attester/1/redigering");
+
+    const alert = page.locator('[data-testid="functional-error-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText("For tidlig virkningsdato");
+    await expect(page.getByRole("button", { name: "Slett kladd" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Gå til brevbehandler" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Gå til brevvelger" }).click();
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+  });
 });

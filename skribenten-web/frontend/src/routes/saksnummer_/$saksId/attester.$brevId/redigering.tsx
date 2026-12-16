@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
-import { BodyShort, Box, Button, Heading, Label, VStack } from "@navikt/ds-react";
+import { BodyShort, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
@@ -81,6 +81,12 @@ const VedtakWrapper = () => {
   const { saksId, brevId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const { vedtaksId, enhetsId } = Route.useSearch();
+  const tilbakeTilBrevvelger = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevvelger",
+      params: { saksId },
+      search: { vedtaksId, enhetsId },
+    });
   const tilbakeTilBrevbehandler = () =>
     navigate({
       to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
@@ -128,22 +134,19 @@ const VedtakWrapper = () => {
         }
       }
 
-      if (err.response?.status === 500) {
-        return (
-          <Box asChild background="default">
-            <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
-              <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+      return (
+        <Box asChild background="default">
+          <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
+            <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            <HStack gap="space-8">
+              <Button onClick={tilbakeTilBrevvelger} size="small" variant="secondary">
+                Gå til brevvelger
+              </Button>
               <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
                 Gå til brevbehandler
               </Button>
-            </VStack>
-          </Box>
-        );
-      }
-
-      return (
-        <Box background="default" flexGrow="1">
-          <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            </HStack>
+          </VStack>
         </Box>
       );
     },
