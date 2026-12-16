@@ -189,6 +189,42 @@ test.describe("autolagring", () => {
     await expect(page.getByLabel("Ytelse")).toHaveValue("Supplerende stønad");
   });
 
+  for (const undoMethod of ["button", "keyboard"] as const) {
+    test(`angrer og gjør om et radiovalg med ${undoMethod}`, async ({ page }) => {
+      const oppdatertBrev = structuredClone(brev);
+      oppdatertBrev.redigertBrev.blocks[0].content[3].text = "Valgt tekst";
+      oppdatertBrev.saksbehandlerValg = {
+        ...brev.saksbehandlerValg,
+        ettEllerIngenAvMangeAlternativer: "RULLEKAKE",
+      };
+
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", (route) =>
+        route.request().method() === "PUT" ? route.fulfill({ json: oppdatertBrev }) : route.fallback(),
+      );
+      await page.goto("/saksnummer/123456/brev/1");
+
+      const radio = page.getByRole("radio", { name: "Rullekake", exact: true });
+      await expect(radio).not.toBeChecked();
+      await radio.check();
+      await expect(page.locator("span", { hasText: "Valgt tekst" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Angre (Undo)" })).toBeEnabled();
+
+      if (undoMethod === "button") {
+        await page.getByRole("button", { name: "Angre (Undo)" }).click();
+      } else {
+        await page.locator(".editor-surface").focus();
+        const isMac = await page.evaluate(() => /Mac|iPod|iPad/.test(navigator.userAgent));
+        await page.keyboard.press(isMac ? "Meta+z" : "Control+z");
+      }
+      await expect(page.locator("span", { hasText: "alderspensjon" })).toBeVisible();
+      await expect(radio).not.toBeChecked();
+
+      await page.getByRole("button", { name: "Gjør om (Redo)" }).click();
+      await expect(page.locator("span", { hasText: "Valgt tekst" })).toBeVisible();
+      await expect(radio).toBeChecked();
+    });
+  }
+
   test("autolagrer når nullable tekst felter tømmes", async ({ page }) => {
     let capturedBody: Record<string, unknown> | undefined;
 

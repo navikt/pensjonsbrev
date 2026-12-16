@@ -2,7 +2,6 @@
 
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
-import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +23,8 @@ import no.nav.pensjon.brev.skribenten.*
 import no.nav.pensjon.brev.skribenten.auth.*
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.GenererFoerstesideResponse
+import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient.Loepenummer
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.*
@@ -85,6 +86,7 @@ abstract class BrevredigeringHandlerTestBase {
         brevbakerService.renderMarkupKall.clear()
         brevbakerService.renderPdfV2Kall.clear()
         brevbakerService.renderPdfV2VedleggKall.clear()
+        brevbakerService.renderMarkupStableHashCode = StableHashCode(123)
         brevbakerService.renderMarkupV2Resultat = { notYetStubbed("Mangler renderMarkupV2 stub") }
         brevbakerService.renderMarkupResultat = {
             letter.medSignatur(
@@ -200,11 +202,12 @@ abstract class BrevredigeringHandlerTestBase {
                         override val foerstesidegenerator = OboClientConfig(url = "http://localhost", scope = "test")
                     },
                     authService = FakeAuthService,
-                    clientEngine = MockEngine { respond("", HttpStatusCode.OK) },
+                    clientEngine = mockEngine(GenererFoerstesideResponse(foersteside = "førsteside".encodeToByteArray(), loepenummer = Loepenummer("123456789"))),
                 ),
             ),
             pdfVedleggAppender = object : PDFVedleggAppender {
                 override fun leggPaaVedlegg(pdfCompilationOutput: ByteArray, vedlegg: List<() -> PDDocument>) = pdfCompilationOutput
+                override fun leggPaaFoersteside(brev: ByteArray, foersteside: ByteArray) = brev + foersteside
             },
         )
     }
@@ -220,6 +223,7 @@ abstract class BrevredigeringHandlerTestBase {
         init {
             KrypteringService.init("ZBn9yGLDluLZVVGXKZxvnPun3kPQ2ccF")
             Features.override(UnleashToggle("må sørge for at det finnes en FeatureToggleService"), false)
+            Features.override(Features.kunFlettVedUendretMal, true)
             initADGroups()
         }
 
@@ -657,6 +661,7 @@ abstract class BrevredigeringHandlerTestBase {
 
     protected class BrevredigeringFakeBrevbakerService : FakeBrevbakerService() {
         lateinit var renderMarkupResultat: suspend ((f: BrevbakerFelles) -> LetterMarkup)
+        var renderMarkupStableHashCode = StableHashCode(123)
         lateinit var renderMarkupV2Resultat: suspend ((f: BrevbakerFelles) -> MarkupV2)
         lateinit var renderPdfResultat: LetterResponse
         var modelSpecificationResultat: TemplateModelSpecification? = null
@@ -684,7 +689,7 @@ abstract class BrevredigeringHandlerTestBase {
                     markup = it,
                     letterDataUsage = emptySet(),
                     brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) LetterMetadata.Brevtype.VEDTAKSBREV else LetterMetadata.Brevtype.INFORMASJONSBREV,
-                    stableHashCode = StableHashCode(123),
+                    stableHashCode = renderMarkupStableHashCode,
                 ) }
 
         override suspend fun renderMarkupV2(

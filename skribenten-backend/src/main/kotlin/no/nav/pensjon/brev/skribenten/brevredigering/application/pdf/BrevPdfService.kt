@@ -14,7 +14,6 @@ import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
-import no.nav.pensjon.brev.skribenten.foerstesidegenerator.PDFMerger
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.vedlegg.P1RedigerbarDto
@@ -57,7 +56,7 @@ class BrevPdfService(
         ).let {
             leggVedPDFVedlegg(pdfVedlegg, pesysBrevdata, it, brev)
         }.let { rendretBrev ->
-            if (Features.foersteside.isEnabled() && brev.leggVedFoersteside == true) {
+            if (brev.leggVedFoersteside == true) {
                 genererFoersteside(brev, fagsak, rendretBrev) ?: return Outcome.failure(IngenFoersteside(brev.id.value))
             } else {
                 rendretBrev
@@ -88,15 +87,25 @@ class BrevPdfService(
         }
 
     // Grunnen til at vi kun sjekker blocks er at det er kun om det er endringer i selve innholdet at saksbehandler trenger å ta stilling til det.
-    private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
-        brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
-            brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
-        } || rendredeVedleggErEndret(brev, pesysBrevdata)
+    // Endringer som ikke kan flettes inn fordi malen er endret, skal ikke gi beskjed om oppdatering.
+    private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean {
+        val kunFlettVedUendretMal = Features.kunFlettVedUendretMal.isEnabled()
+        return brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
+            (!kunFlettVedUendretMal || brev.harUendretBrevmal(rendretBrev.stableHashCode)) &&
+                brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
+        } || rendredeVedleggErEndret(brev, pesysBrevdata, kunFlettVedUendretMal)
+    }
 
-    private suspend fun rendredeVedleggErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
+    private suspend fun rendredeVedleggErEndret(
+        brev: BrevredigeringEntity,
+        pesysBrevdata: BrevdataResponse.Data,
+        kunFlettVedUendretMal: Boolean,
+    ): Boolean =
         brevmalService.renderRedigerteVedlegg(brev, pesysBrevdata).any { (vedleggId, rendretVedlegg) ->
             val lagret = brev.hentRedigertVedlegg(vedleggId)
-            lagret != null && lagret.innholdEndresAv(rendretVedlegg)
+            lagret != null &&
+                (!kunFlettVedUendretMal || brev.harUendretVedleggmal(vedleggId, rendretVedlegg.stableHashCode)) &&
+                lagret.innholdEndresAv(rendretVedlegg)
         }
 
     private fun leggVedPDFVedlegg(
@@ -131,7 +140,7 @@ class BrevPdfService(
             tema = fagsak.tema,
         )
     )?.asSuccess()?.value?.let { foersteside ->
-        PDFMerger.merge(rendretBrev, foersteside.foersteside)
+        pdfVedleggAppender.leggPaaFoersteside(rendretBrev, foersteside.foersteside)
     }
 
     private fun BrevdataResponse.Data.medP1Data(p1: P1RedigerbarDto): Api.GeneriskBrevdata = brevdata.apply { put(P1_VEDLEGG_KEY, p1) }

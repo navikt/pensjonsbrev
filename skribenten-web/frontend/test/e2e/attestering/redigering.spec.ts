@@ -71,7 +71,7 @@ test.describe("attestant redigering", () => {
     await expect(page.getByText("En feil skjedde ved henting av vedtaksbrev")).toBeVisible({ timeout: 15_000 });
     expect(requestCount).toBe(4);
     await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 
   test("Autolagrer brev etter redigering", async ({ page }) => {

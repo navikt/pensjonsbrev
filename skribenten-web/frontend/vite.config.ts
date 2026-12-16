@@ -6,17 +6,6 @@ import { tanstackRouter } from "@tanstack/router-vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-function umamiConfigPlugin(): Plugin {
-  return {
-    name: "umami-config",
-    transformIndexHtml(html) {
-      return html
-        .replace("{{UMAMI_HOST_URL}}", process.env.UMAMI_HOST_URL ?? "https://reops-event-proxy.ekstern.dev.nav.no")
-        .replace("{{UMAMI_WEBSITE_ID}}", process.env.UMAMI_WEBSITE_ID ?? "85abe8ab-e9d6-4179-b727-9c856715343f");
-    },
-  };
-}
-
 function moveMapFiles(root: string, dir: string, destRoot: string) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
@@ -60,7 +49,7 @@ function extractSourcemapsPlugin(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   plugins: [
     react({
       jsxImportSource: "@emotion/react",
@@ -68,7 +57,7 @@ export default defineConfig(({ command }) => ({
     tanstackRouter({
       routeFileIgnorePattern: "\\.test\\.",
     }),
-    ...(command === "serve" ? [umamiConfigPlugin()] : [extractSourcemapsPlugin()]),
+    extractSourcemapsPlugin(),
   ],
   resolve: {
     alias: {
@@ -104,4 +93,4 @@ export default defineConfig(({ command }) => ({
       ],
     },
   },
-}));
+});

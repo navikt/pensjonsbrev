@@ -7,10 +7,10 @@ const BekreftAvbrytelse = (properties: { onBekreftAvbryt: () => void; onIkkeAvbr
         Infoen du har skrevet inn blir ikke lagret. Du kan ikke angre denne handlingen.{" "}
       </BodyShort>
       <HStack gap="space-16" justify="end">
-        <Button onClick={properties.onIkkeAvbryt} type="button" variant="secondary">
+        <Button onClick={properties.onIkkeAvbryt} size="small" type="button" variant="secondary">
           Nei, ikke avbryt
         </Button>
-        <Button data-color="danger" onClick={properties.onBekreftAvbryt} type="button" variant="primary">
+        <Button data-color="danger" onClick={properties.onBekreftAvbryt} size="small" type="button" variant="primary">
           Ja, avbryt
         </Button>
       </HStack>

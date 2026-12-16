@@ -36,6 +36,9 @@ test.describe("ApiError - overflow", () => {
 
     const alert = page.locator('[data-testid="functional-error-alert"]');
     await expect(alert).toBeVisible();
+    await page.setViewportSize({ width: 1200, height: 600 });
+    await expect(page.getByRole("button", { name: /Gå til brevbehandler/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("order-letter")).toHaveCount(0);
 
     const overflows = await alert.evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(overflows).toBe(false);

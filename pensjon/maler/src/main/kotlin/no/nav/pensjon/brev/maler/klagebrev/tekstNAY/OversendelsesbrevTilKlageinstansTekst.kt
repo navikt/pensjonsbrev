@@ -2,6 +2,10 @@ package no.nav.pensjon.brev.maler.klagebrev.tekstNAY
 
 import no.nav.pensjon.brev.api.model.maler.SaksbehandlerValgEnum
 import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.FastsettelseIFUIEU.FastsettelseInntektValg.*
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.HENSIKTSMESSIG_BEHANDLING_OG_TILTAK
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.HensiktsmessigBehandlingOgArbeidsrettedeTiltak.HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg.KUN_ARBEIDSRETTEDE_TILTAK
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne.NedsattInntektsevneValg.KOMBINASJON_NEDSATT_INNTEKTSEVNE
+import no.nav.pensjon.brev.maler.klagebrev.tekstNAY.OversendelsesbrevTilKlageinstansTekst.NedsattInntekstsevne.NedsattInntektsevneValg.NEDSATT_INNTEKTSEVNE
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType.*
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmal
@@ -133,88 +137,91 @@ object OversendelsesbrevTilKlageinstansTekst {
         }
     }
 
-    //§ 12-5 Hensiktsmessig behandling og tiltak
-    object HensiktsmessigBehandlingOgTiltak : RedigerbarOutlinePhrase<LangBokmal>() {
+    //§ 12-5 Hensiktsmessig behandling og arbeidsrettede tiltak
+    data class HensiktsmessigBehandlingOgArbeidsrettedeTiltak(
+        val hensiktsmessigBehandlingOgArbeidsrettedeTiltak: Expression<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg?>,
+    ) : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
-            paragraph {
-                text(bokmal {
-                    +"Vi viser til klagen av "
-                    +fritekst("dato") + " på vedtak av "
-                    +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi all hensiktsmessig behandling og arbeidsrettede tiltak ikke er forsøkt. "
-                    +"Klagefristen er overholdt."
-                })
-            }
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
+            ifNotNull(hensiktsmessigBehandlingOgArbeidsrettedeTiltak) {
+                paragraph {
+                    text(bokmal {
+                        +"Vi viser til klagen av "
+                        +fritekst("dato") + " på vedtak av "
+                        +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi "
+                    })
+                    showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                        text(bokmal {
+                            +"all hensiktsmessig behandling og arbeidsrettede tiltak ikke er forsøkt. "
+                        })
+                    }.orShow {
+                        text(bokmal {
+                            +"arbeidsrettede tiltak ikke er forsøkt i tilstrekkelig grad. "
+                        })
+                    }
+                    text(bokmal { +"Klagefristen er overholdt." })
+                }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
+                paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
 
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessig utredning og behandling som kan bedre inntektsmulighetene. "
-                    +"Når vi vurderer om et behandlingstiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
-                    +"Hensiktsmessig behandling innebærer at all behandling som kan bedre funksjonsevnen og mulighetene for å komme i arbeid, "
-                    +"må være forsøkt så langt at det er mulig å ta stilling til om inntektsevnen er varig nedsatt grunnet varig sykdom."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen også ha gjennomført individuelle og hensiktsmessig arbeidsrettede tiltak, "
-                    +"som kan hjelpe for å beholde eller skaffe arbeid. "
-                    +"Man kan bare la være å prøve ut tiltak dersom det er åpenbare grunner til at det ikke vil være hensiktsmessig. "
-                    +"Unntak praktiseres altså strengt."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Siden klager ikke er ferdig behandlet, "
-                    +"er det for tidlig å ta stilling til om inntektsevnen kan bedres ved at klager gjennomfører (ev. ytterligere) arbeidsrettede tiltak."
-                })
-            }
+                includePhrase(ViHarVurdertKlagen)
+                includePhrase(KlagersAnfoersler)
 
-            includePhrase(KlippInnFraVedtak)
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
+                    title1 { text(bokmal { +"Vurdering av klagen" }) }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessig utredning og behandling som kan bedre inntektsmulighetene. "
+                            +"Når vi vurderer om et behandlingstiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
+                            +"Hensiktsmessig behandling innebærer at all behandling som kan bedre funksjonsevnen og mulighetene for å komme i arbeid, "
+                            +"må være forsøkt så langt at det er mulig å ta stilling til om inntektsevnen er varig nedsatt grunnet varig sykdom."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen også ha gjennomført individuelle og hensiktsmessig arbeidsrettede tiltak, "
+                            +"som kan hjelpe for å beholde eller skaffe arbeid. "
+                            +"Man kan bare la være å prøve ut tiltak dersom det er åpenbare grunner til at det ikke vil være hensiktsmessig. "
+                            +"Unntak praktiseres altså strengt."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Siden klager ikke er ferdig behandlet, "
+                            +"er det for tidlig å ta stilling til om inntektsevnen kan bedres ved at klager gjennomfører (ev. ytterligere) arbeidsrettede tiltak."
+                        })
+                    }
+                }.orShow {
+                    title1 { text(bokmal { +"Vurdering av klagen" }) }
+                    paragraph {
+                        text(bokmal {
+                            +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessige arbeidsrettede tiltak som kan bedre inntektsmulighetene. "
+                            +"Med hensiktsmessige arbeidsrettede tiltak menes alle former for arbeidsrettede tiltak som kan øke inntektsevnen og hjelpe personen til å skaffe seg arbeid, øke arbeidsinnsatsen eller beholde lønnet arbeid. "
+                            +"Når vi vurderer om et arbeidsrettet tiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
+                            +"Det kan ses bort fra dette kravet hvis det er åpenbare grunner som tilsier at tiltak ikke er hensiktsmessig. "
+                            +"Arbeidsrettede tiltak skal tilpasses helsen. All avklaring må være gjennomført og avsluttet før uføretrygd kan innvilges."
+                        })
+                    }
+                }
+
+                includePhrase(KlippInnFraVedtak)
+
+                showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(KUN_ARBEIDSRETTEDE_TILTAK)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Vi kan ikke se at det foreligger åpenbare grunner til å utelate et arbeidsrettet tiltak, som kan resultere i en konkret avklaring av klagers inntektsevne. "
+                            +"Vilkårene i folketrygdloven § 12-5 er derfor ikke oppfylt. "
+                            +"Når klager er ferdig avklart mot arbeid, må det tas stilling til hvorvidt vilkårene i folketrygdloven §§ 12-6 og 12-7 er oppfylt."
+                        })
+                    }
+                }
+            }
         }
-    }
 
-    //§ 12-5 Kun arbeidsrettede tiltak
-    object KunArbeidsrettedeTiltak : RedigerbarOutlinePhrase<LangBokmal>() {
-        override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-
-            paragraph {
-                text(bokmal {
-                    +"Vi viser til klagen av "
-                    +fritekst("dato") + " på vedtak av "
-                    +fritekst("dato") + " der klager fikk avslag på søknad om uføretrygd fordi arbeidsrettede tiltak ikke er forsøkt i tilstrekkelig grad. "
-                    +"Klagefristen er overholdt."
-                })
-            }
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
-
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph {
-                text(bokmal {
-                    +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessige arbeidsrettede tiltak som kan bedre inntektsmulighetene. "
-                    +"Med hensiktsmessige arbeidsrettede tiltak menes alle former for arbeidsrettede tiltak som kan øke inntektsevnen og hjelpe personen til å skaffe seg arbeid, øke arbeidsinnsatsen eller beholde lønnet arbeid. "
-                    +"Når vi vurderer om et arbeidsrettet tiltak er hensiktsmessig, legger vi vekt på alder, evner, utdanning, yrkesbakgrunn og arbeidsmuligheter. "
-                    +"Det kan ses bort fra dette kravet hvis det er åpenbare grunner som tilsier at tiltak ikke er hensiktsmessig. "
-                    +"Arbeidsrettede tiltak skal tilpasses helsen. All avklaring må være gjennomført og avsluttet før uføretrygd kan innvilges."
-                })
-            }
-
-            includePhrase(KlippInnFraVedtak)
-
-            paragraph {
-                text(bokmal {
-                    +"Vi kan ikke se at det foreligger åpenbare grunner til å utelate et arbeidsrettet tiltak, som kan resultere i en konkret avklaring av klagers inntektsevne. "
-                    +"Vilkårene i folketrygdloven § 12-5 er derfor ikke oppfylt. "
-                    +"Når klager er ferdig avklart mot arbeid, må det tas stilling til hvorvidt vilkårene i folketrygdloven §§ 12-6 og 12-7 er oppfylt."
-                })
-            }
+        enum class HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg(override val displayText: String, override val rekkefoelge: Int) :
+            SaksbehandlerValgEnum {
+            HENSIKTSMESSIG_BEHANDLING_OG_TILTAK("All hensiktsmessig behandling og arbeidsrettede tiltak ikke forsøkt", 1),
+            KUN_ARBEIDSRETTEDE_TILTAK("Arbeidsrettede tiltak ikke forsøkt i tilstrekkelig grad", 2)
         }
     }
 
@@ -256,73 +263,78 @@ object OversendelsesbrevTilKlageinstansTekst {
         }
     }
 
-    //§ 12-7 Nedsatt innteksevne
-    object NedsattInntektsevne : RedigerbarOutlinePhrase<LangBokmal>() {
+    //§ 12-7 Nedsatt innteksevne og kombinasjon nedsatt inntektsevne
+    data class NedsattInntekstsevne(
+        val nedsattInntektsevne: Expression<NedsattInntektsevneValg?>
+    ) : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
             includePhrase(NedsattInntektsevneHvaKlagesakenGjelder)
 
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-7 – nedsatt inntektsevne." }) }
+            ifNotNull(nedsattInntektsevne) {
+                showIf(nedsattInntektsevne.isOneOf(NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-7 – nedsatt inntektsevne." })
+                    }
+                }.orShow {
+                    paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
+                }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
+                includePhrase(ViHarVurdertKlagen)
+                includePhrase(KlagersAnfoersler)
 
-            includePhrase(NedsattInntektsevneVurderingAvKlagen)
-            paragraph {
-                text(bokmal {
-                    +"Inntekt etter uførhet skal fastsettes til den inntekten personen forutsettes å kunne skaffe seg ved å utnytte restinntektsevnen. "
-                    +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
-                    +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
-                    +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av inntekt etter uførhet. "
-                    +"Dette betyr at inntekt etter uførhet kan settes til et høyere nivå enn den faktiske inntekten. "
-                })
+                includePhrase(NedsattInntektsevneVurderingAvKlagen)
+
+                showIf(nedsattInntektsevne.isOneOf(NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt etter uførhet skal fastsettes til den inntekten personen forutsettes å kunne skaffe seg ved å utnytte restinntektsevnen. "
+                            +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
+                            +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
+                            +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av inntekt etter uførhet. "
+                            +"Dette betyr at inntekt etter uførhet kan settes til et høyere nivå enn den faktiske inntekten. "
+                        })
+                    }
+                }
+
+                showIf(nedsattInntektsevne.isOneOf(KOMBINASJON_NEDSATT_INNTEKTSEVNE)) {
+                    paragraph {
+                        text(bokmal {
+                            +"Uføretidspunktet skal som hovedregel fastsettes til det tidspunktet da personens inntektsevne ble varig nedsatt med minst halvparten på grunn av sykdom, skade eller lyte. "
+                            +"Uføretidspunktet er fastsatt til "
+                            +fritekst("dato") + ". "
+                        })
+                        text(bokmal { +fritekst("Hvis uføretidspunktet er påklaget, hent mal fra § 12-8.") })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt før uførhet (IFU) skal fastsettes til vedkommende sin normale årsinntekt i full stilling før uføretidspunktet. "
+                            +"IFU er fastsatt til "
+                            +fritekst("beløp") + " kroner. Oppjustert til i dag utgjør dette "
+                            +fritekst("beløp") + " kroner."
+                        })
+                    }
+                    paragraph {
+                        text(bokmal {
+                            +"Inntekt etter uførhet (IEU) skal fastsettes til den inntekten som vedkommende forutsetter å kunne skaffe seg ved å utnytte restinntektsevnen. "
+                            +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
+                            +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
+                            +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av IEU. "
+                            +"Dette betyr at IEU kan settes til et høyere nivå enn den faktiske inntekten. "
+                            +"IEU er fastsatt til "
+                            +fritekst("beløp") + " kroner."
+                        })
+                    }
+                }
             }
 
             includePhrase(KlippInnFraVedtak)
         }
-    }
 
-    //§ 12-7 Kombinasjon nedsatt inntektsevne
-    object KombinasjonNedsattInntektsevne : RedigerbarOutlinePhrase<LangBokmal>() {
-        override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-
-            includePhrase(NedsattInntektsevneHvaKlagesakenGjelder)
-
-            paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
-
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            includePhrase(NedsattInntektsevneVurderingAvKlagen)
-            paragraph {
-                text(bokmal {
-                    +"Uføretidspunktet skal som hovedregel fastsettes til det tidspunktet da personens inntektsevne ble varig nedsatt med minst halvparten på grunn av sykdom, skade eller lyte. "
-                    +"Uføretidspunktet er fastsatt til "
-                    +fritekst("dato") + ". "
-                })
-                text(bokmal { +fritekst("Hvis uføretidspunktet er påklaget, hent mal fra § 12-8.") })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Inntekt før uførhet (IFU) skal fastsettes til vedkommende sin normale årsinntekt i full stilling før uføretidspunktet. "
-                    +"IFU er fastsatt til "
-                    +fritekst("beløp") + " kroner. Oppjustert til i dag utgjør dette "
-                    +fritekst("beløp") + " kroner."
-                })
-            }
-            paragraph {
-                text(bokmal {
-                    +"Inntekt etter uførhet (IEU) skal fastsettes til den inntekten som vedkommende forutsetter å kunne skaffe seg ved å utnytte restinntektsevnen. "
-                    +"Inntekten skal dermed angi det inntektsnivået personen forutsettes å kunne ha etter uførhet. "
-                    +"Dette vil ikke nødvendigvis tilsvare den faktiske inntekten på virkningstidspunktet. "
-                    +"Hvis vedkommende har inntektsmuligheter som ikke utnyttes, skal disse medregnes ved fastsettelsen av IEU. "
-                    +"Dette betyr at IEU kan settes til et høyere nivå enn den faktiske inntekten. "
-                    +"IEU er fastsatt til "
-                    +fritekst("beløp") + " kroner."
-                })
-            }
-
-            includePhrase(KlippInnFraVedtak)
+        enum class NedsattInntektsevneValg(override val displayText: String, override val rekkefoelge: Int) :
+            SaksbehandlerValgEnum {
+            NEDSATT_INNTEKTSEVNE("Nedsatt inntektsevne", 1),
+            KOMBINASJON_NEDSATT_INNTEKTSEVNE("Kombinasjon nedsatt inntektsevne", 2)
         }
     }
 
@@ -525,7 +537,7 @@ object OversendelsesbrevTilKlageinstansTekst {
                     +fritekst("xx/40") + "."
                 })
             }
-            paragraph { text(bokmal { +fritekst("Ved bruk av unntaksreglene, se verktøykassen") }) }
+            paragraph { text(bokmal { +fritekst("Forklar unntaksreglene dersom aktuelt") }) }
 
             includePhrase(KlippInnFraVedtak)
         }

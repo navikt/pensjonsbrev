@@ -1,13 +1,23 @@
-import { expect, type Page, test } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 
-import { type InnblikkEventData } from "~/utils/innblikk";
 import { setupSakStubs } from "~test/e2e/support/helpers";
+import { interceptAnalytics } from "~test/e2e/support/innblikk";
 
 import avtaleland from "../fixtures/avtaleland.json" with { type: "json" };
 
-declare global {
-  var eblankettEvents: { name: string; data?: InnblikkEventData }[];
-}
+const test = base.extend<{ creationEvents: () => { name?: string; data?: Record<string, unknown> }[] }>({
+  creationEvents: [
+    async ({ context, baseURL }, use) => {
+      const events = await interceptAnalytics(context, baseURL as string);
+      await use(() =>
+        events
+          .filter(({ payload }) => payload.name === "brev opprettet")
+          .map(({ payload: { name, data } }) => ({ name, data })),
+      );
+    },
+    { auto: true },
+  ],
+});
 
 const orderUrl = "**/bff/skribenten-backend/sak/123456/bestillBrev/exstream/eblankett";
 
@@ -22,25 +32,15 @@ const recipients = {
     "Government of Jersey\nEmployment, Social Security and Housing Department\nUnion Street\nSt Helier\nJERSEY, CHANNEL ISLANDS",
 };
 
-const creationEvents = (page: Page) =>
-  page.evaluate(() => globalThis.eblankettEvents.filter((event) => event.name === "brev opprettet"));
-
 test.beforeEach(async ({ page }) => {
   await setupSakStubs(page);
   await page.addInitScript(() => {
     globalThis.open = () => null;
-    globalThis.eblankettEvents = [];
-    globalThis.sporing = {
-      identify: () => {},
-      track: (name, data) => {
-        globalThis.eblankettEvents.push({ name, data });
-      },
-    };
   });
 });
 
 for (const landkode of ["NOR", "GBR"]) {
-  test(`E-blankett bestiller og sporer valgt land ${landkode}`, async ({ page }) => {
+  test(`E-blankett bestiller og sporer valgt land ${landkode}`, async ({ page, creationEvents }) => {
     let releaseOrder: () => void = () => {};
     const orderReady = new Promise<void>((resolve) => {
       releaseOrder = resolve;
@@ -73,7 +73,7 @@ for (const landkode of ["NOR", "GBR"]) {
     }
     const mottakerText = landkode === "NOR" ? "Testmottaker\nPostboks 123\n0123 Oslo" : "Testmottaker";
     await page.getByRole("textbox", { name: "Mottaker" }).fill(mottakerText);
-    expect(await creationEvents(page)).toEqual([]);
+    expect(creationEvents()).toEqual([]);
 
     const orderRequest = page.waitForRequest(
       (request) => request.url().endsWith("/bestillBrev/exstream/eblankett") && request.method() === "POST",
@@ -85,10 +85,10 @@ for (const landkode of ["NOR", "GBR"]) {
       mottakerText,
       enhetsId: "4815",
     });
-    expect(await creationEvents(page)).toEqual([]);
+    expect(creationEvents()).toEqual([]);
     releaseOrder();
     await expect(page.getByTestId("order-letter-success-message")).toBeVisible();
-    expect(await creationEvents(page)).toEqual([
+    await expect.poll(creationEvents).toEqual([
       {
         name: "brev opprettet",
         data: {
@@ -462,7 +462,7 @@ test("Land uten mottakere tømmer adressen og lar saksbehandler skrive en ny mot
   await expect(page.getByTestId("order-letter-success-message")).toBeVisible();
 });
 
-test("E-blankett validerer tomt land og enhet og sporer ikke feil", async ({ page }) => {
+test("E-blankett validerer tomt land og enhet og sporer ikke feil", async ({ page, creationEvents }) => {
   let orders = 0;
   await page.route(orderUrl, async (route) => {
     orders++;
@@ -479,7 +479,7 @@ test("E-blankett validerer tomt land og enhet og sporer ikke feil", async ({ pag
   await expect(enhet).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("textbox", { name: "Mottaker" })).toHaveAttribute("aria-invalid", "true");
   expect(orders).toBe(0);
-  expect(await creationEvents(page)).toEqual([]);
+  expect(creationEvents()).toEqual([]);
 
   await country.selectOption("GBR");
   await enhet.selectOption("4405");
@@ -487,7 +487,7 @@ test("E-blankett validerer tomt land og enhet og sporer ikke feil", async ({ pag
   await page.getByTestId("order-letter").click();
   await expect(page.getByRole("heading", { name: "Bestilling feilet" })).toBeVisible();
   expect(orders).toBe(1);
-  expect(await creationEvents(page)).toEqual([]);
+  expect(creationEvents()).toEqual([]);
 });
 
 test("E-blankett synkroniserer enhet uten å nullstille andre felt", async ({ page }) => {
@@ -528,7 +528,7 @@ test("E-blankett synkroniserer enhet uten å nullstille andre felt", async ({ pa
   await expect(enhet).toHaveValue("4815");
 });
 
-test("E-blankett blokkerer bestilling til landene er lastet inn", async ({ page }) => {
+test("E-blankett blokkerer bestilling til landene er lastet inn", async ({ page, creationEvents }) => {
   let orders = 0;
   await page.route(orderUrl, async (route) => {
     orders++;
@@ -550,7 +550,7 @@ test("E-blankett blokkerer bestilling til landene er lastet inn", async ({ page 
   await page.getByTestId("order-letter").click();
   await expect(country).toHaveAttribute("aria-invalid", "true");
   expect(orders).toBe(0);
-  expect(await creationEvents(page)).toEqual([]);
+  expect(creationEvents()).toEqual([]);
 
   releaseOptions();
   await expect(country).toHaveValue("NOR");
@@ -561,7 +561,7 @@ test("E-blankett blokkerer bestilling til landene er lastet inn", async ({ page 
 });
 
 for (const response of ["feil", "tom liste", "mangler Norge"]) {
-  test(`E-blankett blokkerer ugyldig land ved ${response}`, async ({ page }) => {
+  test(`E-blankett blokkerer ugyldig land ved ${response}`, async ({ page, creationEvents }) => {
     let orders = 0;
     await page.route(orderUrl, async (route) => {
       orders++;
@@ -584,7 +584,7 @@ for (const response of ["feil", "tom liste", "mangler Norge"]) {
     await page.getByTestId("order-letter").click();
     await expect(country).toHaveAttribute("aria-invalid", "true");
     expect(orders).toBe(0);
-    expect(await creationEvents(page)).toEqual([]);
+    expect(creationEvents()).toEqual([]);
 
     if (response === "mangler Norge") {
       await country.selectOption("GBR");

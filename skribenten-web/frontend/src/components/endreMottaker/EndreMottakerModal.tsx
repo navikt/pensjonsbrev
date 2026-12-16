@@ -115,6 +115,7 @@ export const EndreMottakerModal = (properties: {
       data-testid="endre-mottaker-modal"
       header={{
         closeButton: false,
+        size: "small",
         heading:
           vilAvbryte && form.formState.dirtyFields.manuellAdresse
             ? "Vil du avbryte endring av mottaker?"
@@ -134,6 +135,7 @@ export const EndreMottakerModal = (properties: {
       vi vil likevel få litt andre tekniske problemer som event propagation. Denne kan vi likevel bare stoppe..
       */
       portal
+      size="small"
       width={vilAvbryte && form.formState.dirtyFields.manuellAdresse ? 480 : 700}
     >
       <Modal.Body>

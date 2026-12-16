@@ -43,6 +43,10 @@ import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.etteroppgjoer.Etteropp
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.etteroppgjoer.EtteroppgjoerForhaandsvarselInnhold
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.etteroppgjoer.EtteroppgjoerVedtak
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.etteroppgjoer.EtteroppgjoerVedtakRedigerbartUtfall
+import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.forlenget.OmstillingsstoenadForlengetAvslag
+import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.forlenget.OmstillingsstoenadForlengetAvslagRedigerbartUtfall
+import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.forlenget.OmstillingsstoenadForlengetInnvilgelse
+import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.forlenget.OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfall
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.informasjon.OmstillingsstoenadInformasjonDoedsfall
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.informasjon.OmstillingsstoenadInnhentingAvOpplysninger
 import no.nav.pensjon.etterlatte.maler.omstillingsstoenad.informasjon.OmstillingsstoenadMottattSoeknad
@@ -114,6 +118,10 @@ object EtterlatteMaler : AllTemplates {
             OmstillingsstoenadInntektsjusteringVedtak,
             OmstillingsstoenadInntektsjusteringVarsel,
             OmstillingsstoenadInntektsjusteringVedtakRedigerbartUtfall,
+            OmstillingsstoenadForlengetInnvilgelse,
+            OmstillingsstoenadForlengetInnvilgelseRedigerbartUtfall,
+            OmstillingsstoenadForlengetAvslag,
+            OmstillingsstoenadForlengetAvslagRedigerbartUtfall,
 
             // Etteroppgjør
             EtteroppgjoerForhaandsvarsel,

@@ -19,7 +19,8 @@ test.describe("Oppretter brevbakerbrev", () => {
       },
     );
 
-    await page.goto("saksnummer/123456/brevvelger?templateId=INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    await page.goto("/saksnummer/123456/brevvelger/mal/exstream/INFORMASJON_OM_SAKSBEHANDLINGSTID");
+    await expect(page).toHaveURL(/\/mal\/brevbaker\/INFORMASJON_OM_SAKSBEHANDLINGSTID$/);
     await expect(page.getByLabel("Mottatt søknad")).toBeVisible();
     await expect(page.getByLabel("Ytelse")).toBeVisible();
     await expect(page.getByLabel("Land")).not.toBeVisible();

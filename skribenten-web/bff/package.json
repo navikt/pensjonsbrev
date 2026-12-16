@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "test": "node --test",
     "check-types": "tsc --noemit",
     "format": "biome format --write .",
     "lint": "biome check .",

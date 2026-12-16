@@ -39,7 +39,7 @@ export const Route = createFileRoute("/saksnummer_/$saksId")({
     queryClient.prefetchQuery(getPreferredLanguage(saksId));
     queryClient.prefetchQuery(getBrukerStatus(saksId));
 
-    return await queryClient.ensureQueryData(getSakContextQueryOptions);
+    return await queryClient.query({ ...getSakContextQueryOptions, staleTime: "static" });
   },
   component: SakLayout,
   errorComponent: ({ error }) => {
