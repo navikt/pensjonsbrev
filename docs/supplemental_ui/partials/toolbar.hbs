@@ -1,0 +1,8 @@
+<div class="toolbar">
+  <button type="button" class="nav-toggle" aria-label="Venstremeny" aria-controls="nav-panels" aria-expanded="false"></button>
+  {{#with site.homeUrl}}
+  <a href="{{{relativize this}}}" class="home-link" aria-label="Pensjonsbrev"{{#if @root.page.home}} aria-current="page"{{/if}}>{{> home-icon}}</a>
+  {{/with}}
+  {{> breadcrumbs}}
+  {{> page-versions}}
+</div>

@@ -1,0 +1,17 @@
+{{#with page.navigation}}
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu" aria-label="Sidenavigasjon">
+    <button type="button" class="nav-menu-toggle" aria-label="Utvid alle" title="Utvid alle" style="display: none">
+      <svg class="nav-icon" viewBox="0 0 20 18" aria-hidden="true">
+        <path d="M5 9h10"/>
+        <path class="nav-unfold" d="m7 6 3-3 3 3 M7 12l3 3 3-3"/>
+        <path class="nav-fold" d="m7 3 3 3 3-3 M7 15l3-3 3 3"/>
+      </svg>
+    </button>
+    {{#with @root.page.componentVersion}}
+    <h3 class="title"><a href="{{{relativize ./url}}}">{{./title}}</a></h3>
+    {{/with}}
+{{> nav-tree navigation=this}}
+  </nav>
+</div>
+{{/with}}
