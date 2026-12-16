@@ -15,7 +15,7 @@ RUN curl -sSLO "https://github.com/typst/typst/releases/download/v${TYPST_VERSIO
 FROM --platform=linux/amd64 europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25-headless
 ENV PATH="/app/typst/:${PATH}"
 ENV TZ="Europe/London"
-
+#ts
 EXPOSE 8080
 
 COPY --from=assets /typst/typst /app/typst/typst
