@@ -81,7 +81,6 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
             val beregningsresultattilrevurderingtotalnetto = pe.vedtaksdata_beregningsdata_beregningsresultattilrevurderingtotalnetto()//OK
 
             val bunnfradrag = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag()//OK
-            val bunnfradragFaktisk = pe.ut_bunnfradrag_faktisk()//OK neste år
             val reduksjonsprosent = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_kompensasjonsgrad()//OK
 
             val yrkesskadebest = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_ytelsesgrunnlag_beregningsgrunnlagyrkesskadebest()//OK
@@ -926,8 +925,8 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
                         )
                     }
                     text(
-                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
+                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt er " + bunnfradrag.format() + ". " },
+                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt er " + bunnfradrag.format() + ". " },
                     )
                 }
                 showIf(pesysData.fribelopsperioder.isNotEmpty()) {
@@ -966,12 +965,10 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
             paragraph {
                 text(
                     bokmal {
-                        +"For deg utgjør reduksjonsprosenten " + reduksjonsprosent.format() + " prosent. Det er bare den delen av inntekten din som overstiger bunnfradraget ditt "
-                        +"vi justerer uføretrygden din ut fra. Det betyr at et beløp som tilsvarer " + reduksjonsprosent.format() + " prosent av den inntekten du har over bunnfradraget ditt trekkes fra uføretrygden din."
+                        +"Reduksjonsprosenten din er " + reduksjonsprosent.format() + " prosent. Vi justerer uføretrygden din bare ut fra den delen av inntekten som er høyere enn bunnfradraget. Det betyr at vi trekker fra et beløp som tilsvarer " + reduksjonsprosent.format() + " prosent av inntekten din over bunnfradraget."
                     },
                     nynorsk {
-                        +"For deg utgjer reduksjonsprosenten " + reduksjonsprosent.format() + " prosent. Det er berre den delen av inntekta di som overstig botnfrådraget ditt "
-                        +"vi justerer uføretrygda di ut frå. Det betyr at eit beløp som svarer til " + reduksjonsprosent.format() + " prosent av inntekta du har over botnfrådraget ditt blir trekt frå uføretrygda di."
+                        +"Reduksjonsprosenten din er " + reduksjonsprosent.format() + " prosent. Vi justerer uføretrygda di berre ut frå den delen av inntekta som er høgare enn botnfrådraget. Det betyr at vi trekkjer frå eit beløp som svarer til " + reduksjonsprosent.format() + " prosent av inntekta di over botnfrådraget."
                     },
                 )
             }

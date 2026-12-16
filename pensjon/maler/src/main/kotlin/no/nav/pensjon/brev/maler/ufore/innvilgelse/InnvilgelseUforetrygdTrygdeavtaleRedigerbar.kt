@@ -529,7 +529,6 @@ object InnvilgelseUforetrygdTrygdeavtaleRedigerbar : RedigerbarTemplate<Innvilge
                 pe = pe,
                 uforegrad = uforegrad,
                 ieuInntekt = ieuInntekt,
-                vedtakFattetDatoEllerIdag = pesysData.vedtaksinfo.vedtakFattetDatoEllerIdag,
                 beregningsvilkarUforegrad = beregningsvilkarUforegrad,
                 harVTA = pesysData.harVTA
             ))
