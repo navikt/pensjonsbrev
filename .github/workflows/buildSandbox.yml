@@ -22,3 +22,18 @@ jobs:
     uses: ./.github/workflows/brevbaker.yml
     with:
       branch: sandbox
+  notifySandboxReset:
+    name: "Sandbox bygd"
+    needs: buildAndDeploySandbox
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send Slack-varsel
+        shell: bash
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SANDBOX_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg url "$RUN_URL" \
+            '{text: "Sandbox er bygd og deploya.\n<\($url)|Se kjøringen>"}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
