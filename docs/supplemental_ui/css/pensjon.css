@@ -31,6 +31,8 @@ html {
 
 .doc p:not(table.tableblock *) {
     hyphens: none;
+    /* With proportional fonts, 80ch can fit more than 80 characters. */
+    max-inline-size: 55ch;
 }
 
 .doc .sect2 + .sect2 > h3,
