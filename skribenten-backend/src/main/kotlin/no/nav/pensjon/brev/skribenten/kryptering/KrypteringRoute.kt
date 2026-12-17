@@ -29,7 +29,7 @@ context(app: Application)
 fun Route.krypteringRoute() {
     val klient: EncryptionClient by app.dependencies
 
-    route("/kryptering") {
+    route("/krypter") {
         post {
             val dekryptertPid = call.receive<BrevbakerType.Pid>()
             val kryptert = klient.krypter(dekryptertPid)
@@ -64,8 +64,8 @@ class PidEncryptionClient(config: PidEncryptionSettings, authService: AuthServic
     }
 
     override suspend fun krypter(pid: BrevbakerType.Pid): KryptertPid {
-        val response = httpClient.post("/api/decrypt") {
-            metricsRoute("api/decrypt")
+        val response = httpClient.post("/api/encrypt") {
+            metricsRoute("api/encrypt")
             contentType(ContentType.Text.Plain)
             accept(ContentType.Text.Plain)
             setBody(pid.value)
