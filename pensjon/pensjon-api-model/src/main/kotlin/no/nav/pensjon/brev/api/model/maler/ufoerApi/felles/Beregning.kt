@@ -15,7 +15,6 @@ data class Beregning(
 
     val fribelop: Kroner,
     val bunnfradrag: Kroner,
-    val bunnfradragNesteAr: Kroner,
     val reduksjonsprosent: Double,
     val oifu: Kroner,
 

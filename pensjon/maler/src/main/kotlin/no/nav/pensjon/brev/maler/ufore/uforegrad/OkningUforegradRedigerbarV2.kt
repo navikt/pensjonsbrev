@@ -822,8 +822,8 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                             )
                         }
                         text(
-                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
-                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt neste år er " + faktiskBunnfradrag().format() + ". " },
+                            bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt er " + beregning.bunnfradrag.format() + ". " },
+                            nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt er " + beregning.bunnfradrag.format() + ". " },
                         )
                     }
                     showIf(fribelopsperioder.isNotEmpty()) {
@@ -862,12 +862,10 @@ object OkningUforegradRedigerbarV2 : RedigerbarTemplate<OkningUforegradV2Dto> {
                 paragraph {
                     text(
                         bokmal {
-                            +"For deg utgjør reduksjonsprosenten " + beregning.reduksjonsprosent.format() + " prosent. Det er bare den delen av inntekten din som overstiger bunnfradraget ditt "
-                            +"vi justerer uføretrygden din ut fra. Det betyr at et beløp som tilsvarer " + beregning.reduksjonsprosent.format() + " prosent av den inntekten du har over bunnfradraget ditt trekkes fra uføretrygden din."
+                            +"Reduksjonsprosenten din er " + beregning.reduksjonsprosent.format() + " prosent. Vi justerer uføretrygden din bare ut fra den delen av inntekten som er høyere enn bunnfradraget. Det betyr at vi trekker fra et beløp som tilsvarer " + beregning.reduksjonsprosent.format() + " prosent av inntekten din over bunnfradraget. "
                         },
                         nynorsk {
-                            +"For deg utgjer reduksjonsprosenten " + beregning.reduksjonsprosent.format() + " prosent. Det er berre den delen av inntekta di som overstig botnfrådraget ditt "
-                            +"vi justerer uføretrygda di ut frå. Det betyr at eit beløp som svarer til " + beregning.reduksjonsprosent.format() + " prosent av inntekta du har over botnfrådraget ditt blir trekt frå uføretrygda di."
+                            +"Reduksjonsprosenten din er " + beregning.reduksjonsprosent.format() + " prosent. Vi justerer uføretrygda di berre ut frå den delen av inntekta som er høgare enn botnfrådraget. Det betyr at vi trekkjer frå eit beløp som svarer til " + beregning.reduksjonsprosent.format() + " prosent av inntekta di over botnfrådraget. "
                         },
                     )
                 }
