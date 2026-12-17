@@ -38,6 +38,7 @@ import ThreeSectionLayout from "~/components/ThreeSectionLayout";
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/BrevfeilHandlinger";
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
@@ -217,7 +218,7 @@ function RedigerBrevPage() {
         return (
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
-            <HStack gap="space-8">
+            <BrevfeilHandlinger brevInfo={vedtaksId === undefined ? brevInfoQuery : undefined}>
               {canDeleteDraft && (
                 <SlettBrev
                   alignEnd={false}
@@ -267,7 +268,7 @@ function RedigerBrevPage() {
               >
                 Gå til brevbehandler
               </Button>
-            </HStack>
+            </BrevfeilHandlinger>
           </VStack>
         );
       }

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
-import { BodyShort, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
+import { BodyShort, Box, Button, Heading, Label, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
@@ -40,6 +40,7 @@ import { type DiffToggles, useAttestantLetterDiff } from "~/hooks/useAttestantLe
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/BrevfeilHandlinger";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
 import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
@@ -146,14 +147,16 @@ const VedtakWrapper = () => {
         <Box asChild background="default">
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
-            <HStack gap="space-8">
+            <BrevfeilHandlinger
+              brevInfo={err.response?.status === 422 && vedtaksId === undefined ? brevInfoQuery : undefined}
+            >
               <Button onClick={navigateToBrevvelger} size="small" variant="secondary">
                 Gå til brevvelger
               </Button>
               <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
                 Gå til brevbehandler
               </Button>
-            </HStack>
+            </BrevfeilHandlinger>
           </VStack>
         </Box>
       );

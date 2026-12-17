@@ -3,6 +3,53 @@ import { expect, test } from "@playwright/test";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 
 test.describe("Brevredigering 422-feil fra Pesys", () => {
+  for (const path of ["brev/1", "attester/1/redigering"]) {
+    test(`venter på brevopplysninger og beholder vedtaket etter nytt forsøk fra ${path}`, async ({ page }) => {
+      await setupSakStubs(page);
+      const release = Promise.withResolvers<void>();
+      const infoUrl = "**/bff/skribenten-backend/brev/1/info";
+      await page.route(infoUrl, (route) =>
+        route.fulfill({ json: { id: 1, vedtaksId: 999, status: { type: "Attestering" } } }),
+      );
+      await page.route(
+        infoUrl,
+        async (route) => {
+          await release.promise;
+          await route.fulfill({ status: 500 });
+        },
+        { times: 1 },
+      );
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1{,/attestering}*", (route) =>
+        route.fulfill({ status: 422, json: { tittel: "Kunne ikke hente brevdata", melding: "Vedtaket er endret." } }),
+      );
+
+      await page.goto(`/saksnummer/123456/${path}`);
+      await expect(page.getByText("Henter brevopplysninger …")).toBeVisible();
+      const navigation = page.getByRole("button", { name: /Gå til brevvelger|Gå til brevbehandler/ });
+      await expect(navigation).toHaveCount(0);
+      release.resolve();
+      const retry = page.getByRole("button", { name: "Hent brevopplysninger på nytt" });
+      await expect(retry).toBeVisible();
+      await expect(navigation).toHaveCount(0);
+      await retry.click();
+      await expect(navigation).toHaveCount(2);
+      await page.getByRole("button", { name: "Gå til brevvelger" }).click();
+      await expect(page).toHaveURL(/\/brevvelger(\/kladd\/1)?\?vedtaksId=%22999%22$/);
+    });
+  }
+
+  test("kan gå rett til brevbehandler når vedtaket er kjent selv om brevopplysninger mangler", async ({ page }) => {
+    await setupSakStubs(page);
+    await page.route("**/bff/skribenten-backend/brev/1/info", (route) => route.fulfill({ status: 500 }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1*", (route) =>
+      route.fulfill({ status: 422, json: { tittel: "Kunne ikke hente brevdata", melding: "Vedtaket er endret." } }),
+    );
+
+    await page.goto("/saksnummer/123456/brev/1?vedtaksId=999");
+    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
+    await expect(page).toHaveURL(/\/brevbehandler\/brev\/1\?vedtaksId=%22999%22$/);
+  });
+
   test("skjuler sletting mens brevstatus oppdateres og etter mislykket oppdatering", async ({ page }) => {
     await setupSakStubs(page);
     const infoUrl = "**/bff/skribenten-backend/brev/1/info";
