@@ -8,15 +8,23 @@ import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.Edit.ParagraphContent.Text.Literal
 import no.nav.pensjon.brev.skribenten.letter.EditLetterVisitor
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
-import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
-import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
+import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brevbaker.api.model.ElementTags
-import no.nav.pensjon.brevbaker.api.model.LetterMarkupWithDataUsage
-import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 
-class FerdigRedigertPolicy {
+class FerdigRedigertPolicy(private val tekstvalgPolicy: TekstvalgPolicy) {
 
-    suspend fun erFerdigRedigert(brev: Brevredigering): Outcome<Unit, IkkeFerdigRedigert> {
+    suspend fun erFerdigRedigert(
+        brev: Brevredigering,
+        pesysData: BrevdataResponse.Data? = null,
+    ): Outcome<Unit, BrevredigeringError> {
+        kontrollerRedigertInnhold(brev).onError { return failure(it) }
+        return kontrollerTekstvalg(brev, pesysData)
+    }
+
+    suspend fun kontrollerTekstvalg(brev: Brevredigering, pesysData: BrevdataResponse.Data? = null) =
+        tekstvalgPolicy.alleValgErTatt(brev, pesysData)
+
+    suspend fun kontrollerRedigertInnhold(brev: Brevredigering): Outcome<Unit, IkkeFerdigRedigert> {
         val uredigerteFritekstfelter = brev.redigertBrev.uredigerteFritekstfelter()
         val alleDuplikateAvsnittErHaandtert = (!Features.hindreDuplikateAvsnitt.isEnabled()) || brev.redigertBrev.alleDuplikateAvsnittErHaandtert()
         return if (uredigerteFritekstfelter.none() && alleDuplikateAvsnittErHaandtert) {
@@ -28,39 +36,10 @@ class FerdigRedigertPolicy {
         }
     }
 
-    /**
-     * Saksbehandler må svare på alle tekstvalg (enum-saksbehandlervalg) som brevet faktisk bruker, selv om de er nullable.
-     * Hvilke valg som brukes avhenger av saksbehandlervalg og fagsystemdata, og leses fra [dataUsage] fra en ny rendring.
-     * Returnerer visningsnavnene til tekstvalgene som brukes i brevet, men mangler et gyldig svar.
-     */
-    fun brukteUbesvarteTekstvalg(
-        saksbehandlerValg: SaksbehandlervalgMap,
-        tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
-        saksbehandlerValgType: String,
-        dataUsage: Set<LetterMarkupWithDataUsage.Property>,
-    ): List<String> {
-        val brukteValg = dataUsage.filter { it.typeName == saksbehandlerValgType }.map { it.propertyName }.toSet()
-        return ubesvarteTekstvalg(saksbehandlerValg, tekstvalg)
-            .filterKeys { it in brukteValg }
-            .map { (navn, felt) -> felt.displayText ?: navn }
-    }
-
-    fun ubesvarteTekstvalg(
-        saksbehandlerValg: SaksbehandlervalgMap,
-        tekstvalg: Map<String, TemplateModelSpecification.FieldType.Enum>,
-    ): Map<String, TemplateModelSpecification.FieldType.Enum> =
-        tekstvalg.filter { (navn, felt) ->
-            when (val verdi = saksbehandlerValg[navn]) {
-                is SaksbehandlervalgVerdi.String ->
-                    verdi.value.isBlank() || felt.values.none { it.value == verdi.value }
-                else -> true
-            }
-        }
-
     sealed interface IkkeFerdigRedigert : BrevredigeringError {
         data class FritekstFelterUredigert(val ikkeredigerteFritekstfelter: List<String>) : IkkeFerdigRedigert
         data object DuplikatAvsnittUhaandtert : IkkeFerdigRedigert
-        data class TekstvalgUbesvart(val tekstvalg: List<String>) : IkkeFerdigRedigert
+        data class TekstvalgUbesvart(val tekstvalg: List<TekstvalgVisningsnavn>) : IkkeFerdigRedigert
     }
 
     private fun VersjonertBrev.uredigerteFritekstfelter(): List<String> = when (this) {

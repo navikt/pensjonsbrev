@@ -145,7 +145,8 @@ abstract class BrevredigeringHandlerTestBase {
     protected val redigerBrevPolicy = RedigerBrevPolicy()
     protected val brevreservasjonPolicy = BrevreservasjonPolicy()
     protected val attesterBrevPolicy = AttesterBrevPolicy()
-    protected val ferdigRedigertPolicy = FerdigRedigertPolicy()
+    protected val tekstvalgPolicy = TekstvalgPolicy(brevmalService, brevdataService)
+    protected val ferdigRedigertPolicy = FerdigRedigertPolicy(tekstvalgPolicy)
     protected val sendBrevPolicy = SendBrevPolicy(ferdigRedigertPolicy)
     protected val opprettBrevPolicy = OpprettBrevPolicy(brevmalService, navAnsattService)
     protected val slettBrevPolicy = SlettBrevPolicy(pdlService)
@@ -160,19 +161,18 @@ abstract class BrevredigeringHandlerTestBase {
         )
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
-    protected val tekstvalgKontroll by lazy { TekstvalgKontroll(brevmalService, brevdataService, ferdigRedigertPolicy) }
 
     protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService) }
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
-    protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy, tekstvalgKontroll) }
-    protected val kontrollerTekstvalg by lazy { KontrollerTekstvalgHandler(brevtilgang, tekstvalgKontroll) }
+    protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy) }
+    protected val kontrollerTekstvalg by lazy { KontrollerTekstvalgHandler(brevtilgang, tekstvalgPolicy) }
     protected val hentBrevAttestering by lazy { HentBrevAttesteringHandler(brevtilgang, brevmalService, brevdataService, navAnsattService) }
     protected val hentBrevInfoHandler by lazy { HentBrevInfoHandler(brevtilgang) }
     protected val hentBrevForSakHandler by lazy { HentBrevForSakHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrevForAlleSakerHandler by lazy { HentBrevForAlleSakerHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrev by lazy { HentBrevHandler(brevtilgang, brevmalService, brevdataService) }
-    protected val attesterBrev by lazy { AttesterBrevHandler(brevtilgang, ferdigRedigertPolicy, brevmalService, brevdataService, navAnsattService, tekstvalgKontroll) }
+    protected val attesterBrev by lazy { AttesterBrevHandler(brevtilgang, ferdigRedigertPolicy, brevmalService, brevdataService, navAnsattService) }
     protected val lagreAttestertBrev by lazy { LagreAttestertBrevHandler(brevtilgang, brevmalService, brevdataService) }
     protected val oppdaterBrev by lazy { OppdaterBrevHandler(brevtilgang, brevmalService, brevdataService) }
     protected val opprettBrev by lazy {
@@ -222,7 +222,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected val metrikkRegistry = SimpleMeterRegistry()
     protected val metrikkScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     protected val sendtBrevMetrikker by lazy { SendtBrevMetrikker(samhandlerService, metrikkRegistry, metrikkScope) }
-    protected val sendBrevHandler by lazy { SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, samhandlerService, tekstvalgKontroll) }
+    protected val sendBrevHandler by lazy { SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, samhandlerService, ferdigRedigertPolicy) }
     protected val slettBrevHandler by lazy { SlettBrevHandler(brevtilgang, slettBrevPolicy) }
 
     companion object Fixtures {

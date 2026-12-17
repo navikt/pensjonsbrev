@@ -13,7 +13,6 @@ import no.nav.pensjon.brev.skribenten.model.SaksId
 class VeksleKlarStatusHandler(
     private val brevtilgang: Brevtilgang,
     private val ferdigRedigertPolicy: FerdigRedigertPolicy,
-    private val tekstvalgKontroll: TekstvalgKontroll,
 ) {
 
     data class Request(val brevId: BrevId, val saksId: SaksId, val klar: Boolean)
@@ -22,7 +21,6 @@ class VeksleKlarStatusHandler(
         if (request.klar) {
             brevtilgang.forStatusendring(request.brevId, request.saksId) {
                 ferdigRedigertPolicy.erFerdigRedigert(brev).onError { return@forStatusendring failure(it) }
-                tekstvalgKontroll.kontroller(brev).onError { return@forStatusendring failure(it) }
 
                 brev.markerSomKlar()
 

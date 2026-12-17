@@ -173,7 +173,7 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                         message = BrevExceptionDto(
                             tittel = "Brev ikke klart",
                             melding = "Brevet har tekstvalg som ikke er besvart: " +
-                                outcome.error.tekstvalg.joinToString(", ") { "\"$it\"" }
+                                outcome.error.tekstvalg.joinToString(", ") { "\"${it.verdi}\"" }
                         )
                     )
 

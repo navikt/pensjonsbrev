@@ -14,7 +14,7 @@ class SendBrevPolicy(private val ferdigRedigertPolicy: FerdigRedigertPolicy) {
         document: Dto.Document,
         forventetDokumentrevisjon: Hash<Dto.Document>? = null,
     ): Outcome<Unit, BrevredigeringError> {
-        ferdigRedigertPolicy.erFerdigRedigert(brev).onError { return failure(it) }
+        ferdigRedigertPolicy.kontrollerRedigertInnhold(brev).onError { return failure(it) }
 
         if (!brev.laastForRedigering) {
             return failure(KanIkkeSende.IkkeLaastForRedigering(brev.id.value))

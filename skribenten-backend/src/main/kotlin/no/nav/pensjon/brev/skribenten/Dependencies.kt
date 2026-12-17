@@ -40,7 +40,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.Kont
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.LeggVedFoerstesideHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
-import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TekstvalgKontroll
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.VeksleKlarStatusHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.FrigiReservasjonHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.ReserverBrevHandler
@@ -60,6 +59,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SlettBrevPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.TekstvalgPolicy
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.cacheFactory
 import no.nav.pensjon.brev.skribenten.db.dataSourceFactory
@@ -150,6 +150,7 @@ fun Application.configureDependencies() {
         provide(RedigerBrevPolicy::class)
         provide(SendBrevPolicy::class)
         provide(SlettBrevPolicy::class)
+        provide(TekstvalgPolicy::class)
 
         provide(AttesterBrevHandler::class)
         provide(DiffBrevHandler::class)
@@ -189,7 +190,6 @@ fun Application.configureDependencies() {
         provide(SlettBrevHandler::class)
         provide(TilbakestillRedigertVedleggHandler::class)
         provide(TilbakestillBrevHandler::class)
-        provide(TekstvalgKontroll::class)
         provide(VeksleKlarStatusHandler::class)
 
         provide<PDFVedleggAppender>(PDFVedleggAppenderImpl::class)

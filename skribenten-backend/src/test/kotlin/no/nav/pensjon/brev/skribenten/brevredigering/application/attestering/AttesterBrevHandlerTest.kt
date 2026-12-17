@@ -165,7 +165,7 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(attester(brev, attestant = attestant1Principal))
             .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-                assertThat(it.tekstvalg).containsExactly("Velg kake")
+                assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
             }
         assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isNull()
     }
@@ -191,7 +191,7 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(attester(brev, attestant = attestant1Principal))
             .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-                assertThat(it.tekstvalg).containsExactly("Velg kake")
+                assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
             }
 
         assertThat(enumEvaluert).isTrue()

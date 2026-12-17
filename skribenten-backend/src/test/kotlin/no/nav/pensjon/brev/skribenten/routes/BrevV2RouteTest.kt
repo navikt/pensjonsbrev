@@ -513,6 +513,19 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    fun `tekstvalgkontroll returnerer visningsnavn som strenger`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val brev = client.createV2()
+        stageTekstvalgKake(brukt = true)
+
+        val response = client.get("$basePath/${brev.info.id}/tekstvalgkontroll")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<Api.TekstvalgKontrollResponse>(response.bodyAsText()).ubesvarteTekstvalg)
+            .containsExactly("Velg kake")
+    }
+
+    @Test
     fun `v2-oppretting krever innlogging`() = routeTest {
         Features.override(Features.markupV2, true)
         assertThat(this.client.post("$basePath/v2").status).isEqualTo(HttpStatusCode.Unauthorized)

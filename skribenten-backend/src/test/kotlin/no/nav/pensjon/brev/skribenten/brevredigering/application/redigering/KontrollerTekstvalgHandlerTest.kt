@@ -1,14 +1,19 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering
 
+import no.nav.brev.InternKonstruktoer
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.TekstvalgVisningsnavn
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.UgyldigModelspesifikasjon
+import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgVerdi
+import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -25,7 +30,7 @@ class KontrollerTekstvalgHandlerTest : BrevredigeringHandlerTestBase() {
         stageTekstvalgKake(brukt = true)
         val brev = opprettBrev().resultOrFail()
 
-        assertThat(kontroller(brev)).isSuccess { assertThat(it).containsExactly("Velg kake") }
+        assertThat(kontroller(brev)).isSuccess { assertThat(it).containsExactly(TekstvalgVisningsnavn("Velg kake")) }
     }
 
     @Test
@@ -72,7 +77,19 @@ class KontrollerTekstvalgHandlerTest : BrevredigeringHandlerTestBase() {
         stageTekstvalgKake(brukt = true)
         val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
 
-        assertThat(kontroller(brev)).isSuccess { assertThat(it).containsExactly("Velg kake") }
+        assertThat(kontroller(brev)).isSuccess { assertThat(it).containsExactly(TekstvalgVisningsnavn("Velg kake")) }
+    }
+
+    @Test
+    @OptIn(InternKonstruktoer::class)
+    suspend fun `gir feil heller enn tom liste naar modellspesifikasjonen er ugyldig`() {
+        val brev = opprettBrev().resultOrFail()
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(
+            types = mapOf("BrevData" to mapOf("saksbehandlerValg" to TemplateModelSpecification.FieldType.Object(false, "UkjentValgType"))),
+            letterModelTypeName = "BrevData",
+        )
+
+        assertThat(kontroller(brev)).isFailure<UgyldigModelspesifikasjon, _, _>()
     }
 
     @Test

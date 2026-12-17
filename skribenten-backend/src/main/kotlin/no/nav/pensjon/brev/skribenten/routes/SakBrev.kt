@@ -252,7 +252,7 @@ fun Route.sakBrev() =
                 val result = kontrollerTekstvalg(KontrollerTekstvalgHandler.Request(brevId = brevId, saksId = sak.saksId))
 
                 respondOutcome(dto2ApiService, result) {
-                    respond(HttpStatusCode.OK, Api.TekstvalgKontrollResponse(ubesvarteTekstvalg = it))
+                    respond(HttpStatusCode.OK, Api.TekstvalgKontrollResponse(ubesvarteTekstvalg = it.map { navn -> navn.verdi }))
                 }
             }
 

@@ -135,7 +135,7 @@ class VeksleKlarStatusHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev().resultOrFail()
 
         assertThat(veksleKlarStatus(brev, true)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-            assertThat(it.tekstvalg).containsExactly("Velg kake")
+            assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
         }
         assertThat(hentBrev(brev.info.id)).isSuccess { assertThat(it.info.status).isEqualTo(Dto.BrevStatus.KLADD) }
     }
@@ -155,7 +155,7 @@ class VeksleKlarStatusHandlerTest : BrevredigeringHandlerTestBase() {
         val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
 
         assertThat(veksleKlarStatus(brev, true)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-            assertThat(it.tekstvalg).containsExactly("Velg kake")
+            assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
         }
         assertThat(hentBrev(brev.info.id)).isSuccess { assertThat(it.info.status).isEqualTo(Dto.BrevStatus.KLADD) }
     }

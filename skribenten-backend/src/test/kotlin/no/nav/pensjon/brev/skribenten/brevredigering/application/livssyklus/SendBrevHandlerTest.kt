@@ -188,7 +188,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val service = object : SamhandlerService by samhandlerService {
             override suspend fun hentSamhandler(idTSSEkstern: TssId) = oppslag(idTSSEkstern)
         }
-        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service, tekstvalgKontroll)
+        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service, ferdigRedigertPolicy)
         assertThat(withPrincipal(saksbehandler1Principal) {
             handler(SendBrevHandler.Request(brev.info.id, sak1.saksId))
         }).isSuccess()
@@ -219,7 +219,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stageTekstvalgKake(brukt = true)
 
         assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-            assertThat(it.tekstvalg).containsExactly("Velg kake")
+            assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
         }
         assertThat(penService.utfoerteSendBrevKall).isEmpty()
     }
@@ -254,9 +254,12 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stagePdf("ny pdf".encodeToByteArray())
         penService.pesysBrevdata = brevdataResponseData.copy(brevdata = Api.GeneriskBrevdata().also { it["a"] = "b" })
         assertThat(hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()).isNotEqualTo(forhaandsvist)
+        stageTekstvalgKake(brukt = true)
+        val renderKall = brevbakerService.renderMarkupKall.size
 
         assertThat(sendBrev(brev, dokumentrevisjon = forhaandsvist))
             .isFailure<SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret, _, _>()
+        assertThat(brevbakerService.renderMarkupKall).hasSize(renderKall)
         assertThat(penService.utfoerteSendBrevKall).isEmpty()
     }
 
@@ -273,7 +276,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(sendBrev(brev, principal = attestant1Principal, dokumentrevisjon = revisjon))
             .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
-                assertThat(it.tekstvalg).containsExactly("Velg kake")
+                assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
             }
         assertThat(penService.utfoerteSendBrevKall).isEmpty()
         assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isEqualTo(attestant1Principal.navIdent)
