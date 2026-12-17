@@ -38,7 +38,7 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
 
       const values = valg ?? form.getValues()?.saksbehandlerValg ?? {};
 
-      return hasMissingEnumChoices(Object.fromEntries(fields), values);
+      return hasMissingEnumChoices(fields, values);
     },
     [fields, form, status],
   );

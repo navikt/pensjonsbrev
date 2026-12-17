@@ -5,11 +5,11 @@ import { type FieldType } from "~/types/brevbakerTypes";
 import { hasMissingEnumChoices } from "./validateTekstvalg";
 
 describe("hasMissingEnumChoices", () => {
-  const fields: Record<string, FieldType> = {
-    valg: { type: "enum", nullable: true, values: [{ value: "A" }] },
-    gruppe: { type: "object", nullable: false, typeName: "Gruppe" },
-    dato: { type: "scalar", nullable: false, kind: "DATE" },
-  };
+  const fields: [string, FieldType][] = [
+    ["valg", { type: "enum", nullable: true, values: [{ value: "A" }] }],
+    ["gruppe", { type: "object", nullable: false, typeName: "Gruppe" }],
+    ["dato", { type: "scalar", nullable: false, kind: "DATE" }],
+  ];
 
   it("requires a non-blank answer even for nullable enums", () => {
     expect(hasMissingEnumChoices(fields, {})).toBe(true);

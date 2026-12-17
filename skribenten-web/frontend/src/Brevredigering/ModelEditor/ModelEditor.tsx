@@ -9,24 +9,22 @@ import { EnumEditor } from "./components/EnumEditor";
 import { ScalarEditor } from "./components/ScalarEditor";
 import { type EditableField, isEditableField } from "./components/utils";
 
+const selectSaksbehandlerValg = (modelSpecification: LetterModelSpecification) => {
+  const saksbehandlerValgType = findSaksbehandlerValgTypeName(modelSpecification);
+  return {
+    saksbehandlerValgType,
+    specification: saksbehandlerValgType ? modelSpecification.types[saksbehandlerValgType] : undefined,
+  };
+};
+
 export const useModelSpecificationForm = (brevkode: string) => {
-  const brevKodeSpecification = useModelSpecification(brevkode, (s) => s);
-
-  const saksbehandlerValgType = brevKodeSpecification.specification
-    ? findSaksbehandlerValgTypeName(brevKodeSpecification.specification)
-    : undefined;
-
-  const saksbehandlerValgSpecification = useModelSpecification(brevkode, (s) =>
-    saksbehandlerValgType ? s.types[saksbehandlerValgType] : undefined,
-  );
+  const { status, specification, error } = useModelSpecification(brevkode, selectSaksbehandlerValg);
 
   return {
-    status:
-      brevKodeSpecification.status === "success" ? saksbehandlerValgSpecification.status : brevKodeSpecification.status,
-    specification: saksbehandlerValgSpecification.specification,
-    saksbehandlerValgType,
-    error:
-      brevKodeSpecification.status === "error" ? brevKodeSpecification.error : saksbehandlerValgSpecification.error,
+    status,
+    specification: specification?.specification,
+    saksbehandlerValgType: specification?.saksbehandlerValgType,
+    error,
   };
 };
 
@@ -58,13 +56,12 @@ export const filterModelSpecificationByPropertyUsage = (
 export const useEditableModelSpecification = (brevkode: string, propertyUsage?: PropertyUsage[]) => {
   const { status, specification, error, saksbehandlerValgType } = useModelSpecificationForm(brevkode);
 
-  const filteredSpecification = useMemo(
-    () => filterModelSpecificationByPropertyUsage(specification, propertyUsage, saksbehandlerValgType),
+  const fields = useMemo(
+    () =>
+      Object.entries(
+        filterModelSpecificationByPropertyUsage(specification, propertyUsage, saksbehandlerValgType) ?? {},
+      ).filter((entry): entry is [string, EditableField] => isEditableField(entry[1])),
     [specification, propertyUsage, saksbehandlerValgType],
-  );
-
-  const fields = Object.entries(filteredSpecification ?? {}).filter((entry): entry is [string, EditableField] =>
-    isEditableField(entry[1]),
   );
   return { status, fields, error };
 };
