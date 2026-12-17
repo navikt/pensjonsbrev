@@ -62,6 +62,9 @@ outboundRules:
   - application: navansatt
     namespace: pensjon-saksbehandling
     cluster: prod-gcp
+  - application: pensjon-pid-encryption
+    namespace: pensjon-person
+    cluster: prod-gcp
 
 externalHosts:
   - pdl-api.prod-fss-pub.nais.io
