@@ -48,7 +48,79 @@ paths:
                 type: string
 
     post:
-      description: "Opprette brev"
+      description: "Opprette brev med markup v1"
+      security:
+        - entraId: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/opprettBrevRequest"
+      responses:
+        "400":
+          description: "Bad Request. F.eks. ugyldig request, brevmal krever vedtaksId eller ikke tilgang til enhet."
+          content:
+            application/json:
+              schema:
+                type: "string"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/opprettetBrev"
+        "404":
+          description: "Saken ble ikke funnet, eller bruker har ikke tilgang"
+          content:
+            application/json:
+              schema:
+                type: "string"
+        "500":
+          description: "Internal Server Error. Samlerespons for alle feil som skyldes feil på vår side."
+          content:
+            application/json:
+              schema:
+                type: "string"
+
+  /external/api/v2/brev:
+    get:
+      description: Henter alle brev for pesys sak(er). Samme respons som v1.
+      security:
+        - entraId: []
+      parameters:
+        - name: saksId
+          description: >
+            PESYS Saksnummer, kan angi flere saker som en komma-separert liste `?saksId=123,456`,
+            eller som flere parametre `?saksId=123&saksId=456`
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: En liste over brev på angitt sak(er) med url for å åpne brevet i Skribenten
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/brevinfo"
+        400:
+          description: Mangler saksId
+          content:
+            application/json:
+              schema:
+                type: string
+        404:
+          description: Minst én av sakene ble ikke funnet, eller bruker har ikke tilgang
+          content:
+            application/json:
+              schema:
+                type: string
+
+    post:
+      description: "Opprette brev med markup v2"
       security:
         - entraId: []
       requestBody:

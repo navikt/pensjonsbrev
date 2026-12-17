@@ -8,6 +8,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BasicAuthCredentials
 import io.ktor.client.plugins.auth.providers.basic
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -69,6 +70,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.Instant
@@ -213,6 +215,29 @@ class ExternalAPIRouteTest {
 
         assertThat(response.status).isEqualTo(HttpStatusCode.Created)
         assertThat(response.bodyAsText()).isEqualTo("{\"brevId\":42,\"sakId\":1}")
+    }
+
+    @ParameterizedTest
+    @CsvSource("v1,V1", "v2,V2")
+    fun `opprettBrev oppretter brev med markupversjon fra api-versjonen`(apiVersjon: String, forventet: MarkupVersjon) {
+        var mottattRequest: OpprettBrevHandler.Request? = null
+        routeTestApplication(externalAPIService = lagExternalAPIService(onOpprettBrev = { mottattRequest = it })) { client ->
+            val response = client.post("/external/api/$apiVersjon/brev") {
+                contentType(ContentType.Application.Json)
+                setBody(opprettBrevRequestJson)
+            }
+
+            assertThat(response.status).isEqualTo(HttpStatusCode.Created)
+            assertThat(mottattRequest?.markupVersjon).isEqualTo(forventet)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["v1", "v2"])
+    fun `hentAlleBrevForSaker er tilgjengelig i begge api-versjoner`(apiVersjon: String) = routeTestApplication { client ->
+        val response = client.get("/external/api/$apiVersjon/brev?saksId=1")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
     }
 
     @ParameterizedTest

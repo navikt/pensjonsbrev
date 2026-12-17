@@ -14,6 +14,7 @@ import no.nav.pensjon.brev.skribenten.auth.AUTHENTICATION_REALM_NAME
 import no.nav.pensjon.brev.skribenten.auth.PrincipalHasGroup
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.validerTilgangTilSak
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.fagsystem.FagsakService
@@ -31,46 +32,59 @@ fun Route.externalAPI() =
             requireOneOf(ADGroups.alleBrukergrupper)
             onRejection { respond(emptyList<String>()) }
         }
-        route("/external/api/v1") {
+        route("/external/api") {
             val externalAPIService: ExternalAPIService by app.dependencies
             val pdlService: PdlService by app.dependencies
             val fagsakService: FagsakService by app.dependencies
             val cache: Cache by app.dependencies
 
-            route("/brev") {
-                get {
-                    val saksIder = call.queryParameters.getAll("saksId")
-                        ?.flatMap { it.split(",") }
-                        ?.mapNotNull { it.toLongOrNull() }
-                        ?.map { SaksId(it) }
-                        ?: return@get call.respond(HttpStatusCode.BadRequest, "Mangler saksId")
-                    if (saksIder.any { validerTilgangTilSak(fagsakService, it, pdlService, cache) == null }) {
-                        return@get call.respond(HttpStatusCode.NotFound, "Minst én sak ikke funnet")
-                    }
+            route("/v1/brev") {
+                brevRoutes(MarkupVersjon.V1, externalAPIService, pdlService, fagsakService, cache)
+            }
+            route("/v2/brev") {
+                brevRoutes(MarkupVersjon.V2, externalAPIService, pdlService, fagsakService, cache)
+            }
+        }
+    }
 
-                    call.respond(externalAPIService.hentAlleBrevForSaker(saksIder.toSet()))
-                }
-                post<ExternalAPI.OpprettBrevRequest> { request ->
-                    if (validerTilgangTilSak(fagsakService, request.saksId, pdlService, cache) == null) {
-                        return@post call.respond(HttpStatusCode.NotFound, "Sak ikke funnet")
-                    }
-                    externalAPIService.opprettBrev(request).onSuccess {
-                        call.respond(HttpStatusCode.Created, ExternalAPI.OpprettetBrev(brevId = it.info.id, sakId = it.info.saksId))
-                    }.onError { error ->
-                        when (error) {
-                            is OpprettBrevPolicy.KanIkkeOppretteBrev.BrevmalKreverVedtaksId ->
-                                call.respond(HttpStatusCode.BadRequest, "Brevmal krever vedtaksId: ${error.brevkode}")
+private fun Route.brevRoutes(
+    markupVersjon: MarkupVersjon,
+    externalAPIService: ExternalAPIService,
+    pdlService: PdlService,
+    fagsakService: FagsakService,
+    cache: Cache,
+) {
+    get {
+        val saksIder = call.queryParameters.getAll("saksId")
+            ?.flatMap { it.split(",") }
+            ?.mapNotNull { it.toLongOrNull() }
+            ?.map { SaksId(it) }
+            ?: return@get call.respond(HttpStatusCode.BadRequest, "Mangler saksId")
+        if (saksIder.any { validerTilgangTilSak(fagsakService, it, pdlService, cache) == null }) {
+            return@get call.respond(HttpStatusCode.NotFound, "Minst én sak ikke funnet")
+        }
 
-                            is OpprettBrevPolicy.KanIkkeOppretteBrev.IkkeTilgangTilEnhet ->
-                                call.respond(HttpStatusCode.BadRequest, "Ikke tilgang til enhet: ${error.enhetsId}")
+        call.respond(externalAPIService.hentAlleBrevForSaker(saksIder.toSet()))
+    }
+    post<ExternalAPI.OpprettBrevRequest> { request ->
+        if (validerTilgangTilSak(fagsakService, request.saksId, pdlService, cache) == null) {
+            return@post call.respond(HttpStatusCode.NotFound, "Sak ikke funnet")
+        }
+        externalAPIService.opprettBrev(request, markupVersjon).onSuccess {
+            call.respond(HttpStatusCode.Created, ExternalAPI.OpprettetBrev(brevId = it.info.id, sakId = it.info.saksId))
+        }.onError { error ->
+            when (error) {
+                is OpprettBrevPolicy.KanIkkeOppretteBrev.BrevmalKreverVedtaksId ->
+                    call.respond(HttpStatusCode.BadRequest, "Brevmal krever vedtaksId: ${error.brevkode}")
 
-                            else -> {
-                                logger.warn("Feil ved opprettelse av brev: {}", error)
-                                call.respond(HttpStatusCode.InternalServerError, "Feil ved opprettelse av brev")
-                            }
-                        }
-                    }
+                is OpprettBrevPolicy.KanIkkeOppretteBrev.IkkeTilgangTilEnhet ->
+                    call.respond(HttpStatusCode.BadRequest, "Ikke tilgang til enhet: ${error.enhetsId}")
+
+                else -> {
+                    logger.warn("Feil ved opprettelse av brev: {}", error)
+                    call.respond(HttpStatusCode.InternalServerError, "Feil ved opprettelse av brev")
                 }
             }
         }
     }
+}

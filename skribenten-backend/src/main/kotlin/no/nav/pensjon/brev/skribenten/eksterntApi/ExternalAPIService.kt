@@ -6,7 +6,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.HentBre
 import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.HentBrevForAlleSakerService
 import no.nav.pensjon.brev.skribenten.ExternalApiConfig
 import no.nav.pensjon.brev.api.model.TemplateDescription
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MottakerType
@@ -120,7 +119,7 @@ class ExternalAPIService(
         )
     }
 
-    suspend fun opprettBrev(request: ExternalAPI.OpprettBrevRequest): Outcome<Dto.Brevredigering, BrevredigeringError> =
+    suspend fun opprettBrev(request: ExternalAPI.OpprettBrevRequest, markupVersjon: MarkupVersjon): Outcome<Dto.Brevredigering, BrevredigeringError> =
         opprettBrevHandler(
             OpprettBrevHandler.Request(
                 saksId = request.saksId,
@@ -131,7 +130,7 @@ class ExternalAPIService(
                 saksbehandlerValg = request.saksbehandlerValg ?: SaksbehandlervalgMap(),
                 statiskFagsystemBrevdata = request.statiskFagsystemBrevdata,
                 reserverForRedigering = request.reserverForRedigering ?: true,
-                markupVersjon = if (Features.markupV2.isEnabled()) MarkupVersjon.V2 else MarkupVersjon.V1,
+                markupVersjon = markupVersjon,
                 mottaker = request.overstyrtMottaker?.toDto(),
             )
         )
