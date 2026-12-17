@@ -14,9 +14,10 @@ const ReservertBrevError = ({
   if (reservasjon) {
     return (
       <Modal
-        header={{ heading: "Brevet redigeres av noen andre", closeButton: false }}
+        header={{ heading: "Brevet redigeres av noen andre", closeButton: false, size: "small" }}
         onClose={() => {}}
         open={!reservasjon.vellykket}
+        size="small"
         width={478}
       >
         <Modal.Body>
@@ -27,10 +28,10 @@ const ReservertBrevError = ({
           </BodyLong>
         </Modal.Body>
         <Modal.Footer>
-          <Button onClick={doRetry} type="button">
+          <Button onClick={doRetry} size="small" type="button">
             Ja, åpne på nytt
           </Button>
-          <Button onClick={onNeiClick} type="button" variant="tertiary">
+          <Button onClick={onNeiClick} size="small" type="button" variant="tertiary">
             Nei, gå til brevbehandler
           </Button>
         </Modal.Footer>

@@ -4,8 +4,8 @@ import no.nav.pensjon.brev.planleggepensjon.simulering.ApSimuleringDtoData
 import no.nav.pensjon.brev.planleggepensjon.simulering.Kull
 import no.nav.pensjon.brev.planleggepensjon.simulering.NormertPensjonsalderPlassering
 import no.nav.pensjon.brev.planleggepensjon.simulering.Sivilstatus
-import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.vedGradertUttak
-import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.vedHeltUttak
+import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.beloep
+import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpOffentligLivsvarigSimulering.beskrivelse
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedGradertUttak
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedHeltUttak
 import no.nav.pensjon.brev.planleggepensjon.simulering.selectors.afpPrivatSimulering.vedNormertPensjonsalder
@@ -54,7 +54,7 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
         includePhrase(ForbeholdAvsnittPhrase(kortforbeholdVerdi.avsnitt))
     }
 
-    ifNotNull(aarligInntektOgPensjonListe) {
+    ifNotNull(aarligInntektOgPensjonListe) { rader ->
         title1 {
             text(bokmal { +"Årlig inntekt og pensjon før skatt" })
         }
@@ -65,7 +65,13 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
                 }
             )
         }
-        includePhrase(AarligInntektOgPensjonTabell(it))
+        val harPrivatEllerTidsbegrensetAfp =
+            simulering.afpPrivat.notNull() or simulering.afpOffentligTidsbegrenset.notNull()
+        showIf(visAfpIAarsoversikt.ifNull(harPrivatEllerTidsbegrensetAfp)) {
+            includePhrase(AarligInntektOgPensjonTabell(rader, visAfp = true))
+        }.orShow {
+            includePhrase(AarligInntektOgPensjonTabell(rader, visAfp = false))
+        }
     }
     title1 {
         text(bokmal { +"Månedlig pensjon før skatt" })
@@ -136,12 +142,6 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
                     includePhrase(SumTabell(gradertUttak, afp))
                 }
             }
-            ifNotNull(simulering.afpOffentligLivsvarig) { afpLivsvarigSim ->
-                ifNotNull(afpLivsvarigSim.vedGradertUttak) { afp ->
-                    includePhrase(AfpOffentligLivsvarigTabell(afp))
-                    includePhrase(SumOffentligLivsvarigTabell(gradertUttak, afp))
-                }
-            }
         }
 
 
@@ -177,10 +177,6 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
             includePhrase(AfpPrivatTabell(afpPrivatSim.vedHeltUttak))
             includePhrase(SumTabell(knekkpunkter.vedHeltUttak, afpPrivatSim.vedHeltUttak))
         }
-        ifNotNull(simulering.afpOffentligLivsvarig) { afpLivsvarigSim ->
-            includePhrase(AfpOffentligLivsvarigTabell(afpLivsvarigSim.vedHeltUttak))
-            includePhrase(SumOffentligLivsvarigTabell(knekkpunkter.vedHeltUttak, afpLivsvarigSim.vedHeltUttak))
-        }
 
         ifNotNull(simuleringsinformasjon.normertPensjonsalderPlassering) { plassering ->
             ifNotNull(simuleringsinformasjon.normertUttakInformasjon) { informasjon ->
@@ -203,6 +199,17 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
     }
     title1 {
         text(bokmal { +"Opplysninger brukt i pensjonsberegningen" })
+    }
+
+    title2 {
+        text(bokmal { +"Sivilstatus: " + simuleringsinformasjon.sivilstatus.format(formatter = SivilstatusFormatter) })
+    }
+    paragraph {
+        text(
+            bokmal {
+                +"Hvis du bor sammen med noen kan inntekten til den du bor med ha betydning for hva du får i alderspensjon. Når du mottar alderspensjon må du derfor melde fra til Nav ved endring i sivilstand."
+            },
+        )
     }
 
     ifNotNull(simuleringsinformasjon.utenlandsperioder) { utenlandsperioder ->
@@ -244,16 +251,14 @@ val simuleringVedlegg = createAttachment<LangBokmal, ApSimuleringDtoData>(
         }
     }
 
-    title2 {
-        text(bokmal { +"Sivilstatus: " + simuleringsinformasjon.sivilstatus.format(formatter = SivilstatusFormatter) })
+    ifNotNull(simulering.afpOffentligLivsvarig) { afpLivsvarigSim ->
+        includePhrase(LivsvarigOffentligAfpSeksjon(
+            afpLivsvarigSim.beloep,
+            afpLivsvarigSim.beskrivelse,
+            simuleringsinformasjon.gradertUttakInformasjon.ifNull(simuleringsinformasjon.heltUttakInformasjon),
+        ))
     }
-    paragraph {
-        text(
-            bokmal {
-                +"Hvis du bor sammen med noen kan inntekten til den du bor med ha betydning for hva du får i alderspensjon. Når du mottar alderspensjon må du derfor melde fra til Nav ved endring i sivilstand."
-            },
-        )
-    }
+
     ifNotNull(simulering.maanedligAlderspensjonForKnekkpunkter) { knekkpunkter ->
         title2 {
             text(bokmal { +"Ditt opptjeningsgrunnlag i folketrygden" })

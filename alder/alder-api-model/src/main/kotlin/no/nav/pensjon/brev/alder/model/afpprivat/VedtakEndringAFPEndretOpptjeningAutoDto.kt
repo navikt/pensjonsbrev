@@ -14,10 +14,14 @@ data class VedtakEndringAFPEndretOpptjeningAutoDto(
     val afpPrivatBeregningGjeldende: AFPPrivatBeregning,
     val endretOpptjening: OpptjeningInfo,
     val maanedligPensjonFoerSkattAFP: MaanedligPensjonFoerSkattAFPDto?,
+    val borINorge: Boolean = true,
+    val harEtterbetaling: Boolean = false,
+    val forsteEtterbetalingsDato: LocalDate? = null,
 ) : AutobrevData
 
 data class AFPPrivatBeregning(
     val totalPensjon: Kroner,
+    val kompensasjonstillegg: Kroner? = null,
 )
 
 data class OpptjeningInfo(

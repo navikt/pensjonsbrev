@@ -82,6 +82,7 @@ export const LetterEditor = ({
   const [editorRoot, setEditorRoot] = useState<HTMLDivElement | null>(null);
   const [showFocusRing, setShowFocusRing] = useState(false);
   const tabHandledByEditor = useRef(false);
+  const pointerDownOnEditorBox = useRef(false);
   const editorRootRef = useCallback((el: HTMLDivElement | null) => setEditorRoot(el), []);
   const focusEditor = useCallback(() => focusEditingHost(editorRoot), [editorRoot]);
 
@@ -199,7 +200,9 @@ export const LetterEditor = ({
               if (!event.currentTarget.contains(event.relatedTarget)) setShowFocusRing(false);
             }}
             onClick={(event) => {
-              if (freeze || event.target !== event.currentTarget || !editorRoot) return;
+              const startedOnBox = pointerDownOnEditorBox.current;
+              pointerDownOnEditorBox.current = false;
+              if (freeze || !startedOnBox || event.target !== event.currentTarget || !editorRoot) return;
               const allLiterals = editorRoot.querySelectorAll<HTMLElement>("[data-literal]");
               const lastLiteral = allLiterals[allLiterals.length - 1];
               if (!lastLiteral) return;
@@ -216,7 +219,10 @@ export const LetterEditor = ({
               if (event.key === "Tab" && !tabHandledByEditor.current) setShowFocusRing(true);
               tabHandledByEditor.current = false;
             }}
-            onPointerDown={() => setShowFocusRing(false)}
+            onPointerDown={(event) => {
+              setShowFocusRing(false);
+              pointerDownOnEditorBox.current = event.target === event.currentTarget;
+            }}
           >
             {isLetterDocument(letter) && <SakspartView sakspart={letter.sakspart} spraak={editorState.info.spraak} />}
             <EditableSurface

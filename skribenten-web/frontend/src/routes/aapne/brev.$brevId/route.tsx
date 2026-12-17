@@ -9,51 +9,50 @@ import AttestForbiddenModal from "~/components/AttestForbiddenModal";
 import { queryClient } from "~/routes/__root";
 import { type BrevInfo } from "~/types/brev";
 import { erVedtaksbrev } from "~/utils/brevUtils";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 
 export const Route = createFileRoute("/aapne/brev/$brevId")({
-  loader: async ({ params: { brevId } }) => {
+  loader: async ({ location, params: { brevId } }) => {
+    const loaderVisit = captureInnblikkVisit(location.pathname);
     const brevIdNum = Number(brevId);
 
     if (Number.isNaN(brevIdNum) || !Number.isInteger(brevIdNum) || brevIdNum <= 0) {
-      trackEvent("pesys feil", {
-        feiltype: "ugyldig brev-id",
-        brevId: brevId,
-      });
+      trackEvent("pesys feil", { feiltype: "ugyldig brev-id", brevId }, loaderVisit);
       throw new Error("Ugyldig brev-ID mottatt fra Pesys. Gå tilbake til Pesys og prøv igjen.");
     }
 
     let brevInfo: BrevInfo;
     try {
-      brevInfo = await queryClient.ensureQueryData(getBrevInfo(brevIdNum));
+      brevInfo = await queryClient.query({ ...getBrevInfo(brevIdNum), staleTime: "static" });
     } catch (error) {
       const axiosError = error as AxiosError & {
         forbidReason?: AttestForbiddenReason;
       };
 
       if (axiosError.response?.status === 403 && axiosError.forbidReason) {
-        trackEvent("pesys feil", {
-          feiltype: "403 forbidden",
-          grunn: axiosError.forbidReason,
-        });
+        trackEvent("pesys feil", { feiltype: "403 forbidden", grunn: axiosError.forbidReason }, loaderVisit);
         return { reason: axiosError.forbidReason };
       }
       throw error;
     }
 
-    const currentUser = await queryClient.ensureQueryData(getUserInfo);
+    const currentUser = await queryClient.query({ ...getUserInfo, staleTime: "static" });
     const isOriginalCreator = currentUser.navident === brevInfo.opprettetAv.id;
 
     const trackRedirect = (destinasjon: string, rolle?: string) =>
-      trackEvent("pesys omdirigering", {
-        brevStatus: brevInfo.status.type,
-        destinasjon,
-        erForfatter: isOriginalCreator,
-        ...(rolle ? { rolle } : {}),
-        brevkode: brevInfo.brevkode,
-        spraak: brevInfo.spraak,
-      });
+      trackEvent(
+        "pesys omdirigering",
+        {
+          brevStatus: brevInfo.status.type,
+          destinasjon,
+          erForfatter: isOriginalCreator,
+          ...(rolle ? { rolle } : {}),
+          brevkode: brevInfo.brevkode,
+          spraak: brevInfo.spraak,
+        },
+        loaderVisit,
+      );
 
     switch (brevInfo.status.type) {
       case "Kladd":
@@ -80,9 +79,8 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
         if (isOriginalCreator) {
           trackRedirect("brevbehandler", "forfatter");
           throw redirect({
-            to: "/saksnummer/$saksId/brevbehandler",
-            params: { saksId: String(brevInfo.saksId) },
-            search: { brevId: brevIdNum },
+            to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+            params: { saksId: String(brevInfo.saksId), brevId: brevIdNum },
           });
         }
         trackRedirect("attestering", "attestant");
@@ -99,9 +97,8 @@ export const Route = createFileRoute("/aapne/brev/$brevId")({
       case "Arkivert":
         trackRedirect("brevbehandler");
         throw redirect({
-          to: "/saksnummer/$saksId/brevbehandler",
-          params: { saksId: String(brevInfo.saksId) },
-          search: { brevId: brevIdNum },
+          to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+          params: { saksId: String(brevInfo.saksId), brevId: brevIdNum },
         });
     }
   },

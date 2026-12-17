@@ -15,11 +15,13 @@ env:
     value: "http://skribenten-backend"
   - name: SKRIBENTEN_API_SCOPE
     value: "api://dev-gcp.pensjonsbrev.skribenten-backend/.default"
-  - name: PSAK_BASE_URL
-    value: "https://pensjon-psak-q2.intern.dev.nav.no"
-  - name: UMAMI_HOST_URL
+  - name: PENNY_BASE_URL
+    value: "https://pensjon-penny-q2.intern.dev.nav.no"
+  - name: INNBLIKK_HOST_URL
     value: "https://reops-event-proxy.ekstern.dev.nav.no"
-  - name: UMAMI_WEBSITE_ID
+  - name: INNBLIKK_REFERRER_POLICY
+    value: "q2"
+  - name: INNBLIKK_WEBSITE_ID
     value: "85abe8ab-e9d6-4179-b727-9c856715343f"
 
 groups:

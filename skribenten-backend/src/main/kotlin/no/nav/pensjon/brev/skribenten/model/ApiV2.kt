@@ -25,5 +25,6 @@ object ApiV2 {
         val saksbehandlerValg: SaksbehandlervalgMap,
         val propertyUsage: Set<LetterMarkupWithDataUsage.Property>?,
         val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>?,
+        val kanFletteEndringer: Boolean,
     )
 }

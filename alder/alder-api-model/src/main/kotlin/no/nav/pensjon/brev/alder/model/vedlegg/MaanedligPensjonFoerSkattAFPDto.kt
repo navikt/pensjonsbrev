@@ -1,7 +1,5 @@
 package no.nav.pensjon.brev.alder.model.vedlegg
 
-import no.nav.pensjon.brev.alder.model.BeloepEndring
-import no.nav.pensjon.brev.alder.model.afpprivat.OpptjeningType
 import no.nav.pensjon.brev.api.model.maler.VedleggData
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import java.time.LocalDate
@@ -11,8 +9,6 @@ data class MaanedligPensjonFoerSkattAFPDto(
     val afpPrivatBeregningGjeldende: AFPPrivatBeregning,
     val krav: Krav,
     val afpPrivatBeregningListe: AFPPrivatBeregningListe,
-    val opptjeningType: OpptjeningType,
-    val belopEndring: BeloepEndring,
 ) : VedleggData {
     data class AFPPrivatBeregning(
         val datoFom: LocalDate,

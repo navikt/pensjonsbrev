@@ -46,7 +46,7 @@ function descriptionsQuery(malType: MalType) {
 }
 
 export async function fetchAllDescriptions(queryClient: QueryClient, malType: MalType): Promise<TemplateDescription[]> {
-  const descriptions = await queryClient.ensureQueryData(descriptionsQuery(malType));
+  const descriptions = await queryClient.query({ ...descriptionsQuery(malType), staleTime: "static" });
   // Seed the per-template description cache so the detail route loads instantly.
   for (const description of descriptions) {
     queryClient.setQueryData(getTemplateDescription.queryKey(malType, description.name), description);

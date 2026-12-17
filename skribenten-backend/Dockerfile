@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# vi kan ikke bruke headless-varianten av openjdk-25 her, pdfbox får feil med det
 FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25
 COPY --exclude=*skribenten-backend-*.jar build/install/skribenten-backend/lib /app/lib
 COPY build/install/skribenten-backend/lib/skribenten-backend-*.jar /app/lib

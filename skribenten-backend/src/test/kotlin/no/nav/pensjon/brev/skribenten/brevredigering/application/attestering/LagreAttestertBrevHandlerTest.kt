@@ -6,11 +6,11 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringH
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.AttesterBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.blocks
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeBlokker
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.gjelderNavn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.medEndretFoersteLiteral
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.navAvsenderEnhet
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.title
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeTittel
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.BrevId
@@ -38,7 +38,7 @@ class LagreAttestertBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(lagreAttestertBrev(brev, nyttRedigertbrev = endret)).isSuccess {
             assertThat(it.redigertBrev.markupVersjon).isEqualTo(versjon)
-            assertThat(it.redigertBrev.blocks()).isEqualTo(endret.blocks())
+            assertSammeBlokker(it.redigertBrev, endret)
             assertThat(it.info.attestertAv).isNull()
             assertThat(it.info.status).isEqualTo(Dto.BrevStatus.ATTESTERING)
         }
@@ -53,8 +53,8 @@ class LagreAttestertBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stagEndretMal()
 
         assertThat(lagreAttestertBrev(brev, nyttRedigertbrev = endret)).isSuccess {
-            assertThat(it.redigertBrev.blocks()).isEqualTo(endret.blocks())
-            assertThat(it.redigertBrev.title()).isEqualTo(endret.title())
+            assertSammeBlokker(it.redigertBrev, endret)
+            assertSammeTittel(it.redigertBrev, endret)
             assertThat(it.redigertBrev.gjelderNavn()).isEqualTo("Nytt Navn")
             assertThat(it.redigertBrev.navAvsenderEnhet()).isEqualTo("Ny avsenderenhet")
             assertThat(it.redigertBrev.saksbehandlerNavn).isEqualTo(endret.saksbehandlerNavn)

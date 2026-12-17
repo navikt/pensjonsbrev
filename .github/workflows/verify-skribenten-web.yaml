@@ -22,7 +22,7 @@ jobs:
     with:
       workingDir: skribenten-web
       runTests: true
-      runBffTests: false
+      runBffTests: true
 
   "klarTilMerge":
     name: "Klar til merge"
@@ -30,7 +30,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: "ubuntu-latest"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/pr
+      - uses: $/.github/pr

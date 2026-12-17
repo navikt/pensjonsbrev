@@ -9,10 +9,10 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevreservasjonPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.blocks
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeBlokker
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.gjelderNavn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.navAvsenderEnhet
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.title
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeTittel
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
@@ -221,8 +221,8 @@ class HentBrevAttesteringHandlerTest : BrevredigeringHandlerTestBase() {
         )
 
         assertThat(hentet).isSuccess {
-            assertThat(it.redigertBrev.blocks()).isEqualTo(opprettet.redigertBrev.blocks())
-            assertThat(it.redigertBrev.title()).isEqualTo(opprettet.redigertBrev.title())
+            assertSammeBlokker(it.redigertBrev, opprettet.redigertBrev)
+            assertSammeTittel(it.redigertBrev, opprettet.redigertBrev)
             assertThat(it.redigertBrev.gjelderNavn()).isEqualTo("Nytt Navn")
             assertThat(it.redigertBrev.navAvsenderEnhet()).isEqualTo("Ny avsenderenhet")
             assertThat(it.redigertBrev.saksbehandlerNavn).isEqualTo(opprettet.redigertBrev.saksbehandlerNavn)

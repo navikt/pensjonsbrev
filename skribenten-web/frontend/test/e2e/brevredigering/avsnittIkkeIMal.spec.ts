@@ -72,7 +72,7 @@ test.describe("Avsnitt som ikke finnes i malen (MISSING_FROM_RENDERED)", () => {
 
     // Saksbehandler can still choose to continue to brevbehandler despite the warning.
     await page.getByText("Fortsett til brevbehandler").click();
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
   });
 
   test("Behold beholder avsnittsteksten og fjerner markeringen", async ({ page }) => {

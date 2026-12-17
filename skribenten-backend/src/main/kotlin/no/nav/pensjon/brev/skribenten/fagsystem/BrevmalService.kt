@@ -32,7 +32,19 @@ import no.nav.pensjon.brevbaker.api.model.RedigerbareVedleggTitler
 import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
 import org.slf4j.LoggerFactory
 
-private val ekskluderteBrev = hashSetOf("PE_IY_05_301", "PE_BA_01_108", "PE_GP_01_010", "PE_AP_04_922", "PE_IY_03_169")
+private val ekskluderteBrev = hashSetOf(
+    "PE_IY_05_301",
+    "PE_BA_01_108",
+    "PE_GP_01_010",
+    "PE_AP_04_922",
+    "PE_IY_03_169",
+    "PE_GP_01_011",
+    "PE_GP_01_012",
+    "PE_IY_05_111",
+    "PE_BP_01_002",
+    "PE_BP_01_001",
+    "PE_UT_06_300",
+)
 
 class BrevmalService(
     private val brevbakerService: BrevbakerService,

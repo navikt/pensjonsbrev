@@ -15,12 +15,14 @@ interface TemplateLibrary<Kode : Brevkode<Kode>, out T : BrevTemplate<BrevbakerB
 class TemplateLibraryImpl<Kode : Brevkode<Kode>, out T : BrevTemplate<BrevbakerBrevdata, Kode>>(templates: Set<T>) : TemplateLibrary<Kode, T> {
     private val templates: Map<String, T> = templates.associateBy { it.kode.kode() }
 
-    override fun listTemplatesWithMetadata() = templates.mapNotNull { getTemplate(it.key) }.map { it.description() }
+    override fun listTemplatesWithMetadata() =
+        templates.values.filter { it.isVisibleInBrevvelger() }.map { it.description() }
 
-    override fun listTemplatekeys() = templates.filter { getTemplate(it.key) != null }.keys
+    override fun listTemplatekeys() = templates.filterValues { it.isVisibleInBrevvelger() }.keys
 
-    override fun getTemplate(kode: Kode): BrevTemplate<BrevbakerBrevdata, out Brevkode<*>>? = getTemplate(kode.kode())
+    // Sjekker med vilje ikke mot funksjonsbryter her, for å åpne for å hente ut kladder basert på malen sjøl om vi ikke ønsker nye kladder basert på malen
+    override fun getTemplate(kode: Kode): BrevTemplate<BrevbakerBrevdata, out Brevkode<*>>? = templates[kode.kode()]
 
-    private fun getTemplate(kode: String) =
-        templates[kode]?.takeIf { it.featureToggle?.let { toggle -> FeatureToggleSingleton.isEnabled(toggle) } ?: true }
+    private fun T.isVisibleInBrevvelger() =
+        featureToggle?.let { toggle -> FeatureToggleSingleton.isEnabled(toggle) } ?: true
 }

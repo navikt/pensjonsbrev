@@ -122,7 +122,7 @@ export function SamhandlerDistributionAnnouncement() {
         target: targetRef,
         title: "Samhandler med organisasjonsnummer",
         content:
-          "Du ser samhandlerens organisasjonsnummer i stedet for postadressen. Velger du «Sentralprint», får samhandleren brevet i Altinn.",
+          "Du ser samhandlerens organisasjonsnummer i stedet for postadressen. Velger du «Automatisk», får samhandleren brevet i Altinn.",
         placement: "top",
         // The selected hit has square corners.
         spotlightRadius: 0,
@@ -135,7 +135,7 @@ export function SamhandlerDistributionAnnouncement() {
         target: targetRef,
         title: "Samhandler uten organisasjonsnummer",
         content:
-          "Du ser samhandlerens postadresse når organisasjonsnummeret mangler i samhandlerregisteret. Velger du «Sentralprint», får samhandleren brevet i posten.",
+          "Du ser samhandlerens postadresse når organisasjonsnummeret mangler i samhandlerregisteret. Velger du «Automatisk», får samhandleren brevet i posten.",
         placement: "top",
         // The selected hit has square corners.
         spotlightRadius: 0,
@@ -156,11 +156,12 @@ export function SamhandlerDistributionAnnouncement() {
         // Joyride positions the tour with position: fixed, which an opening animation's transform would offset.
         css={{ "&[open]": { animation: "none" } }}
         data-testid="samhandler-tour-modal"
-        header={{ closeButton: false, heading: "Endre mottaker" }}
+        header={{ closeButton: false, heading: "Endre mottaker", size: "small" }}
         onClose={closeModal}
         open={modalOpen}
         portal
         ref={setDialog}
+        size="small"
         width={700}
       >
         <Modal.Body>

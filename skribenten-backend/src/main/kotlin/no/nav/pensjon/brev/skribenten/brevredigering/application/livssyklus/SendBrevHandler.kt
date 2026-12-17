@@ -60,6 +60,7 @@ class SendBrevHandler(
                     pdf = document.pdf,
                     eksternReferanseId = "skribenten:${brev.id.value.id}",
                     mottaker = brev.mottaker?.toPen(),
+                    vedtaksId = brev.vedtaksId,
                 ),
                 distribuer = brev.distribusjonstype == Distribusjon.SENTRALPRINT,
             )

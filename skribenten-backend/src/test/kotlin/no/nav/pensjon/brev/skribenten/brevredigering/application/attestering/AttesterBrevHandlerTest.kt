@@ -8,10 +8,10 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.AttesterBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.blocks
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeBlokker
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.gjelderNavn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.navAvsenderEnhet
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.title
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.assertSammeTittel
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
@@ -200,8 +200,8 @@ class AttesterBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stagEndretMal()
 
         assertThat(attester(brev, attestant = attestant1Principal)).isSuccess {
-            assertThat(it.redigertBrev.blocks()).isEqualTo(brev.redigertBrev.blocks())
-            assertThat(it.redigertBrev.title()).isEqualTo(brev.redigertBrev.title())
+            assertSammeBlokker(it.redigertBrev, brev.redigertBrev)
+            assertSammeTittel(it.redigertBrev, brev.redigertBrev)
             assertThat(it.redigertBrev.gjelderNavn()).isEqualTo("Nytt Navn")
             assertThat(it.redigertBrev.navAvsenderEnhet()).isEqualTo("Ny avsenderenhet")
             assertThat(it.redigertBrev.saksbehandlerNavn).isEqualTo(brev.redigertBrev.saksbehandlerNavn)
