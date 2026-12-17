@@ -120,13 +120,13 @@ object EndringUforetrygdRedigerbar : RedigerbarTemplate<EndringUfoeretrygdDto> {
         title {
             showIf(kravarsak.equalTo("soknad_bt") and pesysData.nyeInnvilgedeBarnetillegg.isNotEmpty()) {
                 text(
-                    bokmal { +"Nav har innvilget søknaden din om barnetillegg" },
-                    nynorsk { +"Nav har innvilga søknaden din om barnetillegg" },
+                    bokmal { +"Nav har innvilget søknaden din om Knuts barnetillegg" },
+                    nynorsk { +"Nav har innvilga søknaden din om Knutsbarnetillegg" },
                 )
             }.orShow {
                 text(
-                    bokmal { +"Nav har endret uføretrygden din" },
-                    nynorsk { +"Nav har endra uføretrygda di" },
+                    bokmal { +"Nav har endret uføretrygden til Knut" },
+                    nynorsk { +"Nav har endra uføretrygda til Knut" },
                 )
             }
         }
