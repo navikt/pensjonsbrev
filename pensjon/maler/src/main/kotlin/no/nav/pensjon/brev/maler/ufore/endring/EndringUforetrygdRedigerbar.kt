@@ -185,8 +185,8 @@ object EndringUforetrygdRedigerbar : RedigerbarTemplate<EndringUfoeretrygdDto> {
                 }
                 paragraph {
                     text(
-                        bokmal { +"Se begrunnelse under avsnittet Derfor har vi avslått søknaden din om barnetillegg" },
-                        nynorsk { +"Sjå grunngiving under avsnittet Derfor har vi avslått søknaden din om barnetillegg" },
+                        bokmal { +"Se begrunnelse under avsnittet «Derfor har vi avslått søknaden din om barnetillegg»." },
+                        nynorsk { +"Sjå grunngiving under avsnittet «Derfor har vi avslått søknaden din om barnetillegg»." },
                     )
                 }
             }
@@ -219,8 +219,8 @@ object EndringUforetrygdRedigerbar : RedigerbarTemplate<EndringUfoeretrygdDto> {
                 }
                 paragraph {
                     text(
-                        bokmal { +"Se begrunnelse under avsnittet Derfor har vi opphørt barnetillegget ditt" },
-                        nynorsk { +"Sjå grunngiving under avsnittet Derfor har vi stansa barnetillegget ditt" },
+                        bokmal { +"Se begrunnelse under avsnittet «Derfor har vi opphørt barnetillegget ditt»." },
+                        nynorsk { +"Sjå grunngiving under avsnittet «Derfor har vi stansa barnetillegget ditt»." },
                     )
                 }
             }

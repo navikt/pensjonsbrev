@@ -526,8 +526,8 @@ object Ufoeretrygd {
 
             showIf(barnetillegg.begrunnelse.equalTo(ANNEN_FORLD_RETT_BT) or barnetillegg.begrunnelse.equalTo(OPPHOR_ANNEN_FORLD_RETT_BT)) {
                 text(
-                    bokmal { +"Når " + barnetBarna + " blir forsørget av begge foreldrene og begge mottar uføretrygd, skal barnetillegget gis til den som får det høyeste tillegget. " + barnetBarnaStor + "s andre forelder har rett til et høyere barnetillegg enn det du får." },
-                    nynorsk { +"Når " + barnetBarna + " vert forsørga av begge foreldra og begge mottar uføretrygd, skal barnetillegget givast til den som får det høgaste tillegget. Den andre forelderen til " + barnetBarna + " har rett til eit høgare barnetillegg enn det du vil få." },
+                    bokmal { +"Når barn blir forsørget av begge foreldrene og begge mottar uføretrygd, skal barnetillegget gis til den som får det høyeste tillegget. Den andre forelderen har rett til et høyere barnetillegg enn det du får." },
+                    nynorsk { +"Når barn vert forsørga av begge foreldra og begge mottar uføretrygd, skal barnetillegget givast til den som får det høgaste tillegget. Den andre forelderen har rett til eit høgare barnetillegg enn det du vil få." },
                 )
             }.orShowIf(barnetillegg.begrunnelse.equalTo(BT_GITT_TIL_ANNEN) or barnetillegg.begrunnelse.equalTo(OPPHOR_BT_GITT_TIL_ANNEN)) {
                 text(
