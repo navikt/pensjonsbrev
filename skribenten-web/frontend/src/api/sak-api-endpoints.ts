@@ -23,6 +23,7 @@ import { SKRIBENTEN_API_BASE_PATH } from "./skribenten-api-endpoints";
 export type PdfResponse = {
   pdf: string;
   rendretBrevErEndret: boolean;
+  dokumentrevisjon: string;
 };
 
 export const hentAlleBrevInfoForSak = {
@@ -64,6 +65,7 @@ const pdfQuery = (keyPrefix: string, path: (saksId: string, brevId: string | num
     return {
       pdf: base64ToPdfBlob(response.data.pdf),
       rendretBrevErEndret: response.data.rendretBrevErEndret,
+      dokumentrevisjon: response.data.dokumentrevisjon,
     };
   },
 });
@@ -104,8 +106,24 @@ export const kontrollerTekstvalg = async (saksId: string, brevId: number) =>
     )
   ).data;
 
-export const sendBrev = async (saksId: string, brevId: string | number): Promise<BestillBrevResponse> =>
-  (await axios.post<BestillBrevResponse>(`${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/pdf/send`)).data;
+/**
+ * `dokumentrevisjon` is the revision of the PDF shown to the user. When provided, the backend refuses to send
+ * (409) if the stored PDF has changed since.
+ */
+export const sendBrev = async (
+  saksId: string,
+  brevId: string | number,
+  dokumentrevisjon?: string,
+): Promise<BestillBrevResponse> =>
+  (
+    await axios.post<BestillBrevResponse>(
+      `${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/pdf/send`,
+      undefined,
+      {
+        params: { dokumentrevisjon },
+      },
+    )
+  ).data;
 
 export const hentPdfForJournalpost = {
   queryKey: (sakId: string, journalpostId: string) => ["pdfForJournalpost", sakId, journalpostId],
