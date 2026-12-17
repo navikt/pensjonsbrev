@@ -129,8 +129,8 @@ object InnvilgelseUforetrygdMedEndringRedigerbar : RedigerbarTemplate<Innvilgels
                 }
                 paragraph {
                     text(
-                        bokmal { +"Se begrunnelse under avsnittet «Derfor har vi avslått søknaden din om barnetillegg»." },
-                        nynorsk { +"Sjå grunngiving under avsnittet «Derfor har vi avslått søknaden din om barnetillegg»." },
+                        bokmal { +"Se begrunnelse under avsnittet " + quoted("Derfor har vi avslått søknaden din om barnetillegg") + "." },
+                        nynorsk { +"Sjå grunngiving under avsnittet " + quoted("Derfor har vi avslått søknaden din om barnetillegg") + "." },
                     )
                 }
             }
