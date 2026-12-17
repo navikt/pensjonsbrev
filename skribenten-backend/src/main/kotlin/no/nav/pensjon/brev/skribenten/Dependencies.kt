@@ -73,6 +73,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataServiceHttp
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.LegacyBrevServiceImpl
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PentHttpClient
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionClient
 import no.nav.pensjon.brev.skribenten.saksbehandler.FjernFavorittHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentFavoritterHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentNyhetsvarslerHandler
@@ -127,6 +128,7 @@ fun Application.configureDependencies() {
         provide(NavansattServiceHttp::class)
         provide(LegacyBrevServiceImpl::class)
         provide(Norg2ServiceHttp::class)
+        provide(PidEncryptionClient::class)
 
         provide(BrevService::class)
         provide(BrevdataService::class)

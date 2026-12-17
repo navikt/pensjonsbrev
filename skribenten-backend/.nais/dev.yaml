@@ -155,3 +155,8 @@ env:
     value: "https://skjermede-personer-pip.intern.dev.nav.no/skjermet"
   - name: SKJERMING_SCOPE
     value: "api://dev-gcp.nom.skjermede-personer-pip/.default"
+
+  - name: PID_ENCRYPTION_URL
+    value: "http://pensjon-pid-encryption.pensjon-person"
+  - name: PID_ENCRYPTION_SCOPE
+    value: "api://dev-gcp.pensjon-person.pensjon-pid-encryption/.default"
