@@ -1,4 +1,4 @@
-import { Button, HStack } from "@navikt/ds-react";
+import { HStack } from "@navikt/ds-react";
 import { type UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode } from "react";
 
@@ -11,14 +11,7 @@ export function BrevfeilHandlinger({
   brevInfo?: UseQueryResult<BrevInfo>;
   children: ReactNode;
 }) {
-  if (brevInfo && !brevInfo.data) {
-    if (brevInfo.isError) {
-      return (
-        <Button onClick={() => void brevInfo.refetch()} size="small" variant="secondary">
-          Hent brevopplysninger på nytt
-        </Button>
-      );
-    }
+  if (brevInfo?.isPending) {
     return <span role="status">Henter brevopplysninger …</span>;
   }
 
