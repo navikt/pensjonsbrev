@@ -73,6 +73,21 @@ class OppdaterBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `oppdatering krypterer hver endrede kolonne kun én gang`() {
+        val original = opprettBrev().resultOrFail()
+        BrevoppdateringTestTelemetry().use { telemetry ->
+            val choices = SaksbehandlervalgMap().apply { put("valg", SaksbehandlervalgVerdi.Boolean(false)) }
+            telemetry.observer.observer(false) {
+                oppdaterBrev(original.info.id, nyeSaksbehandlerValg = choices, nyttRedigertbrev = nyttRedigertBrev)
+            }.resultOrFail()
+
+            val krypteringer = telemetry.exporter.finishedSpanItems.count { it.name == "skribenten.brev.update.crypto.encrypt" }
+            // saksbehandlerValg, redigertBrev og rendretBrev
+            assertThat(krypteringer).isEqualTo(3)
+        }
+    }
+
+    @Test
     suspend fun `naar vi ikke klarer aa kople avsnitt saksbehandler har redigert med avsnitt i mal markerer vi avsnittet`() {
         brevbakerService.renderMarkupResultat = {
             letter(ParagraphImpl(1, true, listOf(LiteralImpl(2, "red pill"))))
