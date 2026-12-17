@@ -10,7 +10,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
-import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.HarJournalpostId
@@ -39,10 +38,9 @@ class SendBrevHandler(
 ) {
 
     /**
-     * [dokumentrevisjon] er revisjonen til pdf-en saksbehandler så før sending. Når den er satt, sendes brevet bare
-     * om den lagrede pdf-en fortsatt er den samme.
+     * Når [dokumentrevisjon] er satt, må grunnlaget for lagret PDF samsvare med grunnlaget ved forhåndsvisning.
      */
-    data class Request(val brevId: BrevId, val saksId: SaksId, val dokumentrevisjon: Hash<Dto.Document>? = null)
+    data class Request(val brevId: BrevId, val saksId: SaksId, val dokumentrevisjon: Dto.Dokumentrevisjon? = null)
 
     suspend operator fun invoke(request: Request): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
         try {

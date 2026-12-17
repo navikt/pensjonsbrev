@@ -21,7 +21,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertVedlegg
 import no.nav.pensjon.brev.skribenten.common.asSuccess
-import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.Edit
@@ -311,7 +310,7 @@ fun Route.sakBrev() =
                 post("/send") {
                     val brevId = call.parameters.brevId()
                     val sak: Fagsak = call.attributes[SakKey]
-                    val dokumentrevisjon = call.request.queryParameters["dokumentrevisjon"]?.let { Hash<Dto.Document>(it) }
+                    val dokumentrevisjon = call.request.queryParameters["dokumentrevisjon"]?.let { Dto.Dokumentrevisjon(it) }
 
                     val resultat = sendBrev(SendBrevHandler.Request(brevId = brevId, saksId = sak.saksId, dokumentrevisjon = dokumentrevisjon))
                     apiRespond(dto2ApiService, resultat)

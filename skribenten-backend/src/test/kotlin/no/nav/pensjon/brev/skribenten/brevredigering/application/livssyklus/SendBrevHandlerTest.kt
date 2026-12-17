@@ -7,6 +7,7 @@ import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import kotlinx.coroutines.CancellationException
 import no.nav.brev.BrevLandmodell.Landkode
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
+import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreValgteVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
@@ -21,6 +22,7 @@ import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.*
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.HentSamhandlerResponseDto
 import no.nav.pensjon.brev.skribenten.services.SamhandlerService
+import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -241,6 +243,35 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
 
         assertThat(sendBrev(brev, dokumentrevisjon = revisjon)).isSuccess()
         assertThat(penService.utfoerteSendBrevKall).hasSize(1)
+    }
+
+    @Test
+    suspend fun `sender ikke brev fra gammel forhaandsvisning etter endring av valgte vedlegg`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val forhaandsvist = hentEllerOpprettPdf(brev).resultOrFail().document
+
+        assertThat(veksleKlarStatus(brev, false)).isSuccess()
+        val vedlegg = listOf(AlltidValgbartVedleggBrevkode("kode1", "Visningstekst", setOf()))
+        withPrincipal(saksbehandler1Principal) {
+            endreValgteVedlegg(EndreValgteVedleggHandler.Request(brev.info.id, sak1.saksId, vedlegg)).resultOrFail()
+        }
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val nyttDokument = hentEllerOpprettPdf(brev).resultOrFail().document
+        assertThat(nyttDokument.redigertBrevHash).isEqualTo(forhaandsvist.redigertBrevHash)
+        assertThat(nyttDokument.brevdataHash).isEqualTo(forhaandsvist.brevdataHash)
+
+        assertThat(sendBrev(brev, dokumentrevisjon = forhaandsvist.revisjon()))
+            .isFailure<SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `pdf-bytene paavirker ikke dokumentrevisjonen`() {
+        val brev = opprettBrev().resultOrFail()
+        val dokument = hentEllerOpprettPdf(brev).resultOrFail().document
+
+        assertThat(dokument.copy(pdf = "ny pdf".encodeToByteArray()).revisjon()).isEqualTo(dokument.revisjon())
     }
 
     @Test

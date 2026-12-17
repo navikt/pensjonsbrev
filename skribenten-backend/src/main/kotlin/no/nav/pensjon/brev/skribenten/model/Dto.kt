@@ -74,8 +74,7 @@ object Dto {
         val brevdataHash: Hash<BrevdataResponse.Data>,
         val vedleggHash: Hash<VedleggSnapshot>,
     ) {
-        /** Identifiserer nøyaktig dette dokumentet, slik at sending kan kreve at det er pdf-en som ble forhåndsvist. */
-        fun revisjon(): Hash<Document> = Hash.read(this)
+        fun revisjon(): Dokumentrevisjon = Dokumentrevisjon("$redigertBrevHash$vedleggHash$brevdataHash")
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -101,6 +100,9 @@ object Dto {
             return result
         }
     }
+
+    @JvmInline
+    value class Dokumentrevisjon(val verdi: String)
 
     data class HentDocumentResult(
         val document: Document,

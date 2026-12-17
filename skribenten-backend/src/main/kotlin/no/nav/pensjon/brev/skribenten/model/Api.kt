@@ -145,7 +145,7 @@ object Api {
     data class PdfResponse(
         val pdf: ByteArray,
         val rendretBrevErEndret: Boolean,
-        val dokumentrevisjon: Hash<Dto.Document>,
+        val dokumentrevisjon: String,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
