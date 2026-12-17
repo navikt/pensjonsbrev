@@ -17,6 +17,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.m
 const PDFViewer = (properties: {
   sakId: string;
   brevId: number;
+  letterTitle?: string;
   pdf?: Blob;
   utenSlettKnapp?: boolean;
   children?: React.ReactNode;
@@ -86,6 +87,7 @@ const PDFViewer = (properties: {
       <VStack>
         <PDFViewerTopBar
           brevId={properties.brevId}
+          letterTitle={properties.letterTitle}
           sakId={properties.sakId}
           utenSlettKnapp={properties.utenSlettKnapp}
           viewerControls={{

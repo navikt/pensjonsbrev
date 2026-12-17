@@ -1,12 +1,18 @@
 import { css } from "@emotion/react";
 import { Alert, BodyLong, BodyShort, Button, Heading, HStack, VStack } from "@navikt/ds-react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { getBrevInfo } from "~/api/brev-queries";
-import { hentPdfForAttestering, hentPdfForBrev, veksleKlarStatus } from "~/api/sak-api-endpoints";
+import {
+  hentAlleBrevInfoForSak,
+  hentPdfForAttestering,
+  hentPdfForBrev,
+  veksleKlarStatus,
+} from "~/api/sak-api-endpoints";
 import { CenteredLoader } from "~/components/CenteredLoader";
+import { type BrevInfo } from "~/types/brev";
 import { getErrorMessage, getErrorTitle } from "~/utils/errorUtils";
 import { queryFold } from "~/utils/tanstackUtils";
 
@@ -33,7 +39,12 @@ const BrevForhåndsvisning = (properties: {
     refetchOnWindowFocus: false,
   });
 
+  const queryClient = useQueryClient();
   const brevInfo = useQuery(getBrevInfo(properties.brevId));
+  const cachedBrevTitle = queryClient
+    .getQueryData<BrevInfo[]>(hentAlleBrevInfoForSak.queryKey(properties.saksId))
+    ?.find((brev) => brev.id === properties.brevId)?.brevtittel;
+  const letterTitle = brevInfo.data?.brevtittel ?? cachedBrevTitle;
 
   const navigateToBrevRedigering = () =>
     navigate({
@@ -88,7 +99,12 @@ const BrevForhåndsvisning = (properties: {
 
       return (
         <>
-          <PDFViewerTopBar brevId={properties.brevId} sakId={properties.saksId} utenSlettKnapp={false} />
+          <PDFViewerTopBar
+            brevId={properties.brevId}
+            letterTitle={letterTitle}
+            sakId={properties.saksId}
+            utenSlettKnapp={false}
+          />
           <Alert
             css={css`
               border-left: none;
@@ -111,6 +127,7 @@ const BrevForhåndsvisning = (properties: {
       ) : (
         <PDFViewer
           brevId={properties.brevId}
+          letterTitle={letterTitle}
           pdf={hentPdfQuery.isRefetching ? undefined : pdfResponse.pdf}
           sakId={properties.saksId}
         >

@@ -654,6 +654,9 @@ test.describe("Brevbehandler", () => {
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await page.getByRole("button", { name: /Slett/ }).click();
     await expect(page.getByText("Vil du slette brevet?")).toBeVisible();
+    await expect(
+      page.getByText(`Brevet «${kladdBrev.brevtittel}» vil bli slettet, og du kan ikke angre denne handlingen.`),
+    ).toBeVisible();
     const slettResponsePromise = page.waitForResponse(
       (r) => r.url().includes("/sak/123456/brev/1") && r.request().method() === "DELETE",
     );
