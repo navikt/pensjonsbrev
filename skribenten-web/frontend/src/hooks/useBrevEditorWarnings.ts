@@ -7,7 +7,7 @@ import {
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { type WarnModalKind } from "~/Brevredigering/LetterEditor/components/warnModal";
 import { useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
-import { hasMissingEnumChoices } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { findMissingEnumChoices } from "~/Brevredigering/ModelEditor/validateTekstvalg";
 import { type SaksbehandlerValg } from "~/types/brev";
 import { type EditedDocument, type PropertyUsage } from "~/types/brevbakerTypes";
 
@@ -30,17 +30,18 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
   warnAboutMissingInRendered = true,
   getMissingInRenderedVedleggCount,
 }: UseBrevEditorWarningsParams<FormSchema>) {
-  const { status, fields } = useEditableModelSpecification(brevkode, propertyUsage);
+  const { status, fieldsFor } = useEditableModelSpecification(brevkode);
 
-  const hasMissingRequiredSaksbehandlerValg = useCallback(
-    (valg?: SaksbehandlerValg): boolean => {
-      if (status !== "success") return false;
+  // `usage` lets callers check against the propertyUsage of a save response that has not re-rendered yet.
+  const findMissingSaksbehandlerValg = useCallback(
+    (valg?: SaksbehandlerValg, usage: PropertyUsage[] | undefined = propertyUsage): string[] => {
+      if (status !== "success") return [];
 
       const values = valg ?? form.getValues()?.saksbehandlerValg ?? {};
 
-      return hasMissingEnumChoices(fields, values);
+      return findMissingEnumChoices(fieldsFor(usage), values);
     },
-    [fields, form, status],
+    [fieldsFor, form, propertyUsage, status],
   );
 
   const numberOfUneditedFritekstPlaceholders = useCallback(
@@ -54,9 +55,13 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
   );
 
   const getWarning = useCallback(
-    async (document: EditedDocument = redigertBrev, valg?: SaksbehandlerValg): Promise<WarningResult> => {
+    async (
+      document: EditedDocument = redigertBrev,
+      valg?: SaksbehandlerValg,
+      usage?: PropertyUsage[],
+    ): Promise<WarningResult> => {
       const unedited = numberOfUneditedFritekstPlaceholders(document);
-      const missingRequired = hasMissingRequiredSaksbehandlerValg(valg);
+      const missingRequired = findMissingSaksbehandlerValg(valg, usage).length > 0;
 
       if (unedited > 0 && missingRequired) {
         return { kind: "fritekstOgTekstValg", count: unedited };
@@ -77,7 +82,7 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
       return null;
     },
     [
-      hasMissingRequiredSaksbehandlerValg,
+      findMissingSaksbehandlerValg,
       numberOfUneditedFritekstPlaceholders,
       numberOfMissingInRenderedBlocks,
       warnAboutMissingInRendered,
@@ -85,5 +90,5 @@ export function useBrevEditorWarnings<FormSchema extends { saksbehandlerValg: Sa
     ],
   );
 
-  return { getWarning, hasMissingRequiredSaksbehandlerValg, numberOfUneditedFritekstPlaceholders };
+  return { getWarning, findMissingSaksbehandlerValg, numberOfUneditedFritekstPlaceholders };
 }

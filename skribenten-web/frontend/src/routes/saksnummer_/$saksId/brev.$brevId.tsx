@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,7 +19,8 @@ import { useTekstvalgInsertHighlight } from "~/Brevredigering/LetterEditor/hooks
 import { InsertedTekstValgHighlightProvider } from "~/Brevredigering/LetterEditor/InsertedTekstValgHighlight";
 import { RedigeringsflateProvider } from "~/Brevredigering/LetterEditor/RedigeringsflateContext";
 import { useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
-import { hasOnlyMissingEnums } from "~/Brevredigering/ModelEditor/validation";
+import { missingEnumMessage } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { hasOnlyMissingEnums, missingEnum } from "~/Brevredigering/ModelEditor/validation";
 import { ApiError } from "~/components/ApiError";
 import ArkivertBrev from "~/components/ArkivertBrev";
 import BrevmalAlternativer from "~/components/brevmalAlternativer/BrevmalAlternativer";
@@ -42,6 +43,7 @@ import { useUserInfo } from "~/hooks/useUserInfo";
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
+import { type PropertyUsage } from "~/types/brevbakerTypes";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
 import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { queryFold } from "~/utils/tanstackUtils";
@@ -353,7 +355,8 @@ function RedigerBrev({
     },
   });
 
-  const { getWarning: getWarningForDocument } = useBrevEditorWarnings({
+  const queryClient = useQueryClient();
+  const { getWarning: getWarningForDocument, findMissingSaksbehandlerValg } = useBrevEditorWarnings({
     getMissingInRenderedVedleggCount: documentCoordinator.getMissingInRenderedCount,
     brevkode: brev.info.brevkode,
     form,
@@ -370,6 +373,8 @@ function RedigerBrev({
   const warningDocumentRef = useRef(editorState.redigertBrev);
   // The save response resets the form before unset fields re-register, so check the submitted choices instead.
   const warningValgRef = useRef<SaksbehandlerValgFormData["saksbehandlerValg"] | undefined>(undefined);
+  // The pending save can make more tekstvalg relevant before the new propertyUsage has re-rendered.
+  const warningPropertyUsageRef = useRef<PropertyUsage[] | undefined>(undefined);
 
   const prepareForWarning = async (values: SaksbehandlerValgFormData) => {
     if (finalizingRef.current || !flushPendingChange(values.saksbehandlerValg)) return false;
@@ -380,6 +385,8 @@ function RedigerBrev({
       const state = await savePendingChangesAndGetState();
       warningDocumentRef.current = state.redigertBrev;
       warningValgRef.current = values.saksbehandlerValg;
+      warningPropertyUsageRef.current =
+        queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brev.info.id))?.propertyUsage ?? undefined;
       return true;
     } catch (error) {
       stopFinalizing();
@@ -389,7 +396,15 @@ function RedigerBrev({
 
   const getWarning = async (missingEnumErrors: boolean) => {
     try {
-      let warning = await getWarningForDocument(warningDocumentRef.current, warningValgRef.current);
+      const missingValg = findMissingSaksbehandlerValg(warningValgRef.current, warningPropertyUsageRef.current);
+      for (const key of missingValg) {
+        form.setError(`saksbehandlerValg.${key}`, { type: missingEnum, message: missingEnumMessage });
+      }
+      let warning = await getWarningForDocument(
+        warningDocumentRef.current,
+        warningValgRef.current,
+        warningPropertyUsageRef.current,
+      );
       if (missingEnumErrors) {
         if (warning?.kind === "fritekst") {
           warning = { kind: "fritekstOgTekstValg", count: warning.count };

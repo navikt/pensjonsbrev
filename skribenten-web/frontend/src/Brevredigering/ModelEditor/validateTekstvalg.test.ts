@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { type FieldType } from "~/types/brevbakerTypes";
 
-import { hasMissingEnumChoices } from "./validateTekstvalg";
+import { findMissingEnumChoices } from "./validateTekstvalg";
 
-describe("hasMissingEnumChoices", () => {
+describe("findMissingEnumChoices", () => {
   const fields: [string, FieldType][] = [
     ["valg", { type: "enum", nullable: true, values: [{ value: "A" }] }],
     ["gruppe", { type: "object", nullable: false, typeName: "Gruppe" }],
@@ -12,12 +12,16 @@ describe("hasMissingEnumChoices", () => {
   ];
 
   it("requires a non-blank answer even for nullable enums", () => {
-    expect(hasMissingEnumChoices(fields, {})).toBe(true);
-    expect(hasMissingEnumChoices(fields, { valg: null })).toBe(true);
-    expect(hasMissingEnumChoices(fields, { valg: " " })).toBe(true);
+    expect(findMissingEnumChoices(fields, {})).toEqual(["valg"]);
+    expect(findMissingEnumChoices(fields, { valg: null })).toEqual(["valg"]);
+    expect(findMissingEnumChoices(fields, { valg: " " })).toEqual(["valg"]);
+  });
+
+  it("treats a value that is no longer one of the alternatives as missing", () => {
+    expect(findMissingEnumChoices(fields, { valg: "B" })).toEqual(["valg"]);
   });
 
   it("ignores unsupported fields once all top-level enums have answers", () => {
-    expect(hasMissingEnumChoices(fields, { valg: "A" })).toBe(false);
+    expect(findMissingEnumChoices(fields, { valg: "A" })).toEqual([]);
   });
 });

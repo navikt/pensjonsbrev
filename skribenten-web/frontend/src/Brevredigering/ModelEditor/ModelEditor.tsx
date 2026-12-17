@@ -1,6 +1,6 @@
 import { VStack } from "@navikt/ds-react";
 import { partition } from "lodash";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useModelSpecification } from "~/api/brev-queries";
 import { type FieldType, type LetterModelSpecification, type PropertyUsage } from "~/types/brevbakerTypes";
@@ -56,14 +56,15 @@ export const filterModelSpecificationByPropertyUsage = (
 export const useEditableModelSpecification = (brevkode: string, propertyUsage?: PropertyUsage[]) => {
   const { status, specification, error, saksbehandlerValgType } = useModelSpecificationForm(brevkode);
 
-  const fields = useMemo(
-    () =>
-      Object.entries(
-        filterModelSpecificationByPropertyUsage(specification, propertyUsage, saksbehandlerValgType) ?? {},
-      ).filter((entry): entry is [string, EditableField] => isEditableField(entry[1])),
-    [specification, propertyUsage, saksbehandlerValgType],
+  const fieldsFor = useCallback(
+    (usage: PropertyUsage[] | undefined) =>
+      Object.entries(filterModelSpecificationByPropertyUsage(specification, usage, saksbehandlerValgType) ?? {}).filter(
+        (entry): entry is [string, EditableField] => isEditableField(entry[1]),
+      ),
+    [specification, saksbehandlerValgType],
   );
-  return { status, fields, error };
+  const fields = useMemo(() => fieldsFor(propertyUsage), [fieldsFor, propertyUsage]);
+  return { status, fields, fieldsFor, error };
 };
 
 export const orderFieldsForEditing = (fields: [string, EditableField][]) => {

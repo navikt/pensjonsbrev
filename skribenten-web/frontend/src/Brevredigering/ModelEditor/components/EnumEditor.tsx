@@ -3,6 +3,7 @@ import { Controller, useFormContext } from "react-hook-form";
 
 import { type TEnum } from "~/types/brevbakerTypes";
 
+import { isMissingEnumChoice, missingEnumMessage } from "../validateTekstvalg";
 import { missingEnum } from "../validation";
 
 export const EnumEditor = ({
@@ -46,7 +47,7 @@ export const EnumEditor = ({
       )}
       rules={{
         validate: {
-          [missingEnum]: (value) => !!value || "Obligatorisk: du må velge et alternativ",
+          [missingEnum]: (value) => !isMissingEnumChoice(spec, value) || missingEnumMessage,
         },
       }}
     />
