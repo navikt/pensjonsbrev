@@ -102,8 +102,8 @@ class SelectorGradleTest {
                 .withArguments("-Dorg.gradle.project.localTemplateModels=true")
                 .get()
             val templates = ideaProject.modules.single { it.gradleProject.path == ":alder:maler" }
-            assertThat(templates.contentRoots.flatMap { it.sourceDirectories }.map { it.directory })
-                .contains(directory.resolve("alder/maler/build/generated/ksp/main/kotlin"))
+            assertThat(templates.contentRoots.flatMap { it.sourceDirectories }.map { it.directory.canonicalFile })
+                .contains(directory.resolve("alder/maler/build/generated/ksp/main/kotlin").canonicalFile)
             assertThat(templates.dependencies.filterIsInstance<IdeaModuleDependency>().map { it.targetModuleName })
                 .anyMatch { it.contains("alder-api-model") }
         }
