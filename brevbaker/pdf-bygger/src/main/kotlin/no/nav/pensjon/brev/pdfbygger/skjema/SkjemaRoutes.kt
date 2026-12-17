@@ -1,12 +1,15 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import com.fasterxml.jackson.core.StreamReadConstraints
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import com.fasterxml.jackson.core.JacksonException
-import io.ktor.server.request.receive
+import io.ktor.server.application.install
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -18,6 +21,16 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import no.nav.brev.skjema.SkjemaSpraak
 
+const val MAX_SKJEMA_BODY_BYTES = 256L * 1024
+
+val SKJEMA_READ_CONSTRAINTS: StreamReadConstraints = StreamReadConstraints.builder()
+    .maxDocumentLength(MAX_SKJEMA_BODY_BYTES)
+    .maxNestingDepth(32)
+    .maxStringLength(16 * 1024)
+    .maxNumberLength(64)
+    .maxNameLength(256)
+    .build()
+
 data class SkjemaValidationErrorResponse(val errors: List<ValidationError>)
 
 fun Route.skjemaRoutes(
@@ -26,7 +39,9 @@ fun Route.skjemaRoutes(
     pdfProducer: SkjemaPdfProducer,
     mapper: ObjectMapper,
 ) {
+    val skjemaMapper = mapper.copy().apply { factory.setStreamReadConstraints(SKJEMA_READ_CONSTRAINTS) }
     route("/skjema") {
+        install(RequestBodyLimit) { bodyLimit { MAX_SKJEMA_BODY_BYTES } }
         get {
             call.respond(registry.all())
         }
@@ -34,13 +49,13 @@ fun Route.skjemaRoutes(
         route("/{skjemaId}") {
             post("/validate") {
                 val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, mapper)
+                val model = call.model(definition, skjemaMapper)
                 call.respond(SkjemaValidationErrorResponse(SkjemaValidator.validate(definition.spec, model)))
             }
 
             post("/html") {
                 val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, mapper)
+                val model = call.model(definition, skjemaMapper)
                 val mode = when (call.request.queryParameters["mode"]) {
                     "fill" -> RenderMode.FILL
                     "display", null -> RenderMode.DISPLAY
@@ -52,7 +67,7 @@ fun Route.skjemaRoutes(
 
             post("/pdf") {
                 val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, mapper)
+                val model = call.model(definition, skjemaMapper)
                 when (val result = pdfProducer.createPdf(definition, model)) {
                     is SkjemaPdfProducer.Result.Ok -> call.respondBytes(result.pdf, ContentType.Application.Pdf)
                     is SkjemaPdfProducer.Result.Invalid -> call.respond(HttpStatusCode.BadRequest, SkjemaValidationErrorResponse(result.errors))
@@ -86,7 +101,7 @@ private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefi
 
 private suspend fun RoutingCall.model(definition: SkjemaDefinition, mapper: ObjectMapper): JsonNode =
     try {
-        definition.normalize(mapper, receive<JsonNode>())
+        definition.normalize(mapper, mapper.readTree(receiveText()))
     } catch (e: BadRequestException) {
         throw BadRequestException("Ugyldig modell for skjema ${definition.id}: ${(e.findJackson()?.toSafeError() ?: "ugyldig innhold")}")
     } catch (e: JacksonException) {

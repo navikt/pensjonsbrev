@@ -1,6 +1,7 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
 import com.fasterxml.jackson.databind.JsonNode
+import java.math.BigDecimal
 
 data class ValidationError(val path: String, val message: String)
 
@@ -18,6 +19,12 @@ object SkjemaValues {
     fun text(model: JsonNode, path: String): String? = get(model, path)?.asText()?.takeIf { it.isNotEmpty() }
 
     fun count(model: JsonNode, path: String): Int = get(model, path)?.size() ?: 0
+
+    fun number(text: String): BigDecimal? =
+        text.toBigDecimalOrNull()?.takeIf { it.precision() - it.scale() <= MAX_INTEGER_DIGITS && it.scale() <= MAX_FRACTION_DIGITS }
+
+    private const val MAX_INTEGER_DIGITS = 18
+    private const val MAX_FRACTION_DIGITS = 10
 }
 
 object SkjemaValidator {
@@ -56,6 +63,9 @@ object SkjemaValidator {
             field.maxLines?.takeIf { text.lines().size > it }?.let { errors += "Maks $it linjer" }
             field.maxLineLength?.takeIf { max -> text.lines().any { it.length > max } }?.let { errors += "Maks $it tegn per linje" }
             field.pattern?.takeIf { !Regex(it.regex).matches(text) }?.let { errors += it.message }
+            if (field.type == FieldType.NUMBER && SkjemaValues.number(text) == null) {
+                errors += "Ugyldig tall"
+            }
             if (field.type == FieldType.ENUM && field.options.none { it.value == text }) {
                 errors += "Ugyldig valg"
             }

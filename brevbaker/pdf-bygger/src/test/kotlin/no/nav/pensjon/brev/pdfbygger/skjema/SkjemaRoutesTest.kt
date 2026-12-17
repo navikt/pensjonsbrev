@@ -177,4 +177,38 @@ class SkjemaRoutesTest {
             setBody("{}")
         }.status)
     }
+
+    @Test
+    fun `store og dype forespoersler avvises`() = test {
+        listOf(
+            """{"navn":"${"a".repeat(MAX_SKJEMA_BODY_BYTES.toInt())}"}""",
+            """{"navn":"${"a".repeat(20_000)}"}""",
+            "[".repeat(40) + "]".repeat(40),
+            """{"perioder":[{"fra":"2020-01-01","beloep":${"1".repeat(100)}}]}""",
+        ).forEach { body ->
+            val response = client.post("/skjema/TEST/validate") {
+                contentType(ContentType.Application.Json)
+                setBody(body)
+            }
+            assertTrue(response.status == HttpStatusCode.BadRequest || response.status == HttpStatusCode.PayloadTooLarge, "${response.status}")
+        }
+        assertEquals(null, fakeWeasyPrint.html)
+    }
+
+    @Test
+    fun `tall med ekstrem eksponent rendres ikke ut`() = test {
+        fun model(beloep: String) = """{"navn":"Ola","perioder":[{"fra":"2020-01-01","beloep":$beloep}]}"""
+        listOf("1e999999999", "\"1e999999999\"").forEach { beloep ->
+            val html = client.post("/skjema/TEST/html?mode=display") {
+                contentType(ContentType.Application.Json)
+                setBody(model(beloep))
+            }
+            assertTrue(html.status == HttpStatusCode.BadRequest || html.bodyAsText().length < 100_000, "${html.status}")
+        }
+        val validate = client.post("/skjema/TEST/validate") {
+            contentType(ContentType.Application.Json)
+            setBody(model("1e30"))
+        }
+        assertEquals("""{"errors":[{"path":"perioder[0].beloep","message":"Ugyldig tall"}]}""", validate.bodyAsText())
+    }
 }

@@ -29,11 +29,12 @@ object PaaminnelseLeveattestAuto : AutobrevTemplate<PaaminnelseLeveattestAutoDto
     ) {
         title { includePhrase(PaaminnelseLeveattestTittel) }
         outline { includePhrase(PaaminnelseLeveattestTekst(frist)) }
-        includeSkjema(Skjemakatalog.LEVEATTEST) { _, felles ->
+        includeSkjema(Skjemakatalog.LEVEATTEST) { data, felles ->
             LeveattestSkjema(
                 LeveattestSkjema.Pensjonist(
                     navn = listOfNotNull(felles.bruker.fornavn, felles.bruker.mellomnavn, felles.bruker.etternavn).joinToString(" "),
                     foedselsnummer = felles.bruker.foedselsnummer.value,
+                    adresse = data.adresselinjer.joinToString("\n"),
                 )
             )
         }

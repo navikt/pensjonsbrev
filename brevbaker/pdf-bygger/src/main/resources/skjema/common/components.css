@@ -4,7 +4,7 @@
 }
 
 :root {
-    --skjema-font: "Liberation Sans", Arial, Helvetica, sans-serif;
+    --skjema-font: "Source Sans 3", Arial, Helvetica, sans-serif;
     --skjema-font-size: 8pt;
     --skjema-min-font-scale: 0.75;
     --skjema-line-height: 4.6mm;
@@ -301,4 +301,9 @@ textarea.skjema-input {
 
 .skjema-table td .skjema-field {
     border-bottom: 0;
+}
+
+.skjema-barcode svg,
+.skjema-barcode-label {
+    display: block;
 }

@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
 import json
 import os
+import resource
 import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 LIB_DIR = os.path.join(BASE_DIR, 'lib')
 if os.path.isdir(LIB_DIR) and os.environ.get('LD_LIBRARY_PATH') != LIB_DIR:
-    os.execve(sys.executable, [sys.executable, os.path.realpath(__file__), *sys.argv[1:]], {
-        **os.environ,
+    os.execve(sys.executable, [sys.executable, '-I', os.path.realpath(__file__), *sys.argv[1:]], {
         'LD_LIBRARY_PATH': LIB_DIR,
         'FONTCONFIG_FILE': os.path.join(BASE_DIR, 'etc', 'fonts', 'fonts.conf'),
+        'LANG': 'C.UTF-8',
     })
+
+MEMORY_LIMIT = 2 * 1024 * 1024 * 1024
+CPU_SECONDS = 60
+OPEN_FILES = 256
+resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
+resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 5))
+resource.setrlimit(resource.RLIMIT_NOFILE, (OPEN_FILES, OPEN_FILES))
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
 from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
 
 from weasyprint import CSS, HTML
@@ -63,11 +73,25 @@ VARIANTS['pdf/a-3a-ua-1'] = (pdfa3a_ua1, VARIANTS['pdf/a-3a'][1])
 
 PDF_VARIANT = 'pdf/a-3a-ua-1'
 OVERFLOW_EXIT_CODE = 3
+REJECTED_EXIT_CODE = 4
 DEFAULT_MIN_FONT_SCALE = 0.75
 MAX_PASSES = 3
 TOLERANCE = 0.01
 SAFETY = 0.995
-URL_FETCHER = URLFetcher(allowed_protocols={'data'}, fail_on_errors=True)
+class DenyAllFetcher(URLFetcher):
+    def __init__(self):
+        super().__init__(allowed_protocols=set(), allow_redirects=False, fail_on_errors=True)
+        self.rejected = 0
+
+    def fetch(self, url, headers=None):
+        self.rejected += 1
+        raise ValueError('Skjema skal være selvstendig, ingen ressurser kan hentes')
+
+    def open(self, url, data=None, timeout=None):
+        return self.fetch(url)
+
+
+URL_FETCHER = DenyAllFetcher()
 
 
 def has_class(box, name):
@@ -80,6 +104,14 @@ def text_boxes(box):
     if isinstance(box, boxes.ParentBox):
         for child in box.children:
             yield from text_boxes(child)
+
+
+def line_boxes(box):
+    if isinstance(box, boxes.LineBox):
+        yield box
+    elif isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from line_boxes(child)
 
 
 def field_values(box, path=None):
@@ -108,7 +140,7 @@ def measure(value):
     available = value.width
     needed = max(text.content_box_x() + text.width for text in texts) - left
     bottom = value.content_box_y() + value.height
-    too_high = max(text.content_box_y() + text.height for text in texts) - bottom > TOLERANCE
+    too_high = any(line.position_y + line.height / 2 > bottom for line in line_boxes(value))
     return available, needed, too_high
 
 
@@ -157,10 +189,19 @@ def fit(html):
 def main():
     html = HTML(file_obj=sys.stdin.buffer, base_url='.', url_fetcher=URL_FETCHER)
     document, overflow = fit(html)
+    fail_if_rejected()
     if overflow:
         json.dump(overflow, sys.stdout)
         sys.exit(OVERFLOW_EXIT_CODE)
-    document.write_pdf(sys.stdout.buffer, pdf_variant=PDF_VARIANT)
+    pdf = document.write_pdf(pdf_variant=PDF_VARIANT)
+    fail_if_rejected()
+    sys.stdout.buffer.write(pdf)
+
+
+def fail_if_rejected():
+    if URL_FETCHER.rejected:
+        print(f'{URL_FETCHER.rejected} ressurs(er) ble avvist', file=sys.stderr)
+        sys.exit(REJECTED_EXIT_CODE)
 
 
 if __name__ == '__main__':

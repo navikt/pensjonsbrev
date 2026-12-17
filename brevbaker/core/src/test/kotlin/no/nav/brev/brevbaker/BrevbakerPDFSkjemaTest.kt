@@ -51,14 +51,14 @@ class BrevbakerPDFSkjemaTest {
         title { text(bokmal { +"Tittel på brev" }) }
         outline { paragraph { text(bokmal { +"Innhold" }) } }
         includeSkjema(Skjemakatalog.LEVEATTEST, medSkjema) { _, felles ->
-            LeveattestSkjema(LeveattestSkjema.Pensjonist(navn = felles.bruker.fornavn, foedselsnummer = felles.bruker.foedselsnummer.value))
+            LeveattestSkjema(LeveattestSkjema.Pensjonist(navn = felles.bruker.fornavn, foedselsnummer = felles.bruker.foedselsnummer.value, adresse = "Testveien 1"))
         }
     }
 
     private val felles = FellesFactory.felles
     private val forventetSkjema = Skjemabestilling(
         "LEVEATTEST",
-        LeveattestSkjema(LeveattestSkjema.Pensjonist(navn = "Test", foedselsnummer = "01019878910")),
+        LeveattestSkjema(LeveattestSkjema.Pensjonist(navn = "Test", foedselsnummer = "01019878910", adresse = "Testveien 1")),
     )
 
     @Suppress("UNCHECKED_CAST")

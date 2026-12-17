@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import com.fasterxml.jackson.databind.node.ObjectNode
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.brev.skjema.E001Skjema
+import no.nav.brev.skjema.LeveattestSkjema
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,17 +25,16 @@ class SkjemaRendererTest {
     private fun render(definition: SkjemaDefinition, model: Any, mode: RenderMode): Document =
         Jsoup.parse(renderer.render(definition, mapper.valueToTree(model), mode))
 
-    private val filledE001 = E001Skjema(
-        formaal = E001Skjema.Formaal.MEDDELELSE_AV_OPPLYSNINGER,
-        angaaende = E001Skjema.Personkategori.PENSJONIST,
-        mottakerInstitusjon = E001Skjema.Institusjon(navn = "ZUS", adresse = "Linje 1\nLinje 2"),
-        trygdede = E001Skjema.Trygdede(etternavn = "Agent", fornavn = "Opprett", kjoenn = E001Skjema.Kjoenn.M),
-        foedsel = E001Skjema.Foedsel(foedselsdato = LocalDate.of(1961, 2, 23)),
-        personnummer = E001Skjema.Personnummer(senderInstitusjon = "12345678901"),
-        anmodning = E001Skjema.Anmodning(type = E001Skjema.Anmodningstype.ANMODNING, gjelderFelt2 = true, blanketter = true, blankettListe = "E205"),
-        endredeForutsetninger = E001Skjema.EndredeForutsetninger(totalBeloepFoerSkatt = BigDecimal("12345")),
-        diverse = "Fritekst",
-        utfyllendeInstitusjon = E001Skjema.UtfyllendeInstitusjon(betegnelse = "NAV", dato = LocalDate.of(2026, 12, 1)),
+    private val filledLeveattest = LeveattestSkjema(
+        LeveattestSkjema.Pensjonist(navn = "Ola Nordmann", foedselsnummer = "01019878910", adresse = "Linje 1\nLinje 2"),
+        enhet = "4815",
+    )
+
+    private val filledTest = TestSkjema(
+        navn = "Ola",
+        status = TestSkjema.Status.AKTIV,
+        bekreftet = true,
+        perioder = listOf(TestSkjema.Periode(LocalDate.of(1961, 2, 23), BigDecimal("12345"), TestSkjema.Land.SE)),
     )
 
     private val alleSkjema = SkjemaRegistry.standard.definitions + TestSkjemaDefinition
@@ -51,17 +50,17 @@ class SkjemaRendererTest {
     }
 
     @Test
-    fun `E001 rendres som fem A4-sider i begge visninger`() {
+    fun `LEVEATTEST rendres som to sider i begge visninger`() {
         RenderMode.entries.forEach { mode ->
-            assertEquals(5, render(E001Definition, filledE001, mode).select("section.skjema-page").size)
+            assertEquals(2, render(LeveattestDefinition, filledLeveattest, mode).select("section.skjema-page").size)
         }
     }
 
     @Test
     fun `utfylling gir samme modell tilbake`() {
-        val document = render(E001Definition, filledE001, RenderMode.FILL)
-        val collected = E001Definition.normalize(mapper, collect(document))
-        assertEquals(mapper.valueToTree<JsonNode>(filledE001), collected)
+        val document = render(LeveattestDefinition, filledLeveattest, RenderMode.FILL)
+        val collected = LeveattestDefinition.normalize(mapper, collect(document))
+        assertEquals(mapper.valueToTree<JsonNode>(filledLeveattest), collected)
     }
 
     @Test
@@ -69,6 +68,7 @@ class SkjemaRendererTest {
         val model = TestSkjema(
             navn = "Ola",
             status = TestSkjema.Status.AKTIV,
+            bekreftet = true,
             perioder = (1..4).map { TestSkjema.Periode(LocalDate.of(2020, 1, it), BigDecimal(it * 100), TestSkjema.Land.SE) },
         )
         val collected = TestSkjemaDefinition.normalize(mapper, collect(render(TestSkjemaDefinition, model, RenderMode.FILL)))
@@ -85,28 +85,30 @@ class SkjemaRendererTest {
 
     @Test
     fun `display formaterer verdier`() {
-        val document = render(E001Definition, filledE001, RenderMode.DISPLAY)
+        val document = render(TestSkjemaDefinition, filledTest, RenderMode.DISPLAY)
         fun value(path: String) = document.selectFirst("[data-path=\"$path\"]")!!.text()
-        assertEquals("23.02.1961", value("foedsel.foedselsdato"))
-        assertEquals("M", value("trygdede.kjoenn"))
-        assertEquals("12345kr", value("endredeForutsetninger.totalBeloepFoerSkatt").filter { it.isLetterOrDigit() })
-        assertEquals(listOf("X"), document.select(".skjema-option .skjema-check").map { it.text() }.filter { it.isNotEmpty() }.take(1))
+        assertEquals("23.02.1961", value("perioder[0].fra"))
+        assertEquals("Sverige", value("perioder[0].land"))
+        assertEquals("12345kr", value("perioder[0].beloep").filter { it.isLetterOrDigit() })
+        assertEquals(listOf("X", "X"), document.select(".skjema-check").map { it.text() }.filter { it.isNotEmpty() })
         assertTrue(document.select("input, select, textarea").isEmpty())
         assertTrue(document.select("script").isEmpty())
     }
 
     @Test
     fun `fill-visning reflekterer valideringer fra modellen`() {
-        val document = render(E001Definition, filledE001, RenderMode.FILL)
-        val etternavn = document.selectFirst("input[data-path=trygdede.etternavn]")!!
-        assertEquals("293", etternavn.attr("maxlength"))
+        val document = render(LeveattestDefinition, filledLeveattest, RenderMode.FILL)
+        val navn = document.selectFirst("textarea[data-path=pensjonist.navn], input[data-path=pensjonist.navn]")!!
+        assertEquals("231", navn.attr("maxlength"))
         assertTrue(document.head().selectFirst("script")!!.data().contains("setCustomValidity"))
-        assertTrue(etternavn.hasAttr("required"))
-        assertEquals("[0-9]{11}", document.selectFirst("input[data-path=personnummer.senderInstitusjon]")!!.attr("pattern"))
-        assertEquals("2", document.selectFirst("textarea[data-path=mottakerInstitusjon.adresse]")!!.attr("rows"))
-        assertEquals(listOf("", "M", "F"), document.select("select[data-path=trygdede.kjoenn] option").map { it.attr("value") })
-        assertTrue(document.select("input[data-path^=delB]").isEmpty())
-        assertTrue(document.selectFirst("[data-path=delB.svar.henvendelseAv]")!!.hasClass("skjema-readonly"))
+        assertTrue(navn.hasAttr("required"))
+        assertEquals("[0-9]{11}", document.selectFirst("input[data-path=pensjonist.foedselsnummer]")!!.attr("pattern"))
+        assertEquals("7", document.selectFirst("textarea[data-path=pensjonist.adresse]")!!.attr("rows"))
+
+        val test = render(TestSkjemaDefinition, filledTest, RenderMode.FILL)
+        assertEquals(listOf("", "NO", "SE"), test.select("select[data-path=perioder[0].land] option").map { it.attr("value") })
+        assertTrue(test.select("input[data-path^=\"nav.\"]").isEmpty())
+        assertTrue(test.selectFirst("[data-path=nav.kommentar]")!!.hasClass("skjema-readonly"))
     }
 
     @Test
@@ -130,6 +132,32 @@ class SkjemaRendererTest {
                 .map { SkjemaModelSpec.normalize(it.attr("data-path")) }.toSet()
             assertEquals(requiredPaths, markedPaths)
         }
+    }
+
+    @Test
+    fun `strekkoder vises bare i display med verdier fra modellen`() {
+        val display = render(LeveattestDefinition, filledLeveattest, RenderMode.DISPLAY)
+        val strekkoder = display.select(".skjema-barcode")
+        assertEquals(2, strekkoder.size)
+        assertTrue(strekkoder.all { it.selectFirst("svg > path")!!.attr("d").startsWith("M0 0h2v1h-2z") })
+        assertEquals("4815", display.selectFirst(".la-strekkode-side .skjema-barcode-label")!!.text())
+        assertTrue(display.select("input").isEmpty())
+
+        val fill = render(LeveattestDefinition, filledLeveattest, RenderMode.FILL)
+        assertTrue(fill.select(".skjema-barcode").isEmpty())
+        assertEquals("4815", fill.selectFirst("input[type=hidden][data-path=enhet]")!!.attr("value"))
+
+        val utenEnhet = render(LeveattestDefinition, filledLeveattest.copy(enhet = null), RenderMode.DISPLAY)
+        assertTrue(utenEnhet.select(".skjema-barcode").isEmpty())
+    }
+
+    @Test
+    fun `code128 gir riktige moduler med kontrollsiffer`() {
+        val widths = Code128.widths("0101987891048150")
+        assertEquals(listOf(2, 1, 1, 2, 1, 4), widths.take(6))
+        assertEquals(listOf(2, 3, 3, 1, 1, 1, 2), widths.takeLast(7))
+        assertEquals(11 * 18 + 13, widths.sum())
+        assertThrows<SkjemaRenderException> { Code128.widths("æ") }
     }
 
     @Test

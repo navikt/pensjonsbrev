@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.bundles.logging)
     implementation(ktorLibs.serialization.jackson)
     implementation(ktorLibs.server.auth)
+    implementation(ktorLibs.server.bodyLimit)
     implementation(ktorLibs.server.auth.jwt)
     implementation(ktorLibs.server.callId)
     implementation(ktorLibs.server.callLogging)

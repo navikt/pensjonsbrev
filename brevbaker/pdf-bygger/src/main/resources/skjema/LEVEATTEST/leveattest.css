@@ -156,3 +156,23 @@
     margin-bottom: 1.85mm;
     line-height: 4.45mm;
 }
+
+.la-strekkode-topp {
+    position: absolute;
+    left: 156.9mm;
+    top: 8.93mm;
+}
+
+.la-strekkode-side {
+    position: absolute;
+    left: 6.01mm;
+    top: 134.07mm;
+    transform-origin: 0 0;
+    transform: rotate(-90deg);
+}
+
+.la-strekkode-side .skjema-barcode-label {
+    margin-top: -0.37mm;
+    font-size: 10.5pt;
+    line-height: 1;
+}

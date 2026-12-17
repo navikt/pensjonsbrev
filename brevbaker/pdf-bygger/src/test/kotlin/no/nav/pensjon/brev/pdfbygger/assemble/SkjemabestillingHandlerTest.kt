@@ -113,4 +113,10 @@ class SkjemabestillingHandlerTest {
             assertEquals(path, errors.single().path, errors.toString())
         }
     }
+
+    @Test
+    fun `for mange skjema avvises`() = runBlocking {
+        val prepared = handler.prepare(List(11) { test("Ola") }, SkjemaSpraak.BOKMAL)
+        assertEquals(SkjemabestillingHandler.Prepared.Invalid(listOf(SkjemabestillingHandler.InvalidPart("skjemabestilling", "Maks 10 skjemaer per brev"))), prepared)
+    }
 }

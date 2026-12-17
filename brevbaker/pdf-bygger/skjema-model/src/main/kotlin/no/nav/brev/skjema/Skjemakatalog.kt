@@ -29,17 +29,8 @@ object Skjemakatalog {
         ),
         LeveattestSkjema::class.java,
     )
-    val E001 = SkjemaType(
-        "E001",
-        mapOf(
-            SkjemaSpraak.BOKMAL to "E001 Anmodning om / meddelelse av opplysninger",
-            SkjemaSpraak.NYNORSK to "E001 Oppmoding om / melding av opplysningar",
-            SkjemaSpraak.ENGELSK to "E001 Request for / notification of information",
-        ),
-        E001Skjema::class.java,
-    )
 
-    val alle: List<SkjemaType<*>> = listOf(LEVEATTEST, E001)
+    val alle: List<SkjemaType<*>> = listOf(LEVEATTEST)
 
     fun get(id: String): SkjemaType<*>? = alle.firstOrNull { it.id == id }
 }

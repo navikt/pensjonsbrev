@@ -3,7 +3,6 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import com.fasterxml.jackson.databind.JsonNode
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
-import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.security.MessageDigest
@@ -30,12 +29,13 @@ class SkjemaRenderer(
     fun contentSecurityPolicy(mode: RenderMode): String = listOf(
         "default-src 'none'",
         "style-src 'unsafe-inline'",
-        "img-src data:",
-        "font-src data:",
+        "img-src 'none'",
+        "font-src 'none'",
         "script-src ${if (mode == RenderMode.FILL) fillScriptHash else "'none'"}",
         "base-uri 'none'",
         "form-action 'none'",
     ).joinToString("; ")
+    private val placeholder = Regex("""\{([^{}]+)}""")
     private val selfClosing = Regex("""<(skjema-[a-z-]+)(\s[^<>]*?)?\s*/>""")
     private val fieldTags = listOf(
         "skjema-text", "skjema-textarea", "skjema-number", "skjema-date", "skjema-select",
@@ -123,6 +123,8 @@ class SkjemaRenderer(
             }
             template.remove()
         }
+        page.select("skjema-hidden").forEach { e -> hidden(e, k)?.let { e.replaceWith(it) } ?: e.remove() }
+        page.select("skjema-barcode").forEach { e -> barcode(e, k)?.let { e.replaceWith(it) } ?: e.remove() }
         fieldTags.forEach { tag -> page.select(tag).forEach { it.replaceWith(field(it, k)) } }
         page.select("skjema-row").forEach { it.replaceWith(row(it)) }
         page.select("skjema-section").forEach { it.replaceWith(section(it)) }
@@ -204,7 +206,14 @@ class SkjemaRenderer(
             "skjema-number" -> Element("input").attr("type", "text").attr("inputmode", "decimal").attr("value", value ?: "")
             else -> Element("input").attr("type", "text").attr("value", value ?: "")
         }
-        input.addClass("skjema-input").attr("name", path).attr("data-path", path).attr("data-type", dataType(spec))
+        input.addClass("skjema-input")
+        constrain(input, spec, path)
+        e.attr("unit").takeIf { it.isNotBlank() }?.let { wrapper.attr("data-unit", it) }
+        return wrapper.appendChild(input)
+    }
+
+    private fun constrain(input: Element, spec: FieldSpec, path: String) {
+        input.attr("name", path).attr("data-path", path).attr("data-type", dataType(spec))
         spec.maxLength?.let { input.attr("maxlength", it.toString()) }
         spec.maxLines?.let { input.attr("data-max-lines", it.toString()) }
         spec.maxLineLength?.let { input.attr("data-max-line-length", it.toString()) }
@@ -213,8 +222,53 @@ class SkjemaRenderer(
             spec.pattern != null -> input.attr("pattern", spec.pattern.regex).attr("title", spec.pattern.message)
             spec.type == FieldType.NUMBER -> input.attr("pattern", "-?[0-9]+([.,][0-9]+)?").attr("title", "Må være et tall")
         }
-        e.attr("unit").takeIf { it.isNotBlank() }?.let { wrapper.attr("data-unit", it) }
-        return wrapper.appendChild(input)
+    }
+
+    private fun scalarSpec(tag: String, path: String, k: Context): FieldSpec {
+        val spec = k.spec.spec(path) ?: throw SkjemaRenderException("<$tag> refererer til $path som ikke finnes i modellen ${k.definition.modelClass.simpleName}")
+        if (spec.type == FieldType.OBJECT || spec.type == FieldType.LIST) throw SkjemaRenderException("<$tag> kan ikke referere til ${spec.type} $path")
+        return spec
+    }
+
+    private fun hidden(e: Element, k: Context): Element? {
+        val path = e.attr("path").takeIf { it.isNotBlank() } ?: throw SkjemaRenderException("<skjema-hidden> mangler path")
+        val spec = scalarSpec("skjema-hidden", path, k)
+        if (k.mode != RenderMode.FILL) return null
+        return Element("input").attr("type", "hidden").attr("value", SkjemaValues.text(k.model, path) ?: "")
+            .also { constrain(it, spec, path) }
+    }
+
+    private fun substitute(tag: String, template: String, k: Context): String? {
+        var complete = true
+        val text = placeholder.replace(template) { match ->
+            val path = match.groupValues[1]
+            scalarSpec(tag, path, k)
+            SkjemaValues.text(k.model, path) ?: "".also { complete = false }
+        }
+        return text.takeIf { complete }
+    }
+
+    private fun barcode(e: Element, k: Context): Element? {
+        val template = e.attr("data").takeIf { it.isNotBlank() } ?: throw SkjemaRenderException("<skjema-barcode> mangler data")
+        val module = e.attr("module").toDoubleOrNull() ?: throw SkjemaRenderException("<skjema-barcode> mangler module (mm)")
+        val height = e.attr("height").toDoubleOrNull() ?: throw SkjemaRenderException("<skjema-barcode> mangler height (mm)")
+        val data = substitute("skjema-barcode", template, k)
+        val label = e.attr("label").takeIf { it.isNotBlank() }?.let { substitute("skjema-barcode", it, k) }
+        if (k.mode != RenderMode.DISPLAY || data == null) return null
+        val wrapper = copyStyle(e, Element("div").addClass("skjema-barcode"))
+        val modules = Code128.modules(data)
+        wrapper.appendElement("svg")
+            .attr("xmlns", "http://www.w3.org/2000/svg")
+            .attr("role", "img")
+            .attr("aria-label", "Strekkode")
+            .attr("viewBox", "0 0 $modules 1")
+            .attr("preserveAspectRatio", "none")
+            .attr("shape-rendering", "crispEdges")
+            .attr("width", "${"%.3f".format(Locale.ROOT, modules * module)}mm")
+            .attr("height", "${height}mm")
+            .appendElement("path").attr("d", Code128.path(data))
+        label?.let { wrapper.appendElement("span").addClass("skjema-barcode-label").text(it) }
+        return wrapper
     }
 
     private fun markRequired(input: Element, spec: FieldSpec, path: String) {
@@ -285,7 +339,7 @@ class SkjemaRenderer(
         if (value == null) return ""
         val text = when (spec.type) {
             FieldType.DATE -> runCatching { LocalDate.parse(value).format(dateFormat) }.getOrDefault(value)
-            FieldType.NUMBER -> runCatching { NumberFormat.getInstance(Locale.forLanguageTag("nb-NO")).format(BigDecimal(value)) }.getOrDefault(value)
+            FieldType.NUMBER -> SkjemaValues.number(value)?.let { NumberFormat.getInstance(Locale.forLanguageTag("nb-NO")).format(it) } ?: value
             FieldType.ENUM -> spec.options.firstOrNull { it.value == value }?.displayName ?: value
             FieldType.BOOLEAN -> if (value == "true") "Ja" else "Nei"
             else -> value

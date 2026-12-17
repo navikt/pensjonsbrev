@@ -36,7 +36,7 @@ Brevbaker also proxies `GET /skjema` and `POST /skjema/<ID>/{validate,html,pdf}`
 - **Technical identifiers in English:** `Definition`, `Handler`, `prepare`, `RenderMode`, …
 - **Domain words stay Norwegian:** skjema, sak, vedtak, bruker, tema, enhet, førsteside, vedlegg.
 - **Model field names are domain names.** Write them in Norwegian, in the form's own language, e.g. `pensjonist.foedselsnummer`, `perioder[].fra`. They are JSON keys and HTML `path`s, so **never rename them in a bulk refactor**. A rename silently breaks the callers' JSON contract.
-- **Skjema id:** SCREAMING_SNAKE_CASE, e.g. `LEVEATTEST` or `E001`. Once the id is in production it is immutable, like a brevkode. The resource folder is named after the id.
+- **Skjema id:** SCREAMING_SNAKE_CASE, e.g. `LEVEATTEST`. Once the id is in production it is immutable, like a brevkode. The resource folder is named after the id.
 
 ## Steps
 
@@ -72,7 +72,7 @@ Rules:
 - **All leaf fields are nullable with a `null` default, and every class has a no-arg constructor.** A model can then be partially prefilled, and the visual test can build an empty instance. Required fields are enforced by `@Required` at validation time, not by Kotlin nullability.
 - Supported leaf types: `String` (text/textarea), `LocalDate` (date), `BigDecimal`/`Int`/`Long` (number), `Boolean` (checkbox), an enum implementing `DisplayName` (select/radio/option), nested data classes (objects) and `List<data class>` (repeated rows, which need `@Capacity`).
 - **Limits.** Fields with a known format (fnr, phone numbers, codes, case numbers) get their real limit from the format, often with `@Pattern`. Free text (names, addresses, places, descriptions) gets a worst-case limit: the number of `i` characters that fit at the minimum font size. Nothing longer can ever fit. Whether a real value fits is decided when the PDF is rendered (see *Shrink to fit and overflow* below). `@MaxLines` is the number of lines in the box. For multi-line fields, set `@MaxLength = maxLines × maxLineLength + (maxLines − 1)`.
-- `@Readonly` means "Nav must not fill this in" (e.g. E001 Del B). It renders read-only and fails validation if a value is sent. It is inherited by nested fields.
+- `@Readonly` means "Nav must not fill this in" (e.g. a section the recipient fills in). It renders read-only and fails validation if a value is sent. It is inherited by nested fields.
 - `@Pattern(regex, message)`. The message is shown to users and returned in the 422 error. Keep it static and **never include the value**.
 - The top-level model class implements the marker interface `SkjemaModell` (nested classes don't). It carries no metadata; id and title live in `Skjemakatalog` (step 4).
 - Unknown JSON fields are rejected. Callers on an older skjema-model version can therefore keep working only while you add fields, not when you remove them.
@@ -130,6 +130,8 @@ Each file contains exactly one root `<skjema-page>`. Any other root element thro
 | `<skjema-row nr="1.1" label="…" note="…">` | — | Labelled row |
 | `<skjema-box>` | — | Bordered box with no data (signatures, stamps) |
 | `<skjema-include src="header.html"/>` | — | Shared fragment from the same resource folder |
+| `<skjema-barcode data="{a.b}1234" module="0.2152" height="6.7" label="{c}"/>` | — | Code 128 (set B), drawn as an inline `<svg>`. `{path}` placeholders are filled from the model. Shown only in DISPLAY mode, and only when every placeholder has a value. `module` and `height` are in mm. |
+| `<skjema-hidden path="x"/>` | scalar | Binds a field that is used only in barcodes, so the parity test passes. Becomes a hidden input in FILL mode and renders nothing in DISPLAY mode. |
 | `<skjema-page repeat-for="perioder">` + `<tr data-repeat="perioder">` | `List` | The row template is cloned `@Capacity` times per page, and the page is repeated until every element fits. Paths in the row are **relative** (`path="fra"`). |
 
 Rules:
@@ -138,8 +140,8 @@ Rules:
 - Every leaf field in the model must be bound **exactly once** in the HTML (the parity test, step 7).
 - Use semantic headings (`h1`/`h2`), `lang` on paragraphs in other languages, and `aria-label` on boxes with no data. This keeps PDF/UA-1 valid: heading order matters.
 - Put skjema-specific styles in `<id>.css` with a short class prefix (`la-`, `e001-`). Change `common/components.css` only for genuinely shared components.
-- **Self-contained.** No inline scripts or event handlers (`onclick` …); the CSP blocks them. WeasyPrint only allows `data:` URLs. Any other `url(...)`, `<img src>` or `<link href>` (file, http, relative) stops rendering with `PdfResult.Failure`. Inline images as `data:` URLs.
-- Fonts: use what the container has (Liberation Sans/Serif). The originals are usually LibreOffice exports using the same fonts.
+- **Self-contained.** No inline scripts or event handlers (`onclick` …); the CSP blocks them. Skjemaer are fully self-contained, so WeasyPrint's URL fetcher rejects **every** URL. Any `url(...)`, `<img src>` or `<link href>` stops rendering with `PdfResult.Failure`, whether it is `file`, `http`, relative or `data:`, and so does a reference inside an SVG. Graphics are generated by the renderer, as inline `<svg>` with `<skjema-barcode>`; model data never becomes an image. `SkjemaRessurserTest` fails if a template contains `src=`, `href=`, `url(`, `data:`, `<img>`, `<svg>` or the like.
+- Fonts: WeasyPrint only sees Source Sans 3, the same files Typst uses (`containerFiles/fonts/truetype/sourcesans3`, configured in `containerFiles/weasyprint/fonts.conf`). There are no other fonts and no fallback, so use `var(--skjema-font)` and never add `@font-face` or other families. In fill mode, browsers fall back to Arial because the CSP blocks web fonts. Arial is wider, so the browser fit check is stricter than the PDF.
 
 ### 6. Converting from a reference PDF
 
@@ -149,7 +151,7 @@ Do this when the input is an existing blankett PDF. The goal is visual parity, n
 2. Extract the text verbatim with `pdftotext -layout`. Copy wording exactly, including typos in the original, and don't translate or "improve" it.
 3. Get geometry with `pdftotext -bbox-layout`, or with pdfplumber to read words, rects and lines with mm coordinates. Read fonts with `pdffonts`. Get font size, box sizes and line pitch from these.
 4. Render ours (step 8), then rasterise both PDFs (`pdftoppm -r 100 -png`). Compare them side by side or as an overlay, and also run a coordinate diff of matched words that flags offsets over 1 mm. Iterate on the CSS one page at a time.
-5. Drop barcodes, OCR marks and the original's dynamic data. Keep footers such as `NAV 21-03.05 Fastsatt …`.
+5. Recreate barcodes with `<skjema-barcode>`. Measure module width, height and position from the reference, and decode both PDFs with `zbarimg` to check the payload. Drop OCR marks and the original's dynamic data. Keep footers such as `NAV 21-03.05 Fastsatt …`.
 
 ### 7. Tests
 
@@ -171,6 +173,7 @@ To derive a free-text limit, find the largest number of `i` that renders without
 
 - Every field needs `data-path` and a `.skjema-value` child, or it is not measured.
 - The script uses WeasyPrint's private `_page_box` API. Re-run the visual tests after any WeasyPrint upgrade.
+- Python dependencies are pinned with hashes in `containerFiles/weasyprint/requirements.txt`, which is generated from `requirements.in`. Dependabot updates it. To regenerate it by hand, run the `uv pip compile` command shown in the header of `requirements.txt` from `containerFiles/weasyprint`, e.g. `docker run --rm -u "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv -v "$PWD":/w -w /w ghcr.io/astral-sh/uv:python3.13-bookworm-slim uv pip compile …`. Never hand-edit it.
 - Avoid flexbox around fields. WeasyPrint sizes flex items to their content, so the field neither clips nor shrinks. Use explicit heights in mm instead.
 
 ### 8. Render locally

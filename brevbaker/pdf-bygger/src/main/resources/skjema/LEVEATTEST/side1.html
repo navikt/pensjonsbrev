@@ -1,5 +1,8 @@
 <skjema-page class="la-side">
     <skjema-include src="header.html"/>
+    <skjema-hidden path="enhet"/>
+    <skjema-barcode class="la-strekkode-topp" data="{pensjonist.foedselsnummer}{enhet}" module="0.2152" height="6.7"/>
+    <skjema-barcode class="la-strekkode-side" data="IY_05_410{pensjonist.foedselsnummer}{enhet}" label="{enhet}" module="0.2693" height="8.38"/>
 
     <h2 class="la-seksjon">1 Informasjon om pensjonisten</h2>
     <p class="la-under la-smal">Information about the pensioner / Informationen über den Rentner/die Rentnerin / Information sur le bénéficiaire de la pension / Información del pensionista</p>

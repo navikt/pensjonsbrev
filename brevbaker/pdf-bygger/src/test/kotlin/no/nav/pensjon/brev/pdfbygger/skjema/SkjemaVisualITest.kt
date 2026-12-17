@@ -35,7 +35,7 @@ class SkjemaVisualITest {
     @Test
     fun `tekst som ikke faar plass selv med minste skriftstoerrelse gir feil med sti`() {
         val model = SkjemaVisualTestCases.examples.first { it.definition.id == "LEVEATTEST" }.model.deepCopy<ObjectNode>()
-        (model["pensjonist"] as ObjectNode).put("navn", "W".repeat(LeveattestDefinition.spec.spec("pensjonist.navn")!!.maxLength!!))
+        (model["pensjonist"] as ObjectNode).put("navn", "W".repeat(LeveattestDefinition.spec.spec("pensjonist.navn")!!.maxLineLength!!))
         val response = runBlocking { client.pdf(LeveattestDefinition.id, LeveattestDefinition.spraak, model) }
         assertEquals(400, response.status, response.text)
         assertEquals(
@@ -52,9 +52,8 @@ class SkjemaVisualITest {
     }
 
     @Test
-    fun `data-url er tillatt`() {
-        val svg = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"
-        val response = runBlocking { client.weasyprint("""<html><body><img alt="" src="$svg"></body></html>""") }
+    fun `inline svg er tillatt`() {
+        val response = runBlocking { client.weasyprint("""<html><body><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" role="img" aria-label="x"><path d="M0 0h1v1h-1z"/></svg></body></html>""") }
         assertEquals(200, response.status, response.text)
     }
 
@@ -63,7 +62,14 @@ class SkjemaVisualITest {
         """<link rel="stylesheet" href="http://127.0.0.1:1/x.css">""",
         """<link rel="stylesheet" href="relativ.css">""",
         """<style>p { background: url(file:///etc/passwd) }</style>""",
+        """<img alt="" src="${svgDataUrl("""<svg xmlns="http://www.w3.org/2000/svg"/>""")}">""",
+        """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"><image xlink:href="file:///etc/hostname" width="10" height="10"/></svg>""",
+        """<style>p { background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E") }</style>""",
+        """<link rel="stylesheet" href="data:text/css;base64,cCB7IGNvbG9yOiByZWQgfQ==">""",
+        """<img alt="" src="${svgDataUrl("""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10"><image xlink:href="file:///etc/hostname" width="10" height="10"/></svg>""")}">""",
     )
+
+    private fun svgDataUrl(svg: String) = "data:image/svg+xml;base64," + java.util.Base64.getEncoder().encodeToString(svg.toByteArray())
 
     fun visualTestCases(): List<SkjemaVisualTestCase> = SkjemaVisualTestCases.allCases
 }

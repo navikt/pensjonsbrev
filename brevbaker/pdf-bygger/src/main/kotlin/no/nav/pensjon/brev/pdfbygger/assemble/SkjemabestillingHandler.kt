@@ -44,6 +44,7 @@ class SkjemabestillingHandler(
 
     suspend fun prepare(skjemaer: List<Skjemabestilling>, spraak: SkjemaSpraak): Prepared {
         if (skjemaer.isEmpty()) return Prepared.None
+        if (skjemaer.size > MAX_SKJEMAER) return Prepared.Invalid(listOf(InvalidPart("skjemabestilling", "Maks $MAX_SKJEMAER skjemaer per brev")))
 
         val errors = mutableListOf<InvalidPart>()
         val gyldige = skjemaer.mapNotNull { validate(it, spraak, errors) }
@@ -94,5 +95,9 @@ class SkjemabestillingHandler(
     }
 
     private fun part(id: String) = "skjema $id"
+
+    private companion object {
+        const val MAX_SKJEMAER = 10
+    }
 
 }

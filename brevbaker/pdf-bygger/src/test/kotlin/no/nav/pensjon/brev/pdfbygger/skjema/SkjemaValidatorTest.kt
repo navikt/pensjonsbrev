@@ -2,7 +2,7 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 
 import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjema
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.brev.skjema.E001Skjema
+import no.nav.brev.skjema.LeveattestSkjema
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -10,14 +10,11 @@ import java.time.LocalDate
 class SkjemaValidatorTest {
     private val mapper = internalObjectMapper()
 
-    private fun errors(model: Any, definition: SkjemaDefinition = E001Definition) =
+    private fun errors(model: Any, definition: SkjemaDefinition = LeveattestDefinition) =
         SkjemaValidator.validate(definition.spec, mapper.valueToTree(model)).map { it.path to it.message }.toSet()
 
-    private val valid = E001Skjema(
-        formaal = E001Skjema.Formaal.ANMODNING_OM_OPPLYSNINGER,
-        angaaende = E001Skjema.Personkategori.PENSJONIST,
-        trygdede = E001Skjema.Trygdede(etternavn = "Agent", fornavn = "Opprett"),
-        foedsel = E001Skjema.Foedsel(foedselsdato = LocalDate.of(1961, 2, 23)),
+    private val valid = LeveattestSkjema(
+        LeveattestSkjema.Pensjonist(navn = "Ola Nordmann", foedselsnummer = "01019878910", adresse = "Testveien 1\n0000 Testby"),
     )
 
     @Test
@@ -28,25 +25,25 @@ class SkjemaValidatorTest {
     @Test
     fun `paakrevde felter`() {
         assertEquals(
-            setOf("formaal", "angaaende", "trygdede.etternavn", "trygdede.fornavn", "foedsel.foedselsdato").map { it to "Feltet er påkrevd" }.toSet(),
-            errors(E001Skjema()),
+            setOf("pensjonist.navn", "pensjonist.foedselsnummer", "pensjonist.adresse").map { it to "Feltet er påkrevd" }.toSet(),
+            errors(LeveattestSkjema()),
         )
     }
 
     @Test
     fun `lengde, linjer og moenster`() {
-        val model = valid.copy(
-            trygdede = valid.trygdede.copy(etternavn = "x".repeat(294)),
-            personnummer = E001Skjema.Personnummer(senderInstitusjon = "123"),
-            diverse = "a\nb\nc\nd",
-            mottakerInstitusjon = E001Skjema.Institusjon(adresse = "x".repeat(234) + "\nkort"),
+        val model = LeveattestSkjema(
+            valid.pensjonist.copy(
+                navn = "a\nb\nc",
+                foedselsnummer = "123",
+                adresse = "x".repeat(116) + "\nkort",
+            ),
         )
         assertEquals(
             setOf(
-                "trygdede.etternavn" to "Maks 293 tegn",
-                "personnummer.senderInstitusjon" to "Fødselsnummer må være 11 siffer",
-                "diverse" to "Maks 3 linjer",
-                "mottakerInstitusjon.adresse" to "Maks 233 tegn per linje",
+                "pensjonist.navn" to "Maks 2 linjer",
+                "pensjonist.foedselsnummer" to "Fødselsnummer må være 11 siffer",
+                "pensjonist.adresse" to "Maks 115 tegn per linje",
             ),
             errors(model),
         )
@@ -54,10 +51,10 @@ class SkjemaValidatorTest {
 
     @Test
     fun `felter som ikke skal fylles ut av Nav maa vaere tomme`() {
-        val model = valid.copy(delB = E001Skjema.DelB(diverse = "nei", svar = E001Skjema.Svar(blanketter = true)))
+        val model = TestSkjema(navn = "Ola", nav = TestSkjema.NavFelt(kommentar = "nei", godkjent = true))
         assertEquals(
-            setOf("delB.diverse", "delB.svar.blanketter").map { it to "Feltet skal ikke fylles ut av Nav" }.toSet(),
-            errors(model),
+            setOf("nav.kommentar", "nav.godkjent").map { it to "Feltet skal ikke fylles ut av Nav" }.toSet(),
+            errors(model, TestSkjemaDefinition),
         )
     }
 
@@ -65,5 +62,17 @@ class SkjemaValidatorTest {
     fun `felter i lister valideres per rad`() {
         val model = TestSkjema(navn = "Ola", perioder = listOf(TestSkjema.Periode(LocalDate.of(2020, 1, 1)), TestSkjema.Periode()))
         assertEquals(setOf("perioder[1].fra" to "Feltet er påkrevd"), errors(model, TestSkjemaDefinition))
+    }
+
+    @Test
+    fun `leveattest krever adresse som ikke er blank`() {
+        val pensjonist = LeveattestSkjema.Pensjonist(navn = "Ola", foedselsnummer = "01019878910")
+        val gyldig = LeveattestSkjema(pensjonist.copy(adresse = "Testveien 1\n0000 Testby"))
+        assertEquals(emptySet<Pair<String, String>>(), errors(gyldig, LeveattestDefinition))
+        assertEquals(setOf("pensjonist.adresse" to "Feltet er påkrevd"), errors(LeveattestSkjema(pensjonist), LeveattestDefinition))
+        assertEquals(
+            setOf("pensjonist.adresse" to "Adressen kan ikke være blank"),
+            errors(LeveattestSkjema(pensjonist.copy(adresse = " \n\t ")), LeveattestDefinition),
+        )
     }
 }
