@@ -504,6 +504,7 @@ fun createOkningUforegradV2Dto() =
                 kravFremsattDato = LocalDate.of(2020, Month.JANUARY, 1),
                 arsak = Kravhode.Arsak.ANNEN,
                 konvertertFraUforepensjon = false,
+                kravGjelder = Kravhode.KravGjelder.ANNEN,
             ),
             vedtak = Vedtak(
                 virkFom = LocalDate.of(2024, Month.JANUARY, 1),

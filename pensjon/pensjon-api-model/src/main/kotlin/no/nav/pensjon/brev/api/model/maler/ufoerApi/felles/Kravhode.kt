@@ -8,6 +8,7 @@ data class Kravhode(
     val kravFremsattDato: LocalDate?,
     val arsak: Arsak,
     val konvertertFraUforepensjon: Boolean,
+    val kravGjelder: KravGjelder,
     )
 {
     enum class Arsak {
@@ -22,6 +23,12 @@ data class Kravhode(
         ANNEN_FOR_END_IN,
         INSTOPPHOLD,
         SIVILSTANDSENDRING,
+        ANNEN,
+    }
+
+    enum class KravGjelder {
+        SOK_UU,
+        SOK_YS,
         ANNEN,
     }
 }

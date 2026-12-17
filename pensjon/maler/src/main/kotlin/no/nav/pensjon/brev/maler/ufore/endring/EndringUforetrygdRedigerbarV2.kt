@@ -12,6 +12,7 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUf
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag.AnvendtSivilstandCode.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.Arsak
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.KravGjelder
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektEtterUforhetBegrunnelse
@@ -87,7 +88,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val pe = pesysData.pe
 
         val kravarsak = pesysData.krav.arsak
-        val kravGjelder = pe.vedtaksdata_kravhode_kravgjelder() //TODO: pe. Kravhode mangler kravgjelder (sok_uu, sok_ys)
+        val kravGjelder = pesysData.krav.kravGjelder
         val sokerBarnetillegg = pe.vedtaksdata_kravhode_sokerbt() //TODO: pe. Kravhode mangler om bruker søker barnetillegg
         val harLopendeAlderspensjon = pe.vedtaksdata_harLopendealderspensjon() //TODO: pe. Mangler i DTO, økning V2 har eget felt harAlderspensjonLopendeEllerTilBehandling
         val benyttetSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbenyttetsivilstand() //TODO: pe. Finnes ikke i Grunnlag, AnvendtSivilstandCode har ikke kodene gift/skil/skpa/enke
@@ -235,7 +236,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         outline {
             showIf(
                 gjenlevendetilleggInnvilget.not() and
-                        kravGjelder.isNotAnyOf("sok_uu", "sok_ys") and
+                        kravGjelder.isNotAnyOf(KravGjelder.SOK_UU, KravGjelder.SOK_YS) and
                         kravarsak.isNotAnyOf(Arsak.ENDRING_IFU, Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.EPS_ENDRET_INNTEKT, Arsak.BEGGE_FOR_END_IN, Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD, Arsak.OMGJ_ETTER_KLAGE, Arsak.OMGJ_ETTER_ANKE)
             ) {
                 paragraph {
@@ -336,7 +337,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(kravGjelder.equalTo("sok_uu")) {
+            showIf(kravGjelder.equalTo(KravGjelder.SOK_UU)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har innvilget søknaden din om rettighet som ung ufør som vi mottok " + kravMottattDato.format() + ". Vi har endret uføretrygden din fra " + onsketvirkningsdato.format() + "." },
@@ -345,7 +346,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((yrkesskadegrad.equalTo(uforegradFraVilkar) and kravGjelder.equalTo("sok_ys"))) {
+            showIf((yrkesskadegrad.equalTo(uforegradFraVilkar) and kravGjelder.equalTo(KravGjelder.SOK_YS))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + kravMottattDato.format() + ". Vi har kommet fram til at hele uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + onsketvirkningsdato.format() + "." },
@@ -354,7 +355,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((yrkesskadegrad.lessThan(uforegradFraBeregning) and kravGjelder.equalTo("sok_ys"))) {
+            showIf((yrkesskadegrad.lessThan(uforegradFraBeregning) and kravGjelder.equalTo(KravGjelder.SOK_YS))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + kravMottattDato.format() + ". Vi har kommet fram til at " + yrkesskadegrad.format() + " prosent av uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + onsketvirkningsdato.format() + "." },
@@ -661,7 +662,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravGjelder.equalTo("sok_uu") and ungUforResultat.equalTo(VilkarResultat.OPPFYLT))) {
+            showIf((kravGjelder.equalTo(KravGjelder.SOK_UU) and ungUforResultat.equalTo(VilkarResultat.OPPFYLT))) {
 
                 paragraph {
                     text(
@@ -1221,7 +1222,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravGjelder.notEqualTo("sok_ys"))) {
+            showIf((kravGjelder.notEqualTo(KravGjelder.SOK_YS))) {
                 showIf((ieuBegrunnelse.notNull() or ifuBegrunnelse.notNull())) {
                     title1 {
                         text(
