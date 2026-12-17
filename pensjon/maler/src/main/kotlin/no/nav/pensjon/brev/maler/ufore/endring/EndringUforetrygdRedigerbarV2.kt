@@ -11,6 +11,7 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUf
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag.AnvendtSivilstandCode.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.Arsak
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektEtterUforhetBegrunnelse
@@ -85,7 +86,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
         val pe = pesysData.pe
 
-        val kravarsak = pe.vedtaksdata_kravhode_kravarsaktype() //TODO: pe. Kravhode.Arsak har bare OMGJ_ETTER_KLAGE/OMGJ_ETTER_ANKE/ANNEN, brevet bruker bl.a. soknad_bt, endring_ifu, endret_inntekt, instopphold og sivilstandsendring
+        val kravarsak = pesysData.krav.arsak
         val kravGjelder = pe.vedtaksdata_kravhode_kravgjelder() //TODO: pe. Kravhode mangler kravgjelder (sok_uu, sok_ys)
         val sokerBarnetillegg = pe.vedtaksdata_kravhode_sokerbt() //TODO: pe. Kravhode mangler om bruker søker barnetillegg
         val harLopendeAlderspensjon = pe.vedtaksdata_harLopendealderspensjon() //TODO: pe. Mangler i DTO, økning V2 har eget felt harAlderspensjonLopendeEllerTilBehandling
@@ -219,7 +220,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val storstAvOieuOgForventetInntekt = ifElse(oieu.greaterThan(forventetInntekt), oieu, forventetInntekt)
 
         title {
-            showIf(kravarsak.equalTo("soknad_bt") and pesysData.nyeInnvilgedeBarnetillegg.isNotEmpty()) {
+            showIf(kravarsak.equalTo(Arsak.SOKNAD_BT) and pesysData.nyeInnvilgedeBarnetillegg.isNotEmpty()) {
                 text(
                     bokmal { +"Nav har innvilget søknaden din om barnetillegg" },
                     nynorsk { +"Nav har innvilga søknaden din om barnetillegg" },
@@ -235,7 +236,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             showIf(
                 gjenlevendetilleggInnvilget.not() and
                         kravGjelder.isNotAnyOf("sok_uu", "sok_ys") and
-                        kravarsak.isNotAnyOf("endring_ifu", "endret_inntekt", "barn_endret_inntekt", "eps_endret_inntekt", "begge_for_end_inn", "soknad_bt", "instopphold", "omgj_etter_klage", "omgj_etter_anke")
+                        kravarsak.isNotAnyOf(Arsak.ENDRING_IFU, Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.EPS_ENDRET_INNTEKT, Arsak.BEGGE_FOR_END_IN, Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD, Arsak.OMGJ_ETTER_KLAGE, Arsak.OMGJ_ETTER_ANKE)
             ) {
                 paragraph {
                     text(
@@ -247,7 +248,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             showIf((pesysData.nyeInnvilgedeBarnetillegg.isNotEmpty())) {
                 paragraph {
-                    showIf(kravarsak.equalTo("soknad_bt")) {
+                    showIf(kravarsak.equalTo(Arsak.SOKNAD_BT)) {
                         text(
                             bokmal { +"Vi har innvilget søknaden din om barnetillegg som vi mottok " + kravMottattDato.format() + ". Du er innvilget barnetillegg i uføretrygden din for" },
                             nynorsk { +"Vi har innvilga søknaden din om barnetillegg som vi fekk " + kravMottattDato.format() + ". Du er innvilga barnetillegg i uføretrygda di for" },
@@ -292,7 +293,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(kravarsak.isOneOf("omgj_etter_klage", "omgj_etter_anke")) {
+            showIf(kravarsak.isOneOf(Arsak.OMGJ_ETTER_KLAGE, Arsak.OMGJ_ETTER_ANKE)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har endret uføretrygden din fra " + onsketvirkningsdato.format() + " fordi du har fått medhold i klagen din." },
@@ -301,7 +302,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((barnetilleggInnvilget and kravarsak.isOneOf("endret_inntekt", "barn_endret_inntekt", "eps_endret_inntekt", "begge_for_end_inn"))) {
+            showIf((barnetilleggInnvilget and kravarsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.EPS_ENDRET_INNTEKT, Arsak.BEGGE_FOR_END_IN))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har endret barnetillegget i uføretrygden din fordi du har meldt fra om inntektsendring." },
@@ -362,7 +363,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(kravarsak.equalTo("endring_ifu")) {
+            showIf(kravarsak.equalTo(Arsak.ENDRING_IFU)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har innvilget søknaden din om endring av bunnfradrag. " },
@@ -375,7 +376,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf("soknad_bt", "instopphold")) {
+            showIf(gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har innvilget deg gjenlevenderettigheter i uføretrygden din. Vi har endret uføretrygden din fra " + onsketvirkningsdato.format() + "." },
@@ -393,7 +394,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("instopphold") and instoppholdanvendt and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS))) {
+            showIf((kravarsak.equalTo(Arsak.INSTOPPHOLD) and instoppholdanvendt and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har endret uføretrygden din fra " + onsketvirkningsdato.format() + " fordi du ble innlagt på institusjon." },
@@ -409,7 +410,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         nynorsk { +"Vi har fått opplysningar om at du er innlagd på institusjon." },
                     )
 
-                    showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(instoppholdanvendt) and forsorgeransvarAllePerioder and kravarsak.equalTo("instopphold") and btfbInnvilget and btfbNetto0)) {
+                    showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(instoppholdanvendt) and forsorgeransvarAllePerioder and kravarsak.equalTo(Arsak.INSTOPPHOLD) and btfbInnvilget and btfbNetto0)) {
                         text(
                             bokmal { +" Fra og med måneden etter at du ble innlagt på institusjon vil du bli vurdert med sivilstand som enslig. Det betyr at barnetillegget kun vil bli beregnet ut fra den samlede inntekten din fra samme tidspunkt." },
                             nynorsk { +" Frå og med månaden etter at du blei innlagd på institusjon vil du bli vurdert med ein sivilstand som einsleg. Det betyr at barnetillegget berre blir berekna ut frå den samla inntekta di frå same tidspunkt." },
@@ -418,13 +419,13 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("instopphold") and not(instoppholdanvendt) and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO))) {
+            showIf((kravarsak.equalTo(Arsak.INSTOPPHOLD) and not(instoppholdanvendt) and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at du er under straffegjennomføring." },
                         nynorsk { +"Vi har fått opplysningar om at du er under straffegjennomføring." },
                     )
-                    showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO) and not(instoppholdanvendt) and forsorgeransvarAllePerioder and kravarsak.equalTo("instopphold") and barnetilleggInnvilget)) {
+                    showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO) and not(instoppholdanvendt) and forsorgeransvarAllePerioder and kravarsak.equalTo(Arsak.INSTOPPHOLD) and barnetilleggInnvilget)) {
                         text(
                             bokmal { +" Fra og med måneden etter at du er under straffegjennomføring vil du bli vurdert med sivilstand som enslig. Det betyr at barnetillegget kun vil bli beregnet ut fra den samlede inntekten din fra samme tidspunkt." },
                             nynorsk { +" Frå og med månaden etter at du er under straffegjennomføringa vil du bli vurdert med ein sivilstand som einsleg. Det betyr at barnetillegget berre blir berekna ut frå den samla inntekta di frå same tidspunkt." },
@@ -433,7 +434,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("instopphold") and instoppholdanvendt and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO))) {
+            showIf((kravarsak.equalTo(Arsak.INSTOPPHOLD) and instoppholdanvendt and instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har endret utbetalingen av uføretrygden din fra " + onsketvirkningsdato.format() + " fordi du er under straffegjennomføring." },
@@ -442,7 +443,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("instopphold") and instoppholdtype.isNull())) {
+            showIf((kravarsak.equalTo(Arsak.INSTOPPHOLD) and instoppholdtype.isNull())) {
                 paragraph {
                     text(
                         bokmal { +"Vi har gjenopptatt utbetaling av uføretrygden din fra " + onsketvirkningsdato.format() + "." },
@@ -613,7 +614,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //IF(PE_Vedtaksdata_BeregningsData_BeregningUfore_Uforetrygdberegning_Mottarminsteytelse = true AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "instopphold" AND PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_EktefelleGarantiTillegg_EGTinnvilget = false) THEN      INCLUDE ENDIF
             // TODO: Finner ingen mapping av dette for exstream brev, tar en antagelse på at EktefelleGarantiTillegg_EGTinnvilget alltid vil være false
-            showIf((mottarMinsteytelse and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((mottarMinsteytelse and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
 
                 paragraph {
                     text(
@@ -623,7 +624,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(kravarsak.equalTo("sivilstandsendring")) {
+            showIf(kravarsak.equalTo(Arsak.SIVILSTANDSENDRING)) {
                 showIf(not(endringIBelopUt)) {//samme minsteytelse eller egenopptjening
                     paragraph {
                         text(
@@ -679,7 +680,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and yrkesskadeBest and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and yrkesskadeBest and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
 
                 paragraph {
                     text(
@@ -712,7 +713,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and not(yrkesskadeBest) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and not(yrkesskadeBest) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
@@ -753,7 +754,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert om yrkesskaden eller yrkessykdommen din er årsak til uførheten din." },
@@ -778,7 +779,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 showIf((not(yrkesskadeBest) and not(brukerKonvertertUp))) {
                     paragraph {
                         text(
@@ -816,8 +817,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("endring_ifu") and uforegradFraBeregning.greaterThan(0) and uforegradFraBeregning.lessThan(100) and ifuBegrunnelse.equalTo(InntektForUforhetBegrunnelse.STDBEGR_12_8_2_9))) {
-                showIf((kravarsak.equalTo("endring_ifu") and uforegradFraBeregning.greaterThan(0) and uforegradFraBeregning.lessThan(100) and ifuBegrunnelse.equalTo(InntektForUforhetBegrunnelse.STDBEGR_12_8_2_9))) {
+            showIf((kravarsak.equalTo(Arsak.ENDRING_IFU) and uforegradFraBeregning.greaterThan(0) and uforegradFraBeregning.lessThan(100) and ifuBegrunnelse.equalTo(InntektForUforhetBegrunnelse.STDBEGR_12_8_2_9))) {
+                showIf((kravarsak.equalTo(Arsak.ENDRING_IFU) and uforegradFraBeregning.greaterThan(0) and uforegradFraBeregning.lessThan(100) and ifuBegrunnelse.equalTo(InntektForUforhetBegrunnelse.STDBEGR_12_8_2_9))) {
                     paragraph {
                         text(
                             bokmal { +"Inntekten i stillingen din har økt og du får derfor et høyere bunnfradrag. Dette gjør vi for at du skal få riktig utbetaling av uføretrygd." },
@@ -842,7 +843,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Du er innvilget gjenlevendetillegg i uføretrygden fordi du er gjenlevende ektefelle/samboer. Tillegget er beregnet etter ditt eget og den avdødes beregningsgrunnlag. " },
@@ -872,7 +873,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((gjenlevendetilleggInnvilget and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Avdøde må også ha vært medlem i folketrygden, eller mottatt pensjon fra folketrygden, de siste " + fritekst("tre/fem årene") + " før dødsfallet." },
@@ -881,7 +882,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("sivilstandsendring") and benyttetSivilstand.equalTo("gift") and pesysData.opphortGjenlevendetillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and benyttetSivilstand.equalTo("gift") and pesysData.opphortGjenlevendetillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Du er tidligere innvilget gjenlevendetillegg i uføretrygden din. Gjenlevendetillegget ditt opphører fra " + onsketvirkningsdato.format() + " fordi du har giftet deg." },
@@ -890,7 +891,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("sivilstandsendring") and (brukerSivilstand.equalTo("samboer1_5") or brukerSivilstand.equalTo("samboer3_2") and brukerSivilstand.notEqualTo("gift")) and pesysData.opphortGjenlevendetillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and (brukerSivilstand.equalTo("samboer1_5") or brukerSivilstand.equalTo("samboer3_2") and brukerSivilstand.notEqualTo("gift")) and pesysData.opphortGjenlevendetillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Du er tidligere innvilget gjenlevendetillegg i uføretrygden din. Gjenlevendetillegget ditt opphører fra " + onsketvirkningsdato.format() + " fordi du er i et samboerforhold, og dere har felles barn." },
@@ -899,7 +900,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(pesysData.opphortEktefelletillegg and kravarsak.isNotAnyOf("sivilstandsendring", "soknad_bt", "instopphold")) {
+            showIf(pesysData.opphortEktefelletillegg and kravarsak.isNotAnyOf(Arsak.SIVILSTANDSENDRING, Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD)) {
                 paragraph {
                     showIf(not(pesysData.opphoersbegrunnelseEktefelletillegg.bruker_flyttet_ikke_avt_land or pesysData.opphoersbegrunnelseEktefelletillegg.eps_flyttet_ikke_avt_land or pesysData.opphoersbegrunnelseEktefelletillegg.eps_opph_ikke_avt_land)) {
                         text(
@@ -931,7 +932,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("sivilstandsendring") and (benyttetSivilstand.equalTo("skil") or benyttetSivilstand.equalTo("skpa")) and pesysData.opphortEktefelletillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and (benyttetSivilstand.equalTo("skil") or benyttetSivilstand.equalTo("skpa")) and pesysData.opphortEktefelletillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at du har blitt skilt. Vi har derfor opphørt ektefelletillegget." },
@@ -940,7 +941,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("sivilstandsendring") and benyttetSivilstand.equalTo("enke") and pesysData.opphortEktefelletillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and benyttetSivilstand.equalTo("enke") and pesysData.opphortEktefelletillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at du har blitt enke/enkemann. Vi har derfor opphørt ektefelletillegget." },
@@ -956,7 +957,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             bokmal { +"Barnetillegg kan gis så lenge du forsørger barn. Det gis som et tillegg til uføretrygden din og opphører når barnet fyller 18 år. " },
                             nynorsk { +"Barnetillegg kan bli gitt så lenge du forsørgjer barn. Det blir gitt som eit tillegg til uføretrygda di og blir stansa når barnet ditt fyller 18 år. " },
                         )
-                        showIf(kravarsak.equalTo("soknad_bt")) {
+                        showIf(kravarsak.equalTo(Arsak.SOKNAD_BT)) {
                             text(
                                 bokmal { +"Du er innvilget barnetillegg fordi du forsørger barn." },
                                 nynorsk { +"Du er innvilga barnetillegg fordi du forsørgjer barn." },
@@ -966,7 +967,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((not(btfbInnvilget) and btsbInnvilget and (kravarsak.isOneOf("endret_inntekt", "barn_endret_inntekt", "annen_for_end_in", "begge_for_end_in")))) {
+            showIf((not(btfbInnvilget) and btsbInnvilget and (kravarsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN)))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at inntekten din er endret. Barnetillegget er derfor beregnet på nytt." },
@@ -975,7 +976,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((btfbInnvilget and kravarsak.isOneOf("endret_inntekt", "barn_endret_inntekt", "annen_for_end_in", "begge_for_end_in", "eps_endret_inntekt"))) {
+            showIf((btfbInnvilget and kravarsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN, Arsak.EPS_ENDRET_INNTEKT))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at inntekten deres er endret. Barnetillegget er derfor beregnet på nytt." },
@@ -984,7 +985,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(kravarsak.equalTo("omgj_etter_klage")) {
+            showIf(kravarsak.equalTo(Arsak.OMGJ_ETTER_KLAGE)) {
                 paragraph {
                     text(
                         bokmal { +"Søknaden din er innvilget etter klage og vi anser klagen som ferdig behandlet. Dersom du ønsker å opprettholde klagen, må du gi tilbakemelding til Nav innen 3 uker." },
@@ -993,7 +994,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS) and kravarsak.notEqualTo("instopphold"))) {
+            showIf((instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_HS) and kravarsak.notEqualTo(Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"Utbetaling av uføretrygd for deg som er innlagt på institusjon" },
@@ -1089,7 +1090,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             }
 
             showIf(instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO)) {
-                showIf(kravarsak.notEqualTo("instopphold")) {
+                showIf(kravarsak.notEqualTo(Arsak.INSTOPPHOLD)) {
                     includePhrase(Ufoeretrygd.Straffegjennomfoering(
                         ektefelletilleggInnvilget = ektefelletilleggInnvilget,
                         gjenlevendetilleggInnvilget = gjenlevendetilleggInnvilget,
@@ -1099,7 +1100,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo("instopphold") and instoppholdtype.isNull())) {
+            showIf((kravarsak.equalTo(Arsak.INSTOPPHOLD) and instoppholdtype.isNull())) {
                 paragraph {
                     text(
                         bokmal { +"Du er ikke lenger " + fritekst("innlagt på institusjon/under straffegjennomføring") + ", og du får derfor tilbake utbetalingen av uføretrygden." },
@@ -1118,7 +1119,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             }
 
             paragraph {
-                showIf(kravarsak.notEqualTo("endring_ifu")) {
+                showIf(kravarsak.notEqualTo(Arsak.ENDRING_IFU)) {
                     showIf(bunnfradragUnderInntektstak) {
                         text(
                             bokmal { +"Vedtaket er gjort etter folketrygdloven " + pesysData.hjemler.format(HjemmelFormatter(true)) + "." },
@@ -1324,7 +1325,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((uforegradFraBeregning.equalTo(100) and utbetalingsgrad.equalTo(100) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((uforegradFraBeregning.equalTo(100) and utbetalingsgrad.equalTo(100) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"Skal du kombinere uføretrygd og inntekt?" },
@@ -1333,7 +1334,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((((uforegradFraBeregning.lessThan(100) and uforegradFraBeregning.greaterThan(0)) or (utbetalingsgrad.lessThan(uforegradFraBeregning))) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((((uforegradFraBeregning.lessThan(100) and uforegradFraBeregning.greaterThan(0)) or (utbetalingsgrad.lessThan(uforegradFraBeregning))) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"For deg som kombinerer uføretrygd og inntekt" },
@@ -1342,7 +1343,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.equalTo(uforegradFraBeregning) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.equalTo(uforegradFraBeregning) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Du har mulighet til å ha inntekt ved siden av uføretrygden din. Det lønner seg å jobbe, fordi inntekt og uføretrygd alltid vil være høyere enn uføretrygd alene." },
@@ -1351,7 +1352,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Utbetalingen av uføretrygden din er redusert fordi du har inntekt utover bunnfradraget. Det lønner seg likevel å jobbe, fordi inntekt og uføretrygd alltid vil være høyere enn uføretrygd alene." },
@@ -1359,7 +1360,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     )
                 }
             }
-            showIf(kravarsak.isNotAnyOf("soknad_bt", "instopphold")) {
+            showIf(kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD)) {
                 showIf(pesysData.vedtak.vedtakFattetDatoEllerIdag.year.lessThan(pesysData.beregning.virkFom.year)) {
                     paragraph {
                         text(
@@ -1371,7 +1372,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((uforegradFraBeregning.equalTo(100) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((uforegradFraBeregning.equalTo(100) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 showIf(!pesysData.harVTA and ieuInntekt.equalTo(0)) {
                     paragraph {
                         text(
@@ -1382,7 +1383,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((pesysData.harVTA and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((pesysData.harVTA and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Du kan ha en årlig inntekt på folketrygdens grunnbeløp fordi du er i varig tilrettelagt arbeid, uten at uføretrygden din blir redusert. I dag er dette " + bunnfradrag.format() + ". Dette er bunnfradraget ditt." },
@@ -1391,7 +1392,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((!pesysData.harVTA and (uforegradFraBeregning.lessThan(100) and uforegradFraBeregning.greaterThan(0)) or ((ieuInntekt).greaterThan(0) and uforegradFraBeregning.equalTo(100)) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((!pesysData.harVTA and (uforegradFraBeregning.lessThan(100) and uforegradFraBeregning.greaterThan(0)) or ((ieuInntekt).greaterThan(0) and uforegradFraBeregning.equalTo(100)) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Vi har lagt til grunn at du framover skal ha en inntekt på " + storstAvOieuOgForventetInntekt.format() + " per år. Du kan tjene " + bunnfradrag.format() + " uten at uføretrygden din blir redusert. Dette er bunnfradraget ditt. " },
@@ -1400,7 +1401,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Vi bruker en fastsatt prosentandel når vi justerer uføretrygden din ut fra inntekt. Denne prosentandelen kaller vi reduksjonsprosent. " },
@@ -1450,7 +1451,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopRedusert and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopRedusert and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text (
                         bokmal { + "Vi har derfor redusert utbetalingen av uføretrygden din." },
@@ -1459,7 +1460,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopOkt and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopOkt and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text (
                         bokmal { + "Vi har derfor økt utbetalingen av uføretrygden din." },
@@ -1468,7 +1469,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
                     text(
                         bokmal { +"Blir uføretrygden din redusert på grunn av inntekt beholder du likevel uføregraden din på " + uforegradFraBeregning.format() + " prosent. Du får utbetalt hele uføretrygden igjen dersom du tjener mindre enn bunnfradraget ditt." },
@@ -1477,7 +1478,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.equalTo(uforegradFraBeregning) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.equalTo(uforegradFraBeregning) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"Du må melde fra om eventuell inntekt" },
@@ -1492,7 +1493,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"Du må melde fra om endringer i inntekten" },
@@ -1517,7 +1518,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 val harBarnetillegg = barnetilleggInnvilget
 
                 paragraph {
@@ -1555,7 +1556,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_BTFBinnvilget = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
             showIf(
-                (barnetilleggInnvilget and sokerBarnetillegg and ((btfbBelopGammel.notEqualTo(btfbBelopNy)) or (btsbBelopGammel.notEqualTo(btsbBelopNy))) and kravarsak.notEqualTo("soknad_bt") and sumBruttoForReduksjonBt
+                (barnetilleggInnvilget and sokerBarnetillegg and ((btfbBelopGammel.notEqualTo(btfbBelopNy)) or (btsbBelopGammel.notEqualTo(btsbBelopNy))) and kravarsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
                     .greaterThan(sumBruttoEtterReduksjonBt) and sumBruttoEtterReduksjonBt.notEqualTo(0))
             ) {
                 paragraph {
@@ -1921,7 +1922,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((ektefelletilleggInnvilget and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((ektefelletilleggInnvilget and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 title1 {
                     text(
                         bokmal { +"For deg som mottar ektefelletillegg" },
@@ -1962,7 +1963,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((harLopendeAlderspensjon and kravarsak.isNotAnyOf("soknad_bt", "instopphold"))) {
+            showIf((harLopendeAlderspensjon and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 includePhrase(Ufoeretrygd.KombinereUforetrygdAldersPensjon)
             }
 
