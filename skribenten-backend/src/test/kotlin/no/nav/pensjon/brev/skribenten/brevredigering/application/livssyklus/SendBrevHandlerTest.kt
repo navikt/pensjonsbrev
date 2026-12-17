@@ -234,6 +234,52 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `sender brev naar dokumentrevisjonen er den som ble forhaandsvist`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val revisjon = hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()
+
+        assertThat(sendBrev(brev, dokumentrevisjon = revisjon)).isSuccess()
+        assertThat(penService.utfoerteSendBrevKall).hasSize(1)
+    }
+
+    @Test
+    suspend fun `sender ikke brev naar pdf er rendret paa nytt etter forhaandsvisningen`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        stagePdf("forhåndsvist pdf".encodeToByteArray())
+        val forhaandsvist = hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()
+
+        // Endrede fagsystemdata gir en ny pdf uten at selve brevteksten er endret.
+        stagePdf("ny pdf".encodeToByteArray())
+        penService.pesysBrevdata = brevdataResponseData.copy(brevdata = Api.GeneriskBrevdata().also { it["a"] = "b" })
+        assertThat(hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()).isNotEqualTo(forhaandsvist)
+
+        assertThat(sendBrev(brev, dokumentrevisjon = forhaandsvist))
+            .isFailure<SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `attestert brev beholder attesteringen naar et nytt tekstvalg hindrer sending`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev(brevkode = Testbrevkoder.VEDTAKSBREV, vedtaksId = VedtaksId(1)).resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        assertThat(attester(brev, frigiReservasjon = true)).isSuccess()
+        val revisjon = hentEllerOpprettAttesteringPdf(brev).resultOrFail().document.revisjon()
+
+        // F.eks. en ny versjon av malen bruker et tekstvalg som ikke var besvart da brevet ble attestert.
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev, principal = attestant1Principal, dokumentrevisjon = revisjon))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg).containsExactly("Velg kake")
+            }
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+        assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isEqualTo(attestant1Principal.navIdent)
+    }
+
+    @Test
     suspend fun `kan ikke distribuere vedtaksbrev som ikke er attestert`() {
         val brev = opprettBrev(
             saksbehandlerValg = SaksbehandlervalgMap().apply { put("valg1", SaksbehandlervalgVerdi.Boolean(true)) },

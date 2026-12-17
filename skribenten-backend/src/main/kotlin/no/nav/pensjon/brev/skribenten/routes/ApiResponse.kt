@@ -201,6 +201,15 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                         message = BrevExceptionDto(tittel = "Nyere versjon finnes", melding = "Det finnes en nyere versjon av brevet enn den som er generert til PDF")
                     )
 
+                is SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret ->
+                    call.respond(
+                        status = HttpStatusCode.Conflict,
+                        message = BrevExceptionDto(
+                            tittel = "Brevet er endret",
+                            melding = "Brevet er endret etter at du åpnet forhåndsvisningen. Kontroller forhåndsvisningen og prøv igjen."
+                        )
+                    )
+
                 is SendBrevPolicy.KanIkkeSende.VedtaksbrevIkkeAttestert ->
                     call.respond(
                         status = HttpStatusCode.UnprocessableEntity,

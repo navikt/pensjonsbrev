@@ -37,6 +37,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.*
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.*
 import no.nav.pensjon.brev.skribenten.common.Outcome
+import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.db.Transactional
 import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.fagsystem.*
@@ -635,9 +636,13 @@ abstract class BrevredigeringHandlerTestBase {
         leggVedFoersteside(LeggVedFoerstesideHandler.Request(brevId = brevId, saksId = saksId, leggVedFoersteside = leggVedFoersteside))
     }
 
-    protected suspend fun sendBrev(brev: Dto.Brevredigering, principal: UserPrincipal = saksbehandler1Principal): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
+    protected suspend fun sendBrev(
+        brev: Dto.Brevredigering,
+        principal: UserPrincipal = saksbehandler1Principal,
+        dokumentrevisjon: Hash<Dto.Document>? = null,
+    ): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
         withPrincipal(principal) {
-            sendBrevHandler(SendBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId))
+            sendBrevHandler(SendBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId, dokumentrevisjon = dokumentrevisjon))
         }
 
     /** Malen har tekstvalget "kake", som bare brukes i brevet når [brukt] er true. */

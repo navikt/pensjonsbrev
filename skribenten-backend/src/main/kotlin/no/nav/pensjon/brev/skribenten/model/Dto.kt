@@ -74,6 +74,9 @@ object Dto {
         val brevdataHash: Hash<BrevdataResponse.Data>,
         val vedleggHash: Hash<VedleggSnapshot>,
     ) {
+        /** Identifiserer nøyaktig dette dokumentet, slik at sending kan kreve at det er pdf-en som ble forhåndsvist. */
+        fun revisjon(): Hash<Document> = Hash.read(this)
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (javaClass != other?.javaClass) return false

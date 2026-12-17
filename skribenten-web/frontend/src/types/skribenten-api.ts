@@ -1986,7 +1986,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dokumentrevisjon?: string;
+                };
                 header?: never;
                 path: {
                     saksId: string;
@@ -5869,6 +5871,7 @@ export interface components {
         };
         /** ApiPdfResponse */
         ApiPdfResponse: {
+            dokumentrevisjon: string;
             pdf: Record<string, never>[];
             rendretBrevErEndret: boolean;
         };

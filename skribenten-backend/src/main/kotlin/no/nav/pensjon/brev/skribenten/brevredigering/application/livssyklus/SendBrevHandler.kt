@@ -10,6 +10,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
+import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.HarJournalpostId
@@ -37,7 +38,11 @@ class SendBrevHandler(
     private val tekstvalgKontroll: TekstvalgKontroll,
 ) {
 
-    data class Request(val brevId: BrevId, val saksId: SaksId)
+    /**
+     * [dokumentrevisjon] er revisjonen til pdf-en saksbehandler så før sending. Når den er satt, sendes brevet bare
+     * om den lagrede pdf-en fortsatt er den samme.
+     */
+    data class Request(val brevId: BrevId, val saksId: SaksId, val dokumentrevisjon: Hash<Dto.Document>? = null)
 
     suspend operator fun invoke(request: Request): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
         try {
@@ -48,7 +53,7 @@ class SendBrevHandler(
         }
 
     private suspend fun sendBrev(request: Request): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
-        brevtilgang.forSending(request.brevId, request.saksId) { document ->
+        brevtilgang.forSending(request.brevId, request.saksId, request.dokumentrevisjon) { document ->
             val template = brevmalService.getRedigerbarTemplate(brev.brevkode)
                 ?: return@forSending failure(BrevmalFinnesIkke(brev.brevkode))
 

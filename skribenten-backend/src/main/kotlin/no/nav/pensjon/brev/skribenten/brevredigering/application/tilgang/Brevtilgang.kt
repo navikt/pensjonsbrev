@@ -14,6 +14,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
+import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.db.Transactional
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Transaksjon
 import no.nav.pensjon.brev.skribenten.model.BrevId
@@ -87,6 +88,7 @@ class Brevtilgang(
     suspend fun <R> forSending(
         brevId: BrevId,
         saksId: SaksId,
+        forventetDokumentrevisjon: Hash<Dto.Document>? = null,
         block: suspend BrevScope.(Dto.Document) -> Outcome<R, BrevredigeringError>?,
     ): Outcome<R, BrevredigeringError>? {
         reserver(brevId, saksId)?.onError { return failure(it) } ?: return null
@@ -95,7 +97,7 @@ class Brevtilgang(
             val brev = BrevredigeringEntity.findByIdAndSaksId(brevId, saksId) ?: return@rollbackOnFailure null
             val document = brev.document ?: return@rollbackOnFailure null
 
-            sendBrevPolicy.kanSende(brev, document).onError { return@rollbackOnFailure failure(it) }
+            sendBrevPolicy.kanSende(brev, document, forventetDokumentrevisjon).onError { return@rollbackOnFailure failure(it) }
 
             BrevScope(brev, brevreservasjonPolicy).block(document)
         }

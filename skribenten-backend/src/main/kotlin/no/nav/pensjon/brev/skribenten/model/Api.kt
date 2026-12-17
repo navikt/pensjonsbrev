@@ -145,6 +145,7 @@ object Api {
     data class PdfResponse(
         val pdf: ByteArray,
         val rendretBrevErEndret: Boolean,
+        val dokumentrevisjon: Hash<Dto.Document>,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -154,6 +155,7 @@ object Api {
 
             if (rendretBrevErEndret != other.rendretBrevErEndret) return false
             if (!pdf.contentEquals(other.pdf)) return false
+            if (dokumentrevisjon != other.dokumentrevisjon) return false
 
             return true
         }
@@ -161,6 +163,7 @@ object Api {
         override fun hashCode(): Int {
             var result = rendretBrevErEndret.hashCode()
             result = 31 * result + pdf.contentHashCode()
+            result = 31 * result + dokumentrevisjon.hashCode()
             return result
         }
     }
