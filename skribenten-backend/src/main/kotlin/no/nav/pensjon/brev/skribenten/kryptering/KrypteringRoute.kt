@@ -74,8 +74,8 @@ class PidEncryptionClient(config: PidEncryptionSettings, authService: AuthServic
         return if (response.status.isSuccess()) {
             KryptertPid(response.bodyAsText())
         } else {
-            logger.error("Feil ved dekryptering. Status: ${response.status}. Melding: ${response.bodyAsText()}")
-            throw DekrypteringException("Klarte ikke dekryptere pid: statuskode ${response.status}")
+            logger.error("Feil ved kryptering. Status: ${response.status}")
+            throw KrypteringException("Klarte ikke kryptere pid: statuskode ${response.status}")
         }
 
     }
@@ -89,4 +89,4 @@ class PidEncryptionClient(config: PidEncryptionSettings, authService: AuthServic
 @JvmInline
 value class KryptertPid(val value: String)
 
-class DekrypteringException(message: String) : ServiceException(message)
+class KrypteringException(message: String) : ServiceException(message)

@@ -87,7 +87,7 @@ class KrypteringRouteTest {
     fun `behandler ikke feilsvar fra krypteringstjenesten som kryptert pid`() {
         MockEngine { respond("testdetaljer fra krypteringstjenesten", HttpStatusCode.ServiceUnavailable) }.use { engine ->
             PidEncryptionClient(settings, FakeAuthService, engine).use { client ->
-                val exception = assertThrows<DekrypteringException> {
+                val exception = assertThrows<KrypteringException> {
                     runBlocking { withPrincipal(principal) { client.krypter(pid) } }
                 }
                 assertThat(exception.status).isEqualTo(HttpStatusCode.InternalServerError)
