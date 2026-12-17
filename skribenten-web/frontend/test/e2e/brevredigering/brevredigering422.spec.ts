@@ -3,6 +3,31 @@ import { expect, test } from "@playwright/test";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 
 test.describe("Brevredigering 422-feil fra Pesys", () => {
+  test("skjuler sletting mens brevstatus oppdateres og etter mislykket oppdatering", async ({ page }) => {
+    await setupSakStubs(page);
+    const infoUrl = "**/bff/skribenten-backend/brev/1/info";
+    await page.route(infoUrl, (route) => route.fulfill({ json: { id: 1, status: { type: "UnderRedigering" } } }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1*", (route) =>
+      route.fulfill({ status: 422, json: { tittel: "Kunne ikke hente brevdata", melding: "Vedtaket er endret." } }),
+    );
+
+    await page.goto("/saksnummer/123456/brev/1");
+    const slett = page.getByRole("button", { name: "Slett kladd" });
+    await expect(slett).toBeVisible();
+
+    const refresh = Promise.withResolvers<void>();
+    await page.route(infoUrl, async (route) => {
+      await refresh.promise;
+      await route.fulfill({ status: 500 });
+    });
+    const failedResponse = page.waitForResponse(infoUrl);
+    await page.evaluate(() => globalThis.dispatchEvent(new Event("visibilitychange")));
+    await expect(slett).toHaveCount(0);
+    refresh.resolve();
+    await (await failedResponse).finished();
+    await expect(slett).toHaveCount(0);
+  });
+
   test("viser 422-feil og lar bruker slette kladd etter omdirigering fra /aapne/brev/$brevId", async ({ page }) => {
     await setupSakStubs(page);
 

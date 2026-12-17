@@ -209,13 +209,16 @@ function RedigerBrevPage() {
       if (errorStatus === 422) {
         const draftTitle = brevInfoQuery.data?.brevtittel;
         const statusType = brevInfoQuery.data?.status.type;
-        const isDraft = statusType === "Kladd" || statusType === "UnderRedigering";
+        const canDeleteDraft =
+          brevInfoQuery.isSuccess &&
+          brevInfoQuery.fetchStatus === "idle" &&
+          (statusType === "Kladd" || statusType === "UnderRedigering");
         const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
         return (
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
             <HStack gap="space-8">
-              {isDraft && (
+              {canDeleteDraft && (
                 <SlettBrev
                   alignEnd={false}
                   brevId={brevId}
