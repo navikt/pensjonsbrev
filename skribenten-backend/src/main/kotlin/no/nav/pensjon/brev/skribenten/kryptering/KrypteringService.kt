@@ -1,4 +1,4 @@
-package no.nav.pensjon.brev.skribenten.db.kryptering
+package no.nav.pensjon.brev.skribenten.kryptering
 
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Companion.krypto
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Kryptering

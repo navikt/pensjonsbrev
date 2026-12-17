@@ -62,7 +62,7 @@ import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.cacheFactory
 import no.nav.pensjon.brev.skribenten.db.dataSourceFactory
 import no.nav.pensjon.brev.skribenten.db.databaseReady
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPIService
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevService
