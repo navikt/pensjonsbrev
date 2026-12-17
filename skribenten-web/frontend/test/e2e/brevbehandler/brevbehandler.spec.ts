@@ -104,6 +104,8 @@ test.describe("Brevbehandler", () => {
     await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    const brevMedUbesvarteTekstvalg = page.getByRole("listitem").filter({ hasText: klarBrev.brevtittel });
+    await expect(brevMedUbesvarteTekstvalg.getByRole("listitem")).toHaveText(["Utsikten fra kontoret"]);
     await expect(page.getByRole("dialog").getByRole("button", { name: "Avbryt" })).toBeEnabled();
     await expect(page.getByRole("dialog").getByRole("checkbox", { name: klarBrev.brevtittel })).toBeEnabled();
     await expect(page.getByRole("dialog").getByRole("img", { name: "Lukk" })).toBeVisible();
@@ -166,18 +168,22 @@ test.describe("Brevbehandler", () => {
       journalpostId: 123456,
     };
     const nyttBrev = { ...klarBrev, id: 2, brevtittel: "Nytt brev" };
-    let ubesvarteTekstvalg = ["Velg kake"];
+    const annetBrev = { ...klarBrev, id: 3, brevtittel: "Et annet brev" };
+    let tekstvalgBesvart = false;
     let arkivertKontroller = 0;
     const sendteBrev: number[] = [];
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
-      route.fulfill({ json: [arkivertBrev, nyttBrev] }),
+      route.fulfill({ json: [arkivertBrev, nyttBrev, annetBrev] }),
     );
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", (route) => {
       arkivertKontroller++;
       return route.fulfill({ status: 500 });
     });
     await page.route("**/bff/skribenten-backend/sak/123456/brev/2/tekstvalgkontroll", (route) =>
-      route.fulfill({ json: { ubesvarteTekstvalg } }),
+      route.fulfill({ json: { ubesvarteTekstvalg: tekstvalgBesvart ? [] : ["Velg kake", "Velg drikke"] } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/3/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg: tekstvalgBesvart ? [] : ["Velg utsikt"] } }),
     );
     await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
       const id = Number(
@@ -191,16 +197,21 @@ test.describe("Brevbehandler", () => {
     });
 
     await page.goto("/saksnummer/123456/brevbehandler");
-    await page.getByRole("button", { name: "Send 2 ferdigstilte brev" }).click();
+    await page.getByRole("button", { name: "Send 3 ferdigstilte brev" }).click();
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    const forBrev = (tittel: string) => dialog.getByRole("listitem").filter({ hasText: tittel });
+    await expect(forBrev(nyttBrev.brevtittel).getByRole("listitem")).toHaveText(["Velg kake", "Velg drikke"]);
+    await expect(forBrev(annetBrev.brevtittel).getByRole("listitem")).toHaveText(["Velg utsikt"]);
+    await expect(forBrev(arkivertBrev.brevtittel)).toHaveCount(0);
     expect(sendteBrev).toEqual([]);
     expect(arkivertKontroller).toBe(0);
 
-    ubesvarteTekstvalg = [];
+    tekstvalgBesvart = true;
     await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
     await expect(page).toHaveURL(/\/kvittering$/);
-    expect(sendteBrev.sort()).toEqual([1, 2]);
+    expect(sendteBrev.sort()).toEqual([1, 2, 3]);
     expect(arkivertKontroller).toBe(0);
   });
 

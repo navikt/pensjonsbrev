@@ -153,6 +153,8 @@ const validationSchema = z.object({
   valgteBrevSomSkalSendes: z.array(z.number()).min(1, "Du må velge minst ett brev å sende"),
 });
 
+type BrevMedUbesvarteTekstvalg = Pick<BrevInfo, "id" | "brevtittel"> & { ubesvarteTekstvalg: string[] };
+
 export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: boolean; onClose: () => void }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -160,7 +162,7 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
 
   const { setBrevResult, sendteBrev } = useSendtBrev();
   const { setBrevListKlarTilAttestering } = useBrevInfoKlarTilAttestering();
-  const [sendError, setSendError] = useState<string>();
+  const [sendError, setSendError] = useState<string | BrevMedUbesvarteTekstvalg[]>();
   const { sending, run, modalProps } = useModalSendLock();
 
   const alleBrevResult = useQuery({
@@ -213,10 +215,16 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
     setSendError(undefined);
     try {
       const kontroller = await Promise.all(
-        toSend.filter((brev) => !erBrevArkivert(brev)).map((brev) => kontrollerTekstvalg(properties.sakId, brev.id)),
+        toSend
+          .filter((brev) => !erBrevArkivert(brev))
+          .map(async ({ id, brevtittel }) => {
+            const { ubesvarteTekstvalg } = await kontrollerTekstvalg(properties.sakId, id);
+            return { id, brevtittel, ubesvarteTekstvalg };
+          }),
       );
-      if (kontroller.some(({ ubesvarteTekstvalg }) => ubesvarteTekstvalg.length > 0)) {
-        setSendError("Du må svare på alle tekstvalg før brevene kan sendes.");
+      const brevMedUbesvarteTekstvalg = kontroller.filter(({ ubesvarteTekstvalg }) => ubesvarteTekstvalg.length > 0);
+      if (brevMedUbesvarteTekstvalg.length > 0) {
+        setSendError(brevMedUbesvarteTekstvalg);
         return;
       }
     } catch {
@@ -352,7 +360,24 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
           </Box>
           {sendError && (
             <Alert size="small" variant="error">
-              {sendError}
+              {typeof sendError === "string" ? (
+                sendError
+              ) : (
+                <>
+                  <BodyShort size="small">Du må svare på alle tekstvalg før brevene kan sendes.</BodyShort>
+                  <List size="small">
+                    {sendError.map(({ id, brevtittel, ubesvarteTekstvalg }) => (
+                      <List.Item key={id} title={brevtittel}>
+                        <List size="small">
+                          {ubesvarteTekstvalg.map((tekstvalg) => (
+                            <List.Item key={tekstvalg}>{tekstvalg}</List.Item>
+                          ))}
+                        </List>
+                      </List.Item>
+                    ))}
+                  </List>
+                </>
+              )}
             </Alert>
           )}
         </Modal.Body>
