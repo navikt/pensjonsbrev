@@ -120,7 +120,6 @@ fun createEndringUfoeretrygdV2Dto() =
                 belopHarOkt = true,
                 beregningsresultatTilRevurderingTotalNetto = Kroner(1000),
                 bunnfradrag = Kroner(1913),
-                bunnfradragNesteAr = Kroner(1919),
                 reduksjonsprosent = 5.0,
                 fribelop = Kroner(5000),
                 oifu = Kroner(10000),
