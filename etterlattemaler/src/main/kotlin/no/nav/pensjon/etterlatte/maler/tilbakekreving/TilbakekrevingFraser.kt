@@ -418,6 +418,7 @@ object TilbakekrevingVedleggFraser {
 			paragraph {
 				table(
 					header = {
+						// I PDF-en angir columnSpan relativ bredde: tre deler til teksten og én til beløpet.
 						column(columnSpan = 3) {
 							text(
 								bokmal { +"Beløp som skal kreves tilbake i hele feilutbetalingsperioden" },
