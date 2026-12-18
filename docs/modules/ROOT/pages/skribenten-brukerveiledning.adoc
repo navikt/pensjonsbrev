@@ -56,8 +56,8 @@ Hvis samhandleren har organisasjonsnummer i samhandlerregisteret, sendes brevet 
 
 Under ser du eksempler på søk etter samhandlere med og uten organisasjonsnummer.
 
-image:samhandler-medorgnr.png[Med organisasjonsnummer,width=300,link=self]
-image:samhandler-utenorgnr.png[Uten organisasjonsnummer,width=300,link=self]
+image:samhandler-medorgnr.png[Med organisasjonsnummer,width=300,link=self,role=zoomable]
+image:samhandler-utenorgnr.png[Uten organisasjonsnummer,width=300,link=self,role=zoomable]
 
 
 === Jeg åpnet feil brev, hva gjør jeg?
