@@ -33,6 +33,18 @@ class ListAlignmentTest {
     }
 
     @Test
+    fun `surplus edited indices are occurrences beyond the rendered count`() {
+        assertEquals(setOf(2), ListAlignment.surplusEditedIndices(elements(1, 2, 1), elements(1, 2)))
+        assertEquals(setOf(0, 2), ListAlignment.surplusEditedIndices(elements(1, 2, 1), elements(2)))
+        assertEquals(setOf(3), ListAlignment.surplusEditedIndices(elements(1, 2, 1, 3), elements(1, 2, 1)))
+    }
+
+    @Test
+    fun `surplus edited indices ignore elements without id`() {
+        assertEquals(emptySet<Int>(), ListAlignment.surplusEditedIndices(elements(null, 1), elements(1)))
+    }
+
+    @Test
     fun `align drops rendered elements without id`() {
         assertEquals(
             ListAlignment.Aligned(elements(1, 2), emptyList()),

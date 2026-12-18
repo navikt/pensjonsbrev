@@ -60,6 +60,7 @@ open class BrevredigeringStub : Brevredigering {
     override fun markerSomArkivert(journalpostId: JournalpostId): Unit = notYetStubbed()
     override fun attester(avNavIdent: NavIdent, attesterendeSignatur: String): Unit = notYetStubbed()
     override fun mergeRendretBrev(rendretBrev: VersjonertMarkup): Unit = notYetStubbed()
+    override fun flettMedRendretBrev(rendretBrev: VersjonertMarkup): VersjonertBrev = notYetStubbed()
     override fun settRendretBrev(rendretBrev: VersjonertMarkup): Unit = notYetStubbed()
     override fun mergeRendredeVedlegg(rendredeVedlegg: Map<VedleggId, VersjonertVedleggMarkup>): Unit = notYetStubbed()
     override fun mergeRendredeVedleggMedUendretHash(rendredeVedlegg: Map<VedleggId, VersjonertVedleggMarkup>): Unit =

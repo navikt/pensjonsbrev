@@ -32,6 +32,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.pdf.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.*
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.fletting.HentBrevFlettHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.*
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.*
@@ -166,6 +167,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected val hentBrevForSakHandler by lazy { HentBrevForSakHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrevForAlleSakerHandler by lazy { HentBrevForAlleSakerHandler(transactional, brevreservasjonPolicy) }
     protected val hentBrev by lazy { HentBrevHandler(brevtilgang, brevmalService, brevdataService) }
+    protected val hentBrevFlett by lazy { HentBrevFlettHandler(brevtilgang, brevmalService, brevdataService) }
     protected val attesterBrev by lazy { AttesterBrevHandler(brevtilgang, ferdigRedigertPolicy, brevmalService, brevdataService, navAnsattService) }
     protected val lagreAttestertBrev by lazy { LagreAttestertBrevHandler(brevtilgang, brevmalService, brevdataService) }
     protected val oppdaterBrev by lazy { OppdaterBrevHandler(brevtilgang, brevmalService, brevdataService) }

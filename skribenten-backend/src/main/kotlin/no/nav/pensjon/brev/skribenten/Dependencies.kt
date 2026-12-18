@@ -40,6 +40,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.Legg
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.VeksleKlarStatusHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.fletting.HentBrevFlettHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.FrigiReservasjonHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.reservasjon.ReserverBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
@@ -163,6 +164,7 @@ fun Application.configureDependencies() {
         provide<HentBrevForAlleSakerService>(HentBrevForAlleSakerHandler::class)
         provide(HentBrevForSakHandler::class)
         provide(HentBrevHandler::class)
+        provide(HentBrevFlettHandler::class)
         provide(HentBrevInfoHandler::class)
         provide(HentEllerOpprettPdfHandler::class)
         provide(HentEllerOpprettAttesteringPdfHandler::class)
