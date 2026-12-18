@@ -26,6 +26,10 @@ export const getBaseUrls = {
   staleTime: CACHE_FOR.aDay,
 };
 
+export async function krypterPid(pid: string) {
+  return (await axios.post<string>("/bff/skribenten-backend/krypter", pid)).data;
+}
+
 export async function loggFeil(data: Feilmelding) {
   return await axios.post(`${BFF_BASE_URL}/logg`, data);
 }
