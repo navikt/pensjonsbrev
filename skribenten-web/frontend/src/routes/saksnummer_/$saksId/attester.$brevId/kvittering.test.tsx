@@ -34,7 +34,9 @@ describe("<NavButtons />", () => {
     );
     expect(brukeroversiktHref).not.toContain("12345678910");
     await waitFor(() => {
-      expect(axios.post).toHaveBeenCalledExactlyOnceWith("/bff/skribenten-backend/krypter", "12345678910");
+      expect(axios.post).toHaveBeenCalledExactlyOnceWith("/bff/skribenten-backend/krypter", '"12345678910"', {
+        headers: { "Content-Type": "application/json" },
+      });
     });
   });
 

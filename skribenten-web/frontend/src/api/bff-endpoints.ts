@@ -27,7 +27,11 @@ export const getBaseUrls = {
 };
 
 export async function krypterPid(pid: string) {
-  return (await axios.post<string>("/bff/skribenten-backend/krypter", pid)).data;
+  return (
+    await axios.post<string>("/bff/skribenten-backend/krypter", JSON.stringify(pid), {
+      headers: { "Content-Type": "application/json" },
+    })
+  ).data;
 }
 
 export async function loggFeil(data: Feilmelding) {

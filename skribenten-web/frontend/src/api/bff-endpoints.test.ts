@@ -12,6 +12,8 @@ describe("krypterPid", () => {
     vi.spyOn(axios, "post").mockResolvedValueOnce({ data: "encrypted-pid" });
 
     await expect(krypterPid("12345678910")).resolves.toBe("encrypted-pid");
-    expect(axios.post).toHaveBeenCalledExactlyOnceWith("/bff/skribenten-backend/krypter", "12345678910");
+    expect(axios.post).toHaveBeenCalledExactlyOnceWith("/bff/skribenten-backend/krypter", '"12345678910"', {
+      headers: { "Content-Type": "application/json" },
+    });
   });
 });
