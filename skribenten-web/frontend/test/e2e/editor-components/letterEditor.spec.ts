@@ -526,6 +526,204 @@ test.describe("LetterEditor", () => {
   });
 
   test.describe("Focus", () => {
+    test("leaves focusing the letter to the user on load, so Chrome spellchecks what is typed", async ({ page }) => {
+      const editor = page.locator(".editor-surface");
+      await expect(page.getByText("CP1-1")).toBeVisible();
+      await expect(editor).not.toBeFocused();
+
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await expect(editor).toBeFocused();
+      await page.keyboard.type("X");
+      await expect(literal).toContainText("X");
+    });
+
+    test("keeps the letter focused when toolbar buttons are clicked, so Chrome keeps spellchecking", async ({
+      page,
+    }) => {
+      const editor = page.locator(".editor-surface");
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await page.keyboard.type("X");
+      await editor.evaluate((element) => {
+        (globalThis as { editorBlurs?: number }).editorBlurs = 0;
+        element.addEventListener("blur", () => {
+          (globalThis as { editorBlurs?: number }).editorBlurs! += 1;
+        });
+      });
+
+      await page.getByTestId("undo-button").click();
+      await expect(literal).not.toContainText("X");
+      await page.getByTestId("redo-button").click();
+      await expect(literal).toContainText("X");
+      await page.getByTestId("fonttype-bold-button").click();
+      await page.getByTestId("fonttype-bold-button").click();
+      await page.getByTestId("bullet-list-button").click();
+      await page.getByTestId("bullet-list-button").click();
+
+      await expect(editor).toBeFocused();
+      expect(await page.evaluate(() => (globalThis as { editorBlurs?: number }).editorBlurs)).toBe(0);
+      await page.keyboard.type("Y");
+      await expect(page.locator(".editor-surface")).toContainText("Y");
+    });
+
+    test("moves focus out of an external input when Undo is clicked in the toolbar", async ({ page }) => {
+      const editor = page.locator(".editor-surface");
+      const literal = page.locator("[data-literal-index]", { hasText: "CP1-1" });
+      await literal.click();
+      await page.keyboard.type("X");
+      await expect(literal).toContainText("X");
+
+      await page.evaluate(() => {
+        const input = document.createElement("input");
+        input.dataset.testid = "external-focus-input";
+        document.body.appendChild(input);
+        input.focus();
+      });
+      const externalInput = page.getByTestId("external-focus-input");
+      await expect(externalInput).toBeFocused();
+
+      await page.getByTestId("undo-button").click();
+      await expect(literal).not.toContainText("X");
+      await expect(externalInput).not.toBeFocused();
+      await expect(editor).toBeFocused();
+      await page.keyboard.type("Z");
+      await expect(externalInput).toHaveValue("");
+      await expect(editor).toContainText("Z");
+    });
+
+    test("lets the browser refocus the letter on the first click after code focused it, so Chrome spellchecks", async ({
+      page,
+    }) => {
+      const editor = page.locator(".editor-surface");
+      await page.locator("[data-literal-index]", { hasText: "CP1-1" }).click();
+      await page.getByTestId("toolbar-table-button").click();
+      await page.getByTestId("insert-table-confirm-btn").click();
+      await expect(page.getByTestId("insert-table-modal")).not.toBeVisible();
+      await expect(editor).toBeFocused();
+      await editor.evaluate((element) => {
+        (globalThis as { editorFocuses?: number }).editorFocuses = 0;
+        element.addEventListener("focus", () => {
+          (globalThis as { editorFocuses?: number }).editorFocuses! += 1;
+        });
+      });
+
+      const cell = page.getByTestId("table-cell-0-0");
+      await cell.click();
+      await cell.click();
+      await page.keyboard.type("Celle");
+
+      await expect(cell).toContainText("Celle");
+      await expect(editor).toBeFocused();
+      expect(await page.evaluate(() => (globalThis as { editorFocuses?: number }).editorFocuses)).toBe(1);
+    });
+
+    test("keeps the text of later paragraphs in place when a paragraph is added or removed above them", async ({
+      page,
+    }) => {
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Brukerskrevet avsnitt");
+      await expect(page.getByText("Brukerskrevet avsnitt")).toBeVisible();
+
+      const tagParagraphs = () =>
+        page.evaluate(() => {
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          (globalThis as { lastTexts?: Record<string, Node | null> }).lastTexts = {
+            template: findText("CP4-1"),
+            userCreated: findText("Brukerskrevet avsnitt"),
+          };
+        });
+      const checkParagraphs = () =>
+        page.evaluate(() => {
+          const saved = (globalThis as { lastTexts?: Record<string, Node | null> }).lastTexts ?? {};
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          return {
+            template: findText("CP4-1") === saved.template,
+            userCreated: findText("Brukerskrevet avsnitt") === saved.userCreated,
+          };
+        });
+
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await tagParagraphs();
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Nytt avsnitt");
+      await expect(page.getByText("Nytt avsnitt")).toBeVisible();
+      // Chrome's spelling marks belong to the text node, so a rewritten node loses them.
+      expect(await checkParagraphs()).toEqual({ template: true, userCreated: true });
+
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect(page.getByText("Nytt avsnitt")).toHaveCount(0);
+      expect(await checkParagraphs()).toEqual({ template: true, userCreated: true });
+    });
+
+    test("keeps later text nodes in place when a table or list is inserted above them", async ({ page }) => {
+      await page.locator("[data-literal-index]", { hasText: "CP2-1" }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Forste nye avsnitt");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Andre nye avsnitt");
+      await expect(page.getByText("Andre nye avsnitt")).toBeVisible();
+
+      const tagNodes = () =>
+        page.evaluate(() => {
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          (globalThis as { trackedNodes?: Record<string, Node | null> }).trackedNodes = {
+            sameBlockAfterTable: findText("CP1-2"),
+            newParagraphBelow: findText("Andre nye avsnitt"),
+            templateParagraphBelow: findText("CP4-1"),
+          };
+        });
+      const checkNodes = () =>
+        page.evaluate(() => {
+          const tracked = (globalThis as { trackedNodes?: Record<string, Node | null> }).trackedNodes ?? {};
+          const findText = (needle: string) =>
+            [...document.querySelectorAll("[data-literal-index]")].find((el) => el.textContent?.includes(needle))
+              ?.firstChild ?? null;
+          return {
+            sameBlockAfterTable: findText("CP1-2") === tracked.sameBlockAfterTable,
+            newParagraphBelow: findText("Andre nye avsnitt") === tracked.newParagraphBelow,
+            templateParagraphBelow: findText("CP4-1") === tracked.templateParagraphBelow,
+          };
+        });
+
+      await tagNodes();
+
+      await page.locator("[data-literal-index]", { hasText: "CP1-1" }).click();
+      await page.getByTestId("toolbar-table-button").click();
+      await page.getByTestId("insert-table-confirm-btn").click();
+      await expect(page.getByTestId("letter-table")).toBeVisible();
+      expect(await checkNodes()).toEqual({
+        sameBlockAfterTable: true,
+        newParagraphBelow: true,
+        templateParagraphBelow: true,
+      });
+
+      await page.locator("[data-literal-index]", { hasText: "Forste nye avsnitt" }).click();
+      await page.getByTestId("bullet-list-button").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Punkt to");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Punkt to")).toBeVisible();
+      expect(await checkNodes()).toEqual({
+        sameBlockAfterTable: true,
+        newParagraphBelow: true,
+        templateParagraphBelow: true,
+      });
+    });
+
     test("places the caret where the user clicks when switching between literals", async ({ page }) => {
       for (const [label, offset] of [
         ["CP1-1", 5],
