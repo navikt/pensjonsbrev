@@ -8,6 +8,8 @@ import no.nav.pensjon.brev.model.format
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorskEnglish
 import no.nav.pensjon.brev.template.OutlinePhrase
+import no.nav.pensjon.brev.template.RedigerbarOutlinePhrase
+import no.nav.pensjon.brev.template.RedigerbarPhraseBrevdata
 import no.nav.pensjon.brev.template.dsl.OutlineOnlyScope
 import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.text
@@ -44,7 +46,7 @@ object EndringAfpPrivatInnhold {
                         +"Skatteoppgjøret for " +
                             opptjeningsAar.format() +
                             " er klart. " +
-                            "Derfor har vi tatt med pensjonsopptjeningen for dette året, " +
+                            "Derfor har vi tatt med pensjonsopptjeningen for dette året " +
                             "når vi har beregnet den avtalefestede pensjonen din (AFP) på nytt."
                     },
                     nynorsk {
@@ -60,6 +62,57 @@ object EndringAfpPrivatInnhold {
                             " has been completed. " +
                             "Therefore, we have included this year’s pension earnings " +
                             "and recalculated your AFP."
+                    },
+                )
+            }
+
+            paragraph {
+                text(
+                    bokmal {
+                        +"Pensjonsopptjening tas med i beregningen av AFP privat fra og med året etter at skatteoppgjøret er klart."
+                    },
+                    nynorsk {
+                        +"Pensjonsopptening blir teke med i berekninga av AFP privat frå og med året etter at skatteoppgjeret er klart."
+                    },
+                    english {
+                        +"Your pension accruals are taken into account when calculating AFP starting from the year after your tax assessment is finalised."
+                    },
+                )
+            }
+        }
+    }
+
+    object SkatteoppgjoerKlartRedigerbar : RedigerbarOutlinePhrase<LangBokmalNynorskEnglish>() {
+        override fun OutlineOnlyScope<LangBokmalNynorskEnglish, RedigerbarPhraseBrevdata>.template() {
+            paragraph {
+                text(
+                    bokmal {
+                        +"Skatteoppgjøret for " + fritekst("årstall") + " er klart. " +
+                            "Derfor har vi tatt med pensjonsopptjeningen for dette året " +
+                            "når vi har beregnet den avtalefestede pensjonen din (AFP) på nytt."
+                    },
+                    nynorsk {
+                        +"Skatteoppgjeret for " + fritekst("årstal") + " er klart. " +
+                            "Derfor har vi tatt med pensjonsoppteninga for dette året " +
+                            "og berekna den avtalefesta pensjonen din (AFP) på nytt."
+                    },
+                    english {
+                        +"The tax settlement for " + fritekst("year") + " has been completed. " +
+                            "Therefore, we have included this year’s pension earnings " +
+                            "and recalculated your AFP."
+                    },
+                )
+            }
+            paragraph {
+                text(
+                    bokmal {
+                        +"Pensjonsopptjening tas med i beregningen av AFP privat fra og med året etter at skatteoppgjøret er klart."
+                    },
+                    nynorsk {
+                        +"Pensjonsopptening blir teke med i berekninga av AFP privat frå og med året etter at skatteoppgjeret er klart."
+                    },
+                    english {
+                        +"Your pension accruals are taken into account when calculating AFP starting from the year after your tax assessment is finalised."
                     },
                 )
             }
@@ -108,6 +161,30 @@ object EndringAfpPrivatInnhold {
                         item {
                             eval(it.format())
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    object EndretOpptjeningRedigerbar : RedigerbarOutlinePhrase<LangBokmalNynorskEnglish>() {
+        override fun OutlineOnlyScope<LangBokmalNynorskEnglish, RedigerbarPhraseBrevdata>.template() {
+            paragraph {
+                text(
+                    bokmal { +"Pensjonsopptjeningen din er endret for:" },
+                    nynorsk { +"Pensjonsoppteninga di er endra for:" },
+                    english { +"Your pension earnings have been changed for the following income year(-s):" },
+                )
+            }
+
+            paragraph {
+                list {
+                    item {
+                        text(
+                            bokmal { +fritekst("årstall") },
+                            nynorsk { +fritekst("årstal") },
+                            english { +fritekst("year") },
+                        )
                     }
                 }
             }

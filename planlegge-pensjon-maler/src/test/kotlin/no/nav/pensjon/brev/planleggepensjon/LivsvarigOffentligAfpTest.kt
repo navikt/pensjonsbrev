@@ -26,6 +26,25 @@ class LivsvarigOffentligAfpTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
+    fun `årsoversikten følger kolonnevalget selv med null kroner i AFP`(visAfp: Boolean) {
+        FeatureToggleSingleton.init(FeatureToggleDummy)
+        val brev = if (visAfp) Fixtures.createBrevDtoMedAfpPrivat() else Fixtures.createBrevDtoMedAfpOffentligLivsvarig()
+        val data = brev.pesysData.copy(
+            visAfpIAarsoversikt = visAfp,
+            aarligInntektOgPensjonListe = requireNotNull(brev.pesysData.aarligInntektOgPensjonListe)
+                .map { it.copy(avtalefestetPensjon = Kroner(0)) },
+        )
+        val rendered = LetterTestRenderer.render(
+            LetterTestImpl(ApSimuleringBrev.template, brev.copy(pesysData = data), Language.Bokmal, Fixtures.felles),
+        )
+        val tabell = tables(rendered.attachments.first().blocks).first()
+        val kolonner = tabell.header.colSpec.map { it.headerContent.text.text() }
+        assertEquals(visAfp, "Avtalefestet pensjon" in kolonner)
+        assertTrue(tabell.rows.all { it.cells.size == kolonner.size })
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
     fun `viser AP ved valgte uttak og foerste uttak under AFP-tittelen`(gradert: Boolean) {
         FeatureToggleSingleton.init(FeatureToggleDummy)
         val brev = Fixtures.createBrevDtoMedAfpOffentligLivsvarig()
@@ -104,6 +123,23 @@ class LivsvarigOffentligAfpTest {
         assertEquals(0, tables(blocks).count {
             it.header.colSpec.first().headerContent.text.text() == "Alderspensjon og AFP"
         })
+    }
+
+    @Test
+    fun `viser bare beskrivelsen under AFP-tittelen naar beloep mangler`() {
+        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = beskrivelse), medApTabeller = false)
+        val tittelIndex = blocks.indexOfFirst { it is Block.Title2 && it.content.text() == tittel }
+        assertTrue(tittelIndex >= 0)
+        val avsnitt = assertInstanceOf(Block.Paragraph::class.java, blocks[tittelIndex + 1])
+        assertEquals(beskrivelse, avsnitt.content.filterIsInstance<ParagraphContent.Text>().text())
+        assertTrue(tables(blocks).none { it.header.colSpec.first().headerContent.text.text() == "AFP i offentlig sektor" })
+    }
+
+    @Test
+    fun `viser ikke AFP-seksjonen naar baade beloep og beskrivelse mangler`() {
+        val blocks = render(AfpOffentligLivsvarigSimulering(beskrivelse = null))
+
+        assertTrue(blocks.filterIsInstance<Block.Title2>().none { it.content.text() == tittel })
     }
 
     @Test
