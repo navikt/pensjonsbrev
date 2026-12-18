@@ -10,6 +10,7 @@ enum class FeatureToggles(
     avslagAfpPrivat("avslagAfpPrivat"),
     endringAfpPrivatNyttInnhold("endringAfpPrivatNyttInnhold"),
     feilutbetaltBelopTilbakekrevesIkke("feilutbetaltBelopTilbakekrevesIkke"),
+    ingenTilbakekrevingAvFeilutbetaltBeloep("ingenTilbakekrevingAvFeilutbetaltBeloep"),
     innvilgelseAvAfp("innvilgelseAvAfp"),
     innvilgelseAvAfpOffentligSektor("innvilgelseAvAfpOffentligSektor"),
     omregningAlderUfore2016("omregningAlderUfore2016"),
