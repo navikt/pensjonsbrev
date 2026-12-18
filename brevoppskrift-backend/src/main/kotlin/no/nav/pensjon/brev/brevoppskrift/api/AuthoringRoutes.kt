@@ -12,6 +12,7 @@ import io.ktor.server.routing.*
 import no.nav.pensjon.brev.brevoppskrift.MAX_DRAFT_BYTES
 import no.nav.pensjon.brev.brevoppskrift.Capabilities
 import no.nav.pensjon.brev.brevoppskrift.auth.DraftUser
+import no.nav.pensjon.brev.brevoppskrift.auth.validatedBearerToken
 import no.nav.pensjon.brev.brevoppskrift.auth.editorRoutes
 import no.nav.pensjon.brev.brevoppskrift.application.PrJobHandler
 import no.nav.pensjon.brev.brevoppskrift.integrasjoner.*
@@ -26,6 +27,7 @@ fun Route.authoringRoutes(catalogue: SourceCatalogue) {
     val ai: AiSuggestions by application.dependencies
     val notifications: DraftNotifications by application.dependencies
     val prs: PrJobHandler by application.dependencies
+    val skribentenStatistics: SkribentenStatistics by application.dependencies
     route("/api/v1") {
         install(RequestBodyLimit) {
             bodyLimit { call ->
@@ -38,6 +40,11 @@ fun Route.authoringRoutes(catalogue: SourceCatalogue) {
         get("/meg") { call.respond(requireNotNull(call.principal<DraftUser>())) }
         get("/integrasjoner") {
             call.respond(Capabilities(formatVersion = DRAFT_FORMAT_VERSION, persistence = true, generation = true, ai = ai.enabled, slack = notifications.enabled, pullRequests = prs.enabled))
+        }
+        get("/statistikk/{brevkode}") {
+            val brevkode = call.parameters["brevkode"]
+                ?: throw ApiFailure(HttpStatusCode.BadRequest, "INVALID_BREVKODE", "Ugyldig brevmal.")
+            call.respond(skribentenStatistics.getStatistics(call.validatedBearerToken(), brevkode))
         }
         get("/katalog") { call.respond(catalogue.list()) }
         get("/katalog/{sourceId}") {

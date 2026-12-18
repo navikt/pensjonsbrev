@@ -13,6 +13,15 @@ inboundRules:
 externalHosts:
   - api.github.com
 
+outboundRules:
+  - application: skribenten-backend
+    namespace: pensjonsbrev
+    cluster: dev-gcp
+
 env:
   - name: PUBLIC_WEB_URL
     value: https://pensjon-brevoppskrift.intern.dev.nav.no
+  - name: SKRIBENTEN_URL
+    value: http://skribenten-backend
+  - name: SKRIBENTEN_SCOPE
+    value: api://dev-gcp.pensjonsbrev.skribenten-backend/.default

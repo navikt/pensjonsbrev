@@ -20,6 +20,7 @@ data class BrevoppskriftConfig(
     val azure: AzureConfig,
     val database: DatabaseConfig,
     val integrations: IntegrationsConfig = IntegrationsConfig(),
+    val skribentenStatistics: SkribentenStatisticsConfig,
 ) : AzureSettings by azure, DatabaseSettings by database, NotificationSettings by integrations, ExternalIntegrationSettings by integrations
 
 @Serializable
@@ -27,18 +28,49 @@ data class AzureConfig(
     override val issuer: String,
     override val audience: EntraAudience,
     override val jwksUri: String,
+    val tokenEndpoint: String,
+    val clientSecret: String,
     @Serializable(with = PreAuthorizedAppsSerializer::class)
     override val preAuthApps: List<PreAuthorizedApp>,
     override val editorGroupId: EntraGroupId,
 ) : AzureSettings {
     init {
-        require(listOf(issuer, audience.value, jwksUri, editorGroupId.value).all { it.isNotBlank() }) {
+        require(listOf(issuer, audience.value, jwksUri, tokenEndpoint, clientSecret, editorGroupId.value).all { it.isNotBlank() }) {
             "Azure configuration must not be blank"
         }
+        val tokenUri = runCatching { java.net.URI(tokenEndpoint) }.getOrNull()
+        require(tokenUri != null && tokenUri.scheme == "https" && !tokenUri.host.isNullOrBlank() &&
+            tokenUri.userInfo == null && tokenUri.query == null && tokenUri.fragment == null
+        ) { "Azure token endpoint must be an HTTPS URL" }
     }
+
+    override fun toString() =
+        "AzureConfig(issuer=$issuer, audience=$audience, jwksUri=$jwksUri, tokenEndpoint=$tokenEndpoint, clientSecretConfigured=${clientSecret.isNotBlank()}, preAuthApps=$preAuthApps, editorGroupId=$editorGroupId)"
 
     @Serializable
     data class PreAuthorizedApp(val name: String, val clientId: EntraClientId)
+}
+
+@Serializable
+data class SkribentenStatisticsConfig(
+    val baseUrl: String,
+    val scope: String,
+) {
+    init {
+        val uri = runCatching { java.net.URI(baseUrl) }.getOrNull()
+        require(
+            uri != null &&
+                uri.scheme in setOf("http", "https") &&
+                !uri.host.isNullOrBlank() &&
+                uri.userInfo == null &&
+                uri.query == null &&
+                uri.fragment == null &&
+                uri.path in setOf("", "/") &&
+                scope.startsWith("api://") &&
+                scope.endsWith("/.default") &&
+                scope.none(Char::isWhitespace)
+        ) { "Skribenten statistics requires a valid base URL and scope" }
+    }
 }
 
 // HOCON exposes the Nais environment variable as a JSON string, not a list, to Ktor getAs.

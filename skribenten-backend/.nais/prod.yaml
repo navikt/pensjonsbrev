@@ -49,10 +49,6 @@ inboundRules:
     namespace: pensjonskalkulator
     cluster: prod-gcp
 
-  - application: brevoppskrift-backend
-    namespace: pensjonsbrev
-    cluster: prod-gcp
-
 outboundRules:
   - application: pensjon-brevbaker
     namespace: pensjonsbrev

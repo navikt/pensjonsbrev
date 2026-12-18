@@ -15,6 +15,7 @@ import no.nav.pensjon.brev.brevoppskrift.api.ApiFailure
 import no.nav.pensjon.brev.brevoppskrift.api.InvalidDraft
 import no.nav.pensjon.brev.brevoppskrift.api.respondProblem
 import no.nav.pensjon.brev.brevoppskrift.integrasjoner.IntegrationFailure
+import no.nav.pensjon.brev.brevoppskrift.integrasjoner.SkribentenStatisticsUnavailable
 import no.nav.pensjon.brev.brevoppskrift.lagring.*
 import org.slf4j.LoggerFactory
 
@@ -22,6 +23,9 @@ fun Application.configureErrors(metrics: MeterRegistry) {
     val logger = LoggerFactory.getLogger("brevoppskrift")
     install(StatusPages) {
         exception<IntegrationFailure> { call, cause -> call.respondProblem(HttpStatusCode.ServiceUnavailable, cause.code, "Integrasjonen kunne ikke svare. Forslaget eller PR-en er ikke godkjent.") }
+        exception<SkribentenStatisticsUnavailable> { call, _ ->
+            call.respondProblem(HttpStatusCode.ServiceUnavailable, "SKRIBENTEN_STATISTICS_UNAVAILABLE", "Statistikken for malen er midlertidig utilgjengelig.")
+        }
         exception<InvalidDraft> { call, cause -> call.respondProblem(HttpStatusCode.UnprocessableEntity, "INVALID_DRAFT", "Utkastet har valideringsfeil.", cause.issues) }
         exception<RevisionConflict> { call, cause ->
             metrics.counter("brevoppskrift.draft.conflicts").increment()
