@@ -24,7 +24,7 @@ object AnkeOrienteringOmSaksbehandling : RedigerbarTemplate<EmptyRedigerbarBrevd
     override val featureToggle = FeatureToggles.brevmalAnkeOrienteringOmSaksbehandling.toggle
 
     override val kode = Pesysbrevkoder.Redigerbar.PE_ANKE_ORIENTERING_OM_SAKSBEHANDLING
-    override val kategori = no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
+    override val kategori = no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_OMGJOERING
     override val brevkontekst = no.nav.pensjon.brev.api.model.TemplateDescription.Brevkontekst.ALLE
     override val sakstyper = no.nav.pensjon.brev.api.model.Sakstype.all
 

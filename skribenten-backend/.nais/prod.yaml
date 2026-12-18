@@ -62,6 +62,9 @@ outboundRules:
   - application: navansatt
     namespace: pensjon-saksbehandling
     cluster: prod-gcp
+  - application: pensjon-pid-encryption
+    namespace: pensjon-person
+    cluster: prod-gcp
 
 externalHosts:
   - pdl-api.prod-fss-pub.nais.io
@@ -143,3 +146,8 @@ env:
     value: "https://skjermede-personer-pip.intern.nav.no/skjermet"
   - name: SKJERMING_SCOPE
     value: "api://prod-gcp.nom.skjermede-personer-pip/.default"
+
+  - name: PID_ENCRYPTION_URL
+    value: "http://pensjon-pid-encryption.pensjon-person"
+  - name: PID_ENCRYPTION_SCOPE
+    value: "api://prod-gcp.pensjon-person.pensjon-pid-encryption/.default"

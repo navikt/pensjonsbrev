@@ -5,7 +5,10 @@ import {
   ATTESTANT_DIFF_ANNOUNCEMENT_REPLAYABLE_UNTIL,
   ATTESTANT_DIFF_ANNOUNCEMENT_SHOW_UNTIL,
 } from "~/Brevredigering/LetterEditor/diff/AttestantDiffAnnouncement";
-import { SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT } from "~/components/notifications/productAnnouncements";
+import {
+  EDITOR_IMPROVEMENTS_ANNOUNCEMENT,
+  SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT,
+} from "~/components/notifications/productAnnouncements";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { brevInfo, brevResponse } from "~test/support/brevFixtures";
 
@@ -21,7 +24,7 @@ const givenAcknowledged = (page: Page, ids: string[]) =>
   page.route(STATUS_URL, (route) =>
     route.fulfill({
       json: {
-        settAnnonsen: [],
+        settAnnonsen: [EDITOR_IMPROVEMENTS_ANNOUNCEMENT.id],
         gjennomfoertOmvisningen: [...ids, SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT.id],
       },
     }),
@@ -52,7 +55,7 @@ test.describe("varslingsklokke i toppmenyen", () => {
   });
 
   test("åpning av klokken fjerner prikken, men gjennomgangen starter automatisk i attesteringen", async ({ page }) => {
-    const seen: string[] = [];
+    const seen: string[] = [EDITOR_IMPROVEMENTS_ANNOUNCEMENT.id];
     await page.route(STATUS_URL, (route) =>
       route.fulfill({
         json: { settAnnonsen: seen, gjennomfoertOmvisningen: [SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT.id] },

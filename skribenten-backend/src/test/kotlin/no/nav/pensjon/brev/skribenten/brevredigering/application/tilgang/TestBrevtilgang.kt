@@ -7,9 +7,10 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevreservasjonPolic
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.testFerdigRedigertPolicy
 
 fun testBrevtilgang(
-    ferdigRedigertPolicy: FerdigRedigertPolicy = FerdigRedigertPolicy(),
+    ferdigRedigertPolicy: FerdigRedigertPolicy = testFerdigRedigertPolicy(),
 ) = Brevtilgang(
     redigerBrevPolicy = RedigerBrevPolicy(),
     attesterBrevPolicy = AttesterBrevPolicy(),

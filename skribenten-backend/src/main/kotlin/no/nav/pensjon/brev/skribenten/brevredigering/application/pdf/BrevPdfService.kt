@@ -1,6 +1,7 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.pdf
 
 import no.nav.pensjon.brev.api.model.LetterResponse
+import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.HentP1DataHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
@@ -86,15 +87,25 @@ class BrevPdfService(
         }
 
     // Grunnen til at vi kun sjekker blocks er at det er kun om det er endringer i selve innholdet at saksbehandler trenger å ta stilling til det.
-    private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
-        brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
-            brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
-        } || rendredeVedleggErEndret(brev, pesysBrevdata)
+    // Endringer som ikke kan flettes inn fordi malen er endret, skal ikke gi beskjed om oppdatering.
+    private suspend fun rendretBrevErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean {
+        val kunFlettVedUendretMal = Features.kunFlettVedUendretMal.isEnabled()
+        return brevmalService.renderMarkup(brev, pesysBrevdata).let { rendretBrev ->
+            (!kunFlettVedUendretMal || brev.harUendretBrevmal(rendretBrev.stableHashCode)) &&
+                brev.redigertBrev.innholdEndresAv(rendretBrev.markup)
+        } || rendredeVedleggErEndret(brev, pesysBrevdata, kunFlettVedUendretMal)
+    }
 
-    private suspend fun rendredeVedleggErEndret(brev: BrevredigeringEntity, pesysBrevdata: BrevdataResponse.Data): Boolean =
+    private suspend fun rendredeVedleggErEndret(
+        brev: BrevredigeringEntity,
+        pesysBrevdata: BrevdataResponse.Data,
+        kunFlettVedUendretMal: Boolean,
+    ): Boolean =
         brevmalService.renderRedigerteVedlegg(brev, pesysBrevdata).any { (vedleggId, rendretVedlegg) ->
             val lagret = brev.hentRedigertVedlegg(vedleggId)
-            lagret != null && lagret.innholdEndresAv(rendretVedlegg)
+            lagret != null &&
+                (!kunFlettVedUendretMal || brev.harUendretVedleggmal(vedleggId, rendretVedlegg.stableHashCode)) &&
+                lagret.innholdEndresAv(rendretVedlegg)
         }
 
     private fun leggVedPDFVedlegg(

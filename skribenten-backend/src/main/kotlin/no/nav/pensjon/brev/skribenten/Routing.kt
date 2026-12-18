@@ -10,6 +10,7 @@ import io.ktor.server.routing.*
 import io.ktor.server.routing.openapi.*
 import no.nav.pensjon.brev.skribenten.auth.*
 import no.nav.pensjon.brev.skribenten.eksterntApi.externalAPI
+import no.nav.pensjon.brev.skribenten.kryptering.krypteringRoute
 import no.nav.pensjon.brev.skribenten.openapi.*
 import no.nav.pensjon.brev.skribenten.routes.*
 import no.nav.pensjon.brev.skribenten.routes.samhandler.samhandlerRoute
@@ -52,6 +53,7 @@ fun Application.configureRouting() {
             samhandlerRoute()
             meRoute()
             featureToggleRoute()
+            krypteringRoute()
 
         }
 

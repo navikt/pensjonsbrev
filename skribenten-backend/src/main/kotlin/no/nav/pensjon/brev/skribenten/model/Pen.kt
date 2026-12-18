@@ -189,7 +189,7 @@ object Pen {
         "FRITEKSTBREV" to "Fritekstbrev",
         "INFORMASJONSBREV" to "Informasjonsbrev",
         "INNHENTE_OPPLYSNINGER" to "Innhente opplysninger",
-        "KLAGE_OG_ANKE" to "Klage og anke",
+        "KLAGE_OG_OMGJOERING" to "Klage og omgjøring",
         "LEVEATTEST" to "Leveattest",
         "LOVENDRINGER" to "Lovendringer",
         "OMSORGSOPPTJENING" to "Omsorgsopptjening",

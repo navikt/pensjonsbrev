@@ -23,6 +23,7 @@ import { useHitFocus } from "~/templateSearch/useHitFocus";
 import { usePickHitBlock } from "~/templateSearch/usePickHitBlock";
 import { useScrollToBlock } from "~/templateSearch/useScrollToBlock";
 import { useTemplateSearchParams, validateTemplateSearch } from "~/templateSearch/useTemplateSearchParams";
+import { StartDraftFromTemplate } from "~/verksted/components/StartFromSource";
 
 /** An unknown template answers 404, which is a missing page rather than an error. */
 function notFoundOn404(error: unknown): never {
@@ -45,9 +46,10 @@ export const Route = createFileRoute("/template/$malType/$templateId")({
       throw notFound();
     }
     const description = await context.queryClient
-      .ensureQueryData({
+      .query({
         queryKey: getTemplateDescription.queryKey(params.malType, params.templateId),
         queryFn: () => getTemplateDescription.queryFn(params.malType, params.templateId),
+        staleTime: "static",
       })
       .catch(notFoundOn404);
 
@@ -70,9 +72,10 @@ export const Route = createFileRoute("/template/$malType/$templateId")({
 
     const language = languageIsValid && deps.language ? deps.language : defaultLanguage;
 
-    const documentation = await context.queryClient.ensureQueryData({
+    const documentation = await context.queryClient.query({
       queryKey: getTemplateDocumentation.queryKey(params.malType, params.templateId, language),
       queryFn: () => getTemplateDocumentation.queryFn(params.malType, params.templateId, language),
+      staleTime: "static",
     });
 
     return { documentation, description };
@@ -142,7 +145,8 @@ function TemplateExplorer() {
           <Heading level="1" size="small">
             {templateId}
           </Heading>
-          <HStack flexBasis="0" flexGrow="1" justify="end">
+          <HStack flexBasis="0" flexGrow="1" gap="space-16" justify="end" wrap>
+            <StartDraftFromTemplate malType={malType} templateId={templateId} />
             <ExportTemplateButton documentation={documentation} language={language} templateId={templateId} />
           </HStack>
         </HStack>

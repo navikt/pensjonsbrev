@@ -232,8 +232,8 @@ val vedleggDineRettigheterOgPlikterUfore = createAttachment<LangBokmalNynorsk, D
         }
         paragraph {
             text(
-                bokmal { +"Du kan sende oss en skriftlig klage, bruk gjerne skjemaet som du finner på ${KLAGE_URL}. Kan du ikke skrive klagen selv, kan vi hjelpe deg. Du er velkommen til å ringe oss på telefon $NAV_KONTAKTSENTER_TELEFON. Bor du i utlandet kan du ringe oss på telefon +47 21 07 31 00." },
-                nynorsk { +"Du kan sende oss ei skriftleg klage, bruk gjerne skjemaet som du finn på ${KLAGE_URL}. Kan du ikkje skrive klaga sjølv, kan vi hjelpe deg. Du er velkomen til å ringje oss på telefon $NAV_KONTAKTSENTER_TELEFON. Bur du i utlandet kan du ringe oss på telefon +47 21 07 31 00." }
+                bokmal { +"Du kan sende oss en skriftlig klage, bruk gjerne skjemaet som du finner på ${KLAGE_URL}. Kan du ikke skrive klagen selv, kan vi hjelpe deg. Du er velkommen til å ringe oss på telefon $NAV_KONTAKTSENTER_TELEFON. Bor du i utlandet kan du ringe oss på telefon +47 21 07 37 00." },
+                nynorsk { +"Du kan sende oss ei skriftleg klage, bruk gjerne skjemaet som du finn på ${KLAGE_URL}. Kan du ikkje skrive klaga sjølv, kan vi hjelpe deg. Du er velkomen til å ringje oss på telefon $NAV_KONTAKTSENTER_TELEFON. Bur du i utlandet kan du ringe oss på telefon +47 21 07 37 00." }
             )
         }
         paragraph {

@@ -11,6 +11,8 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+apply(from = "gradle/local-template-models.gradle.kts")
+
 allprojects {
     repositories {
         mavenCentral()

@@ -6,7 +6,7 @@ import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
 import no.nav.pensjon.brev.api.model.maler.Pesysbrevkoder
 import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Felles
-import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_ANKE
+import no.nav.pensjon.brev.model.Brevkategori.KLAGE_OG_OMGJOERING
 import no.nav.pensjon.brev.template.Language
 import no.nav.pensjon.brev.template.RedigerbarTemplate
 import no.nav.pensjon.brev.template.createTemplate
@@ -22,7 +22,7 @@ object KlageBeslutningOmAaIkkeGjoereOmVedtaketUT : RedigerbarTemplate<EmptyRedig
     override val featureToggle = FeatureToggles.brevmalKlageBeslutningOmAaIkkeGjoereOmVedtaketUT.toggle
 
     override val kode = Pesysbrevkoder.Redigerbar.UT_KLAGE_BESLUTNING_AA_IKKE_GJOERE_OM_VEDTAKET
-    override val kategori = KLAGE_OG_ANKE
+    override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.VEDTAK
     override val sakstyper = setOf(Sakstype.UFOREP)
 

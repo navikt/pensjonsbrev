@@ -31,7 +31,8 @@ object Dto {
         val redigertBrevHash: Hash<VersjonertBrev>,
         val saksbehandlerValg: SaksbehandlervalgMap,
         val propertyUsage: Set<LetterMarkupWithDataUsage.Property>?,
-        val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>?
+        val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>?,
+        val kanFletteEndringer: Boolean,
     )
 
     data class BrevInfo(
@@ -73,6 +74,8 @@ object Dto {
         val brevdataHash: Hash<BrevdataResponse.Data>,
         val vedleggHash: Hash<VedleggSnapshot>,
     ) {
+        fun revisjon(): Dokumentrevisjon = Dokumentrevisjon("$redigertBrevHash$vedleggHash$brevdataHash")
+
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (javaClass != other?.javaClass) return false
@@ -97,6 +100,9 @@ object Dto {
             return result
         }
     }
+
+    @JvmInline
+    value class Dokumentrevisjon(val verdi: String)
 
     data class HentDocumentResult(
         val document: Document,

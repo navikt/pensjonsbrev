@@ -14,8 +14,8 @@ fun createVedtakEndringAFPEndretOpptjeningAutoDto(): VedtakEndringAFPEndretOpptj
         virkFom = LocalDate.of(2024, 7, 1),
         opptjeningType = OpptjeningType.KORRIGERING,
         belopEndring = BeloepEndring.ENDR_OKT,
-        afpPrivatBeregningVedVirk = AFPPrivatBeregning(totalPensjon = Kroner(5678)),
-        afpPrivatBeregningGjeldende = AFPPrivatBeregning(totalPensjon = Kroner(5678)),
+        afpPrivatBeregningVedVirk = AFPPrivatBeregning(totalPensjon = Kroner(5678), kompensasjonstillegg = Kroner(100)),
+        afpPrivatBeregningGjeldende = AFPPrivatBeregning(totalPensjon = Kroner(5678), kompensasjonstillegg = Kroner(100)),
         endretOpptjening =
             OpptjeningInfo(
                 sisteGyldigeOpptjeningsAar = 2022,
@@ -24,6 +24,9 @@ fun createVedtakEndringAFPEndretOpptjeningAutoDto(): VedtakEndringAFPEndretOpptj
             ),
         maanedligPensjonFoerSkattAFP =
             createMaanedligPensjonFoerSkattAFPDto(),
+        borINorge = true,
+        harEtterbetaling = true,
+        forsteEtterbetalingsDato = LocalDate.of(2024, 7, 1),
     )
 
 internal fun createMaanedligPensjonFoerSkattAFPDto(): MaanedligPensjonFoerSkattAFPDto = MaanedligPensjonFoerSkattAFPDto(
@@ -42,16 +45,32 @@ internal fun createMaanedligPensjonFoerSkattAFPDto(): MaanedligPensjonFoerSkattA
         ),
     afpPrivatBeregningListe =
         MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregningListe(
-            antallBeregningsperioder = 2,
+            antallBeregningsperioder = 4,
             afpPrivatBeregningListe =
                 listOf(
                     MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning(
                         datoFom = LocalDate.of(2023, 6, 1),
-                        datoTil = LocalDate.of(2024, 7, 1),
+                        datoTil = LocalDate.of(2023, 12, 31),
                         afpLivsvarigNetto = Kroner(100),
                         kronetilleggNetto = Kroner(200),
                         komptilleggNetto = Kroner(300),
                         totalPensjon = Kroner(600),
+                    ),
+                    MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning(
+                        datoFom = LocalDate.of(2024, 1, 1),
+                        datoTil = LocalDate.of(2024, 4, 30),
+                        afpLivsvarigNetto = Kroner(110),
+                        kronetilleggNetto = Kroner(200),
+                        komptilleggNetto = Kroner(300),
+                        totalPensjon = Kroner(610),
+                    ),
+                    MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning(
+                        datoFom = LocalDate.of(2024, 5, 1),
+                        datoTil = LocalDate.of(2024, 6, 30),
+                        afpLivsvarigNetto = Kroner(120),
+                        kronetilleggNetto = Kroner(210),
+                        komptilleggNetto = Kroner(300),
+                        totalPensjon = Kroner(630),
                     ),
                     MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning(
                         datoFom = LocalDate.of(2024, 7, 1),
@@ -63,6 +82,4 @@ internal fun createMaanedligPensjonFoerSkattAFPDto(): MaanedligPensjonFoerSkattA
                     ),
                 ),
         ),
-    opptjeningType = OpptjeningType.KORRIGERING,
-    belopEndring = BeloepEndring.ENDR_OKT,
 )

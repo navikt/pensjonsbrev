@@ -49,7 +49,7 @@ tasks {
             excludeTags = setOf("integration-test", "manual-test")
         }
     }
-    val test by testing.suites.existing(JvmTestSuite::class)
+    val test = testing.suites.named<JvmTestSuite>("test")
     named<Test>("integrationTest") {
         testClassesDirs = files(test.map { it.sources.output.classesDirs })
         classpath = files(test.map { it.sources.runtimeClasspath })
