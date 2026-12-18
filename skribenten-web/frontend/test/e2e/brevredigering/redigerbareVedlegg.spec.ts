@@ -113,7 +113,7 @@ test.describe("Redigerbare vedlegg", () => {
         return route.fulfill({ json: markertVedlegg });
       });
       await page.goto("/saksnummer/123456/brev/1");
-      await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
       await page.getByRole("button", { name: "Fortsett", exact: true }).click();
 
       await expect(page.getByRole("dialog")).toContainText("Du må velge om du vil beholde eller slette 1 avsnitt");
@@ -171,7 +171,7 @@ test.describe("Redigerbare vedlegg", () => {
         await page.route(vedleggUrl(VEDLEGG_ID), (route) => route.fulfill({ json: serverVedlegg }));
         await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
         await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
-        await page.getByRole("tab", { name: "Brevmal" }).click();
+        await page.getByRole("tab", { name: "Brev" }).click();
         serverVedlegg = missingInRendered ? vedlegg : markertVedlegg;
         await page.getByRole("button", { name: "Fortsett", exact: true }).click();
 
@@ -195,7 +195,7 @@ test.describe("Redigerbare vedlegg", () => {
       await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
       await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
       await expect(page.getByRole("button", { name: "Behold", exact: true })).toBeHidden();
-      await page.getByRole("tab", { name: "Brevmal" }).click();
+      await page.getByRole("tab", { name: "Brev" }).click();
       await page.getByTestId("tilbakestill-mal-button").click();
       await page.getByRole("button", { name: "Ja, tilbakestill malen" }).click();
       await expect(page.getByRole("dialog")).toBeHidden();
@@ -212,7 +212,7 @@ test.describe("Redigerbare vedlegg", () => {
       await expect(page.getByRole("dialog")).toContainText("Du må velge om du vil beholde eller slette 1 avsnitt");
       await page.getByRole("button", { name: "Bli her" }).click();
 
-      await page.getByRole("tab", { name: "Brevmal" }).click();
+      await page.getByRole("tab", { name: "Brev" }).click();
       await page.getByRole("button", { name: "Fortsett", exact: true }).click();
       await expect(page.getByRole("dialog")).toContainText("Du må velge om du vil beholde eller slette 1 avsnitt");
       await page.getByRole("button", { name: "Fortsett til brevbehandler" }).click();
@@ -274,7 +274,7 @@ test.describe("Redigerbare vedlegg", () => {
       await expect(page.locator(".missing-in-rendered-block")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Behold", exact: true })).toBeHidden();
       await expect(page.getByRole("button", { name: "Slett", exact: true })).toBeHidden();
-      await page.getByRole("tab", { name: "Brevmal" }).click();
+      await page.getByRole("tab", { name: "Brev" }).click();
       await expect(page.locator(".missing-in-rendered-block")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Behold", exact: true })).toBeHidden();
       await expect(page.getByRole("button", { name: "Slett", exact: true })).toBeHidden();
@@ -351,7 +351,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto("/saksnummer/123456/brev/1");
 
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
   });
 
@@ -361,7 +361,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto("/saksnummer/123456/brev/1");
 
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toBeHidden();
+    await expect(page.getByRole("tab", { name: "Brev" })).toBeHidden();
     await expect(page.getByRole("tab", { name: "Vedlegg" })).toBeHidden();
   });
 
@@ -408,7 +408,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto("/saksnummer/123456/brev/1?vedlegg=finnes-ikke");
 
     await expect(page).toHaveURL(/\/brev\/1$/);
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
   });
@@ -447,12 +447,12 @@ test.describe("Redigerbare vedlegg", () => {
     await page.getByRole("textbox", { name: "Underskrift" }).fill("Ny saksbehandler");
     await page.getByRole("tab", { name: "Vedlegg", exact: true }).click();
     await started.promise;
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
     expect(lagretTekst).toContain("Ny saksbehandler");
     response.resolve();
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await expect(page.getByRole("textbox", { name: "Underskrift" })).toHaveValue("Ny saksbehandler");
     expect(releases).toBe(0);
   });
@@ -465,7 +465,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.getByRole("textbox", { name: "Underskrift" }).fill("Ny saksbehandler");
     await page.getByRole("tab", { name: "Vedlegg", exact: true }).click();
     await expect(page.getByText("Klarte ikke lagre")).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
     await expect(page.getByRole("textbox", { name: "Underskrift" })).toHaveValue("Ny saksbehandler");
   });
@@ -950,7 +950,7 @@ test.describe("Redigerbare vedlegg", () => {
     });
     await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await expect(page).toHaveURL(/\/brev\/1$/);
     serverVedlegg = lagVedlegg(VEDLEGG_TITTEL, freshText, 900);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
@@ -959,7 +959,7 @@ test.describe("Redigerbare vedlegg", () => {
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
   });
 
-  test("viser oppdatert serverinnhold ved direkte bytte A -> B -> A, uten å gå via Brevmal", async ({ page }) => {
+  test("viser oppdatert serverinnhold ved direkte bytte A -> B -> A, uten å gå via Brev", async ({ page }) => {
     const freshText = "Oppdatert innhold fra serveren, ved direkte bytte.";
     let serverVedlegg = vedlegg;
     let hentinger = 0;
@@ -1010,7 +1010,7 @@ test.describe("Redigerbare vedlegg", () => {
 
     await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
 
@@ -1043,7 +1043,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
 
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await expect.poll(() => hentinger).toBe(2);
@@ -1080,7 +1080,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.locator(":focus").pressSequentially(" BBB");
     await expect.poll(() => sendteFlagg.length, { timeout: 15_000 }).toBe(2);
 
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
     await endreVedlegg(page, " CCC");
@@ -1106,7 +1106,7 @@ test.describe("Redigerbare vedlegg", () => {
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
 
     // Brukeren forlater og går tilbake til vedlegget, som utløser et nytt forsøk og lykkes.
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
 

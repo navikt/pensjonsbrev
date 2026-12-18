@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { type FieldValues, type UseFormReturn } from "react-hook-form";
+import { type FieldErrors, type FieldValues, type UseFormReturn } from "react-hook-form";
 
 import { type WarnModalKind } from "~/Brevredigering/LetterEditor/components/warnModal";
 
@@ -18,13 +18,15 @@ export function useGuardedFormSubmit<TFormData extends FieldValues>({
   beforeGetWarning,
   onConfirmedSubmit,
   onInvalidSubmit,
+  canSubmitWithErrors,
   onWarnModalClosed,
 }: {
   form: UseFormReturn<TFormData>;
-  getWarning: () => Warning | Promise<Warning>;
+  getWarning: (missingEnumErrors: boolean) => Warning | Promise<Warning>;
   beforeGetWarning?: (values: TFormData) => boolean | Promise<boolean>;
   onConfirmedSubmit: (values: TFormData) => void;
-  onInvalidSubmit?: () => void;
+  onInvalidSubmit?: (errors: FieldErrors<TFormData>) => void;
+  canSubmitWithErrors?: (errors: FieldErrors<TFormData>) => boolean;
   /** Called when the warn modal is dismissed without confirming (e.g. to restore focus to the first unedited fritekst). Receives the warning that was showing. */
   onWarnModalClosed?: (warn: Warning) => void;
 }) {
@@ -32,21 +34,28 @@ export function useGuardedFormSubmit<TFormData extends FieldValues>({
   const [warn, setWarn] = useState<Warning>(null);
   const pendingSubmitValuesRef = useRef<TFormData | null>(null);
 
+  const checkWarning = async (values: TFormData, missingEnumErrors = false) => {
+    const shouldCheckWarning = await beforeGetWarning?.(values);
+    if (shouldCheckWarning === false) return;
+    const warning = await getWarning(missingEnumErrors);
+    if (warning) {
+      pendingSubmitValuesRef.current = values;
+      setWarn(warning);
+      setWarnOpen(true);
+      return;
+    }
+    pendingSubmitValuesRef.current = null;
+    onConfirmedSubmit(values);
+  };
+
   const guardedSubmit = form.handleSubmit(
-    async (values) => {
-      const shouldCheckWarning = await beforeGetWarning?.(values);
-      if (shouldCheckWarning === false) return;
-      const warning = await getWarning();
-      if (warning) {
-        pendingSubmitValuesRef.current = values;
-        setWarn(warning);
-        setWarnOpen(true);
-        return;
+    (values) => checkWarning(values),
+    async (errors) => {
+      onInvalidSubmit?.(errors);
+      if (canSubmitWithErrors?.(errors)) {
+        await checkWarning(form.getValues(), true);
       }
-      pendingSubmitValuesRef.current = null;
-      onConfirmedSubmit(values);
     },
-    () => onInvalidSubmit?.(),
   );
 
   const warnModalProps = {

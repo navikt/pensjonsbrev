@@ -12,6 +12,7 @@ import { ApiError } from "~/components/ApiError";
 import { distribusjonstypeTilText } from "~/components/kvitterteBrev/KvitterteBrevUtils";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
+import { useModalSendLock } from "~/hooks/useModalSendLock";
 import { type BestillBrevResponse, type BrevResponse } from "~/types/brev";
 import { trackEvent } from "~/utils/innblikk";
 
@@ -52,8 +53,9 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
   //
   // ADVARSEL: setter noen en staleTime for brevspørringen (i getBrevAttestering,
   // queryClient.setQueryDefaults eller defaultOptions.queries på klienten i main.tsx), slutter
-  // refetchOnMount å utløses. Da kan isBrevFresh bli true på cachet data, og vi risikerer å sende
-  // en pdf som hører til en utdatert redigertBrevHash.
+  // refetchOnMount å utløses. Da kan isBrevFresh bli true på cachet data, og vi risikerer å vise
+  // en pdf som hører til en utdatert redigertBrevHash. Backend avviser sending hvis grunnlaget for
+  // den lagrede pdf-en ikke samsvarer med grunnlaget for forhåndsvisningen.
   const isBrevReady = props.brev !== undefined && props.isBrevFresh;
   const hentPdfQuery = useQuery({
     queryKey: hentPdfForAttestering.queryKey(Number(brevId), props.brev?.redigertBrevHash),
@@ -82,6 +84,7 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
       {vilSendeBrev && props.brev && (
         <SendBrevModal
           brevId={props.brev.info.id.toString()}
+          dokumentrevisjon={pdfStatus === "ready" ? hentPdfQuery.data?.dokumentrevisjon : undefined}
           onClose={() => setVilSendeBrev(false)}
           pdfStatus={pdfStatus}
           saksId={props.saksId}
@@ -187,9 +190,33 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
   );
 };
 
+type Sendefeil = { tittel: string; melding: string };
+
+// 409 means the letter or its PDF changed after it was previewed; 422 that it isn't ready to send, e.g. because
+// a newer template uses an unanswered tekstvalg. Both are shown in the modal instead of on the receipt page.
+const sendefeilIModal = (error: AxiosError): Sendefeil | undefined => {
+  const status = error.response?.status;
+  if (status !== 409 && status !== 422) return undefined;
+
+  const data = error.response?.data as Partial<Sendefeil> | undefined;
+  if (status === 409) {
+    return {
+      tittel: data?.tittel ?? "Brevet er endret",
+      melding: data?.melding ?? "Kontroller forhåndsvisningen og prøv igjen.",
+    };
+  }
+  return {
+    tittel: data?.tittel ?? "Brevet kan ikke sendes",
+    melding: [data?.melding, "Be saksbehandler om å åpne brevet for redigering igjen og rette det."]
+      .filter(Boolean)
+      .join(" "),
+  };
+};
+
 const SendBrevModal = (props: {
   saksId: string;
   brevId: string;
+  dokumentrevisjon?: string;
   pdfStatus: PdfStatus;
   åpen: boolean;
   onClose: () => void;
@@ -198,13 +225,23 @@ const SendBrevModal = (props: {
   const navigate = useNavigate({ from: Route.fullPath });
 
   const queryClient = useQueryClient();
+  const [sendError, setSendError] = useState<Sendefeil>();
+  const { sending, run, modalProps } = useModalSendLock();
 
   const cachedBrevData = queryClient.getQueryData<BrevResponse>(attesteringBrevKeys.id(Number(props.brevId)));
 
-  const sendBrevMutation = useMutation<BestillBrevResponse, AxiosError>({
-    mutationFn: () => {
-      return sendBrev(props.saksId, props.brevId);
-    },
+  const navigateToKvittering = () =>
+    navigate({
+      to: "/saksnummer/$saksId/attester/$brevId/kvittering",
+      params: { saksId: props.saksId, brevId: props.brevId },
+      search: {
+        vedtaksId: cachedBrevData!.info.vedtaksId?.toString() ?? undefined,
+        enhetsId: cachedBrevData!.info.avsenderEnhet.enhetNr.toString(),
+      },
+    });
+
+  const sendBrevMutation = useMutation<BestillBrevResponse, AxiosError, string>({
+    mutationFn: (dokumentrevisjon) => sendBrev(props.saksId, props.brevId, dokumentrevisjon),
     onSuccess: (response) => {
       trackEvent("brev sendt", {
         brevId: Number(props.brevId),
@@ -212,32 +249,42 @@ const SendBrevModal = (props: {
         spraak: cachedBrevData?.info.spraak,
         type: "attestering",
       });
+
       setBrevResult(props.brevId, {
         status: "success",
         brevInfo: cachedBrevData!.info,
         response,
       });
       props.onClose();
+      navigateToKvittering();
     },
-    onError: (error) => {
+    onError: async (error) => {
+      const feil = sendefeilIModal(error);
+      if (feil) {
+        setSendError(feil);
+        if (error.response?.status === 409) {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: attesteringBrevKeys.id(Number(props.brevId)), exact: true }),
+            queryClient.invalidateQueries({ queryKey: hentPdfForAttestering.queryKey(Number(props.brevId)) }),
+          ]);
+        }
+        return;
+      }
       setBrevResult(props.brevId, {
         status: "error",
         brevInfo: cachedBrevData!.info,
         error,
       });
       props.onClose();
-    },
-    onSettled: () => {
-      navigate({
-        to: "/saksnummer/$saksId/attester/$brevId/kvittering",
-        params: { saksId: props.saksId, brevId: props.brevId },
-        search: {
-          vedtaksId: cachedBrevData!.info.vedtaksId?.toString() ?? undefined,
-          enhetsId: cachedBrevData!.info.avsenderEnhet.enhetNr.toString(),
-        },
-      });
+      navigateToKvittering();
     },
   });
+  const onSend = () =>
+    run(async () => {
+      if (!cachedBrevData || props.pdfStatus !== "ready" || !props.dokumentrevisjon) return;
+      setSendError(undefined);
+      await sendBrevMutation.mutateAsync(props.dokumentrevisjon).catch(() => undefined);
+    });
   if (!cachedBrevData) {
     return (
       <Modal
@@ -261,7 +308,12 @@ const SendBrevModal = (props: {
   }
   return (
     <Modal
-      header={{ heading: "Vil du sende brevet?", size: "small" }}
+      header={{
+        heading: "Vil du sende brevet?",
+        size: "small",
+        closeButton: !sending,
+      }}
+      {...modalProps}
       onClose={props.onClose}
       open={props.åpen}
       portal
@@ -270,16 +322,24 @@ const SendBrevModal = (props: {
     >
       <Modal.Body>
         <BodyShort>Du kan ikke angre denne handlingen.</BodyShort>
+        {sendError && (
+          <Alert size="small" variant="error">
+            <Heading level="2" size="xsmall" spacing>
+              {sendError.tittel}
+            </Heading>
+            {sendError.melding}
+          </Alert>
+        )}
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button onClick={props.onClose} size="small" type="button" variant="tertiary">
+          <Button disabled={sending} onClick={props.onClose} size="small" type="button" variant="tertiary">
             Avbryt
           </Button>
           <Button
             disabled={props.pdfStatus !== "ready"}
-            loading={sendBrevMutation.isPending || props.pdfStatus === "fetching"}
-            onClick={() => sendBrevMutation.mutate()}
+            loading={sending || props.pdfStatus === "fetching"}
+            onClick={onSend}
             size="small"
             type="button"
           >
