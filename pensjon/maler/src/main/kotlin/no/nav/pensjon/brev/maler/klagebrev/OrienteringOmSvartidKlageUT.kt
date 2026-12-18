@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.maler.klagebrev
 
+import no.nav.pensjon.brev.api.model.Sakstype
 import no.nav.pensjon.brev.api.model.Sakstype.UFOREP
 import no.nav.pensjon.brev.api.model.TemplateDescription.Brevkontekst.ALLE
 import no.nav.pensjon.brev.api.model.maler.EmptyRedigerbarBrevdata
@@ -29,7 +30,7 @@ object OrienteringOmSvartidKlageUT : RedigerbarTemplate<EmptyRedigerbarBrevdata>
     override val kode = Pesysbrevkoder.Redigerbar.UT_KLAGE_ORIENTERING_OM_SVARTID
     override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = ALLE
-    override val sakstyper = setOf(UFOREP)
+    override val sakstyper = setOf(UFOREP, Sakstype.ALDER)
 
     override val template = createTemplate(
         languages = languages(Language.Bokmal),
