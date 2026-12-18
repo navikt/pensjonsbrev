@@ -555,6 +555,42 @@ test("sends the template name as lenketekst when selecting a brevmal", async ({ 
     .toEqual([{ lenketekst: templateName, komponent: "brevvelger" }]);
 });
 
+test("tracks navigation buttons without route parameters or search values", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto(`${origin}/saksnummer/123456/brev/1?enhetsId=1234&vedtaksId=98765`);
+  await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
+  await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler/);
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([
+      {
+        lenketekst: "Gå til brevbehandler",
+        komponent: "brev låst",
+        destinasjon: "/saksnummer/:saksId/brevbehandler",
+      },
+    ]);
+});
+
+test("navigation buttons do not wait for tracking", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto(`${origin}/saksnummer/123456/brev/1`);
+  await page.evaluate(() => {
+    globalThis.sanitizeSkribentenInnblikkPayload = () => new Promise(() => {});
+  });
+  await page.getByRole("button", { name: "Gå til brevvelger" }).click();
+  await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+});
+
 test("buffers attribute clicks while the tracking script loads without tracking them twice", async ({
   context,
   page,

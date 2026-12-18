@@ -26,6 +26,7 @@ import { BrevOgVedleggEditor } from "~/components/brevOgVedlegg/BrevOgVedleggEdi
 import { BrevOgVedleggEditorSidepanel } from "~/components/brevOgVedlegg/BrevOgVedleggEditorSidepanel";
 import { useActiveDocumentCoordinator } from "~/components/brevOgVedlegg/useActiveDocumentCoordinator";
 import { CenteredLoader } from "~/components/CenteredLoader";
+import { LinkButton } from "~/components/LinkButton";
 import ManagedLetterEditor from "~/components/ManagedLetterEditor/ManagedLetterEditor";
 import {
   ManagedLetterEditorContextProvider,
@@ -171,42 +172,28 @@ function RedigerBrevPage() {
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="Finner ikke brevet i databasen" />
             <HStack gap="space-8">
-              <Button
-                {...getClickTrackingAttributes({
-                  lenketekst: "Gå til brevvelger",
-                  komponent: "brev låst",
-                  destinasjon: "/saksnummer/:saksId/brevvelger",
-                })}
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevvelger",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId },
-                  })
-                }
+              <LinkButton
+                label="Gå til brevvelger"
+                navigation={{
+                  to: "/saksnummer/$saksId/brevvelger",
+                  params: { saksId },
+                  search: { enhetsId, vedtaksId },
+                }}
                 size="small"
+                trackingComponent="brev låst"
                 variant="secondary"
-              >
-                Gå til brevvelger
-              </Button>
-              <Button
-                {...getClickTrackingAttributes({
-                  lenketekst: "Gå til brevbehandler",
-                  komponent: "brev låst",
-                  destinasjon: "/saksnummer/:saksId/brevbehandler",
-                })}
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevbehandler",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId },
-                  })
-                }
+              />
+              <LinkButton
+                label="Gå til brevbehandler"
+                navigation={{
+                  to: "/saksnummer/$saksId/brevbehandler",
+                  params: { saksId },
+                  search: { enhetsId, vedtaksId },
+                }}
                 size="small"
+                trackingComponent="brev låst"
                 variant="secondary"
-              >
-                Gå til brevbehandler
-              </Button>
+              />
             </HStack>
           </VStack>
         );
@@ -216,42 +203,28 @@ function RedigerBrevPage() {
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
             <HStack gap="space-8">
-              <Button
-                {...getClickTrackingAttributes({
-                  lenketekst: "Gå til brevvelger",
-                  komponent: "brev låst",
-                  destinasjon: "/saksnummer/:saksId/brevvelger/kladd/:kladdId",
-                })}
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
-                    params: { saksId, kladdId: brevId },
-                    search: { enhetsId, vedtaksId },
-                  })
-                }
+              <LinkButton
+                label="Gå til brevvelger"
+                navigation={{
+                  to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                  params: { saksId, kladdId: brevId },
+                  search: { enhetsId, vedtaksId },
+                }}
                 size="small"
+                trackingComponent="brev låst"
                 variant="secondary"
-              >
-                Gå til brevvelger
-              </Button>
-              <Button
-                {...getClickTrackingAttributes({
-                  lenketekst: "Gå til brevbehandler",
-                  komponent: "brev låst",
-                  destinasjon: "/saksnummer/:saksId/brevbehandler/brev/:brevId",
-                })}
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
-                    params: { saksId, brevId },
-                    search: { enhetsId, vedtaksId },
-                  })
-                }
+              />
+              <LinkButton
+                label="Gå til brevbehandler"
+                navigation={{
+                  to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+                  params: { saksId, brevId },
+                  search: { enhetsId, vedtaksId },
+                }}
                 size="small"
+                trackingComponent="brev låst"
                 variant="secondary"
-              >
-                Gå til brevbehandler
-              </Button>
+              />
             </HStack>
           </VStack>
         );
