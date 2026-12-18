@@ -13,8 +13,6 @@ class SendBrevPolicy(private val ferdigRedigertPolicy: FerdigRedigertPolicy) {
         document: Dto.Document,
         forventetDokumentrevisjon: Dto.Dokumentrevisjon? = null,
     ): Outcome<Unit, BrevredigeringError> {
-        ferdigRedigertPolicy.kontrollerRedigertInnhold(brev).onError { return failure(it) }
-
         if (!brev.laastForRedigering) {
             return failure(KanIkkeSende.IkkeLaastForRedigering(brev.id.value))
         }
@@ -25,6 +23,10 @@ class SendBrevPolicy(private val ferdigRedigertPolicy: FerdigRedigertPolicy) {
 
         if (forventetDokumentrevisjon != null && forventetDokumentrevisjon != document.revisjon()) {
             return failure(KanIkkeSende.DokumentrevisjonEndret(brev.id.value))
+        }
+
+        if (brev.journalpostId == null) {
+            ferdigRedigertPolicy.erFerdigRedigert(brev).onError { return failure(it) }
         }
 
         if (brev.isVedtaksbrev && brev.attestertAvNavIdent == null) {

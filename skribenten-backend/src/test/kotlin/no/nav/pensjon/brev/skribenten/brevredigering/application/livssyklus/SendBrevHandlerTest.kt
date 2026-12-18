@@ -1,6 +1,9 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringStub
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VedleggSnapshot
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
@@ -9,12 +12,14 @@ import no.nav.brev.BrevLandmodell.Landkode
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreValgteVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
+import no.nav.pensjon.brev.skribenten.db.Hash
+import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenAdresseManglerException
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenServiceException
 import no.nav.pensjon.brev.skribenten.isFailure
@@ -190,7 +195,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val service = object : SamhandlerService by samhandlerService {
             override suspend fun hentSamhandler(idTSSEkstern: TssId) = oppslag(idTSSEkstern)
         }
-        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service, ferdigRedigertPolicy)
+        val handler = SendBrevHandler(brevtilgang, brevService, brevmalService, sendtBrevMetrikker, service)
         assertThat(withPrincipal(saksbehandler1Principal) {
             handler(SendBrevHandler.Request(brev.info.id, sak1.saksId))
         }).isSuccess()
@@ -233,6 +238,24 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         stageTekstvalgKake(brukt = true)
 
         assertThat(sendBrev(brev)).isSuccess()
+    }
+
+    @Test
+    suspend fun `sender policy kontrollerer ikke ferdig redigert innhold for arkivert brev`() {
+        val redigertBrevHash = Hash.fromBytes<VersjonertBrev>(byteArrayOf(1))
+        val brevdataHash = Hash.fromBytes<BrevdataResponse.Data>(byteArrayOf(2))
+        val vedleggHash = Hash.fromBytes<VedleggSnapshot>(byteArrayOf(3))
+        val document = Dto.Document(LocalDate.now(), byteArrayOf(), redigertBrevHash, brevdataHash, vedleggHash)
+        val archivedLetter = object : BrevredigeringStub() {
+            override val journalpostId = JournalpostId(123)
+            override val laastForRedigering = true
+            override val redigertBrevHash = redigertBrevHash
+            override val vedleggHash = vedleggHash
+            override val isVedtaksbrev = false
+            override val redigertBrev: VersjonertBrev get() = error("Archived letter readiness must not be checked")
+        }
+
+        assertThat(sendBrevPolicy.kanSende(archivedLetter, document)).isSuccess()
     }
 
     @Test
