@@ -104,8 +104,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"Vi ser at du har alvorleg sjukdom, og saka di vil bli prioritert så snart den kan behandlast." },
                         )
                     }
-                }
-                showIf(kurantsakUnder18) {
+                }.orShowIf(kurantsakUnder18) {
                     paragraph(uniqueness = "kurantsakUnder18") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
@@ -124,8 +123,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"Vi ser at du har alvorleg sjukdom, og saka di vil bli prioritert så snart den kan behandlast." },
                         )
                     }
-                }
-                showIf(avklartInntektsevne) {
+                }.orShowIf(avklartInntektsevne) {
                     paragraph(uniqueness = "avklartInntektsevne") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
@@ -150,8 +148,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"Inntektsevnen din må vere ferdig avklart før vi kan behandle søknaden din om uføretrygd. I dei fleste tilfelle der inntektsevne ikkje er ferdig avklart, vil søknaden om uføretrygd avslås." },
                         )
                     }
-                }
-                showIf(sykepenger) {
+                }.orShowIf(sykepenger) {
                     paragraph(uniqueness = "sykepenger") {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
@@ -176,32 +173,34 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"Vi ber deg kontakte arbeidsgjevaren din for å avklare om du skal ta ut ferie. Feriedagar gjer at sjukepengeperioden din forskyves, slik at du har rett til sjukepengar lenger. Vi ber om tilbakemelding på om du tek ut ferie eller ikkje. Du kan gi oss beskjed ved å skrive til oss på $NAV_URL" },
                         )
                     }
-                }
-                showIf(barnetillegg) {
+                }.orShowIf(barnetillegg) {
                     paragraph {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om barnetillegg." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om barnetillegg." },
                         )
                     }
-                }
-                showIf(yrkesskade) {
+                }.orShowIf(yrkesskade) {
                     paragraph {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om å få beregnet uføretrygden din etter reglene for yrkesskade eller yrkessykdom." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om å få berekna uføretrygda di etter reglane for yrkesskade eller yrkessjukdom." },
                         )
                     }
-                }
-                showIf(ungUfor) {
+                }.orShowIf(ungUfor) {
                     paragraph {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om ung ufør." },
                             nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om ung ufør." },
                         )
                     }
-                }
-                showIf(omgjoring) {
+                }.orShowIf(omgjoring) {
+                    paragraph {
+                        text(
+                            bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om omgjøring." },
+                            nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om omgjering." },
+                        )
+                    }
                     paragraph {
                         text(
                             bokmal { +"Du ber om omgjøring av " + fritekst("eks. uføretidspunktet/ung ufør") + "." },
@@ -215,8 +214,7 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +fritekst("Dato") + " motte vi klagen din på vedtaket vårt datert " + fritekst("dato") + ". Fordi vi fekk klagen din meir enn 12 månader etter at vi fatta vedtaket, vert klagen behandla som eit krav om omgjering. Du ber om omgjering av " + fritekst("eks. uføretidspunktet/ung ufør") + "." },
                         )
                     }
-                }
-                showIf(saksomkostninger) {
+                }.orShowIf(saksomkostninger) {
                     paragraph {
                         text(
                             bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om saksomkostninger." },
@@ -229,7 +227,15 @@ object OrienteringOmSaksbehandlingstidRedigerbar : RedigerbarTemplate<Orienterin
                             nynorsk { +"For å kunne vurdere kravet ditt om saksomkostningar, må vi ha konkret timeliste med informasjon om talet på timar, timetakst og kva arbeidet bestod i. Vi ber om at du sender oss dette innan to veker frå du mottok dette brevet. Dersom vi ikkje får timeliste, kan vi avslå kravet." },
                         )
                     }
+                }.orShow {
+                    paragraph(uniqueness = "default") {
+                        text(
+                            bokmal { +"Vi har " + fritekst("dato") + " mottatt søknaden din om uføretrygd." },
+                            nynorsk { +"Vi har " + fritekst("dato") + " fått søknaden din om uføretrygd." },
+                        )
+                    }
                 }
+
                 showIf(kurantsakFortsattSP or kurantsakUnder18) {
                     paragraph {
                         text(

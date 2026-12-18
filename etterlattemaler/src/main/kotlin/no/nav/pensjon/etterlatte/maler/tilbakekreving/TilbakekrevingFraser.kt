@@ -1,6 +1,7 @@
 package no.nav.pensjon.etterlatte.maler.tilbakekreving
 
 import no.nav.pensjon.brev.model.format
+import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Table.ColumnAlignment
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmalNynorskEnglish
@@ -417,14 +418,15 @@ object TilbakekrevingVedleggFraser {
 			paragraph {
 				table(
 					header = {
-						column(columnSpan = 2) {
+						// I PDF-en angir columnSpan relativ bredde: tre deler til teksten og én til beløpet.
+						column(columnSpan = 3) {
 							text(
 								bokmal { +"Beløp som skal kreves tilbake i hele feilutbetalingsperioden" },
 								nynorsk { +"Beløp som skal krevjast tilbake i heile feilutbetalingsperioden" },
 								english { +"Reimbursement amount for entire error period" },
 							)
 						}
-						column(columnSpan = 0) {}
+						column(alignment = ColumnAlignment.RIGHT) {}
 					}
 				) {
 					row {
