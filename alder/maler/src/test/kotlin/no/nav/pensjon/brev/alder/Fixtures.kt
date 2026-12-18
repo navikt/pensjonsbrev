@@ -22,9 +22,9 @@ import no.nav.pensjon.brev.alder.maler.avslag.gradsendring.*
 import no.nav.pensjon.brev.alder.maler.avslag.uttak.*
 import no.nav.pensjon.brev.alder.maler.createForespoerselOmDokumentasjonAvBotidINorgeAlderDto
 import no.nav.pensjon.brev.alder.maler.endring.*
-import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.IngenTilbakekrevingAvFeilutbetaltBeloep
-import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilutbetaltBeloepTilbakekrevesIkke
-import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.createVedtakFeilutbetaltBeloepTilbakekrevesIkkeDto
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilUtbetalingIngenTilbakekrevingRettsgebyr
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilUtbetalingIngenTilbakekrevingAktsom
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.createVedtakFeilUtbetalingIngenTilbakekrevingAktsomDto
 import no.nav.pensjon.brev.alder.maler.info.BekreftelseAvUtsendtKravTilUtlandet
 import no.nav.pensjon.brev.alder.maler.info.afpprivatuforetrygdbrev.createAfpPrivatSokerUforeTrygdDto
 import no.nav.pensjon.brev.alder.maler.info.afpprivatuforetrygdbrev.createAfpPrivatSokerUforeTrygdVedleggDto
@@ -76,8 +76,8 @@ object Fixtures : LetterDataFactory {
             AdhocAlderspensjonFraFolketrygden::class -> EmptyAutobrevdata as T
             AdhocAlderspensjonGjtOpprydding::class -> createAlderspensjonGjtOppryddingAutoDto() as T
             AdhocAlderspensjonGjtVarselBrev::class -> EmptyAutobrevdata as T
-            AdhocGjenlevendepensjonOpphoer::class -> EmptyAutobrevdata as T
             AdhocGjenlevendEtter1970::class -> EmptyAutobrevdata as T
+            AdhocGjenlevendepensjonOpphoer::class -> EmptyAutobrevdata as T
             AdhocSkjermingstilleggFeilBeroertBruker::class -> EmptyAutobrevdata as T
             AdhocSkjermingstilleggFeilMottaker::class -> EmptyAutobrevdata as T
             AdhocTidligereUfoereGradertAP::class -> createAdhocTidligereUfoereGradertAPAutoDto() as T
@@ -115,7 +115,6 @@ object Fixtures : LetterDataFactory {
             InfoAldersovergangEps60AarAuto::class -> InfoAldersovergangEps60AarAutoDto(ytelse = Ytelse.ALDER) as T
             InfoAldersovergangEps62AarAuto::class -> InfoAldersovergangEps62AarAutoDto(ytelse = YtelseType.ALDER) as T
             InfoFyller67AarSaerskiltSats::class -> EmptyAutobrevdata as T
-            IngenTilbakekrevingAvFeilutbetaltBeloep::class -> EmptyRedigerbarBrevdata(saksbehandlerValg = lagSaksbehandlervalg("brukerHarHattVarsel" to true, "mottattVia" to "telefon")) as T
             InnhentingInformasjonFraBruker::class -> createInnhentingInformasjonFraBrukerDto() as T
             InnvilgelseAvAfp::class -> createInnvilgelseAvAfpDto() as T
             InnvilgelseAvAfpAuto::class -> createInnvilgelseAvAfpAutoDto() as T
@@ -147,8 +146,8 @@ object Fixtures : LetterDataFactory {
             VedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysninger::class -> createVedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysningerDto() as T
             VedtakAfpPrivatEndring::class -> createVedtakAfpPrivatEndringDto() as T
             VedtakAldersovergang67AarGarantitilleggAuto::class -> createVedtakAldersovergang67AarGarantitilleggAutoDto() as T
-            VedtakEndringAFPEndretOpptjeningAuto::class -> createVedtakEndringAFPEndretOpptjeningAutoDto() as T
             VedtakEndringAFPEndretOpptjening::class -> createVedtakEndringAFPEndretOpptjeningDto() as T
+            VedtakEndringAFPEndretOpptjeningAuto::class -> createVedtakEndringAFPEndretOpptjeningAutoDto() as T
             VedtakEndringAfpOffentligSektor::class -> createVedtakEndringAfpOffentligSektorDto() as T
             VedtakEndringAvAlderspensjonFordiOpptjeningErEndret::class -> createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto() as T
             VedtakEndringAvAlderspensjonGjenlevenderettigheter::class -> createVedtakEndringAvAlderspensjonGjenlevenderettigheterDto() as T
@@ -157,16 +156,17 @@ object Fixtures : LetterDataFactory {
             VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto() as T
             VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto() as T
             VedtakEndringVedFlyttingMellomLand::class -> createVedtakEndringVedFlyttingMellomLandDto() as T
-            VedtakFeilutbetaltBeloepTilbakekrevesIkke::class -> createVedtakFeilutbetaltBeloepTilbakekrevesIkkeDto() as T
+            VedtakFeilUtbetalingIngenTilbakekrevingAktsom::class -> createVedtakFeilUtbetalingIngenTilbakekrevingAktsomDto() as T
+            VedtakFeilUtbetalingIngenTilbakekrevingRettsgebyr::class -> EmptyRedigerbarBrevdata(saksbehandlerValg = lagSaksbehandlervalg("brukerHarHattVarsel" to true, "mottattVia" to "telefon")) as T
             VedtakGjpForlengetArskull6061::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6061Utland::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6270::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6270Utland::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpOpphorArskull6070::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpOpphorArskull6070Utland::class -> createGjenlevenderett2027Dto() as T
+            VedtakOmOmgjoering::class -> createVedtakOmOmgjoeringDto() as T
             VedtakOmregningAFPTilEnsligPensjonistAuto::class -> createVedtakOmregningAFPTilEnsligPensjonistAutoDto() as T
             VedtakOmregningGjenlevendepensjonTilAlderspensjonAuto::class -> createVedtakOmregningGjenlevendepensjonTilAlderspensjonAutoDto() as T
-            VedtakOmOmgjoering::class -> createVedtakOmOmgjoeringDto() as T
             VedtakStansAlderspensjonFlyttingMellomLand::class -> createVedtakStansAlderspensjonFlyttingMellomLandDto() as T
             else -> throw IllegalArgumentException("Don't know how to construct: ${templateType.qualifiedName}")
         }
