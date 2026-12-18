@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { draft } from "~test/fixtures/workshop";
 
 import { diffDrafts, wordDiff } from "./diff";
+import * as draftOps from "./draftOps";
 import { type Block } from "./types";
 
 const paragraph = (id: string, nb: string): Block => ({
@@ -80,6 +81,29 @@ describe("diffDrafts", () => {
     after.attachments[0].draft.baseline = { kind: "APPROVED", draft: draft() };
     expect(diffDrafts(before, after).items).toEqual([]);
   });
+
+  it("skips word comparison in nested attachments when disabled", () => {
+    const nested = { id: "nested", revision: 1, draft: draft({ outline: [paragraph("p", "Before")] }) };
+    const before = draft({ attachments: [{ id: "a", revision: 1, draft: draft({ attachments: [nested] }) }] });
+    const after = structuredClone(before);
+    const textSpy = vi.spyOn(draftOps, "inlinesToText");
+
+    expect(diffDrafts(before, after, { words: false }).items).toEqual([]);
+    expect(textSpy).not.toHaveBeenCalled();
+
+    after.attachments[0].draft.attachments[0].draft.outline = [paragraph("p", "After")];
+    expect(diffDrafts(before, after, { words: false }).items).toEqual([
+      expect.objectContaining({ area: "Vedlegg", change: "changed" }),
+    ]);
+    expect(textSpy).toHaveBeenCalledTimes(1);
+    expect(textSpy.mock.calls[0][1]).toBe("NB");
+
+    textSpy.mockClear();
+    expect(diffDrafts(before, after).items).toEqual([expect.objectContaining({ area: "Vedlegg", change: "changed" })]);
+    expect(textSpy.mock.calls.some(([, language]) => language === "NN")).toBe(true);
+    textSpy.mockRestore();
+  });
+
   it("reports field, choice, metadata and attachment changes", () => {
     const before = draft();
     const after = draft({

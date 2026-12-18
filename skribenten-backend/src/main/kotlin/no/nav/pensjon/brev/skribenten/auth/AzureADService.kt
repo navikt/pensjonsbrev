@@ -16,8 +16,10 @@ import no.nav.pensjon.brev.skribenten.services.HttpClientFactory.lagHttpClient
 import no.nav.pensjon.brev.skribenten.services.installRetry
 import no.nav.pensjon.brev.skribenten.services.metricsRoute
 import org.slf4j.LoggerFactory
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.DEDUCTION)
 @JsonSubTypes(JsonSubTypes.Type(TokenResponse.OnBehalfOfToken::class), JsonSubTypes.Type(TokenResponse.ErrorResponse::class))
@@ -27,6 +29,14 @@ sealed class TokenResponse {
         @JsonProperty("refresh_token") val refreshToken: String,
         @JsonProperty("token_type") val tokenType: String,
         @JsonProperty("scope") val scope: String,
+        @JsonProperty("expires_in") val expiresIn: Long,
+    ) : TokenResponse()
+
+    // Feltene er et delsett av OnBehalfOfToken, så DEDUCTION kan ikke skille dem
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NONE)
+    data class ClientCredentialsToken(
+        @JsonProperty("access_token") val accessToken: String,
+        @JsonProperty("token_type") val tokenType: String,
         @JsonProperty("expires_in") val expiresIn: Long,
     ) : TokenResponse()
 
@@ -45,13 +55,20 @@ interface AuthService {
     suspend fun getOnBehalfOfToken(principal: UserPrincipal, scope: String): TokenResponse.OnBehalfOfToken
 }
 
+interface AppTokenService {
+    suspend fun getClientCredentialsToken(scope: String): TokenResponse.ClientCredentialsToken
+}
+
 interface AzureADSettings {
     val azureAD: AzureADConfig
 }
 
-class AzureADService(config: AzureADSettings, private val cache: Cache, engine: HttpClientEngine) : AuthService, Closeable {
+class AzureADService(config: AzureADSettings, private val cache: Cache, engine: HttpClientEngine) : AuthService, AppTokenService, Closeable {
     private val jwtConfig = config.azureAD
     private val logger = LoggerFactory.getLogger(javaClass)
+    private val appTokenCache = ConcurrentHashMap<String, CachedAppToken>()
+
+    private class CachedAppToken(val token: TokenResponse.ClientCredentialsToken, val validUntil: TimeSource.Monotonic.ValueTimeMark)
 
     private val client = lagHttpClient(engine) {
         install(ContentNegotiation) {
@@ -83,6 +100,37 @@ class AzureADService(config: AzureADSettings, private val cache: Cache, engine: 
             }
             response.body<TokenResponse.OnBehalfOfToken>()
         }
+
+    // Systemtoken er likt for alle brukere, så det caches kun i minnet og ikke i delt cache
+    override suspend fun getClientCredentialsToken(scope: String) =
+        cachedAppToken(scope) ?: fetchClientCredentialsToken(scope).also { token ->
+            val ttl = token.expiresIn.seconds.minus(5.minutes)
+            if (ttl.isPositive()) {
+                appTokenCache[scope] = CachedAppToken(token, TimeSource.Monotonic.markNow() + ttl)
+            }
+        }
+
+    private fun cachedAppToken(scope: String): TokenResponse.ClientCredentialsToken? =
+        appTokenCache[scope]?.takeIf { it.validUntil.hasNotPassedNow() }?.token
+
+    private suspend fun fetchClientCredentialsToken(scope: String): TokenResponse.ClientCredentialsToken {
+        val response = client.submitForm(
+            url = jwtConfig.tokenEndpoint,
+            formParameters = Parameters.build {
+                append("grant_type", "client_credentials")
+                append("client_id", jwtConfig.clientId)
+                append("client_secret", jwtConfig.clientSecret)
+                append("scope", scope)
+            }
+        ) {
+            metricsRoute("oauth2/v2.0/clientCredentialsToken")
+            headers { append(HttpHeaders.ContentType, ContentType.Application.FormUrlEncoded) }
+        }
+        if (!response.status.isSuccess()) {
+            throw AzureAdClientCredentialsAuthorizationException(response.body<TokenResponse.ErrorResponse>())
+        }
+        return response.body<TokenResponse.ClientCredentialsToken>()
+    }
 
     override fun close() { client.close() }
 }

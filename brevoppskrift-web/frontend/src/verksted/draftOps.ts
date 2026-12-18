@@ -1,3 +1,5 @@
+import { isEqual } from "lodash";
+
 import { newId } from "./ids";
 import {
   type Block,
@@ -664,8 +666,52 @@ export function indexFields(
   return map;
 }
 
+/** Form som må være lik mellom en objektbinding og vedleggets datafelt: navn, type, nullbarhet og enumverdier. */
+function fieldShape(fields: readonly Field[]): unknown {
+  return fields
+    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .map((field) => ({
+      name: field.name,
+      kind: field.kind,
+      nullable: field.nullable,
+      enumValues: field.enumValues,
+      typeReference: field.typeReference ?? null,
+      children: fieldShape(field.children),
+    }));
+}
+
+/**
+ * Om `fieldId` kan gi data til et vedlegg med datafeltene `attachment.fields`. Speiler serverens
+ * INVALID_ATTACHMENT_BINDING, slik at både vedleggsvalg og validering bruker samme regel.
+ */
+export function isCompatibleAttachmentBinding(
+  fields: readonly Field[],
+  fieldId: string | null | undefined,
+  attachment: Pick<Draft, "fields">,
+): boolean {
+  if (!fieldId) return true;
+  const binding = allFields(fields).find((field) => field.id === fieldId);
+  return binding?.kind === "OBJECT" && isEqual(fieldShape(binding.children), fieldShape(attachment.fields));
+}
+
 export function fieldsInScope(index: Map<string, FieldInfo>, repeatListIds: readonly string[]): FieldInfo[] {
   return [...index.values()].filter((info) => info.listAncestorIds.every((id) => repeatListIds.includes(id)));
+}
+
+/**
+ * Listene som er i scope inne i en gjentakelse over `listFieldId`. En ny gjentakelse over en ytre
+ * liste starter et nytt element, så bindinger til listene under den gjelder ikke lenger
+ * (rows → children → rows gir [rows], ikke [rows, children, rows]). Felles for feltvelger og validering.
+ */
+export function enterRepeatScope(
+  index: Map<string, FieldInfo>,
+  repeatListIds: readonly string[],
+  listFieldId: string | null | undefined,
+): string[] {
+  const info = listFieldId ? index.get(listFieldId) : undefined;
+  if (info?.field.kind !== "LIST") return [...repeatListIds];
+  const descendants = new Set(allFields(info.field.children).map((field) => field.id));
+  return [...repeatListIds.filter((id) => id !== info.field.id && !descendants.has(id)), info.field.id];
 }
 
 export function isScalar(kind: FieldKind): boolean {

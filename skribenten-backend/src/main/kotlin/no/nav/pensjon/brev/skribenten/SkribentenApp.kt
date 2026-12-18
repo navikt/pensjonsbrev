@@ -130,6 +130,10 @@ fun Application.skribentenApp() {
                 }
             call.respond(status = cause.status, message = responseMessage)
         }
+        exception<AzureAdClientCredentialsAuthorizationException> { call, cause ->
+            logger.error(cause.message, cause)
+            call.respond(status = HttpStatusCode.InternalServerError, message = "Teknisk feil ved henting av systemtoken")
+        }
         exception<Exception> { call, cause ->
             cleanSensitiveDataAndLog(cause)
             call.respond(HttpStatusCode.InternalServerError, cause.message ?: "Ukjent intern feil")

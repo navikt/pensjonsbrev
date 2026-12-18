@@ -1,10 +1,12 @@
 import {
   allFields,
   collectTranslations,
+  enterRepeatScope,
   type FieldInfo,
   flattenBlocks,
   indexFields,
   inlineSequences,
+  isCompatibleAttachmentBinding,
   predicateRefs,
   walkInlines,
 } from "./draftOps";
@@ -141,8 +143,7 @@ export function validateDraft(draft: Draft): ValidationIssue[] {
         checkFieldRef(block.fieldId, block.id, repeatLists, "Gjentakelse");
         const info = index.get(block.fieldId);
         if (info?.field.kind === "LIST") {
-          const descendants = new Set(allFields(info.field.children).map((field) => field.id));
-          walk(block.body, [...repeatLists.filter((id) => !descendants.has(id)), block.fieldId]);
+          walk(block.body, enterRepeatScope(index, repeatLists, block.fieldId));
         } else {
           add({ severity: "error", message: "Gjentakelsen må peke på et listefelt.", blockId: block.id });
           walk(block.body, repeatLists);
@@ -158,6 +159,19 @@ export function validateDraft(draft: Draft): ValidationIssue[] {
       add({ severity: "error", message: "To blokker har samme ID.", blockId: block.id });
     }
     seenBlockIds.add(block.id);
+  }
+
+  for (const attachment of draft.attachments) {
+    if (!isCompatibleAttachmentBinding(draft.fields, attachment.fieldId, attachment.draft)) {
+      const binding = attachment.fieldId ? index.get(attachment.fieldId) : undefined;
+      add({
+        severity: "error",
+        message: binding
+          ? `Vedlegget «${attachment.draft.metadata.name}» er knyttet til «${binding.path}», som ikke lenger har samme feltnavn, typer, nullbarhet og enumverdier som vedleggets datafelt.`
+          : `Vedlegget «${attachment.draft.metadata.name}» er knyttet til et datafelt som ikke finnes.`,
+        fieldId: binding ? (attachment.fieldId ?? undefined) : undefined,
+      });
+    }
   }
 
   return issues;

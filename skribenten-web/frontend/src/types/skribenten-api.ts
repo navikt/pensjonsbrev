@@ -1591,6 +1591,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sak/{saksId}/brev/{brevId}/tekstvalgkontroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    saksId: string;
+                    brevId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiTekstvalgKontrollResponse"];
+                    };
+                };
+                400: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                403: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                404: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                409: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                422: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BrevExceptionDto"];
+                    };
+                };
+                423: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                500: {
+                    headers: {
+                        "Cache-Control"?: {
+                            "text/plain": unknown;
+                        };
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sak/{saksId}/brev/{brevId}/mottaker": {
         parameters: {
             query?: never;
@@ -1869,7 +1986,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    dokumentrevisjon?: string;
+                };
                 header?: never;
                 path: {
                     saksId: string;
@@ -5016,6 +5135,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/krypter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": string;
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/metrics": {
         parameters: {
             query?: never;
@@ -5742,12 +5899,17 @@ export interface components {
         ApiOppdaterKlarStatusRequest: {
             klar: boolean;
         };
+        /** ApiTekstvalgKontrollResponse */
+        ApiTekstvalgKontrollResponse: {
+            ubesvarteTekstvalg: string[];
+        };
         /** ApiOppdaterMottakerRequest */
         ApiOppdaterMottakerRequest: {
             mottaker: components["schemas"]["ApiOverstyrtMottaker"];
         };
         /** ApiPdfResponse */
         ApiPdfResponse: {
+            dokumentrevisjon: string;
             pdf: Record<string, never>[];
             rendretBrevErEndret: boolean;
         };
@@ -6840,6 +7002,7 @@ export type RedigerbartVedleggInfo = components['schemas']['RedigerbartVedleggIn
 export type EditAttachment = components['schemas']['EditAttachment'];
 export type ApiRedigertVedleggRequest = components['schemas']['ApiRedigertVedleggRequest'];
 export type ApiOppdaterKlarStatusRequest = components['schemas']['ApiOppdaterKlarStatusRequest'];
+export type ApiTekstvalgKontrollResponse = components['schemas']['ApiTekstvalgKontrollResponse'];
 export type ApiOppdaterMottakerRequest = components['schemas']['ApiOppdaterMottakerRequest'];
 export type ApiPdfResponse = components['schemas']['ApiPdfResponse'];
 export type ApiBestillBrevResponseError = components['schemas']['ApiBestillBrevResponseError'];

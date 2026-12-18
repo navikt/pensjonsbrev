@@ -8,6 +8,7 @@ import {
   canMergeWithNext,
   containsLockedSource,
   duplicateBlockAt,
+  enterRepeatScope,
   mergeWithNext,
   moveItem,
   newBlock,
@@ -110,7 +111,15 @@ function BlockCard({
   onMove: (delta: -1 | 1) => void;
   onSplit: (parts: [Block, Block]) => void;
 }) {
-  const { blockChanges, issues, commentCounts, onComment, canEditStructure: canEdit, languages } = useEditor();
+  const {
+    blockChanges,
+    issues,
+    commentCounts,
+    onComment,
+    canEditStructure: canEdit,
+    languages,
+    fieldIndex,
+  } = useEditor();
   const change = blockChanges.get(block.id);
   const blockIssues = issues.filter((i) => i.blockId === block.id && i.language === undefined);
   const comments = commentCounts.get(block.id) ?? 0;
@@ -357,7 +366,7 @@ function BlockCard({
                 blocks={block.body}
                 label="Innhold i gjentakelsen"
                 onChange={(body) => onChange({ ...block, body })}
-                scope={block.fieldId ? [...scope, block.fieldId] : scope}
+                scope={enterRepeatScope(fieldIndex, scope, block.fieldId)}
               />
             </Box>
           </VStack>

@@ -10,7 +10,7 @@ import { newDraft, newField } from "../draftOps";
 import { type DraftRecord, type TemplateSource } from "../types";
 import { EditorPage } from "./EditorPage";
 import { DraftListPage, EditorRoutePage } from "./Pages";
-import { StartFromSource } from "./StartFromSource";
+import { StartFromSource, sourceForTemplate } from "./StartFromSource";
 
 function record(overrides: Partial<DraftRecord> = {}): DraftRecord {
   return {
@@ -134,6 +134,18 @@ describe("<EditorPage />", () => {
     expect(screen.queryByRole("button", { name: /Legg til datafelt/ })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Scenarier" }));
     expect(screen.getByText(/Scenarier støttes ikke for importerte kildeprofiler/)).toBeTruthy();
+  });
+
+  it("treats a scenario removed by undo as no selection in preview", async () => {
+    const preview = vi.mocked(workshopApi.preview);
+    const user = await mount(editor());
+    await user.click(screen.getByRole("tab", { name: "Scenarier" }));
+    await user.click(screen.getByRole("button", { name: "Nytt scenario" }));
+    const select = screen.getAllByLabelText("Scenario")[0] as HTMLSelectElement;
+    await waitFor(() => expect(select.value).not.toBe(""));
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    await waitFor(() => expect((screen.getAllByLabelText("Scenario")[0] as HTMLSelectElement).value).toBe(""));
+    await waitFor(() => expect(preview.mock.lastCall?.[2]).toBeUndefined());
   });
 
   it("undo reverts the last edit and save is explicit", async () => {
@@ -454,5 +466,32 @@ describe("<AttachmentsPanel /> usage", () => {
     expect(await screen.findByText("Eierbrev")).toBeTruthy();
     expect(screen.getByText(/kopi av rev\. 4/)).toBeTruthy();
     expect(usage).toHaveBeenCalledWith("d1");
+  });
+});
+
+describe("sourceForTemplate", () => {
+  const source = (id: string, name: string, templateType: string): TemplateSource => ({
+    id,
+    name,
+    templateType,
+    targetModule: "PENSJON",
+    languages: ["NB"],
+    sourceCommit: "abc",
+    editable: true,
+    diagnostics: [],
+  });
+
+  it("matches on type as well as name, regardless of catalog order", () => {
+    const catalog = [source("auto", "Brev", "AUTOBREV"), source("red", "Brev", "REDIGERBAR")];
+    expect(sourceForTemplate(catalog, "redigerbar", "Brev")?.id).toBe("red");
+    expect(sourceForTemplate(catalog.toReversed(), "autobrev", "Brev")?.id).toBe("auto");
+  });
+
+  it("uses an unreadable entry only when it is the single match and never guesses between several", () => {
+    expect(sourceForTemplate([source("u", "Brev", "UNKNOWN")], "autobrev", "Brev")?.id).toBe("u");
+    expect(
+      sourceForTemplate([source("u1", "Brev", "UNKNOWN"), source("u2", "Brev", "UNKNOWN")], "autobrev", "Brev"),
+    ).toBeUndefined();
+    expect(sourceForTemplate([source("a", "Brev", "REDIGERBAR")], "autobrev", "Brev")).toBeUndefined();
   });
 });

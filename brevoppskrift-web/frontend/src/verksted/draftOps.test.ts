@@ -8,6 +8,7 @@ import {
   countChoiceReferences,
   countFieldReferences,
   duplicateBlockAt,
+  enterRepeatScope,
   fieldsInScope,
   flattenBlocks,
   indexFields,
@@ -309,5 +310,27 @@ describe("nested field scope and fallback translations", () => {
       },
     ];
     expect([...languagesWithContent(value)]).toEqual(["NN"]);
+  });
+});
+
+describe("enterRepeatScope", () => {
+  const leaf = (id: string): Field => ({ id, name: id, kind: "STRING", nullable: false, children: [], enumValues: [] });
+  const fields: Field[] = [
+    { ...leaf("rows"), kind: "LIST", children: [{ ...leaf("children"), kind: "LIST", children: [leaf("value")] }] },
+    { ...leaf("obj"), kind: "OBJECT", children: [] },
+  ];
+  const index = indexFields(fields);
+
+  it("resets inner list bindings when an outer list is repeated again", () => {
+    const inner = enterRepeatScope(index, enterRepeatScope(index, [], "rows"), "children");
+    expect(inner).toEqual(["rows", "children"]);
+    expect(enterRepeatScope(index, inner, "rows")).toEqual(["rows"]);
+    expect(fieldsInScope(index, enterRepeatScope(index, inner, "rows")).map((i) => i.field.id)).not.toContain("value");
+  });
+
+  it("does not add non-list or unknown fields to the scope", () => {
+    expect(enterRepeatScope(index, ["rows"], "obj")).toEqual(["rows"]);
+    expect(enterRepeatScope(index, ["rows"], "missing")).toEqual(["rows"]);
+    expect(enterRepeatScope(index, ["rows"], undefined)).toEqual(["rows"]);
   });
 });
