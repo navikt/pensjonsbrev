@@ -73,7 +73,7 @@ class KrypteringRouteTest {
     }
 
     @Test
-    fun `avviser JSON-objekt uten å kalle krypteringstjenesten`() {
+    fun `avviser JSON-objekt uten aa kalle krypteringstjenesten`() {
         val encryptionClient = object : EncryptionClient {
             override suspend fun krypter(pid: BrevbakerType.Pid): KryptertPid =
                 throw AssertionError("Ugyldig request skal ikke sendes til krypteringstjenesten")
