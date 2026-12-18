@@ -28,8 +28,8 @@ private enum class VarselKommentarMottattVia(override val displayText: String) :
 }
 
 @TemplateModelHelpers
-object IngenTilbakekrevingAvFeilutbetaltBeloep : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
-    override val kode = Aldersbrevkoder.Redigerbar.PE_INGEN_TILBAKEKREVING_AV_FEILUTBETALT_BELOEP
+object VedtakFeilUtbetalingIngenTilbakekrevingRettsgebyr : RedigerbarTemplate<EmptyRedigerbarBrevdata> {
+    override val kode = Aldersbrevkoder.Redigerbar.VEDTAK_FEILUTBET_INGEN_TILBAKEKREVING_RETTSGEBYR
     override val kategori = Brevkategori.FEILUTBETALING
     override val brevkontekst = TemplateDescription.Brevkontekst.VEDTAK
     override val sakstyper = setOf(Sakstype.ALDER)
@@ -39,7 +39,7 @@ object IngenTilbakekrevingAvFeilutbetaltBeloep : RedigerbarTemplate<EmptyRediger
     override val template = createTemplate(
         languages = languages(Bokmal),
         letterMetadata = LetterMetadata(
-            displayTitle = "Vedtak om at feilutbetalt beløp ikke vil bli tilbakekrevet",
+            displayTitle = "Vedtak - ingen tilbakekreving - beløpet er under fire ganger rettsgebyr",
             distribusjonstype = LetterMetadata.Distribusjonstype.VEDTAK,
             brevtype = LetterMetadata.Brevtype.VEDTAKSBREV,
         )
