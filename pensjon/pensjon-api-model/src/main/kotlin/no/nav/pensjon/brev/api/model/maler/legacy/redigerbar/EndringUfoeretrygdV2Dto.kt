@@ -6,10 +6,12 @@ import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgIDSL
 import no.nav.pensjon.brev.api.model.maler.legacy.pegruppe10.PEgruppe10
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Beregning
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.BorMedTypeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Reduksjonsgrunnlag
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.SivilstandTypeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Tillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.UforeVedtaksinfo
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Vedtak
@@ -51,6 +53,9 @@ data class EndringUfoeretrygdV2Dto(
         val hjemler: Set<String>,
 
         val harAlderspensjonLopendeEllerTilBehandling: Boolean,
+
+        val brukersSivilstand: SivilstandTypeCode,
+        val benyttetSivilstand: BorMedTypeCode?,
 
         val krav: Kravhode,
         val vedtak: Vedtak,

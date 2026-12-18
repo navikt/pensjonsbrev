@@ -10,10 +10,12 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUf
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.opphoersbegrunnelse.eps_opph_ikke_avt_land
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.*
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.BorMedTypeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag.AnvendtSivilstandCode.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.Arsak
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Kravhode.KravGjelder
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold.JustertPeriodeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.SivilstandTypeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektEtterUforhetBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektForUforhetBegrunnelse
@@ -91,8 +93,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val kravGjelder = pesysData.krav.kravGjelder
         val harBtKravlinje = pesysData.krav.harBtKravlinje
         val harLopendeAlderspensjon = pesysData.harAlderspensjonLopendeEllerTilBehandling //se gradsøkning
-        val benyttetSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbenyttetsivilstand() //TODO: pe. Finnes ikke i Grunnlag, AnvendtSivilstandCode har ikke kodene gift/skil/skpa/enke
-        val brukerSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbrukersivilstand() //TODO: pe. Finnes ikke i Grunnlag, brevet sjekker koder som samboer1_5 og samboer3_2
+        val brukersSivilstand = pesysData.brukersSivilstand
+        val benyttetSivilstand = pesysData.benyttetSivilstand
         val mndVirkningstidspunkt = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_mndvirkningstidpunkt() //TODO: pe. Mangler i VilkarsvurderingFullstendig
         val yrkesskadeBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_vilkar_yrkesskadebegrunnelse() //TODO: pe. Brevet sjekker mot stdbegr_12_17_3_1, som ikke finnes i YrkesskadeBegrunnelse
         val virkningstidspunktBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_virkningbegrunnelse() //TODO: pe. VirkningstidspunktBegrunnelse mangler STDBEGR_22_12_1_14, som brevet bruker
@@ -883,7 +885,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and benyttetSivilstand.equalTo("gift") and pesysData.opphortGjenlevendetillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and brukersSivilstand.equalTo(SivilstandTypeCode.GIFT) and pesysData.opphortGjenlevendetillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Du er tidligere innvilget gjenlevendetillegg i uføretrygden din. Gjenlevendetillegget ditt opphører fra " + onsketvirkningsdato.format() + " fordi du har giftet deg." },
@@ -892,7 +894,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and (brukerSivilstand.equalTo("samboer1_5") or brukerSivilstand.equalTo("samboer3_2") and brukerSivilstand.notEqualTo("gift")) and pesysData.opphortGjenlevendetillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and benyttetSivilstand.isOneOf(BorMedTypeCode.SAMBOER1_5, BorMedTypeCode.SAMBOER3_2) and pesysData.opphortGjenlevendetillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Du er tidligere innvilget gjenlevendetillegg i uføretrygden din. Gjenlevendetillegget ditt opphører fra " + onsketvirkningsdato.format() + " fordi du er i et samboerforhold, og dere har felles barn." },
@@ -933,7 +935,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and (benyttetSivilstand.equalTo("skil") or benyttetSivilstand.equalTo("skpa")) and pesysData.opphortEktefelletillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and brukersSivilstand.isOneOf(SivilstandTypeCode.SKIL, SivilstandTypeCode.SKPA) and pesysData.opphortEktefelletillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at du har blitt skilt. Vi har derfor opphørt ektefelletillegget." },
@@ -942,7 +944,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and benyttetSivilstand.equalTo("enke") and pesysData.opphortEktefelletillegg)) {
+            showIf((kravarsak.equalTo(Arsak.SIVILSTANDSENDRING) and brukersSivilstand.equalTo(SivilstandTypeCode.ENKE) and pesysData.opphortEktefelletillegg)) {
                 paragraph {
                     text(
                         bokmal { +"Vi har mottatt opplysninger om at du har blitt enke/enkemann. Vi har derfor opphørt ektefelletillegget." },

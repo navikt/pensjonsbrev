@@ -3,6 +3,8 @@ package no.nav.pensjon.brev.fixtures.redigerbar
 import no.nav.brev.brevbaker.lagSaksbehandlervalg
 import no.nav.brev.brevbaker.vilkaarligDato
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Barnetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.BorMedTypeCode
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.SivilstandTypeCode
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Beregning
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Grunnlag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Institusjonsopphold
@@ -99,6 +101,9 @@ fun createEndringUfoeretrygdV2Dto() =
             ),
             hjemler = setOf("12-8", "12-9", "12-10", "12-11", "12-12", "12-13", "12-14", "12-15", "12-16"),
             harVTA = false,
+            harAlderspensjonLopendeEllerTilBehandling = true,
+            brukersSivilstand = SivilstandTypeCode.GIFT,
+            benyttetSivilstand = BorMedTypeCode.J_EKTEF,
             krav = Kravhode(
                 virkFom = LocalDate.of(2020, Month.JANUARY, 1),
                 mottattDato = LocalDate.of(2020, Month.JANUARY, 1),
