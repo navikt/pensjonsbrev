@@ -17,11 +17,11 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.utils.io.core.Closeable
 import no.nav.pensjon.brev.skribenten.OboClientConfig
-import no.nav.pensjon.brev.skribenten.auth.AuthService
+import no.nav.pensjon.brev.skribenten.auth.AppTokenService
 import no.nav.pensjon.brev.skribenten.services.HttpClientFactory.lagHttpClient
 import no.nav.pensjon.brev.skribenten.services.ServiceException
+import no.nav.pensjon.brev.skribenten.services.clientCredentialsClient
 import no.nav.pensjon.brev.skribenten.services.metricsRoute
-import no.nav.pensjon.brev.skribenten.services.onBehalfOfClient
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType
 import org.slf4j.LoggerFactory
 
@@ -46,7 +46,7 @@ interface EncryptionClient {
     suspend fun krypter(pid: BrevbakerType.Pid): KryptertPid
 }
 
-class PidEncryptionClient(config: PidEncryptionSettings, authService: AuthService, engine: HttpClientEngine) : EncryptionClient, Closeable {
+class PidEncryptionClient(config: PidEncryptionSettings, appTokenService: AppTokenService, engine: HttpClientEngine) : EncryptionClient, Closeable {
     private val pidEncryptionUrl = config.pidEncryption.url
     private val pidEncryptionScope = config.pidEncryption.scope
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -60,7 +60,7 @@ class PidEncryptionClient(config: PidEncryptionSettings, authService: AuthServic
                 disable(FAIL_ON_UNKNOWN_PROPERTIES)
             }
         }
-        onBehalfOfClient(pidEncryptionScope, authService)
+        clientCredentialsClient(pidEncryptionScope, appTokenService)
     }
 
     override suspend fun krypter(pid: BrevbakerType.Pid): KryptertPid {

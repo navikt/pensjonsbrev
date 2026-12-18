@@ -5016,7 +5016,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kryptering": {
+    "/krypter": {
         parameters: {
             query?: never;
             header?: never;

@@ -25,11 +25,9 @@ import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import no.nav.pensjon.brev.skribenten.MockPrincipal
 import no.nav.pensjon.brev.skribenten.OboClientConfig
-import no.nav.pensjon.brev.skribenten.auth.AuthService
-import no.nav.pensjon.brev.skribenten.auth.FakeAuthService
+import no.nav.pensjon.brev.skribenten.auth.AppTokenService
+import no.nav.pensjon.brev.skribenten.auth.TokenResponse
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
-import no.nav.pensjon.brev.skribenten.auth.UserPrincipal
-import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.model.NavIdent
 import no.nav.pensjon.brev.skribenten.skribentenContenNegotiation
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType
@@ -43,26 +41,28 @@ class KrypteringRouteTest {
     private val settings = object : PidEncryptionSettings {
         override val pidEncryption = OboClientConfig("http://pid-encryption.test", "pid-encryption-scope")
     }
+    private val fakeAppTokenService = object : AppTokenService {
+        override suspend fun getClientCredentialsToken(scope: String) = TokenResponse.ClientCredentialsToken("test-token", "Bearer", 3600)
+    }
 
     @Test
     fun `sender pid som ren tekst og returnerer kryptert pid som JSON-streng`() {
-        val authService = object : AuthService {
-            override suspend fun getOnBehalfOfToken(principal: UserPrincipal, scope: String) =
-                FakeAuthService.getOnBehalfOfToken(principal, scope).also {
-                    assertThat(principal).isSameAs(this@KrypteringRouteTest.principal)
-                    assertThat(scope).isEqualTo(settings.pidEncryption.scope)
-                }.copy(accessToken = "test-token")
+        val appTokenService = object : AppTokenService {
+            override suspend fun getClientCredentialsToken(scope: String): TokenResponse.ClientCredentialsToken {
+                assertThat(scope).isEqualTo(settings.pidEncryption.scope)
+                return TokenResponse.ClientCredentialsToken("test-token", "Bearer", 3600)
+            }
         }
         MockEngine { request ->
             assertThat(request.method).isEqualTo(HttpMethod.Post)
-            assertThat(request.url).isEqualTo(Url("${settings.pidEncryption.url}/api/decrypt"))
+            assertThat(request.url).isEqualTo(Url("${settings.pidEncryption.url}/api/encrypt"))
             assertThat(request.body.contentType?.withoutParameters()).isEqualTo(ContentType.Text.Plain)
             assertThat(request.headers[HttpHeaders.Accept]).isEqualTo(ContentType.Text.Plain.toString())
             assertThat(request.headers[HttpHeaders.Authorization]).isEqualTo("Bearer test-token")
             assertThat(request.body.toByteArray().decodeToString()).isEqualTo(pid.value)
             respond("kryptert-testverdi")
         }.use { engine ->
-            withKrypteringRoute(PidEncryptionClient(settings, authService, engine)) {
+            withKrypteringRoute(PidEncryptionClient(settings, appTokenService, engine)) {
                 val response = postPid("\"${pid.value}\"")
 
                 assertThat(response.status).isEqualTo(HttpStatusCode.OK)
@@ -86,9 +86,9 @@ class KrypteringRouteTest {
     @Test
     fun `behandler ikke feilsvar fra krypteringstjenesten som kryptert pid`() {
         MockEngine { respond("testdetaljer fra krypteringstjenesten", HttpStatusCode.ServiceUnavailable) }.use { engine ->
-            PidEncryptionClient(settings, FakeAuthService, engine).use { client ->
+            PidEncryptionClient(settings, fakeAppTokenService, engine).use { client ->
                 val exception = assertThrows<KrypteringException> {
-                    runBlocking { withPrincipal(principal) { client.krypter(pid) } }
+                    runBlocking { client.krypter(pid) }
                 }
                 assertThat(exception.status).isEqualTo(HttpStatusCode.InternalServerError)
                 assertThat(exception).hasMessageContaining("503").hasMessageNotContaining("testdetaljer")
@@ -116,7 +116,7 @@ class KrypteringRouteTest {
         block()
     }
 
-    private suspend fun ApplicationTestBuilder.postPid(json: String) = client.post("/kryptering") {
+    private suspend fun ApplicationTestBuilder.postPid(json: String) = client.post("/krypter") {
         basicAuth("testbruker", "testpassord")
         contentType(ContentType.Application.Json)
         accept(ContentType.Application.Json)

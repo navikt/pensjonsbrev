@@ -103,7 +103,7 @@ fun Application.configureDependencies() {
         provide { skribentenConfig }
 
         provide<Cache>(::cacheFactory)
-        provide<AuthService>(AzureADService::class)
+        provide(AzureADService::class)
         provide<HikariDataSource>(::dataSourceFactory)
         provide { datasource: HikariDataSource ->
             Database.connect(datasource).also { databaseReady.set(true) }
