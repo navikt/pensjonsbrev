@@ -15,9 +15,10 @@ data class SlikHarViFastsattReduksjonsprosentenDin(
     val pe: Expression<PEgruppe10>,
     val erBeregningsendring: Expression<Boolean>,
     val visDetaljertReduksjonsberegning: Expression<Boolean>,
+    val erInntektsendring: Expression<Boolean>,
 ): OutlinePhrase<LangBokmalNynorsk>(){
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
-        showIf(pe.skalViseReduksjonsprosentavsnitt(erBeregningsendring)) {
+        showIf(pe.skalViseReduksjonsprosentavsnitt(erBeregningsendring, erInntektsendring)) {
             title1 {
                 text(
                     bokmal { + "Slik har vi fastsatt reduksjonsprosenten din" },
