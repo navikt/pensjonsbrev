@@ -1,7 +1,19 @@
 <div class="nav-container"{{#if page.component}} data-component="{{page.component.name}}" data-version="{{page.version}}"{{/if}}>
     <aside class="nav">
-        <div class="panels">
+        <div class="nav-heading">
+            <span class="nav-heading-title">Meny</span>
+            <button type="button" class="nav-collapse" aria-label="Skjul venstremeny" title="Skjul venstremeny" aria-controls="nav-panels" aria-expanded="true" hidden>
+                <svg class="nav-icon" viewBox="0 0 20 18" aria-hidden="true">
+                    <path d="M3 5h7 M3 9h6 M3 13h7"/>
+                    <path class="nav-collapse-chevron" d="m16 5-4 4 4 4"/>
+                </svg>
+            </button>
+        </div>
+        <div class="panels" id="nav-panels">
             {{> nav-menu}}
+            {{#if page.navigation}}
+            <div class="nav-actions" hidden></div>
+            {{/if}}
             {{> nav-explore}}
         </div>
     </aside>

@@ -1,0 +1,20 @@
+{{#with site.homeUrl}}
+<nav class="breadcrumbs" aria-label="Brødsmulesti">
+  <ul>
+    <li><a class="breadcrumb-home" href="{{{relativize this}}}"{{#if @root.page.home}} aria-current="page"{{/if}}>{{> home-icon}}Pensjonsbrev</a></li>
+    {{#unless @root.page.home}}
+    {{#each @root.page.breadcrumbs}}
+    <li>
+      {{~#if (and ./url (eq ./urlType 'internal'))~}}
+      <a href="{{{relativize ./url}}}"{{#if @last}} aria-current="page"{{/if}}>{{{./content}}}</a>
+      {{~else~}}
+      <span{{#if @last}} aria-current="page"{{/if}}>{{{./content}}}</span>
+      {{~/if~}}
+    </li>
+    {{else}}
+    <li><span aria-current="page">{{{@root.page.title}}}</span></li>
+    {{/each}}
+    {{/unless}}
+  </ul>
+</nav>
+{{/with}}

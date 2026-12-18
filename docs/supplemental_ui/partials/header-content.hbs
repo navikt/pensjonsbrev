@@ -2,15 +2,15 @@
   <nav class="navbar">
     <div class="navbar-brand">
         <a class="navbar-item" href="{{{or site.url siteRootPath}}}">
-          <img src="{{{uiRootPath}}}/img/nav-logo.svg" alt="NAV" />
-          {{site.title}}
+          <img src="{{{uiRootPath}}}/img/nav-logo.svg" alt="Nav" />
+          <span>{{site.title}}</span>
       </a>
         <div class="navbar-item search hide-for-print">
             <div id="search-field" class="field">
                 <input id="search-input" type="text" placeholder="Søk..."{{#if page.home}} autofocus{{/if}}>
             </div>
         </div>
-      <button class="navbar-burger" data-target="topbar-nav">
+      <button type="button" class="navbar-burger" data-target="topbar-nav" aria-label="Toppmeny" aria-controls="topbar-nav" aria-expanded="false">
         <span></span>
         <span></span>
         <span></span>
@@ -18,7 +18,6 @@
     </div>
     <div id="topbar-nav" class="navbar-menu">
       <div class="navbar-end">
-        <a class="navbar-item" href="#">Hjem</a>
         <div class="navbar-item has-dropdown is-hoverable">
           <a class="navbar-link" href="#">Lenker</a>
           <div class="navbar-dropdown">
@@ -27,6 +26,7 @@
             <a class="navbar-item" href="https://github.com/navikt/pensjonsbrev" target=”_blank”>Github</a>
           </div>
         </div>
+        {{> edit-this-page}}
       </div>
     </div>
   </nav>
