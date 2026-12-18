@@ -20,13 +20,16 @@ import no.nav.pensjon.brev.template.createTemplate
 import no.nav.pensjon.brev.template.dsl.TemplateRootScope.RedigerbartVedlegg
 import no.nav.pensjon.brev.template.dsl.expression.equalTo
 import no.nav.pensjon.brev.template.dsl.expression.expr
+import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.expression.isOneOf
+import no.nav.pensjon.brev.template.dsl.expression.not
 import no.nav.pensjon.brev.template.dsl.helpers.TemplateModelHelpers
 import no.nav.pensjon.brev.template.dsl.languages
 import no.nav.pensjon.brev.template.dsl.text
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import no.nav.pensjon.brev.template.saksbehandlervalg
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType
+import java.time.LocalDate
 
 @TemplateModelHelpers
 object BrukerTestBrev : RedigerbarTemplate<BrukerTestBrevDto> {
@@ -47,10 +50,14 @@ object BrukerTestBrev : RedigerbarTemplate<BrukerTestBrevDto> {
         )
     ) {
 
+        val fiksDatoFormattering = saksbehandlervalg("fiksDatoFormattering", "Malendring: dato formattering").bool()
+        val fiksSkriveleif = saksbehandlervalg("fiksSkriveleif", "Malendring: skriveleif, ike -> ikke").bool()
         val utsiktenFraKontoret = saksbehandlervalg("utsiktenFraKontoret", "Utsikten fra kontoret").enum<BrukerTestBrevDto.UtsiktenFraKontoret>()
         val denBesteKaken = saksbehandlervalg("denBesteKaken", "Den beste kaken").enum<BrukerTestBrevDto.DenBesteKaken>()
         val kaffemaskinensTilgjengelighet = saksbehandlervalg("kaffemaskinensTilgjengelighet", "Kaffemaskinens tilgjengelighet").bool()
         val kontorplantenTorlill = saksbehandlervalg("kontorplantenTorlill", "Kontorplanten TorLill").bool()
+
+        val simulertPesysData = LocalDate.of(2021, 1, 1).expr()
 
         title {
             text(
@@ -71,20 +78,40 @@ object BrukerTestBrev : RedigerbarTemplate<BrukerTestBrevDto> {
                     bokmal { + "Jevnlig inspeksjon kreves" },
                 )
             }
-            paragraph {
-                numberedList {
-                    item {
-                        text(
-                            bokmal { +"første punkt" }
-                        )
+
+            // Simulerer en malendring fra short til long format av en pesysData variabel
+            showIf(fiksDatoFormattering.not()) {
+                paragraph {
+                    numberedList {
+                        item {
+                            text(
+                                bokmal { +"Første gang " + simulertPesysData.format(short = true) + "."}
+                            )
+                        }
+                        item {
+                            text(
+                                bokmal { +"Og innen " + simulertPesysData.format(short = true) + "." }, FontType.BOLD
+                            )
+                        }
                     }
-                    item {
-                        text(
-                            bokmal { +"andre punkt" }, FontType.BOLD
-                        )
+                }
+            } orShow {
+                paragraph {
+                    numberedList {
+                        item {
+                            text(
+                                bokmal { +"Første gang " + simulertPesysData.format(short = false) + "."}
+                            )
+                        }
+                        item {
+                            text(
+                                bokmal { +"Og innen " + simulertPesysData.format(short = false) + "." }, FontType.BOLD
+                            )
+                        }
                     }
                 }
             }
+
             paragraph {
                 list {
                     item {
@@ -100,14 +127,27 @@ object BrukerTestBrev : RedigerbarTemplate<BrukerTestBrevDto> {
                 }
             }
 
-            paragraph {
-                text(bokmal { + "Sokkelesten på " })
-                text(bokmal { + "kontorbyggets tak" }, FontType.BOLD)
-                text(bokmal { + " krever " })
-                text(bokmal { + "jevnlig inspeksjon" }, FontType.ITALIC)
-                text(
-                    bokmal { + " for å unngå opphopning av løv og smuss som kan tette avløpene. Men det er ikke din jobb å verken tenke på eller utføre, så det er ikke relevant informasjon for deg." },
-                )
+            // Simulerer en malendring for fiks av skrivefeil ike -> ikke
+            showIf(fiksSkriveleif.not()) {
+                paragraph {
+                    text(bokmal { + "Sokkelesten på " })
+                    text(bokmal { + "kontorbyggets tak" }, FontType.BOLD)
+                    text(bokmal { + " krever " })
+                    text(bokmal { + "jevnlig inspeksjon" }, FontType.ITALIC)
+                    text(
+                        bokmal { + " for å unngå opphopning av løv og smuss som kan tette avløpene. Men det er ikke din jobb å verken tenke på eller utføre, så det er ike relevant informasjon for deg." },
+                    )
+                }
+            } orShow {
+                paragraph {
+                    text(bokmal { + "Sokkelesten på " })
+                    text(bokmal { + "kontorbyggets tak" }, FontType.BOLD)
+                    text(bokmal { + " krever " })
+                    text(bokmal { + "jevnlig inspeksjon" }, FontType.ITALIC)
+                    text(
+                        bokmal { + " for å unngå opphopning av løv og smuss som kan tette avløpene. Men det er ikke din jobb å verken tenke på eller utføre, så det er ikke relevant informasjon for deg." },
+                    )
+                }
             }
 
             showIf(utsiktenFraKontoret.equalTo(MOT_TRAER_OG_NATUR)) {
@@ -198,10 +238,20 @@ object BrukerTestBrev : RedigerbarTemplate<BrukerTestBrevDto> {
                     bokmal { + "Knirkende stoler i rom 4A" },
                 )
             }
-            paragraph {
-                text(
-                    bokmal { + "Noen stoler i 4A har begynt å kommunisere via knirk. Dette er en kjent, men ikke prioritert feil." },
-                )
+
+            // Simulerer en malendring fra short til long format av en pesysData variabel
+            showIf(fiksDatoFormattering.not()) {
+                paragraph {
+                    text(
+                        bokmal { + "Noen stoler i 4A har begynt å kommunisere via knirk. Dette er en kjent, men ikke prioritert feil. Første observerte tilfelle var " + simulertPesysData.format(short = true) + "." },
+                    )
+                }
+            } orShow {
+                paragraph {
+                    text(
+                        bokmal { + "Noen stoler i 4A har begynt å kommunisere via knirk. Dette er en kjent, men ikke prioritert feil. Første observerte tilfelle var " + simulertPesysData.format(short = false) + "." },
+                    )
+                }
             }
             title1 {
                 text(
