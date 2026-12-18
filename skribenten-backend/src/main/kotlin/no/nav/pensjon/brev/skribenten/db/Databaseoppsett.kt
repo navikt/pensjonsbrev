@@ -7,9 +7,9 @@ import com.fasterxml.jackson.module.kotlin.*
 import com.typesafe.config.Config
 import com.zaxxer.hikari.*
 import no.nav.pensjon.brev.skribenten.DatabaseConfig
-import no.nav.pensjon.brev.skribenten.db.kryptering.EncryptedByteArray
+import no.nav.pensjon.brev.skribenten.kryptering.EncryptedByteArray
 import no.nav.brev.brevbaker.serialization.LetterMarkupV1JacksonModule
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.IdTable

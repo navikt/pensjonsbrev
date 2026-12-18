@@ -1,10 +1,13 @@
-package no.nav.pensjon.brev.skribenten.db.kryptering
+package no.nav.pensjon.brev.skribenten.kryptering
 
 import no.nav.pensjon.brev.skribenten.Metrics
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
+import no.nav.pensjon.brev.skribenten.kryptering.EncryptedByteArray
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringTestTelemetry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import javax.crypto.AEADBadTagException
 
 
 class KrypteringServiceTest {
@@ -55,7 +58,7 @@ class KrypteringServiceTest {
                     success(Unit)
                 }
             }.exceptionOrNull()
-            assertThat(caught).isInstanceOf(javax.crypto.AEADBadTagException::class.java)
+            assertThat(caught).isInstanceOf(AEADBadTagException::class.java)
             assertThat(telemetry.registry.get(Metrics.brevoppdateringCryptoMetricName)
                 .tags("operation", "decrypt", "outcome", "exception").timer().count()).isEqualTo(1)
             assertThat(telemetry.exporter.finishedSpanItems).hasSize(3)

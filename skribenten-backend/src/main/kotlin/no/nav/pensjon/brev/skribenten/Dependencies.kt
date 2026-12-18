@@ -8,7 +8,6 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.di.provide
 import kotlinx.coroutines.launch
 import no.nav.pensjon.brev.skribenten.auth.ADGroups
-import no.nav.pensjon.brev.skribenten.auth.AuthService
 import no.nav.pensjon.brev.skribenten.auth.AzureADService
 import no.nav.pensjon.brev.skribenten.brevbaker.BrevbakerServiceHttp
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
@@ -62,7 +61,7 @@ import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.cacheFactory
 import no.nav.pensjon.brev.skribenten.db.dataSourceFactory
 import no.nav.pensjon.brev.skribenten.db.databaseReady
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPIService
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevService
@@ -73,6 +72,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataServiceHttp
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.LegacyBrevServiceImpl
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PentHttpClient
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionClient
 import no.nav.pensjon.brev.skribenten.saksbehandler.FjernFavorittHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentFavoritterHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentNyhetsvarslerHandler
@@ -102,7 +102,7 @@ fun Application.configureDependencies() {
         provide { skribentenConfig }
 
         provide<Cache>(::cacheFactory)
-        provide<AuthService>(AzureADService::class)
+        provide(AzureADService::class)
         provide<HikariDataSource>(::dataSourceFactory)
         provide { datasource: HikariDataSource ->
             Database.connect(datasource).also { databaseReady.set(true) }
@@ -127,6 +127,7 @@ fun Application.configureDependencies() {
         provide(NavansattServiceHttp::class)
         provide(LegacyBrevServiceImpl::class)
         provide(Norg2ServiceHttp::class)
+        provide(PidEncryptionClient::class)
 
         provide(BrevService::class)
         provide(BrevdataService::class)
