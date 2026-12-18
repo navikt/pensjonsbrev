@@ -16,15 +16,11 @@ import {
   type OppdaterMottakerRequest,
   type ValgteVedleggRequest,
 } from "~/types/brev";
-import { type ApiTekstvalgKontrollResponse } from "~/types/skribenten-api";
+import { type ApiPdfResponse, type ApiTekstvalgKontrollResponse } from "~/types/skribenten-api";
 
 import { SKRIBENTEN_API_BASE_PATH } from "./skribenten-api-endpoints";
 
-export type PdfResponse = {
-  pdf: string;
-  rendretBrevErEndret: boolean;
-  dokumentrevisjon: string;
-};
+export type PdfResponse = Omit<ApiPdfResponse, "pdf"> & { pdf: string };
 
 export const hentAlleBrevInfoForSak = {
   queryKey: (sakId: string) => ["hentAlleBrevInfoForSak", sakId],
