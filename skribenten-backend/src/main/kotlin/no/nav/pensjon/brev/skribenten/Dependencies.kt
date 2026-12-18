@@ -75,6 +75,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.LegacyBrevServiceImpl
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PentHttpClient
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
 import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionClient
+import no.nav.pensjon.brev.skribenten.observability.HentStatistikkHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.FjernFavorittHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentFavoritterHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentNyhetsvarslerHandler
@@ -178,6 +179,7 @@ fun Application.configureDependencies() {
         provide(HentRedigertVedleggHandler::class)
         provide(HentNyhetsvarslerHandler::class)
         provide(KontrollerTekstvalgHandler::class)
+        provide(HentStatistikkHandler::class)
         provide(LagreAttestertBrevHandler::class)
         provide(LagreAttestertVedleggHandler::class)
         provide(LagreP1DataHandler::class)
