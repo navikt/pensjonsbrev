@@ -8,11 +8,23 @@ import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.letter.Edit.ParagraphContent.Text.Literal
 import no.nav.pensjon.brev.skribenten.letter.EditLetterVisitor
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
+import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brevbaker.api.model.ElementTags
 
-class FerdigRedigertPolicy {
+class FerdigRedigertPolicy(private val tekstvalgPolicy: TekstvalgPolicy) {
 
-    suspend fun erFerdigRedigert(brev: Brevredigering): Outcome<Unit, IkkeFerdigRedigert> {
+    suspend fun erFerdigRedigert(
+        brev: Brevredigering,
+        pesysData: BrevdataResponse.Data? = null,
+    ): Outcome<Unit, BrevredigeringError> {
+        kontrollerRedigertInnhold(brev).onError { return failure(it) }
+        return kontrollerTekstvalg(brev, pesysData)
+    }
+
+    suspend fun kontrollerTekstvalg(brev: Brevredigering, pesysData: BrevdataResponse.Data? = null) =
+        tekstvalgPolicy.alleValgErTatt(brev, pesysData)
+
+    suspend fun kontrollerRedigertInnhold(brev: Brevredigering): Outcome<Unit, IkkeFerdigRedigert> {
         val uredigerteFritekstfelter = brev.redigertBrev.uredigerteFritekstfelter()
         val alleDuplikateAvsnittErHaandtert = (!Features.hindreDuplikateAvsnitt.isEnabled()) || brev.redigertBrev.alleDuplikateAvsnittErHaandtert()
         return if (uredigerteFritekstfelter.none() && alleDuplikateAvsnittErHaandtert) {
@@ -27,6 +39,7 @@ class FerdigRedigertPolicy {
     sealed interface IkkeFerdigRedigert : BrevredigeringError {
         data class FritekstFelterUredigert(val ikkeredigerteFritekstfelter: List<String>) : IkkeFerdigRedigert
         data object DuplikatAvsnittUhaandtert : IkkeFerdigRedigert
+        data class TekstvalgUbesvart(val tekstvalg: List<TekstvalgVisningsnavn>) : IkkeFerdigRedigert
     }
 
     private fun VersjonertBrev.uredigerteFritekstfelter(): List<String> = when (this) {

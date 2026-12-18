@@ -35,6 +35,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.pdf.HentEllerOp
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.DiffBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreDistribusjonstypeHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreMottakerHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.KontrollerTekstvalgHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.LeggVedFoerstesideHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
@@ -57,6 +58,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SlettBrevPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.TekstvalgPolicy
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.cacheFactory
 import no.nav.pensjon.brev.skribenten.db.dataSourceFactory
@@ -149,6 +151,7 @@ fun Application.configureDependencies() {
         provide(RedigerBrevPolicy::class)
         provide(SendBrevPolicy::class)
         provide(SlettBrevPolicy::class)
+        provide(TekstvalgPolicy::class)
 
         provide(AttesterBrevHandler::class)
         provide(DiffBrevHandler::class)
@@ -174,6 +177,7 @@ fun Application.configureDependencies() {
         provide(HentRedigertVedleggAttesteringHandler::class)
         provide(HentRedigertVedleggHandler::class)
         provide(HentNyhetsvarslerHandler::class)
+        provide(KontrollerTekstvalgHandler::class)
         provide(LagreAttestertBrevHandler::class)
         provide(LagreAttestertVedleggHandler::class)
         provide(LagreP1DataHandler::class)

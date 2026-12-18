@@ -126,6 +126,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
                 provide { tilbakestillBrev }
                 provide { DiffBrevHandler(brevtilgang, brevdataService, brevmalService) }
                 provide { veksleKlarStatus }
+                provide { kontrollerTekstvalg }
                 provide { hentEllerOpprettPdf }
                 provide { sendBrevHandler }
                 provide { hentBrevForSakHandler }
@@ -251,12 +252,16 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         val resetLetter = mapper.readValue<ApiV2.BrevResponse>(reset.bodyAsText()).redigertBrev
         assertThat(((resetLetter.blocks.single() as EditV2.Block.Paragraph).content.single() as EditV2.Text.Literal).editedText).isNull()
 
-        assertThat(client.get("$basePath/${original.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+        val pdf = client.get("$basePath/${original.info.id}/pdf")
+        assertThat(pdf.status).isEqualTo(HttpStatusCode.OK)
+        val dokumentrevisjon = mapper.readValue<Api.PdfResponse>(pdf.bodyAsText()).dokumentrevisjon
         assertThat(client.put("$basePath/${original.info.id}/status") {
             contentType(ContentType.Application.Json)
             setBody("""{"klar":true}""")
         }.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(client.post("$basePath/${original.info.id}/pdf/send").status).isEqualTo(HttpStatusCode.OK)
+        assertThat(client.post("$basePath/${original.info.id}/pdf/send?dokumentrevisjon=00").status).isEqualTo(HttpStatusCode.Conflict)
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+        assertThat(client.post("$basePath/${original.info.id}/pdf/send?dokumentrevisjon=$dokumentrevisjon").status).isEqualTo(HttpStatusCode.OK)
         assertThat(penService.utfoerteSendBrevKall).hasSize(1)
         assertThat(client.get(path).status).isEqualTo(HttpStatusCode.NotFound)
     }
@@ -556,6 +561,19 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         }
         val listed = service.hentAlleBrevForSaker(setOf(sak1.saksId)).single { it.id == created.info.id }
         assertThat(listed.url).isEqualTo("https://skribenten.test/aapne/brev/${created.info.id.id}")
+    }
+
+    @Test
+    fun `tekstvalgkontroll returnerer visningsnavn som strenger`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val brev = client.createV2()
+        stageTekstvalgKake(brukt = true)
+
+        val response = client.get("$basePath/${brev.info.id}/tekstvalgkontroll")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<Api.TekstvalgKontrollResponse>(response.bodyAsText()).ubesvarteTekstvalg)
+            .containsExactly("Velg kake")
     }
 
     @Test

@@ -100,6 +100,7 @@ class Dto2ApiService(
     fun toApi(hentDocumentResult: Dto.HentDocumentResult) = Api.PdfResponse(
         pdf = hentDocumentResult.document.pdf,
         rendretBrevErEndret = hentDocumentResult.rendretBrevErEndret,
+        dokumentrevisjon = hentDocumentResult.document.revisjon().verdi,
     )
 
     fun toApi(result: Dto.SendBrevResult) = Api.BestillBrevResponse(

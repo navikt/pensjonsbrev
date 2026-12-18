@@ -87,6 +87,7 @@ class Brevtilgang(
     suspend fun <R> forSending(
         brevId: BrevId,
         saksId: SaksId,
+        forventetDokumentrevisjon: Dto.Dokumentrevisjon? = null,
         block: suspend BrevScope.(Dto.Document) -> Outcome<R, BrevredigeringError>?,
     ): Outcome<R, BrevredigeringError>? {
         reserver(brevId, saksId)?.onError { return failure(it) } ?: return null
@@ -95,7 +96,7 @@ class Brevtilgang(
             val brev = BrevredigeringEntity.findByIdAndSaksId(brevId, saksId) ?: return@rollbackOnFailure null
             val document = brev.document ?: return@rollbackOnFailure null
 
-            sendBrevPolicy.kanSende(brev, document).onError { return@rollbackOnFailure failure(it) }
+            sendBrevPolicy.kanSende(brev, document, forventetDokumentrevisjon).onError { return@rollbackOnFailure failure(it) }
 
             BrevScope(brev, brevreservasjonPolicy).block(document)
         }
