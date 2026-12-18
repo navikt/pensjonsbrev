@@ -54,8 +54,8 @@ const VedtaksForhåndsvisning = (props: { saksId: string; brev?: BrevResponse; i
   // ADVARSEL: setter noen en staleTime for brevspørringen (i getBrevAttestering,
   // queryClient.setQueryDefaults eller defaultOptions.queries på klienten i main.tsx), slutter
   // refetchOnMount å utløses. Da kan isBrevFresh bli true på cachet data, og vi risikerer å vise
-  // en pdf som hører til en utdatert redigertBrevHash. Backend avviser sending av en annen pdf enn
-  // den som vises, fordi sendingen tar med dokumentrevisjonen til pdf-en.
+  // en pdf som hører til en utdatert redigertBrevHash. Backend avviser sending hvis grunnlaget for
+  // den lagrede pdf-en ikke samsvarer med grunnlaget for forhåndsvisningen.
   const isBrevReady = props.brev !== undefined && props.isBrevFresh;
   const hentPdfQuery = useQuery({
     queryKey: hentPdfForAttestering.queryKey(Number(brevId), props.brev?.redigertBrevHash),

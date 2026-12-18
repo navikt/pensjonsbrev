@@ -107,8 +107,8 @@ export const kontrollerTekstvalg = async (saksId: string, brevId: number) =>
   ).data;
 
 /**
- * `dokumentrevisjon` is the revision of the PDF shown to the user. When provided, the backend refuses to send
- * (409) if the stored PDF has changed since.
+ * `dokumentrevisjon` identifies the inputs used to generate the previewed PDF.
+ * When provided, the backend returns 409 if the stored PDF was generated from different inputs.
  */
 export const sendBrev = async (
   saksId: string,
