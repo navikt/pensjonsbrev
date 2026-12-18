@@ -9,6 +9,7 @@ data class Kravhode(
     val arsak: Arsak,
     val konvertertFraUforepensjon: Boolean,
     val kravGjelder: KravGjelder,
+    val harBtKravlinje: Boolean,
     )
 {
     enum class Arsak {

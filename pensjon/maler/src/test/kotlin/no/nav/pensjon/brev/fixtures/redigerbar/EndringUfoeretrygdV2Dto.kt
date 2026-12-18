@@ -106,6 +106,7 @@ fun createEndringUfoeretrygdV2Dto() =
                 arsak = Kravhode.Arsak.ANNEN,
                 konvertertFraUforepensjon = false,
                 kravGjelder = Kravhode.KravGjelder.ANNEN,
+                harBtKravlinje = false,
             ),
             vedtak = Vedtak(
                 virkFom = LocalDate.of(2024, Month.JANUARY, 1),

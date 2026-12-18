@@ -89,7 +89,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
         val kravarsak = pesysData.krav.arsak
         val kravGjelder = pesysData.krav.kravGjelder
-        val sokerBarnetillegg = pe.vedtaksdata_kravhode_sokerbt() //TODO: pe. Kravhode mangler om bruker søker barnetillegg
+        val harBtKravlinje = pesysData.krav.harBtKravlinje
         val harLopendeAlderspensjon = pe.vedtaksdata_harLopendealderspensjon() //TODO: pe. Mangler i DTO, økning V2 har eget felt harAlderspensjonLopendeEllerTilBehandling
         val benyttetSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbenyttetsivilstand() //TODO: pe. Finnes ikke i Grunnlag, AnvendtSivilstandCode har ikke kodene gift/skil/skpa/enke
         val brukerSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbrukersivilstand() //TODO: pe. Finnes ikke i Grunnlag, brevet sjekker koder som samboer1_5 og samboer3_2
@@ -1546,7 +1546,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf((barnetilleggInnvilget and sokerBarnetillegg)) {
+            showIf((barnetilleggInnvilget and harBtKravlinje)) {
                 title1 {
                     text(
                         bokmal { +"Slik påvirker inntekt barnetillegget ditt " },
@@ -1557,7 +1557,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_BTFBinnvilget = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
             showIf(
-                (barnetilleggInnvilget and sokerBarnetillegg and ((btfbBelopGammel.notEqualTo(btfbBelopNy)) or (btsbBelopGammel.notEqualTo(btsbBelopNy))) and kravarsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
+                (barnetilleggInnvilget and harBtKravlinje and ((btfbBelopGammel.notEqualTo(btfbBelopNy)) or (btsbBelopGammel.notEqualTo(btsbBelopNy))) and kravarsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
                     .greaterThan(sumBruttoEtterReduksjonBt) and sumBruttoEtterReduksjonBt.notEqualTo(0))
             ) {
                 paragraph {
