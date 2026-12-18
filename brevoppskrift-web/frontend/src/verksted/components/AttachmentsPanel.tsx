@@ -1,33 +1,13 @@
 import { Box, Button, HStack, Select, Tag, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { isEqual } from "lodash";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { workshopApi, workshopKeys } from "../api";
-import { removeAt, replaceAt } from "../draftOps";
-import { type Attachment, type Draft, type Field } from "../types";
+import { isCompatibleAttachmentBinding, removeAt, replaceAt } from "../draftOps";
+import { type Attachment, type Draft } from "../types";
 import { useEditor } from "./EditorContext";
 import { ProblemMessage } from "./Problems";
-
-function fieldShape(fields: Field[]): unknown {
-  return fields
-    .toSorted((a, b) => a.name.localeCompare(b.name))
-    .map((field) => ({
-      name: field.name,
-      kind: field.kind,
-      nullable: field.nullable,
-      enumValues: field.enumValues,
-      typeReference: field.typeReference ?? null,
-      children: fieldShape(field.children),
-    }));
-}
-
-function validBinding(fields: Field[], fieldId: string | null | undefined, attachment: Draft): boolean {
-  if (!fieldId) return true;
-  const binding = fields.find((field) => field.id === fieldId);
-  return binding?.kind === "OBJECT" && isEqual(fieldShape(binding.children), fieldShape(attachment.fields));
-}
 
 const BINDING_ERROR =
   "Velg et objektfelt med samme feltnavn, typer, nullbarhet og enumverdier som vedleggets datafelt.";
@@ -74,7 +54,7 @@ export function AttachmentsPanel({
         setError(new Error("Utkastet er ikke et aktivt vedlegg."));
         return;
       }
-      if (!validBinding(draft.fields, fieldId, record.draft)) {
+      if (!isCompatibleAttachmentBinding(draft.fields, fieldId, record.draft)) {
         setError(new Error(BINDING_ERROR));
         return;
       }
@@ -110,7 +90,7 @@ export function AttachmentsPanel({
           key={`${attachment.id}:${index}`}
           onRemove={() => onChange({ ...draft, attachments: removeAt(attachments, index) })}
           onUpdate={(next) => {
-            if (!validBinding(draft.fields, next.fieldId, next.draft)) {
+            if (!isCompatibleAttachmentBinding(draft.fields, next.fieldId, next.draft)) {
               setError(new Error(BINDING_ERROR));
               return;
             }

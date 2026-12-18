@@ -2,6 +2,8 @@ import { Button, HStack, InlineMessage, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
+import { type MalType } from "~/api/brevbaker-api-endpoints";
+
 import { workshopApi, workshopKeys } from "../api";
 import { type DraftSummary, type TemplateSource } from "../types";
 import { ProblemMessage } from "./Problems";
@@ -74,7 +76,23 @@ export function StartFromSource({ source, drafts }: { source: TemplateSource; dr
   );
 }
 
-export function StartDraftFromTemplate({ templateId }: { templateId: string }) {
+/**
+ * Finn katalogoppføringen for en offentlig malside. Navnet alene kan kollidere på tvers av maltyper,
+ * så typen må stemme. Oppføringer som ikke kunne leses (UNKNOWN) brukes bare når de er eneste treff.
+ * Ved flere treff vises ingen handling, i stedet for å åpne feil utkast.
+ */
+export function sourceForTemplate(
+  catalog: readonly TemplateSource[] | undefined,
+  malType: MalType,
+  templateId: string,
+): TemplateSource | undefined {
+  const named = (catalog ?? []).filter((s) => s.name === templateId);
+  const typed = named.filter((s) => s.templateType.toLowerCase() === malType);
+  const candidates = typed.length > 0 ? typed : named.filter((s) => s.templateType === "UNKNOWN");
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+export function StartDraftFromTemplate({ malType, templateId }: { malType: MalType; templateId: string }) {
   const me = useQuery({ queryKey: workshopKeys.me, queryFn: workshopApi.me, retry: false });
   const catalog = useQuery({
     queryKey: workshopKeys.catalog,
@@ -88,7 +106,7 @@ export function StartDraftFromTemplate({ templateId }: { templateId: string }) {
     retry: false,
     enabled: me.isSuccess,
   });
-  const source = catalog.data?.find((s) => s.name === templateId);
+  const source = sourceForTemplate(catalog.data, malType, templateId);
   if (!me.data?.canEdit || !source) {
     return null;
   }

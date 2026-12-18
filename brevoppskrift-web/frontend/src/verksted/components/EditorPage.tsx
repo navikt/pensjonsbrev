@@ -59,18 +59,19 @@ export function EditorPage({
 }) {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const { session, draft, dirty, edit, save, undo, redo, adoptRecord, approveBaseline } = useDraftSession(
-    record,
-    record.id,
-  );
-  const archived = Boolean(record.archivedAt);
-  const editable = canEdit && !archived;
+  const { session, draft, dirty, edit, save, undo, redo, adoptRecord, approveBaseline, setStatus, archive } =
+    useDraftSession(record, record.id);
+  const archived = session.archived;
+  const archiving = session.pendingWrite === "archive";
+  const editable = canEdit && !archived && !archiving;
 
   const [language, setLanguage] = useState<Language>(draft.metadata.languages[0] ?? "NB");
   const [showAll, setShowAll] = useState(false);
   const [selectedScenarioId, setScenarioId] = useState<string>();
   const sourceProfile = Boolean(draft.source) || draft.outline.some(containsLockedSource);
-  const scenarioId = sourceProfile ? undefined : selectedScenarioId;
+  // Valget lever utenfor angrehistorikken; et scenario som er angret bort eller slettet regnes som ikke valgt.
+  const scenarioId =
+    sourceProfile || !draft.scenarios.some((s) => s.id === selectedScenarioId) ? undefined : selectedScenarioId;
   const [mainTab, setMainTab] = useState("innhold");
   const [sideTab, setSideTab] = useState("forhandsvisning");
   const [commentAnchor, setCommentAnchor] = useState<CommentAnchor>();
@@ -110,7 +111,16 @@ export function EditorPage({
   const activeLanguage = languages.includes(language) ? language : (languages[0] ?? "NB");
   const fieldIndex = useMemo(() => indexFields(draft.fields), [draft.fields]);
   const issues = useMemo(() => validateDraft(draft), [draft]);
-  const diff = useMemo(() => (draft.baseline ? diffDrafts(draft.baseline.draft, draft) : undefined), [draft]);
+  // Editoren trenger bare blokkmarkører; ordvis diff beregnes kun når gjennomgangen vises.
+  const markers = useMemo(
+    () => (draft.baseline ? diffDrafts(draft.baseline.draft, draft, { words: false }) : undefined),
+    [draft],
+  );
+  const reviewing = sideTab === "gjennomgang";
+  const diff = useMemo(
+    () => (reviewing && draft.baseline ? diffDrafts(draft.baseline.draft, draft) : undefined),
+    [draft, reviewing],
+  );
   const commentCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of draft.comments ?? []) {
@@ -170,7 +180,7 @@ export function EditorPage({
         aiEnabled,
         fieldIndex,
         issues,
-        blockChanges: diff?.blocks ?? new Map(),
+        blockChanges: markers?.blocks ?? new Map(),
         onComment,
         commentCounts,
         typing,
@@ -260,7 +270,7 @@ export function EditorPage({
                     Gjør om
                   </Button>
                   <Button
-                    disabled={!dirty || session.save.state === "conflict" || approve.isPending}
+                    disabled={!dirty || session.save.state === "conflict" || Boolean(session.pendingWrite)}
                     loading={saving}
                     onClick={() => void save()}
                     size="small"
@@ -284,9 +294,22 @@ export function EditorPage({
         {archived ? (
           <LocalAlert status="announcement">
             <LocalAlert.Header>
-              <LocalAlert.Title as="h2">Utkastet er arkivert ({record.archiveReason})</LocalAlert.Title>
+              <LocalAlert.Title as="h2">
+                Utkastet er arkivert{record.archiveReason ? ` (${record.archiveReason})` : ""}
+              </LocalAlert.Title>
             </LocalAlert.Header>
-            <LocalAlert.Content>Arkiverte utkast kan bare leses.</LocalAlert.Content>
+            <LocalAlert.Content>
+              <VStack gap="space-8">
+                <span>Arkiverte utkast kan bare leses.</span>
+                {dirty ? (
+                  <div>
+                    <Button onClick={() => exportJson(draft, draft.metadata.name)} size="small" variant="secondary">
+                      Last ned mine endringer (JSON)
+                    </Button>
+                  </div>
+                ) : null}
+              </VStack>
+            </LocalAlert.Content>
           </LocalAlert>
         ) : !canEdit ? (
           <InlineMessage status="info">Du har kun lesetilgang til malverkstedet.</InlineMessage>
@@ -323,7 +346,7 @@ export function EditorPage({
                   <VStack gap="space-8">
                     <span>
                       Serverens revisjon {serverRecord.revision}, sist endret av {serverRecord.updatedBy}. Forskjell fra
-                      dine endringer: {diffDrafts(serverRecord.draft, draft).items.length} punkter.
+                      dine endringer: {diffDrafts(serverRecord.draft, draft, { words: false }).items.length} punkter.
                     </span>
                     {confirmAdopt ? (
                       <HStack gap="space-8">
@@ -443,7 +466,7 @@ export function EditorPage({
                     <ReviewPanel
                       approveHint={dirty ? "Lagre endringene først." : undefined}
                       approving={approve.isPending}
-                      canApproveBaseline={!dirty && editable && !saving}
+                      canApproveBaseline={!dirty && editable && !session.pendingWrite}
                       diff={diff}
                       draft={draft}
                       draftAnchor={commentAnchor}
@@ -464,14 +487,16 @@ export function EditorPage({
                 {sideTab === "levering" ? (
                   <DeliveryPanel
                     blocking={blocking}
-                    canEdit={editable && !approve.isPending && !saving}
+                    canEdit={canEdit && !archived}
                     dirty={dirty}
                     draftId={record.id}
                     integrations={integrations}
+                    onArchive={archive}
                     onArchived={() => void navigate({ to: "/arbeidsutkast" })}
-                    onRecord={adoptRecord}
+                    onSetStatus={setStatus}
                     revision={session.revision}
                     status={session.status}
+                    writing={Boolean(session.pendingWrite)}
                   />
                 ) : null}
               </Box>
