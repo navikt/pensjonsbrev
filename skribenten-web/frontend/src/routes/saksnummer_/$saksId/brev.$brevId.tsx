@@ -405,7 +405,7 @@ function RedigerBrev({
         warningValgRef.current,
         warningPropertyUsageRef.current,
       );
-      if (missingEnumErrors) {
+      if (missingEnumErrors && warningPropertyUsageRef.current === undefined) {
         if (warning?.kind === "fritekst") {
           warning = { kind: "fritekstOgTekstValg", count: warning.count };
         } else if (!warning || warning.kind === "avsnittIkkeIMal") {
