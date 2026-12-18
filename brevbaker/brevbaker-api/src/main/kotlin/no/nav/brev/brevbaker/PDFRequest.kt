@@ -1,5 +1,6 @@
 package no.nav.brev.brevbaker
 
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brevbaker.api.model.LetterMarkup
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
@@ -12,7 +13,8 @@ class PDFRequest(
     val attachments: List<LetterMarkup.Attachment>,
     val language: LanguageCode,
     val brevtype: LetterMetadata.Brevtype,
-    val pdfVedlegg: List<PDFTittel> = emptyList()
+    val pdfVedlegg: List<PDFTittel> = emptyList(),
+    val skjemaer: List<Skjemabestilling> = emptyList(),
 ) {
     override fun equals(other: Any?): Boolean {
         if (other !is PDFRequest) return false
@@ -21,10 +23,11 @@ class PDFRequest(
                 && language == other.language
                 && brevtype == other.brevtype
                 && pdfVedlegg == other.pdfVedlegg
+                && skjemaer == other.skjemaer
     }
 
-    override fun hashCode() = Objects.hash(letterMarkup, language, attachments, language, brevtype, pdfVedlegg)
+    override fun hashCode() = Objects.hash(letterMarkup, language, attachments, language, brevtype, pdfVedlegg, skjemaer)
     override fun toString(): String {
-        return "PDFRequest(letterMarkup=$letterMarkup, attachments=$attachments, language=$language, brevtype=$brevtype, pdfVedlegg=$pdfVedlegg)"
+        return "PDFRequest(letterMarkup=$letterMarkup, attachments=$attachments, language=$language, brevtype=$brevtype, pdfVedlegg=$pdfVedlegg, skjemaer=$skjemaer)"
     }
 }

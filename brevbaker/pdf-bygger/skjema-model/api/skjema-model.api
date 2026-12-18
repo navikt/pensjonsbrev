@@ -1,0 +1,92 @@
+public abstract interface annotation class no/nav/brev/skjema/Capacity : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface class no/nav/brev/skjema/DisplayName {
+	public abstract fun getDisplayName ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema : no/nav/brev/skjema/SkjemaModell {
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;)Lno/nav/brev/skjema/LeveattestSkjema;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/LeveattestSkjema;Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/LeveattestSkjema;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnhet ()Ljava/lang/String;
+	public final fun getPensjonist ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema$Pensjonist {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getFoedselsnummer ()Ljava/lang/String;
+	public final fun getNavn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLength : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLineLength : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/MaxLines : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Pattern : java/lang/annotation/Annotation {
+	public abstract fun message ()Ljava/lang/String;
+	public abstract fun regex ()Ljava/lang/String;
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Readonly : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class no/nav/brev/skjema/Required : java/lang/annotation/Annotation {
+}
+
+public abstract interface class no/nav/brev/skjema/SkjemaModell {
+}
+
+public final class no/nav/brev/skjema/SkjemaSpraak : java/lang/Enum {
+	public static final field BOKMAL Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field ENGELSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field NYNORSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun values ()[Lno/nav/brev/skjema/SkjemaSpraak;
+}
+
+public final class no/nav/brev/skjema/SkjemaType {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Ljava/lang/Class;)V
+	public final fun getId ()Ljava/lang/String;
+	public final fun getModelClass ()Ljava/lang/Class;
+	public final fun getSpraak ()Ljava/util/Set;
+	public final fun getTittel ()Ljava/util/Map;
+	public final fun tittel (Lno/nav/brev/skjema/SkjemaSpraak;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemakatalog {
+	public static final field INSTANCE Lno/nav/brev/skjema/Skjemakatalog;
+	public final fun get (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaType;
+	public final fun getAlle ()Ljava/util/List;
+	public final fun getLEVEATTEST ()Lno/nav/brev/skjema/SkjemaType;
+}
+

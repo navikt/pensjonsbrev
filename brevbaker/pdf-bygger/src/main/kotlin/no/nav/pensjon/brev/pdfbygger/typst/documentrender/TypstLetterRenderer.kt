@@ -13,12 +13,13 @@ import java.time.format.FormatStyle
 
 object TypstLetterRenderer {
 
-    internal fun render(pdfRequest: PDFRequest, typstWriter: TypstFileWriter): Unit = render(
+    internal fun render(pdfRequest: PDFRequest, typstWriter: TypstFileWriter, skjemaTitles: List<String> = emptyList()): Unit = render(
         letter = pdfRequest.letterMarkup.clean(),
         attachments = pdfRequest.attachments.clean(),
         language = pdfRequest.language,
         brevtype = pdfRequest.brevtype,
         pdfVedlegg = pdfRequest.pdfVedlegg,
+        skjemaTitles = skjemaTitles,
         typstWriter = typstWriter,
     )
 
@@ -28,9 +29,10 @@ object TypstLetterRenderer {
         language: LanguageCode,
         brevtype: LetterMetadata.Brevtype,
         pdfVedlegg: List<PDFTittel>,
+        skjemaTitles: List<String>,
         typstWriter: TypstFileWriter,
     ): Unit = typstWriter.codeScope {
-        appendInputData(letter, attachments, language, brevtype, pdfVedlegg)
+        appendInputData(letter, attachments, language, brevtype, pdfVedlegg, skjemaTitles)
         renderLetterTemplate(letter, attachments)
     }
 
@@ -40,6 +42,7 @@ object TypstLetterRenderer {
         language: LanguageCode,
         brevtype: LetterMetadata.Brevtype,
         pdfVedlegg: List<PDFTittel>,
+        skjemaTitles: List<String>,
     ) {
         // Language settings dictionary
         appendDictionary("languageSettings", DocumentLanguageSettings(language).asMap())
@@ -57,7 +60,7 @@ object TypstLetterRenderer {
                 "signerendeSaksbehandler" to letter.signatur.saksbehandlerNavn,
                 "signerendeAttestant" to letter.signatur.attesterendeSaksbehandlerNavn?.takeIf { brevtype == LetterMetadata.Brevtype.VEDTAKSBREV },
                 "erVedtaksbrev" to (brevtype == LetterMetadata.Brevtype.VEDTAKSBREV),
-                "attachments" to buildAttachmentTitleList(attachments, pdfVedlegg),
+                "attachments" to buildAttachmentTitleList(attachments, pdfVedlegg) + skjemaTitles,
             )
         )
     }

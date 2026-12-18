@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.bundles.logging)
     implementation(ktorLibs.serialization.jackson)
     implementation(ktorLibs.server.auth)
+    implementation(ktorLibs.server.bodyLimit)
     implementation(ktorLibs.server.auth.jwt)
     implementation(ktorLibs.server.callId)
     implementation(ktorLibs.server.callLogging)
@@ -67,15 +68,19 @@ dependencies {
 
     implementation(publishedLibs.brevbaker.api) // trengs fortsatt fordi gammel letterMarkup ligger her. Kan fjernes når den er borte.
     implementation(publishedLibs.markup.model)
+    implementation(project(":brevbaker:skjema-model"))
     implementation(project(":brevbaker:serialization"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.jsoup)
+    implementation(libs.pdfbox)
+    implementation(ktorLibs.client.cio)
+    implementation(ktorLibs.client.contentNegotiation)
 
     testImplementation(libs.bundles.junit)
     testImplementation(ktorLibs.server.testHost) {
         exclude("org.jetbrains.kotlin", "kotlin-test")
     }
-    testImplementation(ktorLibs.client.cio)
-    testImplementation(ktorLibs.client.contentNegotiation)
+    testImplementation(ktorLibs.client.mock)
     testImplementation(publishedLibs.markup.dsl)
     testImplementation(libs.testcontainers.core)
 }

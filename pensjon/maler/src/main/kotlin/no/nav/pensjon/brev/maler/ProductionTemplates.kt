@@ -117,6 +117,7 @@ object ProductionTemplates : AllTemplates {
         OmsorgEgenAuto,
         OpphoerBarnetilleggAuto,
         OpptjeningVedForhoeyetHjelpesats,
+        PaaminnelseLeveattestAuto,
         UfoerOmregningEnslig,
         UngUfoerAuto,
         FeilBelopInntekstendringsbrev,
