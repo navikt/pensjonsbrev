@@ -290,7 +290,7 @@ export function diffDrafts(
     } else if (
       before.revision !== attachment.revision ||
       before.fieldId !== attachment.fieldId ||
-      diffDrafts(before.draft, attachment.draft).items.length > 0
+      diffDrafts(before.draft, attachment.draft, { words: withWords }).items.length > 0
     ) {
       items.push({ key: `attachment:${attachment.id}`, area: "Vedlegg", change: "changed", label });
     }
