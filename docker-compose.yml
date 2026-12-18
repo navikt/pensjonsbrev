@@ -70,7 +70,6 @@ services:
     profiles:
       - skribenten
     image: ghcr.io/nais/wonderwall:latest
-    platform: linux/amd64
     ports:
       - "8083:8083"
     restart: on-failure
@@ -193,7 +192,6 @@ services:
     profiles:
       - brevoppskrift
     image: ghcr.io/nais/wonderwall:latest
-    platform: linux/amd64
     depends_on:
       brevoppskrift:
         condition: service_started
