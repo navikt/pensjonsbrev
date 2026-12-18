@@ -90,7 +90,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val kravarsak = pesysData.krav.arsak
         val kravGjelder = pesysData.krav.kravGjelder
         val harBtKravlinje = pesysData.krav.harBtKravlinje
-        val harLopendeAlderspensjon = pe.vedtaksdata_harLopendealderspensjon() //TODO: pe. Mangler i DTO, økning V2 har eget felt harAlderspensjonLopendeEllerTilBehandling
+        val harLopendeAlderspensjon = pesysData.harAlderspensjonLopendeEllerTilBehandling //se gradsøkning
         val benyttetSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbenyttetsivilstand() //TODO: pe. Finnes ikke i Grunnlag, AnvendtSivilstandCode har ikke kodene gift/skil/skpa/enke
         val brukerSivilstand = pe.vedtaksdata_beregningsdata_beregning_beregningbrukersivilstand() //TODO: pe. Finnes ikke i Grunnlag, brevet sjekker koder som samboer1_5 og samboer3_2
         val mndVirkningstidspunkt = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_mndvirkningstidpunkt() //TODO: pe. Mangler i VilkarsvurderingFullstendig

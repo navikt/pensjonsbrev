@@ -50,6 +50,8 @@ data class EndringUfoeretrygdV2Dto(
         val harVTA: Boolean,
         val hjemler: Set<String>,
 
+        val harAlderspensjonLopendeEllerTilBehandling: Boolean,
+
         val krav: Kravhode,
         val vedtak: Vedtak,
         val beregning: Beregning,
