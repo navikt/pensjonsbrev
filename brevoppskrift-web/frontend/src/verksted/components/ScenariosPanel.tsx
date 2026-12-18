@@ -4,7 +4,7 @@ import { useState } from "react";
 import { removeAt, replaceAt } from "../draftOps";
 import { newId } from "../ids";
 import { type Draft, type Field, type Scenario } from "../types";
-import { useEditor } from "./EditorContext";
+import { useEditorAccess } from "./EditorContext";
 
 type JsonValue = Scenario["values"][string];
 
@@ -17,7 +17,7 @@ function JsonInput({
   value: JsonValue | undefined;
   onChange: (v: JsonValue) => void;
 }) {
-  const { canEdit } = useEditor();
+  const { canEdit } = useEditorAccess();
   const [input, setInput] = useState<{ value: JsonValue | undefined; text: string; error?: string }>({
     value,
     text: JSON.stringify(value ?? null, null, 2),
@@ -56,7 +56,7 @@ function ValueInput({
   value: JsonValue | undefined;
   onChange: (v: JsonValue) => void;
 }) {
-  const { canEdit } = useEditor();
+  const { canEdit } = useEditorAccess();
   const label = field.name;
   if (field.nullable && (value === undefined || value === null)) {
     return (
@@ -207,7 +207,7 @@ export function ScenariosPanel({
   selectedId: string | undefined;
   onSelect: (id: string | undefined) => void;
 }) {
-  const { canEdit } = useEditor();
+  const { canEdit } = useEditorAccess();
   const scenarios = draft.scenarios ?? [];
   const selected = scenarios.find((s) => s.id === selectedId);
   const hasComments = selected !== undefined && draft.comments.some((comment) => comment.scenarioId === selected.id);

@@ -40,7 +40,6 @@ function Harness({
         blockChanges: new Map(),
         commentCounts: new Map(),
         onComment: vi.fn(),
-        typing: vi.fn(),
         moveTargets: () => [],
         onRelocate: vi.fn(),
       }}

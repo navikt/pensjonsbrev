@@ -2,7 +2,7 @@ import { Checkbox, CheckboxGroup, Select, TextField, VStack } from "@navikt/ds-r
 
 import { collectTranslations, languagesWithContent } from "../draftOps";
 import { type Draft, type DraftType, LANGUAGE_LABELS, LANGUAGES, type Language, type TargetModule } from "../types";
-import { useEditor } from "./EditorContext";
+import { type OnChange, useEditorAccess } from "./EditorContext";
 import { TranslationsField } from "./TranslationsField";
 
 const TYPE_LABELS: Record<DraftType, string> = {
@@ -17,24 +17,27 @@ const MODULE_LABELS: Record<TargetModule, string> = {
   PLANLEGGE_PENSJON: "Planlegge pensjon",
 };
 
-export function MetadataPanel({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
-  const { canEditStructure: canEdit, typing } = useEditor();
+export function MetadataPanel({ draft, onChange }: { draft: Draft; onChange: OnChange<Draft> }) {
+  const { canEditStructure: canEdit } = useEditorAccess();
   const used = languagesWithContent(draft);
-  const setMeta = (patch: Partial<Draft["metadata"]>) =>
-    onChange({ ...draft, metadata: { ...draft.metadata, ...patch } });
+  const setMeta = (patch: Partial<Draft["metadata"]>, group?: string) =>
+    onChange({ ...draft, metadata: { ...draft.metadata, ...patch } }, group);
   return (
     <VStack gap="space-16">
       <TextField
         label="Navn"
         onChange={(event) => {
-          typing("metadata-name");
-          setMeta({ name: event.target.value });
+          setMeta({ name: event.target.value }, "metadata-name");
         }}
         readOnly={!canEdit}
         size="small"
         value={draft.metadata.name}
       />
-      <TranslationsField label="Tittel" onChange={(title) => onChange({ ...draft, title })} value={draft.title} />
+      <TranslationsField
+        label="Tittel"
+        onChange={(title, group) => onChange({ ...draft, title }, group)}
+        value={draft.title}
+      />
       <Select
         disabled={!canEdit}
         label="Brevtype"

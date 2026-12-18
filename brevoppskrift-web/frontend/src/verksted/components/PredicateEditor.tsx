@@ -2,7 +2,7 @@ import { Box, Button, HStack, Select, TextField, VStack } from "@navikt/ds-react
 
 import { fieldsInScope, removeAt, replaceAt } from "../draftOps";
 import { type FieldKind, type Literal, type Operator, type Predicate } from "../types";
-import { useEditor } from "./EditorContext";
+import { useEditor, useEditorAccess } from "./EditorContext";
 
 const OPERATORS: [Operator, string][] = [
   ["EQUAL", "er lik"],
@@ -96,7 +96,8 @@ export function FieldSelect({
   onlyKinds?: FieldKind[];
   hideLabel?: boolean;
 }) {
-  const { fieldIndex, canEditStructure: canEdit } = useEditor();
+  const { fieldIndex } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
   const options = fieldsInScope(fieldIndex, scope).filter((info) => !onlyKinds || onlyKinds.includes(info.field.kind));
   const unknown = value !== "" && !fieldIndex.has(value);
   const unavailable = value !== "" && !options.some((info) => info.field.id === value);
@@ -144,7 +145,8 @@ export function PredicateEditor({
   scope: string[];
   depth?: number;
 }) {
-  const { draft, fieldIndex, canEditStructure: canEdit } = useEditor();
+  const { draft, fieldIndex } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
   return (
     <Box background={depth % 2 === 0 ? "neutral-soft" : "default"} borderRadius="4" padding="space-8">
       <VStack gap="space-8">
@@ -284,7 +286,7 @@ export function PredicateEditor({
 }
 
 function LiteralInput({ value, onChange }: { value: Literal; onChange: (value: Literal) => void }) {
-  const { canEditStructure: canEdit } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
   return (
     <HStack align="end" gap="space-8">
       <Select
