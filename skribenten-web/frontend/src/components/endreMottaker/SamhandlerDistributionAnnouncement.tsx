@@ -28,6 +28,7 @@ import {
   SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT,
 } from "~/components/notifications/productAnnouncements";
 import { SamhandlerTypeSelect } from "~/components/select/SamhandlerSelect";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { InnOgUtland, Søketype } from "./EndreMottakerUtils";
 import { MottakerDetaljer } from "./SamhandlerSearchResults";
@@ -171,8 +172,22 @@ export function SamhandlerDistributionAnnouncement() {
               <div inert>
                 <Tabs size="small" value="samhandler">
                   <Tabs.List>
-                    <Tabs.Tab label="Finn samhandler" value="samhandler" />
-                    <Tabs.Tab label="Legg til manuelt" value="manuellAdresse" />
+                    <Tabs.Tab
+                      {...getClickTrackingAttributes({
+                        lenketekst: "Finn samhandler",
+                        komponent: "kunngjøring endre mottaker",
+                      })}
+                      label="Finn samhandler"
+                      value="samhandler"
+                    />
+                    <Tabs.Tab
+                      {...getClickTrackingAttributes({
+                        lenketekst: "Legg til manuelt",
+                        komponent: "kunngjøring endre mottaker",
+                      })}
+                      label="Legg til manuelt"
+                      value="manuellAdresse"
+                    />
                   </Tabs.List>
                   <Box marginBlock="space-16 space-0">
                     <Tabs.Panel value="samhandler">
@@ -182,10 +197,16 @@ export function SamhandlerDistributionAnnouncement() {
                 </Tabs>
               </div>
               <HStack justify="space-between">
-                <Button onClick={closeModal} size="small" type="button" variant="tertiary">
+                <Button
+                  {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "kunngjøring endre mottaker" })}
+                  onClick={closeModal}
+                  size="small"
+                  type="button"
+                  variant="tertiary"
+                >
                   Avbryt
                 </Button>
-                <Button disabled size="small" type="button">
+                <Button data-klikksporing-unntatt="Disabled example button" disabled size="small" type="button">
                   Lagre og lukk
                 </Button>
               </HStack>
@@ -238,11 +259,22 @@ function ExampleSearchForm({
             <option value={InnOgUtland.ALLE}>Alle</option>
           </Select>
           <SamhandlerTypeSelect onChange={noop} value={example.samhandlerType} />
-          <Search label="Navn" onChange={noop} size="small" value="Statens" variant="simple" />
+          <Search
+            data-klikksporing-unntatt="Example without working search"
+            label="Navn"
+            onChange={noop}
+            size="small"
+            value="Statens"
+            variant="simple"
+          />
         </VStack>
       </VStack>
       <HStack align="start">
-        <Button size="small" type="button">
+        <Button
+          {...getClickTrackingAttributes({ lenketekst: "Søk", komponent: "kunngjøring endre mottaker" })}
+          size="small"
+          type="button"
+        >
           Søk
         </Button>
       </HStack>

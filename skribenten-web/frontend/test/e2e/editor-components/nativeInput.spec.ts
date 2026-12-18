@@ -48,6 +48,7 @@ const literalSelector = ".editor [data-literal]";
 
 /** Places the DOM caret, or a selection when `to` is given, in literals found by their text. */
 async function select(page: Page, from: [text: string, offset: number], to?: [text: string, offset: number]) {
+  await page.locator(literalSelector).filter({ hasText: from[0] }).first().click();
   await page.evaluate(
     ({ selector, from, to }) => {
       const find = (text: string) => {

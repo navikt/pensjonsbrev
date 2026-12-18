@@ -30,6 +30,7 @@ import {
   P1_BREVKODE,
 } from "~/types/brev";
 import { LANGUAGE_CODE_TO_TEXT, SPRAAK_ENUM_TO_TEXT, SPRAAKKODE_TO_LANGUAGE_CODE } from "~/types/nameMappings";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { getErrorMessage } from "~/utils/errorUtils";
 
 type VedleggFormData = {
@@ -159,6 +160,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         </BodyShort>
         {!props.erLaast && (
           <Button
+            {...getClickTrackingAttributes({ lenketekst: "Legg til vedlegg", komponent: "vedlegg" })}
             css={css`
               margin-left: auto;
             `}
@@ -177,6 +179,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
           {!props.erLaast && (
             <Box asChild borderRadius="4">
               <Button
+                {...getClickTrackingAttributes({ lenketekst: "Rediger P1", komponent: "vedlegg" })}
                 data-testid="p1-edit-button"
                 icon={<PencilIcon />}
                 onClick={() => setIsP1ModalOpen(true)}
@@ -196,6 +199,7 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
               <BodyShort size="small">{getVedleggLabel(vedlegg)}</BodyShort>
               {!props.erLaast && (
                 <Button
+                  {...getClickTrackingAttributes({ lenketekst: "Fjern vedlegg", komponent: "vedlegg" })}
                   icon={<TrashIcon title="Fjern vedlegg" />}
                   loading={fjernVedleggMutation.isPending && fjernVedleggMutation.variables?.kode === vedlegg.kode}
                   onClick={() => fjernVedleggMutation.mutate(vedlegg)}
@@ -236,10 +240,21 @@ export const Vedlegg = (props: { saksId: string; brev: BrevInfo; erLaast: boolea
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-8" justify="space-between" width="100%">
-            <Button onClick={handleCloseModal} size="small" variant="tertiary">
+            <Button
+              {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "legg til vedlegg" })}
+              onClick={handleCloseModal}
+              size="small"
+              variant="tertiary"
+            >
               Avbryt
             </Button>
-            <Button loading={leggTilVedleggMutation.isPending} onClick={handleLeggTil} size="small" variant="primary">
+            <Button
+              {...getClickTrackingAttributes({ lenketekst: "Lagre", komponent: "legg til vedlegg" })}
+              loading={leggTilVedleggMutation.isPending}
+              onClick={handleLeggTil}
+              size="small"
+              variant="primary"
+            >
               Lagre
             </Button>
           </HStack>
@@ -344,7 +359,13 @@ const VedleggModalInnhold = (props: VedleggModalInnholdProps) => {
         </CheckboxGroup>
       )}
       {ingenTilgjengelige && (
-        <ReadMore header="Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?">
+        <ReadMore
+          header="Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?"
+          onOpenChange={createTrackOpenHandler({
+            lenketekst: "Hvorfor kan jeg ikke legge til skjema på et annet språk/målform?",
+            komponent: "vedlegg",
+          })}
+        >
           Brevet er skrevet på et annet språk enn det skjemaet støtter. Å kombinere språk eller målform, eksempelvis
           bokmål og nynorsk, er ikke anbefalt, ifølge Språkloven.
         </ReadMore>

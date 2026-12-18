@@ -1,6 +1,8 @@
 import { BodyLong, Button, Modal } from "@navikt/ds-react";
 import type React from "react";
 
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
+
 export type WarnModalKind = "fritekst" | "tekstValg" | "fritekstOgTekstValg" | "avsnittIkkeIMal";
 
 // Used discriminated props so that only relevant props are required for each kind.
@@ -73,10 +75,19 @@ export const WarnModal: React.FC<WarnModalProps> = ({ kind, open, onClose, onFor
         <BodyLong>{body}</BodyLong>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onClose} size="small" type="button">
+        <Button
+          {...getClickTrackingAttributes({ lenketekst: "Bli her", komponent: "advarsel før videre" })}
+          onClick={onClose}
+          size="small"
+          type="button"
+        >
           Bli her
         </Button>
         <Button
+          {...getClickTrackingAttributes({
+            lenketekst: fortsettLabel ?? "Fortsett til brevbehandler",
+            komponent: "advarsel før videre",
+          })}
           onClick={() => {
             onFortsett();
           }}

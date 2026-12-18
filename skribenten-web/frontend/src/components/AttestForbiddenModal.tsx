@@ -1,6 +1,7 @@
 import { BodyShort, Button, Heading, Modal } from "@navikt/ds-react";
 import { useEffect } from "react";
 
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { trackEvent } from "~/utils/innblikk";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 
@@ -49,7 +50,12 @@ function AttestForbiddenModal({ reason, onClose }: { reason: AttestForbiddenReas
         <BodyShort>{body}</BodyShort>
       </Modal.Body>
       <Modal.Footer>
-        <Button onClick={onClose} size="small" variant="tertiary">
+        <Button
+          {...getClickTrackingAttributes({ lenketekst: "Lukk", komponent: "attestering ikke tillatt" })}
+          onClick={onClose}
+          size="small"
+          variant="tertiary"
+        >
           Lukk
         </Button>
       </Modal.Footer>

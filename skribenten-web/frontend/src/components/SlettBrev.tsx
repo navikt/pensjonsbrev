@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { hentAlleBrevInfoForSak, slettBrev } from "~/api/sak-api-endpoints";
 import { type BrevInfo } from "~/types/brev";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 export const SlettBrev = (properties: {
   sakId: string;
@@ -32,7 +33,14 @@ export const SlettBrev = (properties: {
           åpen={vilSletteBrev}
         />
       )}
-      <Button data-color="danger" onClick={() => setVilSletteBrev(true)} size="small" type="button" variant="primary">
+      <Button
+        {...getClickTrackingAttributes({ lenketekst: properties.buttonText, komponent: "slett brev" })}
+        data-color="danger"
+        onClick={() => setVilSletteBrev(true)}
+        size="small"
+        type="button"
+        variant="primary"
+      >
         <HStack align="center" gap="space-4">
           <TrashIcon fontSize="1.5rem" title="slett-ikon" /> {properties.buttonText}
         </HStack>
@@ -89,6 +97,10 @@ const SlettBrevModal = (properties: {
       <Modal.Footer>
         <HStack gap="space-16">
           <Button
+            {...getClickTrackingAttributes({
+              lenketekst: slett.isSuccess ? "Avbryt" : (properties.texts?.buttonNo ?? "Nei, behold brevet"),
+              komponent: "slett brev",
+            })}
             disabled={slett.isPending}
             onClick={properties.onClose}
             size="small"
@@ -99,6 +111,10 @@ const SlettBrevModal = (properties: {
           </Button>
           {!slett.isSuccess ? (
             <Button
+              {...getClickTrackingAttributes({
+                lenketekst: properties.texts?.buttonYes ?? "Ja, slett brevet",
+                komponent: "slett brev",
+              })}
               data-color="danger"
               loading={slett.isPending}
               onClick={() => slett.mutate()}
@@ -109,7 +125,17 @@ const SlettBrevModal = (properties: {
               {properties.texts?.buttonYes ?? "Ja, slett brevet"}
             </Button>
           ) : (
-            <Button onClick={() => properties.onSlettSuccess()} size="small" type="button" variant="primary">
+            <Button
+              {...getClickTrackingAttributes({
+                lenketekst: "Gå til brevbehandler",
+                komponent: "slett brev",
+                destinasjon: "/saksnummer/:saksId/brevbehandler",
+              })}
+              onClick={() => properties.onSlettSuccess()}
+              size="small"
+              type="button"
+              variant="primary"
+            >
               Gå til brevbehandler
             </Button>
           )}

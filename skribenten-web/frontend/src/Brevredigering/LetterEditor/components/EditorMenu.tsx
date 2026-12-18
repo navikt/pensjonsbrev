@@ -9,6 +9,7 @@ import { useRedigeringsflate } from "~/Brevredigering/LetterEditor/Redigeringsfl
 import { VerticalDivider } from "~/components/Divider";
 import EditorTableTools from "~/components/EditorTableTools";
 import { ListType } from "~/types/brevbakerTypes";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatTime } from "~/utils/dateUtils";
 
 import { applyAction } from "../lib/actions";
@@ -87,6 +88,7 @@ export const EditorMenu = ({ undo, redo, canUndo, canRedo, setVilTilbakestilleMa
           {setVilTilbakestilleMal && redigeringsflate === "saksbehandler-redigering" && (
             <Tooltip content={tooltipText.tilbakestill}>
               <Button
+                {...getClickTrackingAttributes({ lenketekst: "Tilbakestill mal", komponent: "redigeringsverktøy" })}
                 aria-label="Tilbakestill mal"
                 data-color="danger"
                 data-testid="tilbakestill-mal-button"

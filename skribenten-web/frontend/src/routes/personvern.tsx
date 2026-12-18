@@ -2,6 +2,8 @@ import { BodyLong, BodyShort, Box, Heading, Link, List, Page, VStack } from "@na
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
+import { trackClick } from "~/utils/clickTracking";
+
 export const Route = createFileRoute("/personvern")({
   component: PersonvernPage,
 });
@@ -46,7 +48,17 @@ function PersonvernPage() {
               kvalitetssikre og sende brev. Denne personvernerklæringen er knyttet til behandlingen av
               personopplysninger i Skribenten. For utfyllende informasjon om hvordan Nav behandler personopplysninger,
               kan du lese om{" "}
-              <Link href="https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx">
+              <Link
+                href="https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx"
+                onClick={() =>
+                  trackClick({
+                    lenketekst: "ansattes personvern",
+                    komponent: "personvern",
+                    destinasjon:
+                      "https://navno.sharepoint.com/sites/intranett-personvern/SitePages/Ansattes-personvern.aspx",
+                  })
+                }
+              >
                 ansattes personvern
               </Link>{" "}
               på Navet.
@@ -113,7 +125,16 @@ function PersonvernPage() {
               <BodyLong>
                 Du har blant annet rett til innsyn i hvilke opplysninger vi har lagret om deg. Les mer her om dine
                 rettigheter og hvordan du gjør krav på disse
-                <Link href="https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten">
+                <Link
+                  href="https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten"
+                  onClick={() =>
+                    trackClick({
+                      lenketekst: "Personvernerklæring for ansatte i Arbeids- og velferdsetaten",
+                      komponent: "personvern",
+                      destinasjon: "https://www.nav.no/no/Nav-og-samfunn/om-Nav/personvern-i-arbeids-og-velferdsetaten",
+                    })
+                  }
+                >
                   Personvernerklæring for ansatte i Arbeids- og velferdsetaten
                 </Link>
                 .
@@ -123,9 +144,21 @@ function PersonvernPage() {
             <SubSection title="Personvernombudet">
               <BodyLong>
                 Arbeids- og velferdsetaten har et{" "}
-                <Link href="https://www.nav.no/personvernombudet">personvernombud</Link> som skal ivareta
-                personverninteressene, også til de ansatte. Personvernombudet kan gi råd og veiledning generelt om Navs
-                behandling av personopplysninger og kan hjelpe deg med å ivareta dine personverninteresser.
+                <Link
+                  href="https://www.nav.no/personvernombudet"
+                  onClick={() =>
+                    trackClick({
+                      lenketekst: "personvernombud",
+                      komponent: "personvern",
+                      destinasjon: "https://www.nav.no/personvernombudet",
+                    })
+                  }
+                >
+                  personvernombud
+                </Link>{" "}
+                som skal ivareta personverninteressene, også til de ansatte. Personvernombudet kan gi råd og veiledning
+                generelt om Navs behandling av personopplysninger og kan hjelpe deg med å ivareta dine
+                personverninteresser.
               </BodyLong>
             </SubSection>
 
@@ -134,7 +167,19 @@ function PersonvernPage() {
                 Du har rett til å klage til Datatilsynet hvis du ikke er fornøyd med hvordan vi behandler
                 personopplysninger om deg, eller hvis du mener behandlingen er i strid med personvernreglene. Ta først
                 kontakt med vårt personvernombud. Informasjon om hvordan du går frem finner du på nettsidene til{" "}
-                <Link href="https://www.datatilsynet.no/">Datatilsynet</Link>.
+                <Link
+                  href="https://www.datatilsynet.no/"
+                  onClick={() =>
+                    trackClick({
+                      lenketekst: "Datatilsynet",
+                      komponent: "personvern",
+                      destinasjon: "https://www.datatilsynet.no/",
+                    })
+                  }
+                >
+                  Datatilsynet
+                </Link>
+                .
               </BodyLong>
             </SubSection>
           </Section>

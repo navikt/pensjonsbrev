@@ -4,6 +4,7 @@ import { AxiosError } from "axios";
 import { useEffect } from "react";
 
 import { type FailureType } from "~/types/apiTypes";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { logError } from "~/utils/logger";
 
 interface FunctionalErrorPayload {
@@ -72,6 +73,7 @@ export function ApiError({ error, title }: { error: unknown; title: string }) {
                     <BodyShort truncate>{correlationId}</BodyShort>
                     <Box asChild borderRadius="4">
                       <CopyButton
+                        {...getClickTrackingAttributes({ lenketekst: "Kopier ID", komponent: "feilmelding" })}
                         copyText={correlationId}
                         data-color="accent"
                         icon={<FilesIcon />}

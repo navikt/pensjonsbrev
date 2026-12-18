@@ -2,6 +2,8 @@ import { ArrowRedoIcon, ArrowUndoIcon } from "@navikt/aksel-icons";
 import { Button, HStack, Tooltip } from "@navikt/ds-react";
 import type React from "react";
 
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
+
 import { tooltipText } from "../utils";
 
 type EditorUndoRedoProps = {
@@ -16,6 +18,7 @@ export const EditorUndoRedo: React.FC<EditorUndoRedoProps> = ({ undo, redo, canU
     <HStack gap="space-8">
       <Tooltip content={tooltipText.undo}>
         <Button
+          {...getClickTrackingAttributes({ lenketekst: "Angre", komponent: "redigeringsverktøy" })}
           aria-label="Angre (Undo)"
           data-color="neutral"
           data-testid="undo-button"
@@ -31,6 +34,7 @@ export const EditorUndoRedo: React.FC<EditorUndoRedoProps> = ({ undo, redo, canU
     <HStack gap="space-8">
       <Tooltip content={tooltipText.redo}>
         <Button
+          {...getClickTrackingAttributes({ lenketekst: "Gjør om", komponent: "redigeringsverktøy" })}
           aria-label="Gjør om (Redo)"
           data-color="neutral"
           data-testid="redo-button"

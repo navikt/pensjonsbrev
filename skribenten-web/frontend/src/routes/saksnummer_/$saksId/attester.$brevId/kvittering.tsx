@@ -6,6 +6,7 @@ import { getBaseUrls } from "~/api/bff-endpoints";
 import { VerticalDivider } from "~/components/Divider";
 import KvitterteBrev from "~/components/kvitterteBrev/KvitterteBrev";
 import { toKvittertBrev } from "~/components/kvitterteBrev/KvitterteBrevUtils";
+import { trackClick } from "~/utils/clickTracking";
 
 import { useSendtBrev } from "../kvittering/-components/SendtBrevContext";
 import { Route as SakRoute } from "../route";
@@ -44,6 +45,13 @@ const Kvittering = () => {
             <VStack>
               <BodyShort>Ingen informasjon om brevsending</BodyShort>
               <Link
+                onClick={() =>
+                  trackClick({
+                    lenketekst: "Tilbake til forhåndsvisning",
+                    komponent: "attestering kvittering",
+                    destinasjon: "/saksnummer/:saksId/attester/:brevId/forhandsvisning",
+                  })
+                }
                 params={{ saksId, brevId }}
                 search={{ vedtaksId, enhetsId }}
                 to="/saksnummer/$saksId/attester/$brevId/forhandsvisning"
@@ -111,16 +119,27 @@ const NavButtons = ({
 
   return (
     <VStack align="start" gap="space-12">
-      <ButtonLink as="a" href={urls.bruker}>
+      <ButtonLink as="a" href={urls.bruker} linkText="Gå til brukeroversikt">
         Gå til brukeroversikt
       </ButtonLink>
-      <ButtonLink as="a" href={urls.dokument}>
+      <ButtonLink as="a" href={urls.dokument} linkText="Gå til dokumentoversikt">
         Gå til dokumentoversikt
       </ButtonLink>
     </VStack>
   );
 };
 
-const ButtonLink = (props: React.ComponentPropsWithRef<typeof Button>) => {
-  return <Button size="small" variant="secondary" {...props} as="a" />;
+const ButtonLink = ({ linkText, ...props }: React.ComponentPropsWithRef<typeof Button> & { linkText: string }) => {
+  return (
+    <Button
+      size="small"
+      variant="secondary"
+      {...props}
+      as="a"
+      onClick={(event) => {
+        trackClick({ lenketekst: linkText, komponent: "attestering kvittering" });
+        props.onClick?.(event);
+      }}
+    />
+  );
 };

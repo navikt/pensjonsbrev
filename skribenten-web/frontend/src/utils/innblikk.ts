@@ -16,6 +16,8 @@ export type RouteDurationEvent = "tid brukt i brevbehandler" | "tid brukt i brev
 
 export type InnblikkEventName =
   | RouteDurationEvent
+  | "navigere"
+  | "accordion åpnet"
   | "attestering blokkert"
   | "brev attestert"
   | "brev distribusjonstype endret"
@@ -273,6 +275,20 @@ export function initInnblikk(
   activeRecorder = recorder;
   const unsubscribe = subscribeToVisits(recorder.recordVisit);
 
+  // Only buffer explicitly instrumented clicks until the SDK installs its own listener.
+  const bufferClick = (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target.closest("a,button") : null;
+    if (target?.getAttribute("data-sporing-event") !== "navigere") return;
+    const data: InnblikkEventData = {};
+    for (const key of ["lenketekst", "komponent", "destinasjon"]) {
+      const value = target.getAttribute(`data-sporing-event-${key}`);
+      if (value !== null) data[key] = value;
+    }
+    recorder.recordNamedEvent("navigere", data);
+  };
+  const stopBuffering = () => document.removeEventListener("click", bufferClick, true);
+  document.addEventListener("click", bufferClick, true);
+
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
   script.src =
@@ -286,6 +302,8 @@ export function initInnblikk(
   script.addEventListener(
     "load",
     () => {
+      if (document.readyState === "complete") stopBuffering();
+      else document.addEventListener("readystatechange", stopBuffering, { once: true });
       const id = getOrCreateUserId();
       if (id) {
         identify(id);
@@ -297,6 +315,8 @@ export function initInnblikk(
   script.addEventListener(
     "error",
     () => {
+      stopBuffering();
+      document.removeEventListener("readystatechange", stopBuffering);
       unsubscribe();
       activeRecorder = undefined;
       globalThis.sanitizeSkribentenInnblikkPayload = undefined;

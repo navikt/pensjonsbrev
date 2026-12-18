@@ -11,6 +11,7 @@ import { hentPdfForBrev } from "~/api/sak-api-endpoints";
 import { useLandDataP1 } from "~/hooks/useLandData";
 import { type P1Redigerbar } from "~/types/p1";
 import { type P1RedigerbarForm } from "~/types/p1FormTypes";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { ApiError } from "../ApiError";
 import { P1AvslagTab } from "./P1AvslagTab";
@@ -219,12 +220,20 @@ export const P1EditModal = ({ brevId, saksId, open, onClose }: P1EditingModalPro
                           <Box asChild paddingInline="space-20">
                             <Tabs.List>
                               <Tabs.Tab
+                                {...getClickTrackingAttributes({
+                                  lenketekst: "1. Personopplysninger om innehaveren",
+                                  komponent: "P1",
+                                })}
                                 label={
                                   <TabLabel hasError={hasInnehaverError} label="1. Personopplysninger om innehaveren" />
                                 }
                                 value="innehaver"
                               />
                               <Tabs.Tab
+                                {...getClickTrackingAttributes({
+                                  lenketekst: "2. Personopplysninger om den forsikrede",
+                                  komponent: "P1",
+                                })}
                                 label={
                                   <TabLabel
                                     hasError={hasForsikredeError}
@@ -234,14 +243,20 @@ export const P1EditModal = ({ brevId, saksId, open, onClose }: P1EditingModalPro
                                 value="forsikret"
                               />
                               <Tabs.Tab
+                                {...getClickTrackingAttributes({ lenketekst: "3. Innvilget pensjon", komponent: "P1" })}
                                 label={<TabLabel hasError={hasInnvilgetError} label="3. Innvilget pensjon" />}
                                 value="innvilget"
                               />
                               <Tabs.Tab
+                                {...getClickTrackingAttributes({ lenketekst: "4. Avslag på pensjon", komponent: "P1" })}
                                 label={<TabLabel hasError={hasAvslagError} label="4. Avslag på pensjon" />}
                                 value="avslag"
                               />
                               <Tabs.Tab
+                                {...getClickTrackingAttributes({
+                                  lenketekst: "5. Institusjonen som har fylt ut skjemaet",
+                                  komponent: "P1",
+                                })}
                                 label={
                                   <TabLabel
                                     hasError={hasInstitusjonError}
@@ -290,6 +305,7 @@ export const P1EditModal = ({ brevId, saksId, open, onClose }: P1EditingModalPro
               <HStack asChild justify="space-between">
                 <Modal.Footer>
                   <Button
+                    {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "P1" })}
                     disabled={lagreMutation.isPending}
                     onClick={handleCancel}
                     size="small"
@@ -329,7 +345,14 @@ interface SubmitButtonProps {
 
 const SubmitButton = ({ isLoading, isInitialLoading }: SubmitButtonProps) => {
   return (
-    <Button disabled={isInitialLoading} loading={isLoading} size="small" type="submit" variant="primary">
+    <Button
+      {...getClickTrackingAttributes({ lenketekst: "Lagre og lukk", komponent: "P1" })}
+      disabled={isInitialLoading}
+      loading={isLoading}
+      size="small"
+      type="submit"
+      variant="primary"
+    >
       Lagre og lukk
     </Button>
   );

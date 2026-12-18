@@ -6,6 +6,7 @@ import { useSakGjelderNavnFormatert } from "~/hooks/useSakGjelderNavn";
 import { useSamhandlerMottaker } from "~/hooks/useSamhandlerMottaker";
 import Oppsummeringspar from "~/routes/saksnummer_/$saksId/kvittering/-components/Oppsummeringspar";
 import { type DelautomatiskBrevResult } from "~/routes/saksnummer_/$saksId/kvittering/-components/SendtBrevContext";
+import { createTrackOpenHandler } from "~/utils/clickTracking";
 
 import { ApiError } from "../ApiError";
 import { KvittertBrevHeaderLayout } from "./KvittertBrevHeader";
@@ -22,7 +23,14 @@ const KvittertDelautomatiskBrev = (props: {
   const recipientName = result.idTSSEkstern ? samhandlerMottaker.data?.samhandler.navn : sakGjelderNavn;
 
   return (
-    <ExpansionCard aria-label={result.brevtittel} onToggle={setOpen} open={open}>
+    <ExpansionCard
+      aria-label={result.brevtittel}
+      onToggle={(open) => {
+        createTrackOpenHandler({ lenketekst: result.brevtittel, komponent: "kvittering" })(open);
+        setOpen(open);
+      }}
+      open={open}
+    >
       <KvittertBrevHeaderLayout
         tag={
           result.status === "success" ? (

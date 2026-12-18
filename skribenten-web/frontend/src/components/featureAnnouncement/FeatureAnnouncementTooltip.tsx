@@ -4,6 +4,8 @@ import { BodyLong, BodyShort, Box, Button, Heading, HStack, VStack } from "@navi
 import { useId } from "react";
 import { type ArrowRenderProps, type TooltipRenderProps } from "react-joyride";
 
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
+
 export const FEATURE_ANNOUNCEMENT_ATTRIBUTE = "data-feature-announcement";
 export const FEATURE_ANNOUNCEMENT_LABEL = "Nytt i Skribenten";
 
@@ -139,11 +141,31 @@ export const FeatureAnnouncementTooltip = ({
           )}
           <HStack gap="space-8">
             {index > 0 && (
-              <Button {...backProps} size="small" title={undefined} type="button" variant="secondary">
+              <Button
+                {...backProps}
+                {...getClickTrackingAttributes({
+                  lenketekst: FEATURE_ANNOUNCEMENT_LOCALE.back,
+                  komponent: "funksjonskunngjøring",
+                })}
+                size="small"
+                title={undefined}
+                type="button"
+                variant="secondary"
+              >
                 {FEATURE_ANNOUNCEMENT_LOCALE.back}
               </Button>
             )}
-            <Button {...primaryProps} size="small" title={undefined} type="button" variant="primary">
+            <Button
+              {...primaryProps}
+              {...getClickTrackingAttributes({
+                lenketekst: isLastStep ? FEATURE_ANNOUNCEMENT_LOCALE.last : FEATURE_ANNOUNCEMENT_LOCALE.next,
+                komponent: "funksjonskunngjøring",
+              })}
+              size="small"
+              title={undefined}
+              type="button"
+              variant="primary"
+            >
               {isLastStep ? FEATURE_ANNOUNCEMENT_LOCALE.last : FEATURE_ANNOUNCEMENT_LOCALE.next}
             </Button>
           </HStack>

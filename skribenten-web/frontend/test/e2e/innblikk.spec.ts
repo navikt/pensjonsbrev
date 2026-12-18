@@ -506,3 +506,144 @@ for (const environment of [
     });
   });
 }
+
+test("sends attribute and explicit clicks to Innblikk in the same format", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  const brevvelgerRoute = "/saksnummer/:saksId/brevvelger";
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+  const clicks = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
+
+  await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+  await expect
+    .poll(clicks)
+    .toEqual([
+      expect.objectContaining({ url: brevvelgerRoute, data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" } }),
+    ]);
+
+  await page.evaluate(() => Object.assign(globalThis, { __noFullReload: true }));
+  await page.getByRole("link", { name: "Skribenten" }).click();
+  await expect.poll(clicks).toHaveLength(2);
+  expect(clicks()[1]).toMatchObject({
+    url: brevvelgerRoute,
+    data: { lenketekst: "Skribenten", komponent: "toppmeny", destinasjon: "/" },
+  });
+  expect(Object.keys(clicks()[1])).toEqual(Object.keys(clicks()[0]));
+  // The router link should still navigate without the tracking script reloading the page.
+  await expect(page).not.toHaveURL(/brevvelger/);
+  expect(await page.evaluate(() => "__noFullReload" in globalThis)).toBe(true);
+});
+
+test("sends the template name as lenketekst when selecting a brevmal", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+
+  const template = page.getByTestId("brevmal-button").first();
+  if (!(await template.isVisible())) {
+    await page.locator(".aksel-accordion__header").first().click();
+  }
+  await expect(template).toBeVisible();
+  const templateName = (await template.locator(".aksel-body-short").first().textContent())?.trim() ?? "";
+  expect(templateName).not.toBe("");
+  await template.click();
+
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([{ lenketekst: templateName, komponent: "brevvelger" }]);
+});
+
+test("tracks navigation buttons without route parameters or search values", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto(`${origin}/saksnummer/123456/brev/1?enhetsId=1234&vedtaksId=98765`);
+  await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
+  await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler/);
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([
+      {
+        lenketekst: "Gå til brevbehandler",
+        komponent: "brev låst",
+        destinasjon: "/saksnummer/:saksId/brevbehandler",
+      },
+    ]);
+});
+
+test("navigation buttons do not wait for tracking", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto(`${origin}/saksnummer/123456/brev/1`);
+  await page.evaluate(() => {
+    globalThis.sanitizeSkribentenInnblikkPayload = () => new Promise(() => {});
+  });
+  await page.getByRole("button", { name: "Gå til brevvelger" }).click();
+  await expect(page).toHaveURL(/\/saksnummer\/123456\/brevvelger/);
+});
+
+test("buffers attribute clicks while the tracking script loads without tracking them twice", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  let releaseScript: () => void = () => {};
+  const scriptReleased = new Promise<void>((resolve) => {
+    releaseScript = resolve;
+  });
+  await context.route(SCRIPT_URL, async (route) => {
+    await scriptReleased;
+    await route.fallback();
+  });
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`, { waitUntil: "domcontentloaded" });
+  const clicks = () => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload);
+  try {
+    await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+    expect(clicks()).toHaveLength(0);
+  } finally {
+    releaseScript();
+  }
+  await expect.poll(clicks).toHaveLength(1);
+  expect(clicks()[0]).toMatchObject({
+    url: "/saksnummer/:saksId/brevvelger",
+    data: { lenketekst: "Vedtaksbrev", komponent: "brevvelger" },
+  });
+  await page.getByRole("button", { name: "Vedtaksbrev" }).click();
+  await expect.poll(clicks).toHaveLength(2);
+});
+
+test("tracks clearing search without sending the search text", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  const events = await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await setupSakStubs(page);
+  await page.goto(`${origin}/saksnummer/123456/brevvelger`);
+  await page.getByTestId("brevmal-search").fill("eksempel på privat søketekst");
+  await page.getByRole("button", { name: "Tøm feltet" }).click();
+  await expect
+    .poll(() => events.filter(({ payload }) => payload.name === "navigere").map(({ payload }) => payload.data))
+    .toEqual([{ lenketekst: "Tøm søk etter brevmal", komponent: "brevvelger" }]);
+});
+
+test("allows links to navigate when tracking does not respond", async ({ context, page, baseURL }) => {
+  const origin = "https://pensjon-skribenten-web-q2.ansatt.dev.nav.no";
+  await interceptAnalytics(context, baseURL as string, origin, "q2");
+  await page.route("https://www.datatilsynet.no/", (route) => route.fulfill({ contentType: "text/html", body: "OK" }));
+  await page.goto(`${origin}/personvern`);
+  await page.evaluate(() => {
+    globalThis.sanitizeSkribentenInnblikkPayload = () => new Promise(() => {});
+  });
+  await page.getByRole("link", { name: "Datatilsynet" }).click();
+  await expect(page).toHaveURL("https://www.datatilsynet.no/");
+});

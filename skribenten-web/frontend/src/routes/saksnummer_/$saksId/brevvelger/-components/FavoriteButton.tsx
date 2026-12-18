@@ -3,6 +3,7 @@ import { Button } from "@navikt/ds-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { addFavoritt, deleteFavoritt, getFavoritter } from "~/api/skribenten-api-endpoints";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 export default function FavoriteButton(props: {
   templateId: string;
@@ -23,6 +24,7 @@ export default function FavoriteButton(props: {
   if (isFavoritt) {
     return (
       <Button
+        {...getClickTrackingAttributes({ lenketekst: "Fjern som favoritt", komponent: "brevvelger" })}
         data-testid="remove-favorite-button"
         icon={<StarFillIcon aria-hidden />}
         onClick={() => toggleFavoritesMutation.mutate(props.templateId)}
@@ -36,6 +38,7 @@ export default function FavoriteButton(props: {
 
   return (
     <Button
+      {...getClickTrackingAttributes({ lenketekst: "Legg til som favoritt", komponent: "brevvelger" })}
       data-color="neutral"
       data-testid="add-favorite-button"
       icon={<StarIcon aria-hidden />}

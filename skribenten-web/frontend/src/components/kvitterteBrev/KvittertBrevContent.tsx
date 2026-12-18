@@ -7,6 +7,7 @@ import { useSakGjelderNavnFormatert } from "~/hooks/useSakGjelderNavn";
 import Oppsummeringspar from "~/routes/saksnummer_/$saksId/kvittering/-components/Oppsummeringspar";
 import { type BestillBrevError, type BrevInfo, Distribusjonstype } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 
 import { ApiError } from "../ApiError";
 import { distribusjonstypeTilText } from "./KvitterteBrevUtils";
@@ -64,6 +65,7 @@ const KvittertBrevContentSuccess = (props: { saksId: string; brev: BrevInfo; jou
         {props.journalpostId && <Oppsummeringspar size="small" tittel="Journalpost" verdi={props.journalpostId!} />}
         {showOpenPdf && (
           <Button
+            {...getClickTrackingAttributes({ lenketekst: "Åpne PDF", komponent: "kvittert brev" })}
             loading={pdfForJournalpost.isPending}
             onClick={() => pdfForJournalpost.mutate(props.journalpostId!)}
             size="small"
@@ -96,7 +98,13 @@ const KvittertBrevContentError = (props: {
           <BodyShort size="small">Brevet ligger lagret i brevbehandler til brevet er sendt.</BodyShort>
         </VStack>
 
-        <Button loading={props.isPending} onClick={props.onPrøvIgjenClick} size="small" type="button">
+        <Button
+          {...getClickTrackingAttributes({ lenketekst: "Prøv å sende igjen", komponent: "kvittert brev" })}
+          loading={props.isPending}
+          onClick={props.onPrøvIgjenClick}
+          size="small"
+          type="button"
+        >
           Prøv å sende igjen
         </Button>
       </VStack>

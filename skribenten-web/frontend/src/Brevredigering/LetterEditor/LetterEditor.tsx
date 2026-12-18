@@ -21,6 +21,7 @@ import {
   parseLiteralIndex,
 } from "~/Brevredigering/LetterEditor/services/caretUtils";
 import { TITLE_INDEX } from "~/types/brevbakerTypes";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
@@ -253,6 +254,7 @@ export const LetterEditor = ({
                         justify="end"
                       >
                         <Button
+                          {...getClickTrackingAttributes({ lenketekst: "Behold", komponent: "blokk fjernet fra mal" })}
                           disabled={freeze}
                           icon={<CheckmarkIcon aria-hidden />}
                           onClick={() => {
@@ -266,6 +268,7 @@ export const LetterEditor = ({
                           Behold
                         </Button>
                         <Button
+                          {...getClickTrackingAttributes({ lenketekst: "Slett", komponent: "blokk fjernet fra mal" })}
                           disabled={freeze}
                           icon={<XMarkIcon aria-hidden />}
                           onClick={() => {

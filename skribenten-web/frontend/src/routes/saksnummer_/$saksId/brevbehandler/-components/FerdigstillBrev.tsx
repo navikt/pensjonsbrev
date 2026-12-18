@@ -25,6 +25,7 @@ import { hentAlleBrevInfoForSak, hentPdfForBrev, sendBrev } from "~/api/sak-api-
 import { ApiError } from "~/components/ApiError";
 import { type BestillBrevError, type BestillBrevResponse, type BrevInfo } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevKlarTilAttestering } from "~/utils/brevUtils";
+import { getClickTrackingAttributes } from "~/utils/clickTracking";
 import { queryFold } from "~/utils/tanstackUtils";
 
 import { useBrevInfoKlarTilAttestering } from "../../kvittering/-components/KlarTilAttesteringContext";
@@ -60,7 +61,12 @@ export const FerdigstillOgSendBrevButton = (properties: {
   //hvis ingen spesifikke brev er valgt, og noen er klar for å sendes, vis knapp for å sende
   if (!properties.valgtBrevId && properties.brevInfo.some((b) => erBrevKlar(b) || erBrevArkivert(b))) {
     return (
-      <Button onClick={properties.åpneFerdigstillModal} size="small" type="button">
+      <Button
+        {...getClickTrackingAttributes({ lenketekst: "Send ferdigstilte brev", komponent: "brevbehandler" })}
+        onClick={properties.åpneFerdigstillModal}
+        size="small"
+        type="button"
+      >
         <HStack gap="space-8">
           {antallBrevSomErKlarTilSending === 1 ? (
             <Label>Send 1 ferdigstilt brev</Label>
@@ -93,6 +99,7 @@ const FerdigstillValgtBrev = (properties: {
   if (harLaasteBrev && harKlarTilAttesteringBrev) {
     return (
       <Button
+        {...getClickTrackingAttributes({ lenketekst: "Fortsett / Send brev", komponent: "brevbehandler" })}
         onClick={() => {
           properties.åpneFerdigstillModal();
         }}
@@ -108,6 +115,7 @@ const FerdigstillValgtBrev = (properties: {
   } else if (harLaasteBrev) {
     return (
       <Button
+        {...getClickTrackingAttributes({ lenketekst: "Send brev", komponent: "brevbehandler" })}
         onClick={() => {
           properties.åpneFerdigstillModal();
         }}
@@ -123,6 +131,11 @@ const FerdigstillValgtBrev = (properties: {
   } else if (harKlarTilAttesteringBrev) {
     return (
       <Button
+        {...getClickTrackingAttributes({
+          lenketekst: "Fortsett",
+          komponent: "brevbehandler",
+          destinasjon: "/saksnummer/:saksId/kvittering",
+        })}
         onClick={() => {
           const brevListeKlarTilAttestering = properties.brevInfo.filter((brev) => erBrevKlarTilAttestering(brev));
           setBrevListKlarTilAttestering(brevListeKlarTilAttestering);
@@ -322,11 +335,26 @@ export const FerdigstillOgSendBrevModal = (properties: { sakId: string; åpen: b
         </Modal.Body>
         <Modal.Footer>
           <HStack gap="space-16">
-            <Button onClick={properties.onClose} size="small" type="button" variant="tertiary">
+            <Button
+              {...getClickTrackingAttributes({ lenketekst: "Avbryt", komponent: "send brev" })}
+              onClick={properties.onClose}
+              size="small"
+              type="button"
+              variant="tertiary"
+            >
               Avbryt
             </Button>
 
-            <Button loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending} size="small" type="submit">
+            <Button
+              {...getClickTrackingAttributes({
+                lenketekst: "Ja, send valgte brev",
+                komponent: "send brev",
+                destinasjon: "/saksnummer/:saksId/kvittering",
+              })}
+              loading={antallPdfSomHentes > 0 || sendBrevMutation.isPending}
+              size="small"
+              type="submit"
+            >
               Ja, send valgte brev
             </Button>
           </HStack>

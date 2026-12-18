@@ -3,6 +3,7 @@ import { type UseQueryResult } from "@tanstack/react-query";
 
 import { useActiveDocument } from "~/components/brevOgVedlegg/ActiveDocumentContext";
 import { type RedigerbartVedleggInfo } from "~/types/brev";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 
 /**
  * Lists editable attachments and switches the editor to the selected one.
@@ -33,7 +34,10 @@ export const VedleggPanel = (props: { vedleggQuery: UseQueryResult<RedigerbartVe
           <ExpansionCard
             aria-label={v.tittel}
             key={v.vedleggId}
-            onToggle={(open) => void (open ? selectVedlegg(v.vedleggId) : selectBrev())}
+            onToggle={(open) => {
+              createTrackOpenHandler({ lenketekst: v.vedleggId, komponent: "vedlegg" })(open);
+              void (open ? selectVedlegg(v.vedleggId) : selectBrev());
+            }}
             open={isActive}
             size="small"
           >
@@ -48,6 +52,7 @@ export const VedleggPanel = (props: { vedleggQuery: UseQueryResult<RedigerbartVe
                 {isActive && canReset && (
                   <HStack>
                     <Button
+                      {...getClickTrackingAttributes({ lenketekst: "Tilbakestill vedlegg", komponent: "vedlegg" })}
                       data-color="danger"
                       onClick={resetActiveVedlegg}
                       size="small"

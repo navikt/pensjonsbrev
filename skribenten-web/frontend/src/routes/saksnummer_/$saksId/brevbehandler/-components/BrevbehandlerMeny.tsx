@@ -35,6 +35,7 @@ import { useEndreMottaker } from "~/hooks/useEndreMottaker";
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { type BrevInfo, type BrevStatus, Distribusjonstype } from "~/types/brev";
 import { erBrevArkivert, erBrevKlar, erBrevLaastForRedigering, erVedtaksbrev } from "~/utils/brevUtils";
+import { createTrackOpenHandler, getClickTrackingAttributes } from "~/utils/clickTracking";
 import { formatStringDate, formatStringDateWithTime, isDateToday } from "~/utils/dateUtils";
 import { getErrorMessage } from "~/utils/errorUtils";
 import { trackEvent } from "~/utils/innblikk";
@@ -98,7 +99,10 @@ const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; o
   return (
     <ExpansionCard
       aria-label={properties.brev.brevtittel}
-      onToggle={properties.onToggle}
+      onToggle={(open) => {
+        createTrackOpenHandler({ lenketekst: properties.brev.brevtittel, komponent: "brevbehandler" })(open);
+        properties.onToggle();
+      }}
       open={properties.open}
       ref={setCardEl}
       size="small"
@@ -271,6 +275,7 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
           {!erLaast && (
             <Box asChild borderRadius="4">
               <Button
+                {...getClickTrackingAttributes({ lenketekst: "Endre mottaker", komponent: "brevbehandler" })}
                 aria-label="Endre mottaker"
                 data-testid="toggle-endre-mottaker-modal"
                 icon={<PencilIcon />}
@@ -290,6 +295,7 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
       {props.brev.mottaker && !erLaast && (
         <HStack>
           <Button
+            {...getClickTrackingAttributes({ lenketekst: "Tilbakestill mottaker", komponent: "brevbehandler" })}
             css={{ margin: "0 calc(-1 * var(--ax-space-8))" }}
             loading={fjernMottakerIsPending}
             onClick={() => {
@@ -354,6 +360,11 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
       {!erLaast && (
         <VStack align="start">
           <Button
+            {...getClickTrackingAttributes({
+              lenketekst: "Fortsett redigering",
+              komponent: "brevbehandler",
+              destinasjon: "/saksnummer/:saksId/brev/:brevId",
+            })}
             data-color="neutral"
             onClick={() =>
               navigate({
@@ -419,6 +430,7 @@ const UtsendingValg = ({
           Utsending
         </BodyShort>
         <Button
+          {...getClickTrackingAttributes({ lenketekst: "Mer om utsending", komponent: "brevbehandler" })}
           aria-controls={helpOpen ? helpId : undefined}
           aria-expanded={helpOpen}
           data-color="accent"
@@ -462,6 +474,10 @@ const UtsendingValg = ({
                   Utsending
                 </Heading>
                 <Button
+                  {...getClickTrackingAttributes({
+                    lenketekst: "Lukk utsendingsinformasjon",
+                    komponent: "brevbehandler",
+                  })}
                   data-color="neutral"
                   icon={<XMarkIcon title="Lukk" />}
                   onClick={() => closeHelp(true)}
