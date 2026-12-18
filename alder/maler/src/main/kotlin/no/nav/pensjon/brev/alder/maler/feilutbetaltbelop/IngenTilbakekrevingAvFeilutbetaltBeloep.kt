@@ -108,6 +108,14 @@ object IngenTilbakekrevingAvFeilutbetaltBeloep : RedigerbarTemplate<EmptyRediger
                 )
             }
 
+            paragraph {
+                text(
+                    bokmal {
+                        +"Det feilutbetalte beløpet er lavere enn fire ganger rettsgebyret. Vi krever derfor ikke at du betaler det tilbake."
+                    }
+                )
+            }
+
             includePhrase(RettTilAAKlage)
             includePhrase(RettTilInnsyn(vedlegg = dineRettigheterOgMulighetTilAaKlagePensjonStatisk))
             includePhrase(HarDuSpoersmaal.alder)
