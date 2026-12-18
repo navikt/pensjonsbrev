@@ -135,8 +135,7 @@ class ExternalAPIServiceTest {
         val statiskFagsystemBrevdata = Api.GeneriskBrevdata().apply { put("fraFagsystem", "ja") }
 
         service.opprettBrev(
-            markupVersjon = MarkupVersjon.V1,
-            request = lagOpprettBrevRequest(
+            lagOpprettBrevRequest(
                 saksbehandlerValg = SaksbehandlervalgMap().apply { put("valg1", SaksbehandlervalgVerdi.Boolean(true)) },
                 statiskFagsystemBrevdata = statiskFagsystemBrevdata,
             )
@@ -150,7 +149,7 @@ class ExternalAPIServiceTest {
         var mottattRequest: OpprettBrevHandler.Request? = null
         val service = lagExternalAPIService { mottattRequest = it }
 
-        service.opprettBrev(markupVersjon = MarkupVersjon.V1, request = lagOpprettBrevRequest(saksbehandlerValg = null, statiskFagsystemBrevdata = null))
+        service.opprettBrev(lagOpprettBrevRequest(saksbehandlerValg = null, statiskFagsystemBrevdata = null))
 
         assertThat(mottattRequest?.statiskFagsystemBrevdata).isNull()
     }
@@ -160,7 +159,7 @@ class ExternalAPIServiceTest {
         var mottattRequest: OpprettBrevHandler.Request? = null
         val service = lagExternalAPIService { mottattRequest = it }
 
-        service.opprettBrev(markupVersjon = MarkupVersjon.V1, request = lagOpprettBrevRequest(overstyrtMottaker = ExternalAPI.OverstyrtMottaker.Samhandler(TssId("samhandler1"))))
+        service.opprettBrev(lagOpprettBrevRequest(overstyrtMottaker = ExternalAPI.OverstyrtMottaker.Samhandler(TssId("samhandler1"))))
 
         assertThat(mottattRequest?.mottaker).isEqualTo(Dto.Mottaker.samhandler(TssId("samhandler1")))
     }
@@ -172,7 +171,7 @@ class ExternalAPIServiceTest {
             var mottattRequest: OpprettBrevHandler.Request? = null
             val service = lagExternalAPIService(brevInfo = brevDto.copy(mottaker = forventet)) { mottattRequest = it }
 
-            service.opprettBrev(markupVersjon = MarkupVersjon.V1, request = lagOpprettBrevRequest(overstyrtMottaker = ekstern))
+            service.opprettBrev(lagOpprettBrevRequest(overstyrtMottaker = ekstern))
 
             assertThat(mottattRequest?.mottaker).isEqualTo(forventet)
             assertThat(service.hentAlleBrevForSaker(setOf(saksId)).single().overstyrtMottaker).isEqualTo(ekstern)
@@ -185,7 +184,7 @@ class ExternalAPIServiceTest {
             var mottattRequest: OpprettBrevHandler.Request? = null
             val service = lagExternalAPIService { mottattRequest = it }
 
-            service.opprettBrev(markupVersjon = MarkupVersjon.V1, request = lagOpprettBrevRequest(overstyrtMottaker = ekstern))
+            service.opprettBrev(lagOpprettBrevRequest(overstyrtMottaker = ekstern))
 
             assertThat(mottattRequest?.mottaker).isEqualTo(forventet)
         }
@@ -196,7 +195,7 @@ class ExternalAPIServiceTest {
         var mottattRequest: OpprettBrevHandler.Request? = null
         val service = lagExternalAPIService { mottattRequest = it }
 
-        service.opprettBrev(markupVersjon = MarkupVersjon.V1, request = lagOpprettBrevRequest())
+        service.opprettBrev(lagOpprettBrevRequest())
 
         assertThat(mottattRequest).isNotNull()
         assertThat(mottattRequest?.mottaker).isNull()

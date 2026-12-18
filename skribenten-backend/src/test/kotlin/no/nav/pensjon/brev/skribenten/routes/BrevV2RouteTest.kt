@@ -520,8 +520,9 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
 
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
-    fun `ekstern oppretting lagrer valgt versjon uavhengig av toggle`(v2: Boolean) = routeTest { client ->
-        Features.override(Features.markupV2, false)
+    fun `ekstern oppretting styres av egen toggle og kan aapnes etter at toggle slaas av`(v2: Boolean) = routeTest { client ->
+        Features.override(Features.markupV2, !v2)
+        Features.override(Features.markupV2EksterntApi, v2)
         val service = ExternalAPIService(
             config = externalApiSettings,
             hentBrevForAlleSaker = hentBrevForAlleSakerHandler,
@@ -529,7 +530,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             opprettBrevHandler = opprettBrev,
         )
         val created = withPrincipal(saksbehandler1Principal) {
-            service.opprettBrev(markupVersjon = if (v2) MarkupVersjon.V2 else MarkupVersjon.V1, request = ExternalAPI.OpprettBrevRequest(
+            service.opprettBrev(ExternalAPI.OpprettBrevRequest(
                 saksId = sak1.saksId,
                 brevkode = Testbrevkoder.INFORMASJONSBREV,
                 spraak = SpraakKode.EN,
@@ -540,6 +541,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
                 vedtaksId = null,
             )).resultOrFail()
         }
+        Features.override(Features.markupV2EksterntApi, false)
         assertThat(created.info.markupVersjon).isEqualTo(if (v2) MarkupVersjon.V2 else MarkupVersjon.V1)
         val response = client.get(if (v2) "$basePath/v2/${created.info.id}" else "$basePath/${created.info.id}")
         assertThat(response.status).isEqualTo(HttpStatusCode.OK)
