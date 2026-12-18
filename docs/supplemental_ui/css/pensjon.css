@@ -171,9 +171,72 @@ html {
     background-color: rgba(69, 142, 225, 0.05);
 }
 
+@media screen {
+    /* Aksel 8.23.1 alert tokens; the standalone Antora UI does not load Aksel CSS. */
+    :root {
+        --ax-bg-danger-moderate: #ffe8f0;
+        --ax-bg-info-moderate: #e3eff7;
+        --ax-bg-success-moderate: #d5f6db;
+        --ax-bg-warning-moderate: #ffebc7;
+        --ax-bg-brand-magenta-moderate: #f8eaef;
+        --ax-border-danger: #e22948;
+        --ax-border-info: #457c9d;
+        --ax-border-success: #00893c;
+        --ax-border-warning: #ca5000;
+        --ax-border-brand-magenta: #b65681;
+        --alert-label-text: white;
+    }
+
+    .doc .admonitionblock.caution {
+        --alert-background: var(--ax-bg-brand-magenta-moderate);
+        --alert-border: var(--ax-border-brand-magenta);
+    }
+
+    .doc .admonitionblock.important {
+        --alert-background: var(--ax-bg-danger-moderate);
+        --alert-border: var(--ax-border-danger);
+    }
+
+    .doc .admonitionblock.note {
+        --alert-background: var(--ax-bg-info-moderate);
+        --alert-border: var(--ax-border-info);
+    }
+
+    .doc .admonitionblock.tip {
+        --alert-background: var(--ax-bg-success-moderate);
+        --alert-border: var(--ax-border-success);
+    }
+
+    .doc .admonitionblock.warning {
+        --alert-background: var(--ax-bg-warning-moderate);
+        --alert-border: var(--ax-border-warning);
+    }
+
+    .doc .admonitionblock:is(.caution, .important, .note, .tip, .warning) td.content {
+        background: var(--alert-background);
+        border: 1px solid var(--alert-border);
+    }
+
+    .doc .admonitionblock:is(.caution, .important, .note, .tip, .warning) td.icon i {
+        background: var(--alert-border);
+        color: var(--alert-label-text);
+    }
+}
+
 @media screen and (prefers-color-scheme: dark) {
-    html {
+    :root {
         color-scheme: dark;
+        --ax-bg-danger-moderate: #490b10;
+        --ax-bg-info-moderate: #00253c;
+        --ax-bg-success-moderate: #002a00;
+        --ax-bg-warning-moderate: #3e1704;
+        --ax-bg-brand-magenta-moderate: #3a1827;
+        --ax-border-danger: #de4a50;
+        --ax-border-info: #5b839c;
+        --ax-border-success: #378f53;
+        --ax-border-warning: #c56333;
+        --ax-border-brand-magenta: #b16887;
+        --alert-label-text: black;
     }
 
     body,
@@ -189,6 +252,16 @@ html {
     .navbar-dropdown {
         background: #24282e;
         color: #e2e5e9;
+    }
+
+    @media (min-width: 1024px) {
+        .navbar-menu {
+            background: transparent;
+        }
+    }
+
+    footer.footer {
+        background: #24282e;
     }
 
     .nav,
