@@ -20,11 +20,12 @@ type ViewerControls = {
 type PDFViewerTopBarProps = {
   sakId: string;
   brevId: number;
+  letterTitle?: string;
   utenSlettKnapp?: boolean;
   viewerControls?: ViewerControls;
 };
 
-const PDFViewerTopBar = ({ sakId, brevId, utenSlettKnapp, viewerControls }: PDFViewerTopBarProps) => {
+const PDFViewerTopBar = ({ sakId, brevId, letterTitle, utenSlettKnapp, viewerControls }: PDFViewerTopBarProps) => {
   const navigate = useNavigate();
   const { enhetsId, vedtaksId } = Route.useSearch();
   return (
@@ -54,6 +55,13 @@ const PDFViewerTopBar = ({ sakId, brevId, utenSlettKnapp, viewerControls }: PDFV
           <SlettBrev
             brevId={brevId}
             buttonText="Slett"
+            modalTexts={
+              letterTitle
+                ? {
+                    body: `Brevet «${letterTitle}» vil bli slettet, og du kan ikke angre denne handlingen.`,
+                  }
+                : undefined
+            }
             onSlettSuccess={() =>
               navigate({
                 to: "/saksnummer/$saksId/brevbehandler",

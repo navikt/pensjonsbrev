@@ -151,7 +151,11 @@ test.describe("Kladd", () => {
     await page.getByRole("button", { name: /Informasjon om saksbehandlingstid.*Opprettet/ }).click();
     await page.getByText("Slett kladd").click();
     await expect(page.getByText("Vil du slette kladden?")).toBeVisible();
-    await expect(page.getByText("Kladden vil bli slettet, og du kan ikke angre denne handlingen.")).toBeVisible();
+    await expect(
+      page.getByText(
+        "Kladden «Informasjon om saksbehandlingstid» vil bli slettet, og du kan ikke angre denne handlingen.",
+      ),
+    ).toBeVisible();
     await expect(page.getByText("Nei, behold kladden")).toBeVisible();
     await expect(page.getByText("Ja, slett kladden")).toBeVisible();
 

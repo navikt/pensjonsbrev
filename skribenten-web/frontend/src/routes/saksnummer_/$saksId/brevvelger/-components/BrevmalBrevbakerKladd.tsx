@@ -104,7 +104,9 @@ const Brevmal = (props: { saksId: string; brev: BrevInfo; letterMetadata?: Lette
             buttonText="Slett kladd"
             modalTexts={{
               heading: "Vil du slette kladden?",
-              body: "Kladden vil bli slettet, og du kan ikke angre denne handlingen.",
+              body: props.brev.brevtittel
+                ? `Kladden «${props.brev.brevtittel}» vil bli slettet, og du kan ikke angre denne handlingen.`
+                : "Kladden vil bli slettet, og du kan ikke angre denne handlingen.",
               buttonYes: "Ja, slett kladden",
               buttonNo: "Nei, behold kladden",
             }}
