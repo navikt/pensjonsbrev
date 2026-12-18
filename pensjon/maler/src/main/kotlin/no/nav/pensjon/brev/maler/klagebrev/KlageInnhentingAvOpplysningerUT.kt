@@ -25,7 +25,7 @@ object KlageInnhentingAvOpplysningerUT : RedigerbarTemplate<EmptyRedigerbarBrevd
     override val kode = UT_KLAGE_INNHENTING_AV_OPPLYSNINGER
     override val kategori = KLAGE_OG_OMGJOERING
     override val brevkontekst = Brevkontekst.ALLE
-    override val sakstyper = setOf(UFOREP)
+    override val sakstyper = setOf(UFOREP, ALDER)
 
     override val template = createTemplate(
         languages = languages(Bokmal),
