@@ -170,3 +170,182 @@ html {
 .search-result-document-hit > a:hover {
     background-color: rgba(69, 142, 225, 0.05);
 }
+
+@media screen and (prefers-color-scheme: dark) {
+    html {
+        color-scheme: dark;
+    }
+
+    body,
+    .doc {
+        background: #17191c;
+        color: #e2e5e9;
+    }
+
+    .nav,
+    .nav-panel-explore,
+    .toolbar,
+    .navbar-menu,
+    .navbar-dropdown {
+        background: #24282e;
+        color: #e2e5e9;
+    }
+
+    .nav,
+    .toolbar,
+    .nav-panel-explore .context,
+    .nav-panel-explore .components {
+        box-shadow: none;
+    }
+
+    .nav-menu h3.title,
+    .toc .toc-menu h3,
+    .toc .toc-menu a.is-active,
+    .doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 {
+        color: #f0f2f4;
+    }
+
+    .nav-panel-explore .context,
+    .toolbar,
+    .toc-menu,
+    .navbar-menu .navbar-item,
+    .navbar-menu .navbar-link,
+    footer.footer,
+    .doc .admonitionblock .title,
+    .doc .exampleblock .title,
+    .doc .imageblock .title,
+    .doc .listingblock .title,
+    .doc .literalblock .title,
+    .doc .openblock .title,
+    .doc .videoblock .title,
+    .doc table.tableblock caption,
+    .doc details.result > summary {
+        color: #c1c8d0;
+    }
+
+    .nav-panel-explore .components,
+    .page-versions .version-menu,
+    .doc h1.sect0,
+    .doc .sidebarblock {
+        background: #30363e;
+    }
+
+    .nav-panel-explore .component .version a {
+        background: #454d58;
+    }
+
+    .nav-menu-toggle,
+    .nav-panel-explore .context .version::after,
+    .nav-toggle,
+    .home-link,
+    .page-versions .version-menu-toggle {
+        filter: invert(1);
+    }
+
+    .sidebar.toc .toc-menu a:focus,
+    .navbar-menu .navbar-link:hover,
+    .navbar-menu a.navbar-item:hover,
+    .navbar-dropdown a.navbar-item:hover {
+        background: #3b424c;
+    }
+
+    .doc a,
+    .toc .toc-menu a:hover {
+        color: #8dbfff;
+    }
+
+    .doc a:hover {
+        color: #bedaff;
+    }
+
+    .doc a.unresolved {
+        color: #ff9a9a;
+    }
+
+    .doc h2:not(.discrete),
+    .doc table.tableblock,
+    .doc table.tableblock > * > tr > *,
+    .doc hr,
+    nav.pagination,
+    .navbar-dropdown,
+    .toc .toc-menu a {
+        border-color: #505964;
+    }
+
+    .toc .toc-menu a.is-active {
+        border-left-color: #8dbfff;
+    }
+
+    .doc table.tableblock th,
+    .doc table.stripes-all > tbody > tr,
+    .doc table.stripes-even > tbody > tr:nth-of-type(2n),
+    .doc table.stripes-hover > tbody > tr:hover,
+    .doc table.stripes-odd > tbody > tr:nth-of-type(odd),
+    .doc .admonitionblock td.content,
+    .doc .quoteblock,
+    .doc .verseblock,
+    .doc .listingblock pre:not(.highlight),
+    .doc .literalblock pre,
+    .doc pre.highlight > code,
+    .doc .colist > table code,
+    .doc p code,
+    .doc thead code,
+    .doc kbd {
+        background: #272c33;
+        color: #e2e5e9;
+        box-shadow: none;
+    }
+
+    .doc table.tableblock > tfoot,
+    #preamble .abstract blockquote,
+    .doc .exampleblock > .content,
+    .doc details.result > .content {
+        background: #24282e;
+        color: #e2e5e9;
+    }
+
+    #search-input,
+    .search-result-dataset {
+        background: #30363e;
+        border-color: #687483;
+        color: #f0f2f4;
+    }
+
+    #search-input::placeholder,
+    #search-input:disabled::placeholder {
+        color: #b6c0cc;
+        opacity: 1;
+    }
+
+    #search-input:disabled {
+        background: #30363e;
+    }
+
+    .search-result-document-title,
+    .search-result-document-hit {
+        color: #e2e5e9;
+    }
+
+    .search-result-highlight {
+        color: #b8d7ff;
+        background: #344c68;
+    }
+
+    .search-result-document-hit > a:hover {
+        background: #454d58;
+    }
+
+    .hljs-comment, .hljs-quote { color: #aab4bf; }
+    .hljs-keyword, .hljs-selector-tag, .hljs-subst { color: #e2b3ff; }
+    .hljs-literal, .hljs-number, .hljs-tag .hljs-attr, .hljs-template-variable, .hljs-variable { color: #8eddd1; }
+    .hljs-doctag, .hljs-string { color: #a8d89c; }
+    .hljs-section, .hljs-selector-id, .hljs-title { color: #ffb6a2; }
+    .hljs-class .hljs-title, .hljs-type { color: #a8c9ff; }
+    .hljs-attribute, .hljs-name, .hljs-tag { color: #a8c9ff; }
+    .hljs-link, .hljs-regexp { color: #a8d89c; }
+    .hljs-bullet, .hljs-symbol { color: #e2b3ff; }
+    .hljs-built_in, .hljs-builtin-name { color: #8eddd1; }
+    .hljs-meta { color: #bbc5d0; }
+    .hljs-deletion { background: #633d42; }
+    .hljs-addition { background: #365b42; }
+}
