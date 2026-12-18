@@ -25,6 +25,11 @@ asciidoc:
   attributes:
     lang: nb-NO
     last-update-label: 'Sist oppdatert:'
+    note-caption: Merk
+    tip-caption: Tips
+    warning-caption: Advarsel
+    important-caption: Viktig
+    caution-caption: Forsiktig
     icons: font
     kroki-fetch-diagram: true
 
