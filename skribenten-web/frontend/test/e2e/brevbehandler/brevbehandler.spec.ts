@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { type BrevInfo, Distribusjonstype } from "~/types/brev";
-import { setupSakStubs } from "~test/e2e/support/helpers";
+import { setupSakStubs, tekstvalgUbesvart } from "~test/e2e/support/helpers";
 import { lagPdfBase64 } from "~test/e2e/support/pdf";
 import { brevInfo } from "~test/support/brevFixtures";
 
@@ -40,6 +40,202 @@ test.describe("Brevbehandler", () => {
 
   test.beforeEach(async ({ page }) => {
     await setupSakStubs(page);
+  });
+
+  test("kan ikke lukke sendemodalen mens tekstvalg kontrolleres eller brev sendes", async ({ page }) => {
+    const kontroll = Promise.withResolvers<void>();
+    const sending = Promise.withResolvers<void>();
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({ json: { ubesvarteTekstvalg: [] } });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", async (route) => {
+      sendRequests++;
+      await sending.promise;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    const dialog = page.getByRole("dialog");
+    const valg = dialog.getByRole("checkbox", { name: klarBrev.brevtittel });
+    await expect(valg).toBeEnabled();
+    await expect(valg).toBeChecked();
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toBeVisible();
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1/tekstvalgkontroll");
+    await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await kontrollRequest;
+    await expect(valg).toBeDisabled();
+    await expect(valg).toBeChecked();
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await expect(dialog.getByRole("img", { name: "Lukk" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    expect(sendRequests).toBe(0);
+
+    const sendRequest = page.waitForRequest("**/sak/123456/brev/1/pdf/send");
+    kontroll.resolve();
+    await sendRequest;
+    await expect(valg).toBeDisabled();
+    await expect(valg).toBeChecked();
+    await expect(dialog.getByRole("button", { name: "Avbryt" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    sending.resolve();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendRequests).toBe(1);
+  });
+
+  test("hindrer sending av klarmarkert brev med ubesvarte tekstvalg", async ({ page }) => {
+    let ubesvarteTekstvalg = ["Utsikten fra kontoret"];
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [klarBrev] }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/pdf/send", (route) => {
+      sendRequests += 1;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    const brevMedUbesvarteTekstvalg = page.getByRole("listitem").filter({ hasText: klarBrev.brevtittel });
+    await expect(brevMedUbesvarteTekstvalg.getByRole("listitem")).toHaveText(["Utsikten fra kontoret"]);
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Avbryt" })).toBeEnabled();
+    await expect(page.getByRole("dialog").getByRole("checkbox", { name: klarBrev.brevtittel })).toBeEnabled();
+    await expect(page.getByRole("dialog").getByRole("img", { name: "Lukk" })).toBeVisible();
+    expect(sendRequests).toBe(0);
+
+    ubesvarteTekstvalg = [];
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendRequests).toBe(1);
+  });
+
+  test("avbryter sending når brevutvalget endres ved oppdatering under kontroll", async ({ page }) => {
+    const kontroll = Promise.withResolvers<void>();
+    let brevListe = [klarBrev];
+    let sendRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: brevListe }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", async (route) => {
+      await kontroll.promise;
+      return route.fulfill({ json: { ubesvarteTekstvalg: [] } });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
+      sendRequests++;
+      return route.fulfill({ json: { journalpostId: 80912, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 1 ferdigstilt brev" }).click();
+    const dialog = page.getByRole("dialog");
+    const kontrollRequest = page.waitForRequest("**/sak/123456/brev/1/tekstvalgkontroll");
+    await dialog.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await kontrollRequest;
+
+    brevListe = [klarBrev, { ...klarBrev, id: 2, brevtittel: "Nytt brev" }];
+    const oppdatertListe = page.waitForResponse("**/bff/skribenten-backend/sak/123456/brev");
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      globalThis.dispatchEvent(new Event("visibilitychange"));
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      globalThis.dispatchEvent(new Event("visibilitychange"));
+      delete (document as { visibilityState?: string }).visibilityState;
+    });
+    await oppdatertListe;
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeDisabled();
+    kontroll.resolve();
+
+    await expect(
+      dialog.getByText("Brevutvalget ble endret. Kontroller hvilke brev du vil sende og prøv igjen."),
+    ).toBeVisible();
+    await expect(dialog.getByRole("checkbox", { name: "Nytt brev" })).toBeEnabled();
+    expect(sendRequests).toBe(0);
+  });
+
+  test("sender arkivert brev på nytt, men kontrollerer andre valgte brev", async ({ page }) => {
+    const arkivertBrev = {
+      ...klarBrev,
+      brevkode: "ARKIVERT_BREV",
+      brevtittel: "Arkivert brev",
+      status: { type: "Arkivert" as const },
+      journalpostId: 123456,
+    };
+    const nyttBrev = { ...klarBrev, id: 2, brevtittel: "Nytt brev" };
+    const annetBrev = { ...klarBrev, id: 3, brevtittel: "Et annet brev" };
+    let tekstvalgBesvart = false;
+    let arkivertKontroller = 0;
+    const sendteBrev: number[] = [];
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.fulfill({ json: [arkivertBrev, nyttBrev, annetBrev] }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/tekstvalgkontroll", (route) => {
+      arkivertKontroller++;
+      return route.fulfill({ status: 500 });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/2/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg: tekstvalgBesvart ? [] : ["Velg kake", "Velg drikke"] } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/3/tekstvalgkontroll", (route) =>
+      route.fulfill({ json: { ubesvarteTekstvalg: tekstvalgBesvart ? [] : ["Velg utsikt"] } }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/*/pdf/send", (route) => {
+      const id = Number(
+        route
+          .request()
+          .url()
+          .match(/brev\/(\d+)\/pdf\/send/)?.[1],
+      );
+      sendteBrev.push(id);
+      return route.fulfill({ json: { journalpostId: 80910 + id, error: null } });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await page.getByRole("button", { name: "Send 3 ferdigstilte brev" }).click();
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page.getByText("Du må svare på alle tekstvalg før brevene kan sendes.")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    const forBrev = (tittel: string) => dialog.getByRole("listitem").filter({ hasText: tittel });
+    await expect(forBrev(nyttBrev.brevtittel).getByRole("listitem")).toHaveText(["Velg kake", "Velg drikke"]);
+    await expect(forBrev(annetBrev.brevtittel).getByRole("listitem")).toHaveText(["Velg utsikt"]);
+    await expect(forBrev(arkivertBrev.brevtittel)).toHaveCount(0);
+    expect(sendteBrev).toEqual([]);
+    expect(arkivertKontroller).toBe(0);
+
+    tekstvalgBesvart = true;
+    await page.getByRole("button", { name: "Ja, send valgte brev" }).click();
+    await expect(page).toHaveURL(/\/kvittering$/);
+    expect(sendteBrev.sort()).toEqual([1, 2, 3]);
+    expect(arkivertKontroller).toBe(0);
+  });
+
+  test("viser backendens feil når klarmarkering avvises, og lar brukeren prøve igjen", async ({ page }) => {
+    let avvis = true;
+    let statusRequests = 0;
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: [kladdBrev] }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1/status", (route) => {
+      statusRequests++;
+      return avvis ? route.fulfill({ status: 422, json: tekstvalgUbesvart }) : route.fulfill({ json: klarBrev });
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await openBrevCard(page, kladdBrev.brevtittel);
+    const klar = page.getByRole("checkbox", { name: "Brevet er klart for sending" });
+    await klar.click();
+    await expect(page.getByText(tekstvalgUbesvart.melding)).toBeVisible();
+    await expect(klar).not.toBeChecked();
+
+    avvis = false;
+    await klar.click();
+    await expect(klar).toBeChecked();
+    await expect(page.getByText(tekstvalgUbesvart.melding)).toHaveCount(0);
+    expect(statusRequests).toBe(2);
   });
 
   test("saken inneholder ingen brev", async ({ page }) => {

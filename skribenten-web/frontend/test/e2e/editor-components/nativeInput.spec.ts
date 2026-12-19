@@ -2,6 +2,7 @@ import { type CDPSession, expect, type Page, test } from "@playwright/test";
 
 import { type EditedLetter, FontType, type LiteralValue } from "~/types/brevbakerTypes";
 import { editorInfo } from "~test/e2e/support/editorFixtures";
+import { selectEditorRange as select } from "~test/e2e/support/editorSelection";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { brevResponse, editedLetter } from "~test/support/brevFixtures";
 import { literal as _literal, cell, item, itemList, paragraph, row, table } from "~test/support/letterEditorTestUtils";
@@ -45,30 +46,6 @@ async function openEditor(page: Page) {
 }
 
 const literalSelector = ".editor [data-literal]";
-
-/** Places the DOM caret, or a selection when `to` is given, in literals found by their text. */
-async function select(page: Page, from: [text: string, offset: number], to?: [text: string, offset: number]) {
-  await page.evaluate(
-    ({ selector, from, to }) => {
-      const find = (text: string) => {
-        const literal = [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.textContent === text);
-        if (!literal?.firstChild) throw new Error(`No literal with text "${text}"`);
-        return literal;
-      };
-      const start = find(from[0]);
-      start.closest<HTMLElement>('[contenteditable="true"]')!.focus();
-      const range = document.createRange();
-      range.setStart(start.firstChild!, from[1]);
-      if (to) range.setEnd(find(to[0]).firstChild!, to[1]);
-      else range.collapse(true);
-      getSelection()!.removeAllRanges();
-      getSelection()!.addRange(range);
-    },
-    { selector: literalSelector, from, to },
-  );
-  // Selection changes reach the model through the asynchronous selectionchange event.
-  await page.waitForTimeout(50);
-}
 
 /** A dead key or IME: one or more composition updates, then the committed text. */
 async function compose(cdp: CDPSession, updates: string[], committed: string) {
@@ -304,17 +281,16 @@ test.describe("native input reaches the letter model", () => {
   test("the text being composed stays visible until the composition ends", async ({ page }) => {
     const errors = await openEditor(page);
     const cdp = await page.context().newCDPSession(page);
+    const paragraph = page.locator(".editor-surface > .PARAGRAPH").first();
 
     await select(page, ["Vi drar til kaf i morgen.", 3]);
     for (const text of ["k", "か", "かf", "かふ"]) {
       await cdp.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
-      // Let selection changes and any re-render run, as they would between key presses.
-      await page.waitForTimeout(100);
-      expect((await blockTexts(page))[0]).toBe(`Vi ${text}drar til kaf i morgen.`);
+      await expect(paragraph).toHaveText(`Vi ${text}drar til kaf i morgen.`);
     }
     await cdp.send("Input.insertText", { text: "カフェ" });
 
-    expect((await blockTexts(page))[0]).toBe("Vi カフェdrar til kaf i morgen.");
+    await expect(paragraph).toHaveText("Vi カフェdrar til kaf i morgen.");
     expect(errors).toEqual([]);
   });
 
@@ -322,12 +298,14 @@ test.describe("native input reaches the letter model", () => {
     page,
   }) => {
     const errors = await openEditor(page);
-    await page.route("**/bff/skribenten-backend/brev/1/redigertBrev**", (route) =>
-      route.fulfill({
+    const saveGate = Promise.withResolvers<void>();
+    await page.route("**/bff/skribenten-backend/brev/1/redigertBrev**", async (route) => {
+      await saveGate.promise;
+      await route.fulfill({
         json: brevResponse({ info: editorInfo(), redigertBrev: route.request().postDataJSON() }),
         contentType: "application/json",
-      }),
-    );
+      });
+    });
     const cdp = await page.context().newCDPSession(page);
 
     await select(page, ["Vi drar til kaf i morgen.", 3]);
@@ -337,9 +315,11 @@ test.describe("native input reaches the letter model", () => {
       { timeout: 15_000 },
     );
     await cdp.send("Input.imeSetComposition", { text: "かふ", selectionStart: 2, selectionEnd: 2 });
+    await expect(page.getByText("Lagrer...", { exact: true })).toBeVisible({ timeout: 15_000 });
+    saveGate.resolve();
     await autosave;
-    await page.waitForTimeout(300);
-    expect((await blockTexts(page))[0]).toBe("Vi xかふdrar til kaf i morgen.");
+    await expect(page.getByText("Lagret", { exact: true })).toBeVisible();
+    await expect(page.locator(".editor-surface > .PARAGRAPH").first()).toHaveText("Vi xかふdrar til kaf i morgen.");
 
     await cdp.send("Input.insertText", { text: "カフェ" });
     await page.keyboard.type("Z");
@@ -353,12 +333,13 @@ test.describe("native input reaches the letter model", () => {
     await page.goto("/saksnummer/123456/brev/1?debug=true");
     await page.locator(".editor").waitFor({ state: "visible", timeout: 15_000 });
     const modelFocus = page.locator("[data-debug-panel-stats] > div").filter({ hasText: "FOCUS:" });
+    const paragraph = page.locator(".editor-surface > .PARAGRAPH").first();
     const cdp = await page.context().newCDPSession(page);
 
     await select(page, ["Vi drar til kaf i morgen.", 3]);
     for (const text of ["k", "か", "かふ"]) {
       await cdp.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
-      await page.waitForTimeout(100);
+      await expect(paragraph).toHaveText(`Vi ${text}drar til kaf i morgen.`);
       await expect(modelFocus).toContainText("cursorPosition: 3");
     }
     await cdp.send("Input.insertText", { text: "カフェ" });
@@ -373,7 +354,7 @@ test.describe("native input reaches the letter model", () => {
 
     await select(page, ["Vi drar til kaf i morgen.", 3]);
     await cdp.send("Input.imeSetComposition", { text: "かふ", selectionStart: 2, selectionEnd: 2 });
-    await page.waitForTimeout(100);
+    await expect(page.locator(".editor-surface > .PARAGRAPH").first()).toHaveText("Vi かふdrar til kaf i morgen.");
     // An IME sends the Enter that commits the composition as a composing key event.
     await page.evaluate(() => {
       const target = getSelection()!.anchorNode!.parentElement!;
