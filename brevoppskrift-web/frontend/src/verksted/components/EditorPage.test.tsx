@@ -148,6 +148,27 @@ describe("<EditorPage />", () => {
     await waitFor(() => expect(preview.mock.lastCall?.[2]).toBeUndefined());
   });
 
+  it("groups typing per field into one undo step through nested editors", async () => {
+    const user = await mount(editor());
+    await user.type(screen.getByLabelText("Tekst"), "abc");
+    await user.type(screen.getByLabelText("Tittel"), "xy");
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Tekst") as HTMLTextAreaElement).value).toBe("abc");
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    expect((screen.getByLabelText("Tekst") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("groups typing in the metadata name into one undo step", async () => {
+    const user = await mount(editor());
+    await user.click(screen.getByRole("tab", { name: "Metadata" }));
+    const name = screen.getByLabelText("Navn") as HTMLInputElement;
+    const before = name.value;
+    await user.type(name, "XYZ");
+    await user.click(screen.getByRole("button", { name: "Angre" }));
+    expect((screen.getByLabelText("Navn") as HTMLInputElement).value).toBe(before);
+  });
+
   it("undo reverts the last edit and save is explicit", async () => {
     const save = vi
       .spyOn(workshopApi, "save")

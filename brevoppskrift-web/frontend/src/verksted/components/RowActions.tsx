@@ -2,7 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon, FilesIcon, TrashIcon } from "@navikt/aksel-
 import { Button, HStack } from "@navikt/ds-react";
 import { type ReactNode } from "react";
 
-import { useEditor } from "./EditorContext";
+import { useEditorAccess } from "./EditorContext";
 
 export function RowActions({
   what,
@@ -25,7 +25,7 @@ export function RowActions({
   canDelete?: boolean;
   canMove?: boolean;
 }) {
-  const { canEditStructure: canEdit } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
   if (!canEdit) {
     return null;
   }

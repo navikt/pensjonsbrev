@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { workshopApi, workshopKeys } from "../api";
 import { isCompatibleAttachmentBinding, removeAt, replaceAt } from "../draftOps";
 import { type Attachment, type Draft } from "../types";
-import { useEditor } from "./EditorContext";
+import { useEditor, useEditorAccess } from "./EditorContext";
 import { ProblemMessage } from "./Problems";
 
 const BINDING_ERROR =
@@ -21,7 +21,8 @@ export function AttachmentsPanel({
   draftId: string;
   onChange: (next: Draft) => void;
 }) {
-  const { canEditStructure: canEdit, draft: current } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { draft: current } = useEditor();
   const attachments = draft.attachments ?? [];
   const drafts = useQuery({ queryKey: workshopKeys.drafts, queryFn: workshopApi.drafts });
   const candidates = (drafts.data ?? []).filter(

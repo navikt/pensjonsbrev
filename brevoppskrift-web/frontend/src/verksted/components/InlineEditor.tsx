@@ -6,7 +6,7 @@ import { type AiKind, type AiRequest, buildAiRequest, isSuggestionStale, validat
 import { toApiProblem, workshopApi } from "../api";
 import { duplicateInline, moveItem, newInline, removeAt, replaceAt, withTranslation } from "../draftOps";
 import { type FontType, type Formatter, type Inline } from "../types";
-import { useEditor } from "./EditorContext";
+import { type OnChange, useEditor, useEditorAccess, useEditorLanguage } from "./EditorContext";
 import { FieldSelect, PredicateEditor } from "./PredicateEditor";
 import { RowActions } from "./RowActions";
 import { TranslationsField } from "./TranslationsField";
@@ -35,7 +35,7 @@ export function InlineSequenceEditor({
   plain = false,
 }: {
   inlines: Inline[];
-  onChange: (next: Inline[]) => void;
+  onChange: OnChange<Inline[]>;
   scope: string[];
   depth?: number;
   label: string;
@@ -43,7 +43,9 @@ export function InlineSequenceEditor({
   /** Når satt vises «Del etter dette» på hvert element unntatt det siste. */
   onSplitAfter?: (index: number) => void;
 }) {
-  const { languages, canEditStructure: canEdit, draft } = useEditor();
+  const { languages } = useEditorLanguage();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { draft } = useEditor();
   const allowFreeText = !plain && draft.metadata.type === "REDIGERBAR";
   const kinds = (Object.keys(INLINE_LABELS) as Inline["type"][]).filter(
     (kind) => (allowFreeText || kind !== "FREE_TEXT") && (!plain || kind !== "NEW_LINE"),
@@ -56,7 +58,7 @@ export function InlineSequenceEditor({
           depth={depth}
           inline={inline}
           key={index}
-          onChange={(next) => onChange(replaceAt(inlines, index, next))}
+          onChange={(next, group) => onChange(replaceAt(inlines, index, next), group)}
           onDelete={() => onChange(removeAt(inlines, index))}
           onDuplicate={() => onChange(duplicateInline(inlines, index))}
           onMove={(delta) => onChange(moveItem(inlines, index, delta))}
@@ -103,13 +105,14 @@ function InlineRow({
   scope: string[];
   depth: number;
   plain: boolean;
-  onChange: (next: Inline) => void;
+  onChange: OnChange<Inline>;
   onDelete: () => void;
   onDuplicate: () => void;
   onMove: (delta: -1 | 1) => void;
   onSplit?: () => void;
 }) {
-  const { canEditStructure: canEdit, languages } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { languages } = useEditorLanguage();
   return (
     <Box background="default" borderColor="neutral-subtle" borderRadius="4" borderWidth="1" padding="space-8">
       <VStack gap="space-8">
@@ -142,7 +145,7 @@ function InlineRow({
             <TranslationsField
               label="Tekst"
               multiline
-              onChange={(text) => onChange({ ...inline, text })}
+              onChange={(text, group) => onChange({ ...inline, text }, group)}
               value={inline.text}
             />
             <HStack align="center" gap="space-8" wrap>
@@ -202,7 +205,7 @@ function InlineRow({
             {inline.fallback ? (
               <TranslationsField
                 label="Reservetekst når feltet mangler"
-                onChange={(fallback) => onChange({ ...inline, fallback })}
+                onChange={(fallback, group) => onChange({ ...inline, fallback }, group)}
                 value={inline.fallback}
               />
             ) : null}
@@ -213,7 +216,7 @@ function InlineRow({
             description="Veiledning til saksbehandler som fyller ut teksten."
             label="Veiledning"
             multiline
-            onChange={(prompt) => onChange({ ...inline, prompt })}
+            onChange={(prompt, group) => onChange({ ...inline, prompt }, group)}
             value={inline.prompt}
           />
         ) : null}
@@ -228,7 +231,7 @@ function InlineRow({
               depth={depth + 1}
               inlines={inline.ifTrue}
               label="Hvis vilkåret er sant"
-              onChange={(ifTrue) => onChange({ ...inline, ifTrue })}
+              onChange={(ifTrue, group) => onChange({ ...inline, ifTrue }, group)}
               plain={plain}
               scope={scope}
             />
@@ -236,7 +239,7 @@ function InlineRow({
               depth={depth + 1}
               inlines={inline.ifFalse}
               label="Ellers"
-              onChange={(ifFalse) => onChange({ ...inline, ifFalse })}
+              onChange={(ifFalse, group) => onChange({ ...inline, ifFalse }, group)}
               plain={plain}
               scope={scope}
             />
@@ -260,7 +263,8 @@ function AiSuggestions({
   inline: Extract<Inline, { type: "TEXT" }>;
   onAccept: (next: Inline) => void;
 }) {
-  const { aiEnabled, canEdit, language, languages } = useEditor();
+  const { aiEnabled, canEdit } = useEditorAccess();
+  const { language, languages } = useEditorLanguage();
   const [state, setState] = useState<AiState>({ status: "idle" });
   const context = useMemo(
     () => ({ inline, language, languages, aiEnabled, canEdit }),
