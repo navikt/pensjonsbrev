@@ -3,6 +3,8 @@ package no.nav.pensjon.brev.alder.maler.endring
 import no.nav.pensjon.brev.alder.maler.felles.*
 import no.nav.pensjon.brev.alder.maler.felles.Constants.UTBETALINGER_URL
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAlderspensjon
+import no.nav.pensjon.brev.alder.maler.vedlegg.opplysningerbruktiberegningen.vedleggOpplysningerBruktIBeregningenAlder
+import no.nav.pensjon.brev.alder.maler.vedlegg.opplysningerbruktiberegningen.vedleggOpplysningerBruktIBeregningenAlderAP2025
 import no.nav.pensjon.brev.alder.maler.vedlegg.vedleggOrienteringOmRettigheterOgPlikter
 import no.nav.pensjon.brev.alder.model.AlderspensjonRegelverkType.AP1967
 import no.nav.pensjon.brev.alder.model.AlderspensjonRegelverkType.AP2011
@@ -160,4 +162,6 @@ fun AutobrevTemplate<VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto>.ved
     }
     includeAttachment(vedleggOrienteringOmRettigheterOgPlikter, orienteringOmRettigheterOgPlikterDto)
     includeAttachmentIfNotNull(maanedligPensjonFoerSkattAlderspensjon, maanedligPensjonFoerSkattAlderspensjonDto)
+    includeAttachmentIfNotNull(vedleggOpplysningerBruktIBeregningenAlder, opplysningerBruktIBeregningenAlderDto)
+    includeAttachmentIfNotNull(vedleggOpplysningerBruktIBeregningenAlderAP2025, opplysningerBruktIBeregningenAlderAP2025Dto)
 }
