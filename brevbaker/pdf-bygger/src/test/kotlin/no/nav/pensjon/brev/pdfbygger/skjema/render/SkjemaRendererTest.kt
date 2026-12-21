@@ -1,5 +1,11 @@
-package no.nav.pensjon.brev.pdfbygger.skjema
+package no.nav.pensjon.brev.pdfbygger.skjema.render
 
+import no.nav.pensjon.brev.pdfbygger.skjema.LeveattestDefinition
+import no.nav.pensjon.brev.pdfbygger.skjema.MaxFilledModel
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaDefinition
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaModelSpec
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
+import no.nav.pensjon.brev.pdfbygger.skjema.TestSkjemaDefinition
 import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjema
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
@@ -107,8 +113,6 @@ class SkjemaRendererTest {
 
         val test = render(TestSkjemaDefinition, filledTest, RenderMode.FILL)
         assertEquals(listOf("", "NO", "SE"), test.select("select[data-path=perioder[0].land] option").map { it.attr("value") })
-        assertTrue(test.select("input[data-path^=\"nav.\"]").isEmpty())
-        assertTrue(test.selectFirst("[data-path=nav.kommentar]")!!.hasClass("skjema-readonly"))
     }
 
     @Test
@@ -127,7 +131,7 @@ class SkjemaRendererTest {
                 assertEquals(spec.maxLineLength?.toString() ?: "", field.attr("data-max-line-length"), "data-max-line-length $path")
                 spec.pattern?.let { assertEquals(it.regex, field.attr("pattern"), "pattern $path") }
             }
-            val requiredPaths = definition.spec.leafFields().filter { it.required && !it.readonly }.map { it.path }.toSet()
+            val requiredPaths = definition.spec.leafFields().filter { it.required }.map { it.path }.toSet()
             val markedPaths = fields.filter { it.hasAttr("required") || it.hasAttr("data-required") }
                 .map { SkjemaModelSpec.normalize(it.attr("data-path")) }.toSet()
             assertEquals(requiredPaths, markedPaths)
@@ -146,6 +150,7 @@ class SkjemaRendererTest {
         val fill = render(LeveattestDefinition, filledLeveattest, RenderMode.FILL)
         assertTrue(fill.select(".skjema-barcode").isEmpty())
         assertEquals("4815", fill.selectFirst("input[type=hidden][data-path=enhet]")!!.attr("value"))
+        assertEquals(1, fill.select("[data-path=pensjonist.foedselsnummer]").size)
 
         val utenEnhet = render(LeveattestDefinition, filledLeveattest.copy(enhet = null), RenderMode.DISPLAY)
         assertTrue(utenEnhet.select(".skjema-barcode").isEmpty())
@@ -164,6 +169,13 @@ class SkjemaRendererTest {
     fun `ukjent path i mal feiler`() {
         val definition = TestSkjemaDefinition
         val renderer = SkjemaRenderer { path -> if (path.endsWith("side1.html")) "<skjema-page><skjema-text path=\"finnesIkke\"/></skjema-page>" else "" }
+        assertThrows<SkjemaRenderException> { renderer.render(definition, mapper.valueToTree(TestSkjema()), RenderMode.DISPLAY) }
+    }
+
+    @Test
+    fun `textarea uten MaxLines feiler`() {
+        val definition = TestSkjemaDefinition
+        val renderer = SkjemaRenderer { path -> if (path.endsWith("side1.html")) "<skjema-page><skjema-textarea path=\"navn\"/></skjema-page>" else "" }
         assertThrows<SkjemaRenderException> { renderer.render(definition, mapper.valueToTree(TestSkjema()), RenderMode.DISPLAY) }
     }
 

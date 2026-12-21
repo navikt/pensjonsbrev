@@ -1,4 +1,4 @@
-package no.nav.pensjon.brev.pdfbygger.skjema
+package no.nav.pensjon.brev.pdfbygger.skjema.render
 
 object Code128 {
     private const val START_B = 104

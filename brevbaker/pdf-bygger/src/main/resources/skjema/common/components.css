@@ -213,10 +213,6 @@ textarea.skjema-input {
     outline: 2px solid var(--skjema-error);
 }
 
-.skjema-fill .skjema-readonly {
-    background-color: #eee;
-}
-
 .skjema-section {
     margin-top: var(--skjema-section-gap, 4mm);
     break-inside: avoid;

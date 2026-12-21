@@ -11,7 +11,7 @@ import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
-import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
 import no.nav.pensjon.brev.pdfbygger.testPdf
 import org.apache.pdfbox.Loader

@@ -14,7 +14,6 @@ object MaxFilledModel {
         json.objectNode().also { node ->
             spec.fields.values
                 .filter { it.path.startsWith(prefix) && it.path.removePrefix(prefix).none { char -> char == '.' || char == '[' } }
-                .filterNot { it.readonly }
                 .forEach { field ->
                     val name = field.path.removePrefix(prefix)
                     when (field.type) {

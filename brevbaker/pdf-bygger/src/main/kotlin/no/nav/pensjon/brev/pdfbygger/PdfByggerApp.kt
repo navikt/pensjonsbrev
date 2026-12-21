@@ -33,7 +33,7 @@ import no.nav.brev.brevbaker.markup.Markup
 import no.nav.pensjon.brev.pdfbygger.utvikling.utviklingRoutes
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
-import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRenderer
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
 import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService

@@ -22,10 +22,6 @@ annotation class Required
 
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class Readonly
-
-@Target(AnnotationTarget.FIELD)
-@Retention(AnnotationRetention.RUNTIME)
 annotation class Capacity(val value: Int)
 
 interface DisplayName {

@@ -19,7 +19,7 @@ applies_to:
 | Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
 | Catalog | `skjema-model/.../Skjemakatalog.kt` | One typed `SkjemaType(id, tittel, modelClass)` per skjema, plus `alle`. The **single source of truth** for metadata and the only registration. Consumers list schemas with `Skjemakatalog.alle.map { it.id to it.tittel }` (no reflection), and pdf-bygger builds `SkjemaRegistry.standard` from it. |
 | Definition | `pdfbygger/skjema/SkjemaDefinition.kt` | Generic. It is created from the model class by convention, so you write no per-skjema code in pdf-bygger. |
-| Pages + CSS | `src/main/resources/skjema/<ID>/side1.html`, `side2.html`, …, optional `<id lowercase>.css`, optional `header.html` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
+| Pages + CSS | `src/main/resources/skjema/<ID>/side1.html`, `side2.html`, …, optional `<id lowercase>.css` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
 | Tests | `src/test/kotlin/.../pdfbygger/skjema/` | `SkjemaVisualTestCases` (examples), `SkjemaRendererTest` (model↔HTML parity, automatic for every catalog entry), `SkjemaValidatorTest`, `SkjemakatalogTest`. |
 
 Flow:
@@ -72,7 +72,7 @@ Rules:
 - **All leaf fields are nullable with a `null` default, and every class has a no-arg constructor.** A model can then be partially prefilled, and the visual test can build an empty instance. Required fields are enforced by `@Required` at validation time, not by Kotlin nullability.
 - Supported leaf types: `String` (text/textarea), `LocalDate` (date), `BigDecimal`/`Int`/`Long` (number), `Boolean` (checkbox), an enum implementing `DisplayName` (select/radio/option), nested data classes (objects) and `List<data class>` (repeated rows, which need `@Capacity`).
 - **Limits.** Fields with a known format (fnr, phone numbers, codes, case numbers) get their real limit from the format, often with `@Pattern`. Free text (names, addresses, places, descriptions) gets a worst-case limit: the number of `i` characters that fit at the minimum font size. Nothing longer can ever fit. Whether a real value fits is decided when the PDF is rendered (see *Shrink to fit and overflow* below). `@MaxLines` is the number of lines in the box. For multi-line fields, set `@MaxLength = maxLines × maxLineLength + (maxLines − 1)`.
-- `@Readonly` means "Nav must not fill this in" (e.g. a section the recipient fills in). It renders read-only and fails validation if a value is sent. It is inherited by nested fields.
+- Parts the recipient fills in on paper are not in the model. Draw them as plain HTML (empty boxes, lines, `skjema-check` squares) in the page.
 - `@Pattern(regex, message)`. The message is shown to users and returned in the 422 error. Keep it static and **never include the value**.
 - The top-level model class implements the marker interface `SkjemaModell` (nested classes don't). It carries no metadata; id and title live in `Skjemakatalog` (step 4).
 - Unknown JSON fields are rejected. Callers on an older skjema-model version can therefore keep working only while you add fields, not when you remove them.
@@ -118,23 +118,18 @@ Each file contains exactly one root `<skjema-page>`. Any other root element thro
 | Element | Binds to | Notes |
 |---|---|---|
 | `<skjema-text path="a.b"/>` | `String` | Single line |
-| `<skjema-textarea path="a.b"/>` | `String` | Height comes from `@MaxLines` |
-| `<skjema-number path="x" unit="kr"/>` | number | `unit` is optional |
+| `<skjema-textarea path="a.b"/>` | `String` | Requires `@MaxLines`, which sets the height |
+| `<skjema-number path="x" unit="kr"/>` | number | `unit` is optional and shown after the value in DISPLAY mode |
 | `<skjema-date path="x"/>` | `LocalDate` | Rendered as `dd.MM.yyyy` |
 | `<skjema-select path="x"/>` | enum | Options come from `DisplayName` |
 | `<skjema-radio path="x"/>` | enum | All options |
-| `<skjema-option path="x" value="NO">label</skjema-option>` | enum | One option placed freely |
 | `<skjema-checkbox path="x">label</skjema-checkbox>` | `Boolean` | |
-| `<skjema-static path="x"/>` / `<skjema-static text="…"/>` | any / — | Shows the value as read-only text, or fixed text |
-| `<skjema-section nr="1" title="…" note="…">` | — | Numbered section with a header; `<skjema-head>` children are moved into the header |
-| `<skjema-row nr="1.1" label="…" note="…">` | — | Labelled row |
-| `<skjema-box>` | — | Bordered box with no data (signatures, stamps) |
-| `<skjema-include src="header.html"/>` | — | Shared fragment from the same resource folder |
-| `<skjema-barcode data="{a.b}1234" module="0.2152" height="6.7" label="{c}"/>` | — | Code 128 (set B), drawn as an inline `<svg>`. `{path}` placeholders are filled from the model. Shown only in DISPLAY mode, and only when every placeholder has a value. `module` and `height` are in mm. |
-| `<skjema-hidden path="x"/>` | scalar | Binds a field that is used only in barcodes, so the parity test passes. Becomes a hidden input in FILL mode and renders nothing in DISPLAY mode. |
+| `<skjema-static path="x"/>` | any | Shows the value as read-only text, also in FILL mode |
+| `<skjema-barcode data="{a.b}1234" module="0.2152" height="6.7" label="{c}"/>` | — | Code 128 (set B), drawn as an inline `<svg>`. `{path}` placeholders are filled from the model. Shown only in DISPLAY mode, and only when every placeholder has a value. In FILL mode each placeholder path that no visible field binds becomes a hidden input, so the value is kept but not editable. Placeholders count as bindings for the parity test. `module` and `height` are in mm. |
 | `<skjema-page repeat-for="perioder">` + `<tr data-repeat="perioder">` | `List` | The row template is cloned `@Capacity` times per page, and the page is repeated until every element fits. Paths in the row are **relative** (`path="fra"`). |
 
 Rules:
+- **Layout is plain HTML/CSS.** The renderer only handles what differs between FILL and DISPLAY (fields, barcodes, repeated rows). Sections, rows, labels and boxes are written as ordinary elements in the page HTML and styled in `<id>.css`. `common/components.css` has optional `skjema-section`/`skjema-row` classes (see `TEST/side1.html`).
 - **Fixed geometry.** Give rows and cells explicit heights in mm, and use `flex: 0 0 <mm>` for widths. Pages are 210×297 mm with `overflow: hidden`, so content that overflows is cut off rather than moved to the next page.
 - A path that doesn't exist in the model, or a tag that doesn't match the field type, throws `SkjemaRenderException`.
 - Every leaf field in the model must be bound **exactly once** in the HTML (the parity test, step 7).

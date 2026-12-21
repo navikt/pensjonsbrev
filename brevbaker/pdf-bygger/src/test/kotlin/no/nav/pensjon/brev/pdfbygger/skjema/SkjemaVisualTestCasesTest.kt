@@ -1,5 +1,7 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.pensjon.brev.pdfbygger.skjema.render.RenderMode
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -17,7 +19,6 @@ class SkjemaVisualTestCasesTest {
     fun `eksemplene fyller ut alle redigerbare felt`() {
         SkjemaVisualTestCases.examples.forEach { testCase ->
             val empty = testCase.definition.spec.leafFields()
-                .filterNot { it.readonly }
                 .map { it.path.replace("[]", "[0]") }
                 .filter { path -> SkjemaValues.get(testCase.model, path).let { it == null || it.asText().isEmpty() || it.asText() == "false" } }
             assertEquals(emptyList<String>(), empty, testCase.name)

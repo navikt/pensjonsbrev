@@ -1,5 +1,7 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import no.nav.pensjon.brev.pdfbygger.skjema.render.RenderMode
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
 import com.fasterxml.jackson.databind.JsonNode
 
 class SkjemaPdfProducer(

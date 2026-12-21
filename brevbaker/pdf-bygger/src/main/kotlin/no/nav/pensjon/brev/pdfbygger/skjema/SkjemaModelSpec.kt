@@ -6,7 +6,6 @@ import no.nav.brev.skjema.MaxLength
 import no.nav.brev.skjema.MaxLineLength
 import no.nav.brev.skjema.MaxLines
 import no.nav.brev.skjema.Pattern
-import no.nav.brev.skjema.Readonly
 import no.nav.brev.skjema.Required
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
@@ -22,7 +21,6 @@ data class FieldSpec(
     val path: String,
     val type: FieldType,
     val required: Boolean = false,
-    val readonly: Boolean = false,
     val maxLength: Int? = null,
     val maxLines: Int? = null,
     val maxLineLength: Int? = null,
@@ -43,20 +41,18 @@ class SkjemaModelSpec private constructor(val fields: Map<String, FieldSpec>) {
         fun normalize(path: String): String = path.replace(index, "[]")
 
         fun from(clazz: Class<*>): SkjemaModelSpec =
-            SkjemaModelSpec(LinkedHashMap<String, FieldSpec>().also { collect(clazz, "", false, it) })
+            SkjemaModelSpec(LinkedHashMap<String, FieldSpec>().also { collect(clazz, "", it) })
 
-        private fun collect(clazz: Class<*>, prefix: String, inheritedReadonly: Boolean, fields: MutableMap<String, FieldSpec>) {
+        private fun collect(clazz: Class<*>, prefix: String, fields: MutableMap<String, FieldSpec>) {
             clazz.declaredFields
                 .filterNot { Modifier.isStatic(it.modifiers) || it.isSynthetic }
                 .forEach { field ->
                     val path = prefix + field.name
-                    val readonly = inheritedReadonly || field.isAnnotationPresent(Readonly::class.java)
                     val type = fieldType(field.type)
                     fields[path] = FieldSpec(
                         path = path,
                         type = type,
                         required = field.isAnnotationPresent(Required::class.java),
-                        readonly = readonly,
                         maxLength = field.getAnnotation(MaxLength::class.java)?.value,
                         maxLines = field.getAnnotation(MaxLines::class.java)?.value,
                         maxLineLength = field.getAnnotation(MaxLineLength::class.java)?.value,
@@ -65,10 +61,10 @@ class SkjemaModelSpec private constructor(val fields: Map<String, FieldSpec>) {
                         options = if (type == FieldType.ENUM) enumOptions(field.type) else emptyList(),
                     )
                     when (type) {
-                        FieldType.OBJECT -> collect(field.type, "$path.", readonly, fields)
+                        FieldType.OBJECT -> collect(field.type, "$path.", fields)
                         FieldType.LIST -> {
                             require(field.isAnnotationPresent(Capacity::class.java)) { "Liste $path mangler @Capacity" }
-                            collect(listElement(field), "$path[].", readonly, fields)
+                            collect(listElement(field), "$path[].", fields)
                         }
                         else -> {}
                     }

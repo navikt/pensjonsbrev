@@ -1,4 +1,4 @@
-package no.nav.pensjon.brev.pdfbygger.skjema
+package no.nav.pensjon.brev.pdfbygger.skjema.render
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

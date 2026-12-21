@@ -49,12 +49,6 @@ object SkjemaValidator {
         val text = value?.asText()?.takeIf { it.isNotEmpty() }
         val errors = mutableListOf<String>()
 
-        if (field.readonly) {
-            if (text != null && !(field.type == FieldType.BOOLEAN && value.asBoolean().not())) {
-                errors += "Feltet skal ikke fylles ut av Nav"
-            }
-            return errors.map { ValidationError(path, it) }
-        }
         if (field.required && (text == null || (field.type == FieldType.BOOLEAN && !value.asBoolean()))) {
             errors += "Feltet er påkrevd"
         }

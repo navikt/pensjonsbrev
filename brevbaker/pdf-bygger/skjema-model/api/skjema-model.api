@@ -55,9 +55,6 @@ public abstract interface annotation class no/nav/brev/skjema/Pattern : java/lan
 	public abstract fun regex ()Ljava/lang/String;
 }
 
-public abstract interface annotation class no/nav/brev/skjema/Readonly : java/lang/annotation/Annotation {
-}
-
 public abstract interface annotation class no/nav/brev/skjema/Required : java/lang/annotation/Annotation {
 }
 

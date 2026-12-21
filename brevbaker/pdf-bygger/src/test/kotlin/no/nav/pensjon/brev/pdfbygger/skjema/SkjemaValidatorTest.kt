@@ -50,15 +50,6 @@ class SkjemaValidatorTest {
     }
 
     @Test
-    fun `felter som ikke skal fylles ut av Nav maa vaere tomme`() {
-        val model = TestSkjema(navn = "Ola", nav = TestSkjema.NavFelt(kommentar = "nei", godkjent = true))
-        assertEquals(
-            setOf("nav.kommentar", "nav.godkjent").map { it to "Feltet skal ikke fylles ut av Nav" }.toSet(),
-            errors(model, TestSkjemaDefinition),
-        )
-    }
-
-    @Test
     fun `felter i lister valideres per rad`() {
         val model = TestSkjema(navn = "Ola", perioder = listOf(TestSkjema.Periode(LocalDate.of(2020, 1, 1)), TestSkjema.Periode()))
         assertEquals(setOf("perioder[1].fra" to "Feltet er påkrevd"), errors(model, TestSkjemaDefinition))
