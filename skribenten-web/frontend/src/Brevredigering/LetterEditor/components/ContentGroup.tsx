@@ -25,11 +25,13 @@ import {
   type Content,
   type EditedDocument,
   FontType,
+  type ItemList,
   ListType,
   type LiteralValue,
   TITLE_INDEX,
 } from "~/types/brevbakerTypes";
 
+import { useStableKeys } from "../hooks/useStableKeys";
 import { effectiveListType, ZERO_WIDTH_SPACE } from "../model/utils";
 
 const WORD_JOINER = "\u2060";
@@ -52,9 +54,45 @@ function getContent(letter: EditedDocument, literalIndex: LiteralIndex) {
   return content;
 }
 
+function ItemListView({
+  blockIndex,
+  contentIndex,
+  content,
+}: {
+  blockIndex: number;
+  contentIndex: number;
+  content: ItemList;
+}) {
+  const itemKeys = useStableKeys(content.items, { getId: (item) => item.id });
+  const ListTag = effectiveListType(content) === ListType.PUNKTLISTE ? "ul" : "ol";
+  return (
+    <ListTag>
+      {content.items.map((_item, itemIndex) => (
+        <React.Fragment key={itemKeys[itemIndex]}>
+          <DeletedItemsAt blockIndex={blockIndex} contentIndex={contentIndex} itemIndex={itemIndex} />
+          <li>
+            <ContentGroup
+              literalIndex={{
+                blockIndex,
+                contentIndex,
+                itemIndex,
+              }}
+            />
+          </li>
+        </React.Fragment>
+      ))}
+      <DeletedItemsAt blockIndex={blockIndex} contentIndex={contentIndex} itemIndex={content.items.length} trailing />
+    </ListTag>
+  );
+}
+
 export function ContentGroup({ literalIndex }: { literalIndex: LiteralIndex }) {
   const { editorState } = useEditor();
   const contents = getContent(editorState.redigertBrev, literalIndex);
+  const contentKeys = useStableKeys(contents, {
+    getId: (content) => content.id,
+    getType: (content) => content.type,
+  });
   const isItemContainer = "itemIndex" in literalIndex;
 
   // A deleted node is keyed by its position among the surviving siblings.
@@ -100,34 +138,8 @@ export function ContentGroup({ literalIndex }: { literalIndex: LiteralIndex }) {
               return <Text content={content} literalIndex={updatedLiteralIndex} />;
             }
             case "ITEM_LIST": {
-              const ListTag = effectiveListType(content) === ListType.PUNKTLISTE ? "ul" : "ol";
               return (
-                <ListTag>
-                  {content.items.map((_item, itemIndex) => (
-                    <React.Fragment key={itemIndex}>
-                      <DeletedItemsAt
-                        blockIndex={literalIndex.blockIndex}
-                        contentIndex={contentIndex}
-                        itemIndex={itemIndex}
-                      />
-                      <li>
-                        <ContentGroup
-                          literalIndex={{
-                            blockIndex: literalIndex.blockIndex,
-                            contentIndex: contentIndex,
-                            itemIndex: itemIndex,
-                          }}
-                        />
-                      </li>
-                    </React.Fragment>
-                  ))}
-                  <DeletedItemsAt
-                    blockIndex={literalIndex.blockIndex}
-                    contentIndex={contentIndex}
-                    itemIndex={content.items.length}
-                    trailing
-                  />
-                </ListTag>
+                <ItemListView blockIndex={literalIndex.blockIndex} content={content} contentIndex={contentIndex} />
               );
             }
             case "TABLE": {
@@ -139,7 +151,7 @@ export function ContentGroup({ literalIndex }: { literalIndex: LiteralIndex }) {
         })();
 
         return (
-          <React.Fragment key={contentIndex}>
+          <React.Fragment key={contentKeys[contentIndex]}>
             {deletedAt(contentIndex)}
             {rendered}
           </React.Fragment>

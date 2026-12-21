@@ -8,7 +8,7 @@ import Actions from "../actions";
 import { applyAction } from "../lib/actions";
 import { effectiveListType } from "../model/utils";
 import { getCursorOffset } from "../services/caretUtils";
-import { tooltipText } from "../utils";
+import { keepEditorFocus, tooltipText } from "../utils";
 
 type EditorListButtonProps = {
   listType: ListType;
@@ -43,6 +43,7 @@ const EditorListButton = ({ listType }: EditorListButtonProps) => {
           //setter fokuset tilbake til editor etter valg
           applyAction(Actions.cursorPosition, setEditorState, getCursorOffset());
         }}
+        onMouseDown={keepEditorFocus}
         size="small"
         type="button"
         variant={focusedMatchesListType ? "primary-neutral" : "tertiary-neutral"}
