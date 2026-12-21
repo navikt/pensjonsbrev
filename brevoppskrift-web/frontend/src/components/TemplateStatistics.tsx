@@ -4,13 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiProblem, workshopApi, workshopKeys } from "~/verksted/api";
 
 export function TemplateStatistics({ brevkode }: { brevkode: string }) {
+  const me = useQuery({ queryKey: workshopKeys.me, queryFn: workshopApi.me, retry: false });
   const statistics = useQuery({
     queryKey: workshopKeys.statistics(brevkode),
     queryFn: () => workshopApi.statistics(brevkode),
     retry: false,
+    enabled: me.isSuccess,
   });
 
   if (
+    !me.isSuccess ||
     statistics.isPending ||
     (statistics.error instanceof ApiProblem && [401, 403].includes(statistics.error.status ?? 0))
   ) {

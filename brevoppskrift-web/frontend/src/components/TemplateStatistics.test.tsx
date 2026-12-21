@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiProblem, workshopApi } from "~/verksted/api";
 
@@ -16,6 +16,10 @@ function renderStatistics() {
 }
 
 describe("TemplateStatistics", () => {
+  beforeEach(() => {
+    vi.spyOn(workshopApi, "me").mockResolvedValue({ navIdent: "Z123456", name: "Test Testesen", canEdit: false });
+  });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -26,6 +30,16 @@ describe("TemplateStatistics", () => {
     renderStatistics();
 
     expect(await screen.findByText("Antall registreringer i Skribenten: 3")).toBeTruthy();
+  });
+
+  it("does not request statistics when the user is not logged in", async () => {
+    vi.spyOn(workshopApi, "me").mockRejectedValue(new ApiProblem({ message: "Unauthorized", status: 401 }));
+    const request = vi.spyOn(workshopApi, "statistics");
+    renderStatistics();
+
+    await waitFor(() => expect(workshopApi.me).toHaveBeenCalled());
+    expect(request).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it.each([401, 403])("does not reveal a count when access is denied with status %s", async (status) => {
