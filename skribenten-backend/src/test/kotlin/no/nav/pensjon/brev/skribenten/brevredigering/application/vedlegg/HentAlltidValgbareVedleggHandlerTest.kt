@@ -6,6 +6,7 @@ import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.junit.jupiter.api.Test
 
 class HentAlltidValgbareVedleggHandlerTest : BrevredigeringHandlerTestBase() {
@@ -27,5 +28,16 @@ class HentAlltidValgbareVedleggHandlerTest : BrevredigeringHandlerTestBase() {
                 ValgbartVedlegg("kode-3", "C vedlegg", setOf(LanguageCode.BOKMAL, LanguageCode.ENGLISH), true),
             )
         }
+    }
+
+    @Test
+    suspend fun `kaller Brevbaker uten aapen databasetransaksjon`() {
+        val brev = opprettBrev().resultOrFail()
+        var transaksjonUnderKall: Any? = Unit
+        brevbakerService.alltidValgbareVedleggHook = { transaksjonUnderKall = TransactionManager.currentOrNull() }
+
+        assertThat(handler(HentAlltidValgbareVedleggHandler.Request(brev.info.id, sak1.saksId))).isSuccess()
+
+        assertThat(transaksjonUnderKall).isNull()
     }
 }
