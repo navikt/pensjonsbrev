@@ -520,6 +520,7 @@ fun createOkningUforegradV2Dto() =
                 totalNetto = Kroner(1231),
                 totalBrutto = Kroner(1500),
                 belopHarOkt = true,
+                belopErRedusert = false,
                 beregningsresultatTilRevurderingTotalNetto = Kroner(1000),
                 bunnfradrag = Kroner(1913),
                 reduksjonsprosent = 5.0,

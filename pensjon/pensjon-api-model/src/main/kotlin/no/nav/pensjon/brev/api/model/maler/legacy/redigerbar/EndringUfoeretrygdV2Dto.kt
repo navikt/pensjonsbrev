@@ -57,6 +57,8 @@ data class EndringUfoeretrygdV2Dto(
         val brukersSivilstand: SivilstandTypeCode,
         val benyttetSivilstand: BorMedTypeCode?,
 
+        val antallBeregningsperioder: Int,
+
         val krav: Kravhode,
         val vedtak: Vedtak,
         val beregning: Beregning,
