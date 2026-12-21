@@ -696,6 +696,7 @@ abstract class BrevredigeringHandlerTestBase {
         var letterDataUsageResultat: Set<LetterMarkupWithDataUsage.Property> = emptySet()
         var sjekkSaksbehandlervalgVedRendring: ((SaksbehandlervalgIDSL) -> Unit)? = null
         var alltidValgbareVedleggResultat: Set<AlltidValgbartVedleggBrevkode> = emptySet()
+        var alltidValgbareVedleggHook: (() -> Unit)? = null
         override var redigerbareMaler: MutableMap<RedigerbarBrevkode, TemplateDescription.Redigerbar> = mutableMapOf()
         val renderMarkupKall = mutableListOf<Pair<Brevkode.Redigerbart, LanguageCode>>()
         val renderPdfKall = mutableListOf<LetterMarkup>()
@@ -774,7 +775,10 @@ abstract class BrevredigeringHandlerTestBase {
         }
 
         override suspend fun getRedigerbarTemplate(brevkode: Brevkode.Redigerbart) = redigerbareMaler[brevkode]
-        override suspend fun getAlltidValgbareVedlegg(brevkode: Brevkode.Redigerbart) = alltidValgbareVedleggResultat
+        override suspend fun getAlltidValgbareVedlegg(brevkode: Brevkode.Redigerbart): Set<AlltidValgbartVedleggBrevkode> {
+            alltidValgbareVedleggHook?.invoke()
+            return alltidValgbareVedleggResultat
+        }
 
         override suspend fun hentRedigerbareVedleggTitler(
             brevkode: Brevkode.Redigerbart,

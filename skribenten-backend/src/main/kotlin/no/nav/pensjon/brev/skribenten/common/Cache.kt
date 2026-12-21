@@ -7,8 +7,10 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
 import io.valkey.*
 import io.valkey.params.SetParams
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import no.nav.pensjon.brev.skribenten.*
 import no.nav.pensjon.brev.skribenten.db.databaseObjectMapper
 import org.slf4j.LoggerFactory
@@ -89,8 +91,10 @@ class Valkey(config: ValkeyConfig, private val registry: MeterRegistry = Metrics
     override suspend fun read(key: String): String? {
         val sample = Timer.start(registry)
         return try {
-            jedisPool.resource.use {
-                retryOgPakkUt(times = 3, ventetid = 50.milliseconds) { it.get(key) }
+            withContext(Dispatchers.IO) {
+                jedisPool.resource.use {
+                    retryOgPakkUt(times = 3, ventetid = 50.milliseconds) { it.get(key) }
+                }
             }.also { value ->
                 recordOperation(sample, "read", "success")
                 recordLookup(key, if (value != null) "hit" else "miss")
@@ -106,15 +110,17 @@ class Valkey(config: ValkeyConfig, private val registry: MeterRegistry = Metrics
     override suspend fun update(key: String, value: String, ttl: Duration) {
         val sample = Timer.start(registry)
         try {
-            jedisPool.resource.use {
-                retryOgPakkUt(times = 3, ventetid = 50.milliseconds) {
-                    it.set(
-                        key,
-                        value,
-                        SetParams().apply {
-                            ex(ttl.inWholeSeconds)
-                        },
-                    )
+            withContext(Dispatchers.IO) {
+                jedisPool.resource.use {
+                    retryOgPakkUt(times = 3, ventetid = 50.milliseconds) {
+                        it.set(
+                            key,
+                            value,
+                            SetParams().apply {
+                                ex(ttl.inWholeSeconds)
+                            },
+                        )
+                    }
                 }
             }
             recordOperation(sample, "update", "success")
@@ -130,12 +136,16 @@ class Valkey(config: ValkeyConfig, private val registry: MeterRegistry = Metrics
             JedisPoolConfig().apply {
                 testOnBorrow = true
                 testWhileIdle = true
+                // Uten maxWait venter jedisPool.resource evig når poolen er tom
+                setMaxWait(java.time.Duration.ofSeconds(1))
             },
             HostAndPort(host, port),
             DefaultJedisClientConfig.builder()
                 .ssl(ssl)
                 .user(username)
                 .password(password)
+                .connectionTimeoutMillis(1000)
+                .socketTimeoutMillis(1000)
                 .build()
         )
     }

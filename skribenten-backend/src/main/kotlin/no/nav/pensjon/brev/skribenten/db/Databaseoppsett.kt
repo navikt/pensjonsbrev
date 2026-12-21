@@ -106,6 +106,8 @@ fun initDatabase(jdbcUrl: String, username: String, password: String, maxPoolSiz
         keepaliveTime = 2.minutes.inWholeMilliseconds
         connectionTimeout = 5.seconds.inWholeMilliseconds
         validationTimeout = 3.seconds.inWholeMilliseconds
+        // Logger stacktrace når en tilkobling holdes lenge, f.eks. under kall til eksterne tjenester i en transaksjon.
+        leakDetectionThreshold = 10.seconds.inWholeMilliseconds
         validate()
     }).also { konfigurerFlyway(it) }
 
