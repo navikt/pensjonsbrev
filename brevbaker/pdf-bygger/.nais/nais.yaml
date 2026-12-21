@@ -11,7 +11,6 @@ spec:
     buckets:
 {{#each buckets as |bucket|}}
       - name: {{bucket.name}}
-        retentionPeriodDays: {{bucket.retentionPeriodDays}}
 {{/each}}
 {{/if}}
   image: {{image}}
