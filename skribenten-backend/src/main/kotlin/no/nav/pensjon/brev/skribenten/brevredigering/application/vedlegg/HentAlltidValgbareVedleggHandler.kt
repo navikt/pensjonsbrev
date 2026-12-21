@@ -19,7 +19,6 @@ class HentAlltidValgbareVedleggHandler(
     )
 
     suspend operator fun invoke(request: Request): Outcome<List<ValgbartVedlegg>, Nothing>? {
-        // Transaksjonen må være lukket før kallet til Brevbaker, ellers holdes en DB-tilkobling mens vi venter på HTTP.
         val (brevkode, spraakIBrevet) = when (val brevinfo = brevtilgang.forLesing(request.brevId, request.saksId) {
             success(brev.brevkode to brev.spraak)
         }) {
