@@ -19,6 +19,16 @@ data class Beregning(
     val bunnfradrag: Kroner,
     val reduksjonsprosent: Double,
     val oifu: Kroner,
+    val oieu: Kroner,
+    val forventetInntekt: Kroner,
+    val inntektstak: Kroner,
+
+    val nettoUT: Kroner,
+    val nettoUTAkk: Kroner,
+    val nettoUTRestAr: Kroner,
+
+    val mottarMinsteytelse: Boolean,
+    val minsteytelseSats: Double,
 
     val yrkesskadeBest: Boolean,
 
