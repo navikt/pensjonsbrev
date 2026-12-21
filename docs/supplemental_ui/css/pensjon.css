@@ -10,8 +10,8 @@
     font-weight: bold;
 }
 
-.skribenten-101 .doc :is(.image, .imageblock) img,
-.skribenten-101 .doc .videoblock video {
+.skribenten-brukerveiledning .doc :is(.image, .imageblock) img,
+.skribenten-brukerveiledning .doc .videoblock video {
     border: 1px solid #e1e1e1;
     border-radius: 6px;
 }
@@ -43,6 +43,14 @@ html {
     margin-block-start: 0.75rem;
 }
 
+.doc p:not(table.tableblock *) {
+    hyphens: none;
+}
+
+.doc p:not(.tableblock) a[href]:not(.button, .button *, [role="button"], .image, :has(img, svg, object)) {
+    text-decoration: underline;
+}
+
 .nav-menu {
     font-size: 0.875rem;
 }
@@ -53,7 +61,7 @@ html {
 
 /* Scale code snippets a bit down in size */
 .doc pre {
-    font-size: .7rem  !important;
+    font-size: 12px !important;
 }
 
 .doc table.tableblock th  {

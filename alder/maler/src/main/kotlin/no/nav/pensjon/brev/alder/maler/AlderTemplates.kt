@@ -79,6 +79,7 @@ import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgrad
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringVedFlyttingMellomLand
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.IngenTilbakekrevingAvFeilutbetaltBeloep
 import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilutbetaltBeloepTilbakekrevesIkke
 import no.nav.pensjon.brev.alder.maler.sivilstand.EndringAvAlderspensjonAvdodAuto
 import no.nav.pensjon.brev.alder.maler.info.BekreftelseAvUtsendtKravTilUtlandet
@@ -178,6 +179,7 @@ object AlderTemplates : AllTemplates {
             EndringAvAlderspensjonSivilstand,
             EndringAvAlderspensjonSivilstandSaerskiltSats,
             ForespoerselOmDokumentasjonAvBotidINorgeAlder,
+            IngenTilbakekrevingAvFeilutbetaltBeloep,
             InnhentingInformasjonFraBruker,
             InnvilgelseAvAfp,
             InnvilgelseAvAfpOffentligSektor,
