@@ -9,11 +9,13 @@ import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPDto
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import java.time.LocalDate
 
-fun createVedtakEndringAFPEndretOpptjeningAutoDto(): VedtakEndringAFPEndretOpptjeningAutoDto =
+fun createVedtakEndringAFPEndretOpptjeningAutoDto(
+    belopEndring: BeloepEndring = BeloepEndring.ENDR_OKT,
+): VedtakEndringAFPEndretOpptjeningAutoDto =
     VedtakEndringAFPEndretOpptjeningAutoDto(
         virkFom = LocalDate.of(2024, 7, 1),
         opptjeningType = OpptjeningType.KORRIGERING,
-        belopEndring = BeloepEndring.ENDR_OKT,
+        belopEndring = belopEndring,
         afpPrivatBeregningVedVirk = AFPPrivatBeregning(totalPensjon = Kroner(5678), kompensasjonstillegg = Kroner(100)),
         afpPrivatBeregningGjeldende = AFPPrivatBeregning(totalPensjon = Kroner(5678), kompensasjonstillegg = Kroner(100)),
         endretOpptjening =
@@ -23,13 +25,16 @@ fun createVedtakEndringAFPEndretOpptjeningAutoDto(): VedtakEndringAFPEndretOpptj
                 endretOpptjeningsAar = listOf(2023, 2020, 2021),
             ),
         maanedligPensjonFoerSkattAFP =
-            createMaanedligPensjonFoerSkattAFPDto(),
+            createMaanedligPensjonFoerSkattAFPDto(belopEndring),
         borINorge = true,
         harEtterbetaling = true,
         forsteEtterbetalingsDato = LocalDate.of(2024, 7, 1),
     )
 
-internal fun createMaanedligPensjonFoerSkattAFPDto(): MaanedligPensjonFoerSkattAFPDto = MaanedligPensjonFoerSkattAFPDto(
+internal fun createMaanedligPensjonFoerSkattAFPDto(
+    belopEndring: BeloepEndring = BeloepEndring.ENDR_OKT,
+): MaanedligPensjonFoerSkattAFPDto = MaanedligPensjonFoerSkattAFPDto(
+    belopEndring = belopEndring,
     afpPrivatBeregningGjeldende =
         MaanedligPensjonFoerSkattAFPDto.AFPPrivatBeregning(
             datoFom = LocalDate.of(2024, 7, 1),
