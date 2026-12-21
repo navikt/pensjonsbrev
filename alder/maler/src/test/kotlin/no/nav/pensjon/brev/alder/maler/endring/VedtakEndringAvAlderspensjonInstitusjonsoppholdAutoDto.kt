@@ -26,8 +26,8 @@ fun createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
         borMedSivilstand = borMedSivilstand,
         etterbetaling = false,
         orienteringOmRettigheterOgPlikterDto = createOrienteringOmRettigheterOgPlikterDto(),
-        maanedligPensjonFoerSkattAlderspensjonDto = createMaanedligPensjonFoerSkattAlderspensjonDto(),
-        opplysningerBruktIBeregningenAlderDto = createOpplysningerBruktIBeregningAlderDto(),
-        opplysningerBruktIBeregningenAlderAP2025Dto = createOpplysningerBruktIBeregningAlderAP2025Dto(),
+        maanedligPensjonFoerSkattAlderspensjonDto = createMaanedligPensjonFoerSkattAlderspensjonDto(regelverkType),
+        opplysningerBruktIBeregningenAlderDto = createOpplysningerBruktIBeregningAlderDto(), // Stotter kun AP2016
+        opplysningerBruktIBeregningenAlderAP2025Dto = if (regelverkType == AlderspensjonRegelverkType.AP2025) createOpplysningerBruktIBeregningAlderAP2025Dto() else null,
     )
 
