@@ -10,7 +10,6 @@ import java.time.LocalDate
 import java.time.Month
 
 fun createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
-    epsPaInstitusjon: Boolean = false,
     regelverkType: AlderspensjonRegelverkType = AlderspensjonRegelverkType.AP2011,
     borMedSivilstand: BorMedSivilstand = BorMedSivilstand.EKTEFELLE,
 ) =
@@ -23,9 +22,6 @@ fun createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
             regelverkType = regelverkType
         ),
         borMedSivilstand = borMedSivilstand,
-        institusjonsopphold = VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto.Institusjonsopphold(
-            epsPaInstitusjon = epsPaInstitusjon
-        ),
         etterbetaling = false,
         orienteringOmRettigheterOgPlikterDto = createOrienteringOmRettigheterOgPlikterDto(),
         maanedligPensjonFoerSkattAlderspensjonDto = createMaanedligPensjonFoerSkattAlderspensjonDto(),

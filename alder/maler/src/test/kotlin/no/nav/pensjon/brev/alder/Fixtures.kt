@@ -212,6 +212,7 @@ object Fixtures : LetterDataFactory {
             VedtakEndringAvAlderspensjonGjenlevenderettigheter::class -> createVedtakEndringAvAlderspensjonGjenlevenderettigheterDto() as T
             VedtakEndringAvAlderspensjonInstitusjonsopphold::class -> createVedtakEndringAvAlderspensjonInstitusjonsoppholdDto() as T
             VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto::class -> createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto() as T
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdEPSAuto::class -> createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto() as T
             VedtakEndringAvUttaksgrad::class -> createVedtakEndringAvUttaksgradDto() as T
             VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto() as T
             VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto() as T

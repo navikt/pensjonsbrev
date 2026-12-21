@@ -4,6 +4,8 @@ import no.nav.brev.brevbaker.LetterTestImpl
 import no.nav.brev.brevbaker.renderTestHtml
 import no.nav.pensjon.brev.alder.Fixtures
 import no.nav.pensjon.brev.alder.model.AlderspensjonRegelverkType
+import no.nav.pensjon.brev.alder.model.endring.VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto
+import no.nav.pensjon.brev.template.AutobrevTemplate
 import no.nav.pensjon.brev.template.Language
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -13,26 +15,25 @@ class VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoTest {
 
     @ParameterizedTest
     @MethodSource("varianterOgSpraak")
-    fun `rendrer variant for bruker og eps paa institusjon`(
-        variant: String,
-        epsPaInstitusjon: Boolean,
+    fun `rendrer varianter for bruker og eps`(
+        template: AutobrevTemplate<VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto>,
         spraak: Language,
         regelverk: AlderspensjonRegelverkType
     ) {
         LetterTestImpl(
-            VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto.template,
-            createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(epsPaInstitusjon, regelverk),
+            template.template,
+            createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(regelverkType = regelverk),
             spraak,
             Fixtures.fellesAuto,
-        ).renderTestHtml("PE_AP_ENDRING_INSTITUSJONSOPPHOLD_AUTO_${variant}_${regelverk}_${spraak::class.simpleName}")
+        ).renderTestHtml("${template.kode.kode()}_${regelverk}_${spraak::class.simpleName}")
     }
 
     companion object {
         @JvmStatic
         fun varianterOgSpraak() = listOf(
-            Pair("BRUKER", false),
-            Pair("EPS", true),
-        ).flatMap { (variant, eps) ->
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto,
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdEPSAuto,
+        ).flatMap { template ->
             listOf(
                 Language.Bokmal,
                 Language.Nynorsk,
@@ -44,7 +45,7 @@ class VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoTest {
                     AlderspensjonRegelverkType.AP2016,
                     AlderspensjonRegelverkType.AP2025
                 ).map { regelverk ->
-                    Arguments.of(variant, eps, language, regelverk)
+                    Arguments.of(template, language, regelverk)
                 }
             }
         }

@@ -12,7 +12,6 @@ data class VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
     val krav: Krav,
     val alderspensjonVedVirk: AlderspensjonVedVirk,
     val borMedSivilstand: BorMedSivilstand,
-    val institusjonsopphold: Institusjonsopphold,
     val etterbetaling: Boolean,
     val orienteringOmRettigheterOgPlikterDto: OrienteringOmRettigheterOgPlikterDto,
     val maanedligPensjonFoerSkattAlderspensjonDto: MaanedligPensjonFoerSkattAlderspensjonDto?,
@@ -24,10 +23,6 @@ data class VedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto(
     data class AlderspensjonVedVirk(
         val totalPensjon: Kroner,
         val regelverkType: AlderspensjonRegelverkType
-    )
-
-    data class Institusjonsopphold(
-        val epsPaInstitusjon: Boolean,
     )
 }
 
