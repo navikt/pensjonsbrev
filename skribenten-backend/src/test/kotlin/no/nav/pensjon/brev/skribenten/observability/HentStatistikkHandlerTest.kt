@@ -6,7 +6,9 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringH
 import no.nav.pensjon.brev.skribenten.isSuccess
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 
+@Isolated
 class HentStatistikkHandlerTest : BrevredigeringHandlerTestBase() {
     private val handler by lazy { HentStatistikkHandler(transactional) }
 
