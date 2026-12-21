@@ -28,6 +28,7 @@ import {
   type DomSelectionSnapshot,
   ensureAdjacentLineVisible,
   findIndexElementInRoot,
+  focusEditingHost,
   getCaretRect,
   getCleanOffsetInLiteral,
   getCleanTextLength,
@@ -1248,13 +1249,6 @@ export function EditableSurface({
   };
 
   const handleOnPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    const root = hostRef.current;
-    if (root && !freeze && focusedByScriptRef.current && document.activeElement === root) {
-      // Chrome only spellchecks edits made through the model while the editor has the user's own focus, and a click
-      // in an already focused editor doesn't give it that. Blurring lets the browser focus it again for this press.
-      focusedByScriptRef.current = false;
-      root.blur();
-    }
     pointerDownInsideRef.current = true;
     caretPlacedByUserRef.current = true;
     dragPointerDownRef.current = e.button === 0 && !e.ctrlKey;
@@ -1263,7 +1257,34 @@ export function EditableSurface({
     }
   };
 
+  // Chrome only spellchecks edits made through the model while the editor has the user's own focus, and a click in an
+  // already focused editor doesn't give it that. Blurring lets the browser focus it again as this press's default
+  // action. Should the press still be cancelled, the editor is focused from code so the user can keep typing.
+  const letBrowserRefocus = (e: React.MouseEvent<HTMLElement>) => {
+    const root = hostRef.current;
+    if (
+      !root ||
+      freeze ||
+      e.button !== 0 ||
+      e.isDefaultPrevented() ||
+      !focusedByScriptRef.current ||
+      document.activeElement !== root
+    ) {
+      return;
+    }
+    focusedByScriptRef.current = false;
+    root.blur();
+    setTimeout(() => {
+      if (!document.activeElement || document.activeElement === document.body) focusEditingHost(root);
+    });
+  };
+
   const handleOnMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+    updateMouseDownSelection(e);
+    letBrowserRefocus(e);
+  };
+
+  const updateMouseDownSelection = (e: React.MouseEvent<HTMLElement>) => {
     pasteViaContextMenuRef.current = false;
     pointerDownInsideRef.current = true;
 

@@ -618,6 +618,27 @@ test.describe("LetterEditor", () => {
       expect(await page.evaluate(() => (globalThis as { editorFocuses?: number }).editorFocuses)).toBe(1);
     });
 
+    test("keeps the letter focused when the first press after code focused it is cancelled", async ({ page }) => {
+      const editor = page.locator(".editor-surface");
+      await page.locator("[data-literal-index]", { hasText: "CP1-1" }).click();
+      await page.getByTestId("toolbar-table-button").click();
+      await page.getByTestId("insert-table-confirm-btn").click();
+      await expect(page.getByTestId("insert-table-modal")).not.toBeVisible();
+      await expect(editor).toBeFocused();
+      await page.evaluate(() => {
+        document.addEventListener("mousedown", (event) => event.preventDefault(), { once: true });
+      });
+
+      const cell = page.getByTestId("table-cell-0-0");
+      const box = (await cell.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await expect(editor).toBeFocused();
+      await page.mouse.up();
+      await page.keyboard.type("Celle");
+      await expect(cell).toContainText("Celle");
+    });
+
     test("keeps the text of later paragraphs in place when a paragraph is added or removed above them", async ({
       page,
     }) => {
