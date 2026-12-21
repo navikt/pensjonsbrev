@@ -1,9 +1,10 @@
 package no.nav.pensjon.brev.brevoppskrift.auth
 
 import com.auth0.jwk.JwkProvider
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.auth.HttpAuthHeader
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.auth.principal
 import io.ktor.server.auth.AuthenticationConfig
 import io.ktor.server.auth.jwt.jwt
@@ -34,17 +35,11 @@ class UserAccessToken internal constructor(private val value: String) {
 }
 
 fun ApplicationCall.validatedBearerToken(): UserAccessToken {
-    if (principal<DraftUser>() == null) {
+    val header = request.parseAuthorizationHeader()
+    if (principal<DraftUser>() == null || header !is HttpAuthHeader.Single || !header.authScheme.equals("Bearer", ignoreCase = true)) {
         throw ApiFailure(HttpStatusCode.Unauthorized, "UNAUTHORIZED", "Innlogging kreves.")
     }
-
-    val values = request.headers.getAll(HttpHeaders.Authorization).orEmpty()
-    val parts = values.singleOrNull()?.trim()?.split(Regex("\\s+"), limit = 2)
-    val token = parts?.takeIf {
-        it.size == 2 && it[0].equals("Bearer", ignoreCase = true) && it[1].isNotBlank() && it[1].none(Char::isWhitespace)
-    }?.get(1) ?: throw ApiFailure(HttpStatusCode.Unauthorized, "UNAUTHORIZED", "Innlogging kreves.")
-
-    return UserAccessToken(token)
+    return UserAccessToken(header.blob)
 }
 
 fun AuthenticationConfig.draftAuthentication(config: AzureSettings, jwks: JwkProvider) {
