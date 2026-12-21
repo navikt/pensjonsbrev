@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import no.nav.pensjon.brev.brevoppskrift.lagring.DatabaseConfig
 import no.nav.pensjon.brev.brevoppskrift.lagring.DatabaseSettings
 import no.nav.pensjon.brev.brevoppskrift.auth.AzureSettings
+import java.net.URI
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraAudience
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraClientId
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraGroupId
@@ -38,7 +39,7 @@ data class AzureConfig(
         require(listOf(issuer, audience.value, jwksUri, tokenEndpoint, clientSecret, editorGroupId.value).all { it.isNotBlank() }) {
             "Azure configuration must not be blank"
         }
-        val tokenUri = runCatching { java.net.URI(tokenEndpoint) }.getOrNull()
+        val tokenUri = runCatching { URI(tokenEndpoint) }.getOrNull()
         require(tokenUri != null && tokenUri.scheme == "https" && !tokenUri.host.isNullOrBlank() &&
             tokenUri.userInfo == null && tokenUri.query == null && tokenUri.fragment == null
         ) { "Azure token endpoint must be an HTTPS URL" }
@@ -57,7 +58,7 @@ data class SkribentenStatisticsConfig(
     val scope: String,
 ) {
     init {
-        val uri = runCatching { java.net.URI(baseUrl) }.getOrNull()
+        val uri = runCatching { URI(baseUrl) }.getOrNull()
         require(
             uri != null &&
                 uri.scheme in setOf("http", "https") &&
