@@ -6,6 +6,14 @@ metadata:
   labels:
     "team": "pensjonsbrev"
 spec:
+{{#if buckets}}
+  gcp:
+    buckets:
+{{#each buckets as |bucket|}}
+      - name: {{bucket.name}}
+        retentionPeriodDays: {{bucket.retentionPeriodDays}}
+{{/each}}
+{{/if}}
   image: {{image}}
   port: 8080
   terminationGracePeriodSeconds: 60
