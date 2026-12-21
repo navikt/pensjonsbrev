@@ -110,8 +110,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val forventetInntekt = pesysData.beregning.forventetInntekt
         val oieu = pesysData.beregning.oieu
         val inntektstak = pesysData.beregning.inntektstak
-        val etNetto = pe.vedtaksdata_beregningsdata_beregning_beregningytelsekomp_ektefelletillegg_etnetto() //TODO: pe. Tillegg mangler nettobeløp for ektefelletillegg
-        val gjtNetto = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_gjenlevendetillegg_gtnetto() //TODO: pe. Tillegg mangler nettobeløp for gjenlevendetillegg
+        val etNetto = pesysData.tillegg.ektefelletilleggNetto
+        val gjtNetto = pesysData.tillegg.gjenlevendetilleggNetto
         val btfbBelopGammel = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopgammelbtfb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
         val btfbBelopNy = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopnybtfb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
         val btsbBelopGammel = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopgammelbtsb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)

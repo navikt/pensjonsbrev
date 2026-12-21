@@ -178,6 +178,8 @@ fun createEndringUfoeretrygdV2Dto() =
                 ektefelletilleggInnvilget = true,
                 gjenlevendetilleggInnvilget = false,
                 nyttGjenlevendetillegg = false,
+                ektefelletilleggNetto = Kroner(0),
+                gjenlevendetilleggNetto = Kroner(0),
             ),
             barnetillegg = Barnetillegg(
                 btFellesbarn = Barnetillegg.BarnetilleggFellesbarn(
