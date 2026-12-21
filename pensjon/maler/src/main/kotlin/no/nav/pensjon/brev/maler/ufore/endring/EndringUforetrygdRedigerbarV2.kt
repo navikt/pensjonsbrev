@@ -20,6 +20,7 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarResultat
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektEtterUforhetBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektForUforhetBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektVedSkadetidspunktBegrunnelse
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.VirkningstidspunktBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggFellesbarn.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggSerkullsbarn.*
@@ -97,7 +98,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val benyttetSivilstand = pesysData.benyttetSivilstand
         val mndVirkningstidspunkt = pesysData.krav.virkFom.month //endrer til krav: dette brukes allerede i økning, ser ingen grunn til at beregningsperiode skal ha noe riktigere dato her
         val yrkesskadeBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_vilkar_yrkesskadebegrunnelse() //TODO: pe. stdbegr_12_17_3_1 brukes bare på beregningsvilkåret INNTEKT_SKADETIDSPKT, ikke yrkesskadevilkåret, så sjekken slår trolig aldri til. Avklar med fag om den skal bruke ivsBegrunnelse
-        val virkningstidspunktBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_virkningbegrunnelse() //TODO: pe. VirkningstidspunktBegrunnelse mangler STDBEGR_22_12_1_14, som brevet bruker
+        val virkningstidspunktBegrunnelse = pesysData.vilkarsvurdering.virkningstidspunktBegrunnelse
         val totalBrutto = pe.vedtaksdata_beregningsdata_beregningufore_total() //TODO: pe. Beregning mangler totalt bruttobeløp
         val belopRedusert = pe.vedtaksdata_beregningsdata_beregningufore_belopredusert() //TODO: pe. Beregning har bare belopHarOkt, ikke belopRedusert
         val antallBeregningsperioder = pe.vedtaksdata_beregningsdata_beregningantallperioder() //TODO: pe. Beregning mangler antall beregningsperioder
@@ -115,7 +116,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val btfbBelopNy = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopnybtfb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
         val btsbBelopGammel = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopgammelbtsb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
         val btsbBelopNy = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopnybtsb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
-        val virkningbegrunnelseStdbegr_22_12_1_5 = virkningstidspunktBegrunnelse.equalTo("stdbegr_22_12_1_5")
+        val virkningbegrunnelseStdbegr_22_12_1_5 = virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)
 
         val kravMottattDato = pesysData.krav.mottattDato
         val brukerKonvertertUp = pesysData.krav.konvertertFraUforepensjon
@@ -1159,35 +1160,35 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 )
             }
 
-            showIf(((virkningstidspunktBegrunnelse).equalTo(""))) {
+            showIf(virkningstidspunktBegrunnelse.isNull()) {
                 paragraph {
                     text(
                         bokmal { +"Uføretrygden din er endret fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. " + fritekst("Konkret begrunnelse for fastsatt virkningstidspunkt") + "." },
                         nynorsk { +"Uføretrygda di er endra frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. " + fritekst("Konkret begrunnelse for fastsatt virkningstidspunkt") + "." },
                     )
                 }
-            }.orShowIf((nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and (virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_1"))) {
+            }.orShowIf((nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_1))) {
                 paragraph {
                     text(
                         bokmal { +"Du har fått innvilget uføretrygd fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. Fram til dette vil du få arbeidsavklaringspenger." },
                         nynorsk { +"Du har fått innvilga uføretrygd frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Fram til dette kjem du til å få arbeidsavklaringspengar." },
                     )
                 }
-            }.orShowIf((nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and (virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_2"))) {
+            }.orShowIf((nedsattInntektsevneResultat.equalTo(VilkarResultat.OPPFYLT) and virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_2))) {
                 paragraph {
                     text(
                         bokmal { +"Du har fått innvilget uføretrygd fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. Arbeidsavklaringspengene utbetales fram til " + fritekst("dato for opphør") + " og uføretrygd utbetales for de gjenstående dagene i " + mndVirkningstidspunkt.format() + "." },
                         nynorsk { +"Du har fått innvilga uføretrygd frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Arbeidsavklaringspengane blir betalte ut fram til " + fritekst("Dato for opphør") + ", og uføretrygd blir betalt ut for dei dagane som er att i " + mndVirkningstidspunkt.format() + "." },
                     )
                 }
-            }.orShowIf(((virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_3"))) {
+            }.orShowIf((virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_3))) {
                 paragraph {
                     text(
                         bokmal { +"Du har fått innvilget uføretrygd fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. Du vil få sykepenger fram til " + fritekst("dato for opphør") + ". I denne måneden får du utbetalt den delen av sykepengene som overstiger uføretrygden." },
                         nynorsk { +"Du har fått innvilga uføretrygd frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Du får sjukepengar fram til " + fritekst("Dato for opphør") + ". I denne månaden får du utbetalt den delen av sjukepengane som overstig uføretrygda." },
                     )
                 }
-            }.orShowIf(((virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_4"))) {
+            }.orShowIf((virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_4))) {
                 paragraph {
                     text(
                         bokmal { +"Du har fått innvilget uføretrygd fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd fra måneden etter at du fyller 18 år." },
@@ -1201,21 +1202,21 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         nynorsk { +"Du har fått innvilga uføretrygd frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Kravet ditt blei framsatt " + pesysData.kravFremsattDato.ifNull(kravMottattDato).format() + ". Dersom vilkåra for rett til uføretrygd var oppfylte før dette, kan vi innvilge uføretrygd opptil tre månader før denne datoen. " + fritekst("Fritekst") },
                     )
                 }
-            }.orShowIf(((virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_12"))) {
+            }.orShowIf((virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_12))) {
                 paragraph {
                     text(
                         bokmal { +"Uføretrygden din er endret fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. Du vil derfor få ny utbetaling fra og med måneden etter den måneden vilkårene er oppfylt." },
                         nynorsk { +"Uføretrygda di er endra frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Du vil derfor få ny utbetaling frå og med månaden etter den månaden vilkåra er oppfylde." },
                     )
                 }
-            }.orShowIf(((virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_11"))) {
+            }.orShowIf((virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_11))) {
                 paragraph {
                     text(
                         bokmal { +"Uføretrygden din er endret fra " + onsketvirkningsdato.format() + ". Dette kaller vi virkningstidspunktet. Du vil derfor få ny utbetaling fra og med måneden vilkårene er oppfylt. " },
                         nynorsk { +"Uføretrygda di er endra frå " + onsketvirkningsdato.format() + ". Dette kallar vi verknadstidspunktet. Du vil derfor få ny utbetaling frå og med månaden vilkåra er oppfylde." },
                     )
                 }
-            }.orShowIf(((virkningstidspunktBegrunnelse).equalTo("stdbegr_22_12_1_14"))) {
+            }.orShowIf((virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_14))) {
                 paragraph {
                     text(
                         bokmal { +"Virkningstidspunkt for opphør er satt til måneden vilkårene ikke lenger er oppfylt." },

@@ -26,7 +26,7 @@ data class VilkarsvurderingFullstendig(
 ) {
 
     enum class VirkningstidspunktBegrunnelse {
-        STDBEGR_22_12_1_1, STDBEGR_22_12_1_2, STDBEGR_22_12_1_3, STDBEGR_22_12_1_4, STDBEGR_22_12_1_5, STDBEGR_22_12_1_11, STDBEGR_22_12_1_12, STDBEGR_22_12_1_13
+        STDBEGR_22_12_1_1, STDBEGR_22_12_1_2, STDBEGR_22_12_1_3, STDBEGR_22_12_1_4, STDBEGR_22_12_1_5, STDBEGR_22_12_1_11, STDBEGR_22_12_1_12, STDBEGR_22_12_1_13, STDBEGR_22_12_1_14, STDBEGR_22_12_1_15
     }
 
     enum class InntektForUforhetBegrunnelse {
