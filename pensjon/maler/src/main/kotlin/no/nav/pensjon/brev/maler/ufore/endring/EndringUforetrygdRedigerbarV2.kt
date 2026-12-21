@@ -95,7 +95,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val harLopendeAlderspensjon = pesysData.harAlderspensjonLopendeEllerTilBehandling //se gradsøkning
         val brukersSivilstand = pesysData.brukersSivilstand
         val benyttetSivilstand = pesysData.benyttetSivilstand
-        val mndVirkningstidspunkt = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_mndvirkningstidpunkt() //TODO: pe. Mangler i VilkarsvurderingFullstendig
+        val mndVirkningstidspunkt = pesysData.krav.virkFom.month //endrer til krav: dette brukes allerede i økning, ser ingen grunn til at beregningsperiode skal ha noe riktigere dato her
         val yrkesskadeBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_vilkar_yrkesskadebegrunnelse() //TODO: pe. Brevet sjekker mot stdbegr_12_17_3_1, som ikke finnes i YrkesskadeBegrunnelse
         val virkningstidspunktBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_beregningsvilkar_virkningbegrunnelse() //TODO: pe. VirkningstidspunktBegrunnelse mangler STDBEGR_22_12_1_14, som brevet bruker
         val totalBrutto = pe.vedtaksdata_beregningsdata_beregningufore_total() //TODO: pe. Beregning mangler totalt bruttobeløp
