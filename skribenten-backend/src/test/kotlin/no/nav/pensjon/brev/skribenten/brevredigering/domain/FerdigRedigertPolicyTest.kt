@@ -1,6 +1,7 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.domain
 
 import no.nav.pensjon.brev.skribenten.Features
+import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
@@ -20,10 +21,11 @@ class FerdigRedigertPolicyTest {
         constructor(brev: EditV2.Letter) : this(VersjonertBrev.V2(brev))
 
         override val redigertBrevHash: Hash<VersjonertBrev> get() = Hash.read(redigertBrev)
+        override val brevkode = Testbrevkoder.INFORMASJONSBREV
     }
 
     private val fritekst = setOf(ElementTags.FRITEKST)
-    private val policy = FerdigRedigertPolicy().also {
+    private val policy = testFerdigRedigertPolicy().also {
         Features.override(Features.hindreDuplikateAvsnitt, false)
     }
 

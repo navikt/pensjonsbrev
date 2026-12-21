@@ -1,12 +1,12 @@
 import { Alert, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { z } from "zod";
 
-import { getBrev, getBrevmetadata, getBrevReservasjon } from "~/api/brev-queries";
+import { getBrev, getBrevInfo, getBrevmetadata, getBrevReservasjon } from "~/api/brev-queries";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { useOppdaterBrevMutation } from "~/Brevredigering/hooks/useOppdaterBrevMutation";
 import {
@@ -33,15 +33,17 @@ import {
 } from "~/components/ManagedLetterEditor/ManagedLetterEditorContext";
 import { UnderskriftTextField } from "~/components/ManagedLetterEditor/UnderskriftTextField";
 import ReservertBrevError from "~/components/ReservertBrevError";
+import { SlettBrev } from "~/components/SlettBrev";
 import ThreeSectionLayout from "~/components/ThreeSectionLayout";
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/BrevfeilHandlinger";
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { queryFold } from "~/utils/tanstackUtils";
 
 const brevRedigeringSearchSchema = baseSearchSchema.extend({
@@ -53,6 +55,17 @@ export const Route = createFileRoute("/saksnummer_/$saksId/brev/$brevId")({
     parse: ({ brevId }) => ({ brevId: z.coerce.number().parse(brevId) }),
   },
   validateSearch: (search) => brevRedigeringSearchSchema.parse(search),
+  beforeLoad: ({ search: { vedlegg }, params, location }) => {
+    if (vedlegg && /\/brev\/[^/]+\/?$/.test(location.pathname)) {
+      throw redirect({
+        to: "/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId",
+        params: { ...params, vedleggId: vedlegg },
+        search: { ...location.search, vedlegg: undefined },
+        hash: location.hash,
+        replace: true,
+      });
+    }
+  },
   component: () => <RedigerBrevPage />,
 });
 
@@ -78,6 +91,11 @@ function RedigerBrevPage() {
     throwOnError: (error: AxiosError) => !shouldHandleLocally(error.response?.status),
   });
 
+  const brevInfoQuery = useQuery({
+    ...getBrevInfo(brevId),
+    enabled: brevQuery.isError && brevQuery.error.response?.status === 422,
+  });
+
   useEffect(() => {
     const brev = brevQuery.data;
     if (!brev) return;
@@ -89,6 +107,7 @@ function RedigerBrevPage() {
 
     if (search.vedtaksId !== vedtaksIdAsString) {
       navigate({
+        unsafeRelative: "path",
         search: (prev) => ({
           ...prev,
           vedtaksId: vedtaksIdAsString,
@@ -188,17 +207,47 @@ function RedigerBrevPage() {
           </VStack>
         );
       }
-      if (errorStatus === 500) {
+      if (errorStatus === 422) {
+        const draftTitle = brevInfoQuery.data?.brevtittel;
+        const statusType = brevInfoQuery.data?.status.type;
+        const canDeleteDraft =
+          brevInfoQuery.isSuccess &&
+          brevInfoQuery.fetchStatus === "idle" &&
+          (statusType === "Kladd" || statusType === "UnderRedigering");
+        const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
         return (
           <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
             <ApiError error={error} title="En feil skjedde ved henting av brev" />
-            <HStack gap="space-8">
+            <BrevfeilHandlinger brevInfo={vedtaksId === undefined ? brevInfoQuery : undefined}>
+              {canDeleteDraft && (
+                <SlettBrev
+                  alignEnd={false}
+                  brevId={brevId}
+                  buttonText="Slett kladd"
+                  modalTexts={{
+                    heading: "Vil du slette kladden?",
+                    body: draftTitle
+                      ? `Kladden «${draftTitle}» vil bli slettet, og du kan ikke angre denne handlingen.`
+                      : "Kladden vil bli slettet, og du kan ikke angre denne handlingen.",
+                    buttonYes: "Ja, slett kladden",
+                    buttonNo: "Nei, behold kladden",
+                  }}
+                  onSlettSuccess={() =>
+                    navigate({
+                      to: "/saksnummer/$saksId/brevvelger",
+                      params: { saksId },
+                      search: { enhetsId, vedtaksId: resolvedVedtaksId },
+                    })
+                  }
+                  sakId={saksId}
+                />
+              )}
               <Button
                 onClick={() =>
                   navigate({
-                    to: "/saksnummer/$saksId/brevvelger",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId, brevId },
+                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                    params: { saksId, kladdId: brevId },
+                    search: { enhetsId, vedtaksId: resolvedVedtaksId },
                   })
                 }
                 size="small"
@@ -209,9 +258,44 @@ function RedigerBrevPage() {
               <Button
                 onClick={() =>
                   navigate({
-                    to: "/saksnummer/$saksId/brevbehandler",
-                    params: { saksId },
-                    search: { enhetsId, vedtaksId, brevId },
+                    to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+                    params: { saksId, brevId },
+                    search: { enhetsId, vedtaksId: resolvedVedtaksId },
+                  })
+                }
+                size="small"
+                variant="secondary"
+              >
+                Gå til brevbehandler
+              </Button>
+            </BrevfeilHandlinger>
+          </VStack>
+        );
+      }
+      if (errorStatus === 500) {
+        return (
+          <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
+            <ApiError error={error} title="En feil skjedde ved henting av brev" />
+            <HStack gap="space-8">
+              <Button
+                onClick={() =>
+                  navigate({
+                    to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+                    params: { saksId, kladdId: brevId },
+                    search: { enhetsId, vedtaksId },
+                  })
+                }
+                size="small"
+                variant="secondary"
+              >
+                Gå til brevvelger
+              </Button>
+              <Button
+                onClick={() =>
+                  navigate({
+                    to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+                    params: { saksId, brevId },
+                    search: { enhetsId, vedtaksId },
                   })
                 }
                 size="small"
@@ -247,12 +331,25 @@ function RedigerBrev({
   vedtaksId: string | undefined;
 }) {
   const navigate = useNavigate({ from: Route.fullPath });
-  const { enhetsId, vedlegg: activeVedlegg } = Route.useSearch();
+  const { enhetsId } = Route.useSearch();
+  const activeVedlegg = useParams({
+    from: "/saksnummer_/$saksId/brev/$brevId/vedlegg/$vedleggId",
+    shouldThrow: false,
+    select: (params) => params.vedleggId,
+  });
   const editorStartTime = useRef(Date.now());
   const currentUser = useUserInfo();
 
   const navigateToDocument = useCallback(
-    (vedleggId: string | undefined) => navigate({ search: (prev) => ({ ...prev, vedlegg: vedleggId }), replace: true }),
+    (vedleggId: string | undefined) =>
+      vedleggId === undefined
+        ? navigate({ to: Route.fullPath, search: (prev) => ({ ...prev, vedlegg: undefined }), replace: true })
+        : navigate({
+            to: "/saksnummer/$saksId/brev/$brevId/vedlegg/$vedleggId",
+            params: (params) => ({ ...params, vedleggId }),
+            search: (prev) => ({ ...prev, vedlegg: undefined }),
+            replace: true,
+          }),
     [navigate],
   );
   const documentCoordinator = useActiveDocumentCoordinator({
@@ -281,18 +378,18 @@ function RedigerBrev({
 
   const navigateToBrevbehandler = () =>
     navigate({
-      to: "/saksnummer/$saksId/brevbehandler",
-      params: { saksId },
-      search: { brevId: brev.info.id, enhetsId, vedtaksId },
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: brev.info.id },
+      search: { enhetsId, vedtaksId },
     });
 
   const navigateToBrevvelger = async () => {
     if (!(await documentCoordinator.savePendingDocuments())) return;
 
     await navigate({
-      to: "/saksnummer/$saksId/brevvelger",
-      params: { saksId },
-      search: (search) => ({ ...search, brevId: brev.info.id }),
+      to: "/saksnummer/$saksId/brevvelger/kladd/$kladdId",
+      params: { saksId, kladdId: brev.info.id },
+      search: (search) => ({ ...search, vedlegg: undefined }),
     });
   };
 
@@ -372,6 +469,7 @@ function RedigerBrev({
     const alreadyPrepared = preparedSubmitRef.current;
     preparedSubmitRef.current = false;
     if (finalizingRef.current && !alreadyPrepared) return;
+    const submitVisit = captureInnblikkVisit();
     cancelPendingChange();
     if (!alreadyPrepared) {
       finalizingRef.current = true;
@@ -402,13 +500,17 @@ function RedigerBrev({
         onSuccess: () => {
           stopFinalizing();
           const varighetSekunder = Math.round((Date.now() - editorStartTime.current) / 1000);
-          trackEvent("tid brukt i editor", {
-            brevId: brev.info.id,
-            brevkode: brev.info.brevkode,
-            spraak: brev.info.spraak,
-            varighetSekunder,
-            varighetMinutter: Math.round(varighetSekunder / 60),
-          });
+          trackEvent(
+            "tid brukt i editor",
+            {
+              brevId: brev.info.id,
+              brevkode: brev.info.brevkode,
+              spraak: brev.info.spraak,
+              varighetSekunder,
+              varighetMinutter: Math.round(varighetSekunder / 60),
+            },
+            submitVisit,
+          );
           navigateDone?.();
         },
         onError: stopFinalizing,
@@ -510,7 +612,7 @@ function RedigerBrev({
                     brevId={brev.info.id}
                     brevmalPanel={
                       <VStack gap="space-12" paddingBlock="space-16 space-0">
-                        <Heading size="small" spacing>
+                        <Heading level="2" size="small" spacing>
                           {brevmal.data?.name}
                         </Heading>
                         <div

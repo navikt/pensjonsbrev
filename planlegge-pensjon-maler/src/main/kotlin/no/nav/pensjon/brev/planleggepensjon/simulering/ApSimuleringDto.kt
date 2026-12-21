@@ -17,6 +17,7 @@ data class ApSimuleringDtoData(
     val pensjonsopptjeningListe: List<Pensjonsopptjening>?,
     val forbehold: ForbeholdInnhold,
     val kortforbehold: Kortforbehold?,
+    val visAfpIAarsoversikt: Boolean? = null,
 ) : FagsystemBrevdata, VedleggData
 
 data class Simulering(
@@ -34,8 +35,8 @@ data class AfpPrivatSimulering(
 )
 
 data class AfpOffentligLivsvarigSimulering(
-    val vedGradertUttak: LivsvarigOffentligAfp?,
-    val vedHeltUttak: LivsvarigOffentligAfp,
+    val beloep: LivsvarigOffentligAfp? = null,
+    val beskrivelse: String?,
 )
 
 data class Alderspensjon(
@@ -64,7 +65,8 @@ data class TidsbegrensetOffentligAfp(
     val afpTillegg: Kroner,
     val saertillegg: Kroner,
     val afpGrad: Percent,
-    val erAvkortet: Boolean
+    val erAvkortet: Boolean,
+    val fremtidigePensjonspoeng: Double?
 )
 
 data class PrivatAfp(

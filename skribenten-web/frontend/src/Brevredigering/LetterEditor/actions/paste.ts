@@ -18,10 +18,13 @@ import {
   newLiteral,
   newParagraph,
   newTitle,
+  positionInText,
   removeElements,
   splitLiteralAtOffset,
   splitMixedListBlock,
   text,
+  textContentAtIndex,
+  textParentAt,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { deleteSelectionRecipe } from "~/Brevredigering/LetterEditor/actions/deleteSelection";
 import { getRtfClipboardData, parseRtfClipboard } from "~/Brevredigering/LetterEditor/actions/rtf/parseRtfClipboard";
@@ -56,6 +59,7 @@ import {
   type Cell,
   type ColumnSpec,
   type Content,
+  type EditedDocument,
   FontType,
   type ItemList,
   ListType,
@@ -80,7 +84,8 @@ import {
 export const paste: Action<LetterEditorState, [literalIndex: LiteralIndex, offset: number, clipboard: DataTransfer]> =
   withPatches((draft, literalIndex, offset, clipboard) => {
     if (literalIndex.blockIndex === TITLE_INDEX) {
-      return;
+      const target = textContentAtIndex(draft.redigertBrev, literalIndex);
+      if (!target || !Number.isInteger(offset) || offset < 0 || offset > text(target).length) return;
     }
     // Since we always paste where the cursor is, then focus has to be at literalIndex and offset.
     // (Tests typically break this assertions)
@@ -92,15 +97,17 @@ export const paste: Action<LetterEditorState, [literalIndex: LiteralIndex, offse
 
 export const pasteReplacingSelection: Action<LetterEditorState, [selection: SelectionIndex, clipboard: DataTransfer]> =
   withPatches((draft, selection, clipboard) => {
-    if (selection.start.blockIndex === TITLE_INDEX) {
-      return;
-    }
     if (!isValidIndex(draft.redigertBrev, selection.start) || !isValidIndex(draft.redigertBrev, selection.end)) {
       return;
     }
     // What fits depends on where the caret ends up after deletion (deleting a whole table leaves it in a paragraph),
     // so the clipboard is resolved against a tentative deletion, and the selection is only deleted if something fits.
-    const afterDeletion = produce(current(draft), (tentative) => deleteSelectionRecipe(tentative, selection));
+    const beforeDeletion = current(draft);
+    const afterDeletion = produce(beforeDeletion, (tentative) => {
+      deleteSelectionRecipe(tentative, selection);
+    });
+    // A title range with an invalid offset is left untouched; don't paste at the old caret instead.
+    if (selection.start.blockIndex === TITLE_INDEX && afterDeletion === beforeDeletion) return;
     const insertion = resolveClipboardInsertion(afterDeletion, afterDeletion.focus, clipboard);
     if (!insertion) return;
 
@@ -110,6 +117,39 @@ export const pasteReplacingSelection: Action<LetterEditorState, [selection: Sele
     // Now paste at that position.
     insertInLetter(draft, insertion);
   });
+
+/** Replaces the selection with typed text as one undo step, in the format of the first selected character. */
+export const replaceSelectionWithText: Action<LetterEditorState, [selection: SelectionIndex, insertedText: string]> =
+  withPatches((draft, selection, insertedText) => {
+    // Read before deleting: a selection that starts with a whole literal deletes it.
+    const fontType = fontOfFirstSelectedCharacter(draft.redigertBrev, selection);
+    if (!deleteSelectionRecipe(draft, selection)) return;
+    if (insertedText.length > 0) insertTextAtFocus(draft, insertedText, fontType);
+  });
+
+/** The format of the character after the selection start, which may be in the next literal. Undefined for a variable. */
+function fontOfFirstSelectedCharacter(document: EditedDocument, selection: SelectionIndex): FontType | undefined {
+  const parent = textParentAt(document, selection.start);
+  const position = positionInText(selection.start);
+  const startContent = parent?.content[position];
+  const firstSelected =
+    isLiteral(startContent) && selection.start.cursorPosition >= text(startContent).length
+      ? parent?.content[position + 1]
+      : startContent;
+  return isLiteral(firstSelected) ? fontTypeOf(firstSelected) : undefined;
+}
+
+/** Inserts typed text at the focus, also when the focus is on a variable or line break rather than a literal. */
+export const insertText: Action<LetterEditorState, [insertedText: string]> = withPatches((draft, insertedText) => {
+  if (insertedText.length > 0) insertTextAtFocus(draft, insertedText);
+});
+
+function insertTextAtFocus(draft: Draft<LetterEditorState>, insertString: string, fontType?: FontType) {
+  const context = getInsertTextContentContext(draft);
+  if (!context) return;
+  const contextFontType = isLiteral(context.content) ? fontTypeOf(context.content) : FontType.PLAIN;
+  insertTextInLetter(draft, insertString, fontType ?? contextFontType, false);
+}
 
 type ClipboardInsertion = { kind: "elements"; elements: TraversedElement[] } | { kind: "text"; text: string };
 
@@ -164,6 +204,7 @@ function fitToFocus(
   if (insertion.kind === "text") return insertion.text.length > 0 ? insertion : undefined;
   const elements = insertion.elements.filter((element) => element.type !== "TABLE" || hasCells(element));
   if (elements.length === 0) return undefined;
+  if (focus.blockIndex === TITLE_INDEX) return { kind: "elements", elements };
   if (isTableCellIndex(focus)) {
     const inlineText = inlineTextOf(elements);
     return inlineText ? { kind: "elements", elements: inlineText } : undefined;
@@ -208,11 +249,42 @@ function canInsertTableAt(draft: LetterEditorState, focus: Focus): boolean {
 }
 
 function insertInLetter(draft: Draft<LetterEditorState>, insertion: ClipboardInsertion) {
-  if (insertion.kind === "text") {
+  if (draft.focus.blockIndex === TITLE_INDEX) {
+    insertAtTitle(draft, insertion);
+  } else if (insertion.kind === "text") {
     insertTextInLetter(draft, insertion.text, FontType.PLAIN, false);
   } else {
     insertParsedElements(draft, insertion.elements);
   }
+}
+
+function insertAtTitle(draft: Draft<LetterEditorState>, insertion: ClipboardInsertion) {
+  const elements =
+    insertion.kind === "text"
+      ? insertion.text.split(/\r\n?|\n/).map<ParagraphElement>((line) => ({
+          type: "P",
+          content: [{ type: "TEXT", text: line, font: FontType.PLAIN }],
+        }))
+      : insertion.elements;
+  // Only the first text line fits in the document title. A leading list or table belongs entirely in the body.
+  let bodyStart = 0;
+  while (elements[bodyStart]?.type === "TEXT") bodyStart++;
+  const first = elements[0];
+  let inline = elements.slice(0, bodyStart);
+  if (bodyStart === 0 && first.type !== "ITEM" && first.type !== "TABLE" && first.type !== "TEXT") {
+    inline = first.content;
+    bodyStart = 1;
+  }
+  // The PDF renders the title as plain text, so pasted formatting is dropped there.
+  insertParsedElements(
+    draft,
+    inline.map((element) => (element.type === "TEXT" ? { ...element, font: FontType.PLAIN } : element)),
+  );
+  if (bodyStart === elements.length) return;
+
+  splitRecipe(draft, draft.focus, draft.focus.cursorPosition ?? 0);
+  insertTraversedElements(draft, elements.slice(bodyStart), true);
+  if (isItemContentIndex(draft.focus)) splitMixedListBlock(draft, draft.focus.blockIndex);
 }
 
 /** Logs the pasted formats, their lengths and metadata, never the content: letters may contain personopplysninger. */
@@ -270,19 +342,29 @@ function insertTextInLetter(
       setContentIndex(draft.focus, contentIndex);
       draft.focus.cursorPosition = insertString.length;
     } else {
-      const insertAtIndex = offset <= 0 ? getContentIndex(draft.focus) : getContentIndex(draft.focus) + 1;
-      addElements(
-        [newLiteral({ editedText: insertString, fontType })],
-        insertAtIndex,
-        parent.content,
-        parent.deletedContent,
-      );
-      setContentIndex(draft.focus, insertAtIndex);
-      draft.focus.cursorPosition = insertString.length;
+      insertLiteralAt(offset <= 0 ? getContentIndex(draft.focus) : getContentIndex(draft.focus) + 1);
     }
     draft.saveStatus = "DIRTY";
   } else if (content !== undefined) {
-    log(`cannot paste text into ${content.type}, must be literal.`);
+    // Variables and line breaks can't hold text. A caret at the start of one precedes it, while a clicked variable has
+    // no caret position and gets the text after it.
+    const insertBefore = draft.focus.cursorPosition === 0;
+    insertLiteralAt(getContentIndex(draft.focus) + (insertBefore ? 0 : 1));
+    draft.saveStatus = "DIRTY";
+  }
+
+  function insertLiteralAt(insertAtIndex: number) {
+    const previousCount = parent.content.length;
+    addElements(
+      [newLiteral({ editedText: insertString, fontType })],
+      insertAtIndex,
+      parent.content,
+      parent.deletedContent,
+    );
+    // addElements may merge the insertion into its left neighbour.
+    const index = parent.content.length === previousCount ? insertAtIndex - 1 : insertAtIndex;
+    setContentIndex(draft.focus, index);
+    draft.focus.cursorPosition = text(parent.content[index] as LiteralValue).length;
   }
 }
 
@@ -310,20 +392,37 @@ function ensureLiteralAtIndex(textContents: Draft<TextContent[]>, index: number)
 
 function getInsertTextContentContext(draft: Draft<LetterEditorState>): InsertTextContext | undefined {
   const focus = draft.focus;
+  if (focus.blockIndex === TITLE_INDEX) {
+    const title = draft.redigertBrev.title;
+    const titleContent = title.text[focus.contentIndex];
+    if (!titleContent) return undefined;
+    return {
+      content: titleContent,
+      parent: { content: title.text, deletedContent: title.deletedContent },
+      getContentIndex: (currentFocus) => currentFocus.contentIndex,
+      setContentIndex: (focusToUpdate: Draft<Focus>, newContentIndex: number) => {
+        focusToUpdate.contentIndex = newContentIndex;
+      },
+    };
+  }
   const currentBlock = draft.redigertBrev.blocks[focus.blockIndex];
+  if (!currentBlock) return undefined;
 
   const blockContent = currentBlock.content[focus.contentIndex];
 
   if (isTable(blockContent) && isTableCellIndex(focus)) {
-    const row = blockContent.rows[focus.rowIndex];
-    const cell = row?.cells[focus.cellIndex];
+    const cell =
+      focus.rowIndex === -1
+        ? blockContent.header.colSpec[focus.cellIndex]?.headerContent
+        : blockContent.rows[focus.rowIndex]?.cells[focus.cellIndex];
     if (!cell) return undefined;
 
-    // Make sure we have a literal to edit at the target slot
-    const literal = ensureLiteralAtIndex(cell.text, focus.cellContentIndex ?? 0);
+    // A variable or line break can't hold text, so insertTextInLetter puts the text in a new literal after it.
+    const index = focus.cellContentIndex ?? 0;
+    const content = cell.text[index] ?? ensureLiteralAtIndex(cell.text, index);
 
     return {
-      content: literal,
+      content,
       parent: {
         content: cell.text,
         deletedContent: [],
@@ -523,7 +622,11 @@ function insertTable(draft: Draft<LetterEditorState>, tableElement: Table): bool
 }
 
 /** Returns false if none of the elements could be inserted. */
-function insertTraversedElements(draft: Draft<LetterEditorState>, elements: TraversedElement[]): boolean {
+function insertTraversedElements(
+  draft: Draft<LetterEditorState>,
+  elements: TraversedElement[],
+  joinLastParagraph = false,
+): boolean {
   let inserted = false;
   let trailingBlock: Draft<AnyBlock> | undefined;
   let pastedListType: ListType | undefined;
@@ -553,7 +656,20 @@ function insertTraversedElements(draft: Draft<LetterEditorState>, elements: Trav
         break;
       }
       case "P": {
-        insertBlock(draft, "PARAGRAPH", element.content);
+        if (joinLastParagraph && index === elements.length - 1) {
+          // Keep the suffix split from the document title on this last pasted line.
+          for (const run of element.content) insertTextInLetter(draft, run.text, run.font, false);
+        } else if (joinLastParagraph && element.content.every((run) => !run.text) && isAtStartOfBlock(draft.focus)) {
+          addElements(
+            [newParagraph({ content: [newLiteral()] })],
+            draft.focus.blockIndex,
+            draft.redigertBrev.blocks,
+            draft.redigertBrev.deletedBlocks,
+          );
+          draft.focus.blockIndex++;
+        } else {
+          insertBlock(draft, "PARAGRAPH", element.content);
+        }
         break;
       }
       case "ITEM": {

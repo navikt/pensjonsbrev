@@ -2,15 +2,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon } from "@navikt/aksel-icons";
 import { BodyShort, Box, Button, Heading, Label, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
+import { getBrevAttestering, getBrevInfo, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
-import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
 import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
@@ -41,9 +40,10 @@ import { type DiffToggles, useAttestantLetterDiff } from "~/hooks/useAttestantLe
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/BrevfeilHandlinger";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
-import { trackEvent } from "~/utils/innblikk";
+import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { type AttestForbiddenReason } from "~/utils/parseAttest403";
 import { queryFold } from "~/utils/tanstackUtils";
 
@@ -53,6 +53,17 @@ const attesteringSearchSchema = baseSearchSchema.extend({
 
 export const Route = createFileRoute("/saksnummer_/$saksId/attester/$brevId/redigering")({
   validateSearch: (search) => attesteringSearchSchema.parse(search),
+  beforeLoad: ({ search: { vedlegg }, params, location }) => {
+    if (vedlegg && /\/redigering\/?$/.test(location.pathname)) {
+      throw redirect({
+        to: "/saksnummer/$saksId/attester/$brevId/redigering/vedlegg/$vedleggId",
+        params: { ...params, vedleggId: vedlegg },
+        search: { ...location.search, vedlegg: undefined },
+        hash: location.hash,
+        replace: true,
+      });
+    }
+  },
   component: () => <VedtakWrapper />,
 });
 
@@ -79,6 +90,26 @@ const VedtakWrapper = () => {
       failureCount < queryRetries && !shouldSkipRetry(error.response?.status),
   });
 
+  const brevInfoQuery = useQuery({
+    ...getBrevInfo(Number(brevId)),
+    enabled: hentBrevQuery.isError && vedtaksId === undefined,
+  });
+
+  const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
+
+  const navigateToBrevvelger = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevvelger",
+      params: { saksId },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
+  const tilbakeTilBrevbehandler = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: Number(brevId) },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
+
   return queryFold({
     query: hentBrevQuery,
     initial: () => null,
@@ -92,30 +123,14 @@ const VedtakWrapper = () => {
         return (
           <ReservertBrevError
             doRetry={hentBrevQuery.refetch}
-            onNeiClick={() =>
-              navigate({
-                to: "/saksnummer/$saksId/brevbehandler",
-                params: { saksId },
-                search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-              })
-            }
+            onNeiClick={tilbakeTilBrevbehandler}
             reservasjon={err.response.data as ReservasjonResponse}
           />
         );
       }
 
       if (err.response?.status === 409) {
-        return (
-          <ArkivertBrev
-            onGaTilBrevbehandler={() =>
-              navigate({
-                to: "/saksnummer/$saksId/brevbehandler",
-                params: { saksId },
-                search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-              })
-            }
-          />
-        );
+        return <ArkivertBrev onGaTilBrevbehandler={tilbakeTilBrevbehandler} />;
       }
 
       if (err.response?.status === 403) {
@@ -124,47 +139,25 @@ const VedtakWrapper = () => {
         };
         const reason = axiosError.forbidReason;
         if (reason) {
-          return (
-            <AttestForbiddenModal
-              onClose={() =>
-                navigate({
-                  to: "/saksnummer/$saksId/brevbehandler",
-                  params: { saksId },
-                  search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-                })
-              }
-              reason={reason}
-            />
-          );
+          return <AttestForbiddenModal onClose={tilbakeTilBrevbehandler} reason={reason} />;
         }
       }
 
-      if (err.response?.status === 500) {
-        return (
-          <Box asChild background="default">
-            <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
-              <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
-              <Button
-                onClick={() =>
-                  navigate({
-                    to: "/saksnummer/$saksId/brevbehandler",
-                    params: { saksId },
-                    search: { vedtaksId, enhetsId, brevId: Number(brevId) },
-                  })
-                }
-                size="small"
-                variant="secondary"
-              >
+      return (
+        <Box asChild background="default">
+          <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
+            <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            <BrevfeilHandlinger
+              brevInfo={err.response?.status === 422 && vedtaksId === undefined ? brevInfoQuery : undefined}
+            >
+              <Button onClick={navigateToBrevvelger} size="small" variant="secondary">
+                Gå til brevvelger
+              </Button>
+              <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
                 Gå til brevbehandler
               </Button>
-            </VStack>
-          </Box>
-        );
-      }
-
-      return (
-        <Box background="default" flexGrow="1">
-          <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            </BrevfeilHandlinger>
+          </VStack>
         </Box>
       );
     },
@@ -192,7 +185,11 @@ const VedtakWrapper = () => {
 
 const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => void }) => {
   const navigate = useNavigate({ from: Route.fullPath });
-  const { vedlegg: activeVedlegg } = Route.useSearch();
+  const activeVedlegg = useParams({
+    from: "/saksnummer_/$saksId/attester/$brevId/redigering/vedlegg/$vedleggId",
+    shouldThrow: false,
+    select: (params) => params.vedleggId,
+  });
   const { editorState, redigertBrev, setEditorState, saveLetterOperation, registerSaveErrorReset, savePendingChanges } =
     useManagedLetterEditorContext();
   const attesteringStartTime = useRef(Date.now());
@@ -202,7 +199,15 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
   const [unexpectedError, setUnexpectedError] = useState<AxiosError | null>(null);
 
   const navigateToDocument = useCallback(
-    (vedleggId: string | undefined) => navigate({ search: (prev) => ({ ...prev, vedlegg: vedleggId }), replace: true }),
+    (vedleggId: string | undefined) =>
+      vedleggId === undefined
+        ? navigate({ to: Route.fullPath, search: (prev) => ({ ...prev, vedlegg: undefined }), replace: true })
+        : navigate({
+            to: "/saksnummer/$saksId/attester/$brevId/redigering/vedlegg/$vedleggId",
+            params: (params) => ({ ...params, vedleggId }),
+            search: (prev) => ({ ...prev, vedlegg: undefined }),
+            replace: true,
+          }),
     [navigate],
   );
   const documentCoordinator = useActiveDocumentCoordinator({
@@ -217,7 +222,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     select: (search: Record<string, unknown>) => search?.debug === "true" || search?.debug === true,
   });
 
-  const diffFeatureToggle = useQuery(getFeatureToggle("diff"));
   const [diffMenuElement, setDiffMenuElement] = useState<HTMLDivElement | null>(null);
   const [diffTogglesElement, setDiffTogglesElement] = useState<HTMLDivElement | null>(null);
 
@@ -346,13 +350,6 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     },
   });
 
-  const onSubmit = async (onSuccess?: () => void) => {
-    if (activeVedlegg !== undefined && !(await documentCoordinator.savePendingDocuments())) return;
-
-    attesterMutation.reset();
-    attesterMutation.mutate(undefined, { onSuccess });
-  };
-
   const freeze = attesterMutation.isPending;
   const error = attesterMutation.isError;
 
@@ -378,20 +375,19 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     });
   }, [redigertBrev.signatur.attesterendeSaksbehandlerNavn, form]);
 
-  const proceedToForhandsvisning = () => {
+  const proceedToForhandsvisning = (submitVisit: InnblikkVisit | undefined) => {
+    const brevData = {
+      brevId: props.brev.info.id,
+      brevkode: props.brev.info.brevkode,
+      spraak: props.brev.info.spraak,
+    };
     const varighetSekunder = Math.round((Date.now() - attesteringStartTime.current) / 1000);
-    trackEvent("tid brukt i attestering", {
-      brevId: props.brev.info.id,
-      brevkode: props.brev.info.brevkode,
-      spraak: props.brev.info.spraak,
-      varighetSekunder,
-      varighetMinutter: Math.round(varighetSekunder / 60),
-    });
-    trackEvent("brev attestert", {
-      brevId: props.brev.info.id,
-      brevkode: props.brev.info.brevkode,
-      spraak: props.brev.info.spraak,
-    });
+    trackEvent(
+      "tid brukt i attestering",
+      { ...brevData, varighetSekunder, varighetMinutter: Math.round(varighetSekunder / 60) },
+      submitVisit,
+    );
+    trackEvent("brev attestert", brevData, submitVisit);
     navigate({
       to: "/saksnummer/$saksId/attester/$brevId/forhandsvisning",
       params: {
@@ -405,7 +401,13 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
     });
   };
 
-  const submitAttest = () => onSubmit(proceedToForhandsvisning);
+  const submitAttest = async () => {
+    const submitVisit = captureInnblikkVisit();
+    if (activeVedlegg !== undefined && !(await documentCoordinator.savePendingDocuments())) return;
+
+    attesterMutation.reset();
+    attesterMutation.mutate(undefined, { onSuccess: () => proceedToForhandsvisning(submitVisit) });
+  };
 
   const { guardedSubmit, warnModalProps } = useGuardedFormSubmit({
     form,
@@ -453,7 +455,9 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                 brevmalPanel={
                   <FormProvider {...form}>
                     <VStack gap="space-32" paddingBlock="space-16 space-0">
-                      <Heading size="small">{props.brev.info.brevtittel}</Heading>
+                      <Heading level="2" size="small">
+                        {props.brev.info.brevtittel}
+                      </Heading>
                       <VStack gap="space-16">
                         <OppsummeringAvMottaker
                           mottaker={props.brev.info.mottaker ?? null}
@@ -501,18 +505,16 @@ const Vedtak = (props: { saksId: string; brev: BrevResponse; doReload: () => voi
                   >
                     <ManagedLetterEditor
                       diffToggleMenu={
-                        diffFeatureToggle.data?.enabled === true && (
-                          <>
-                            <AttestantDiffMenu
-                              onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
-                              ref={setDiffMenuElement}
-                              status={attestantDiff.status}
-                              toggles={attestantDiff.toggles}
-                              togglesRef={setDiffTogglesElement}
-                            />
-                            <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
-                          </>
-                        )
+                        <>
+                          <AttestantDiffMenu
+                            onToggle={(toggle, checked) => void handleDiffToggle(toggle, checked)}
+                            ref={setDiffMenuElement}
+                            status={attestantDiff.status}
+                            toggles={attestantDiff.toggles}
+                            togglesRef={setDiffTogglesElement}
+                          />
+                          <AttestantDiffAnnouncement menu={diffMenuElement} toggles={diffTogglesElement} />
+                        </>
                       }
                       error={error}
                       freeze={freeze}

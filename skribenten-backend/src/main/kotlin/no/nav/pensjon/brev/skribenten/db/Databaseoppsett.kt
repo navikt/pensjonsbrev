@@ -7,12 +7,13 @@ import com.fasterxml.jackson.module.kotlin.*
 import com.typesafe.config.Config
 import com.zaxxer.hikari.*
 import no.nav.pensjon.brev.skribenten.DatabaseConfig
-import no.nav.pensjon.brev.skribenten.db.kryptering.EncryptedByteArray
+import no.nav.pensjon.brev.skribenten.kryptering.EncryptedByteArray
 import no.nav.brev.brevbaker.serialization.LetterMarkupV1JacksonModule
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
+import org.jetbrains.exposed.v1.core.statements.api.RowApi
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.sql.DataSource
@@ -38,14 +39,31 @@ internal inline fun <reified T> IdTable<*>.readJsonString(json: String): T =
         throw DatabaseJsonDeserializeException(e)
     }
 
-private fun Table.encryptedBinary(name: String): Column<EncryptedByteArray> =
-    binary(name).transform(columnTransformer(unwrap = EncryptedByteArray::bytes, wrap = ::EncryptedByteArray))
+internal class KryptertColumnType<T : Any>(
+    private val serialiser: (T) -> ByteArray,
+    private val deserialiser: (ByteArray) -> T,
+) : ColumnType<T>() {
+    private val binary = BasicBinaryColumnType()
 
-internal fun Table.kryptert(name: String): Column<ByteArray> = encryptedBinary(name)
-    .transform(KrypteringService::dekrypter, KrypteringService::krypter)
+    override fun sqlType(): String = binary.sqlType()
+
+    override fun readObject(rs: RowApi, index: Int): Any? =
+        binary.readObject(rs, index)?.let { EncryptedByteArray(binary.valueFromDB(it)) }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun valueFromDB(value: Any): T = when (value) {
+        is EncryptedByteArray -> deserialiser(KrypteringService.dekrypter(value))
+        else -> value as T
+    }
+
+    override fun notNullValueToDB(value: T): Any = KrypteringService.krypter(serialiser(value)).bytes
+}
+
+internal fun Table.kryptert(name: String): Column<ByteArray> =
+    registerColumn(name, KryptertColumnType<ByteArray>(serialiser = { it }, deserialiser = { it }))
 
 internal inline fun <reified T : Any> Table.kryptertDto(name: String): Column<T> =
-    kryptert(name).transform(::readJsonBinary, databaseObjectMapper::writeValueAsBytes)
+    registerColumn(name, KryptertColumnType(databaseObjectMapper::writeValueAsBytes) { readJsonBinary<T>(it) })
 
 internal inline fun <reified T : Any> Table.readJsonBinary(json: ByteArray): T =
     try {

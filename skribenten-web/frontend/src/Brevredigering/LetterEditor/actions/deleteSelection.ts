@@ -1,5 +1,6 @@
 import { type Draft } from "immer";
 
+import { addNewLineRecipe } from "~/Brevredigering/LetterEditor/actions/addNewLine";
 import {
   addElements,
   applyTableSeparatorNormalization,
@@ -16,11 +17,14 @@ import {
   isItemContentIndex,
   isTable,
   isValidIndex,
+  isValidTextOffset,
   newLiteral,
   removeElements,
   text,
+  textContentAtIndex,
 } from "~/Brevredigering/LetterEditor/actions/common";
 import { MergeTarget, mergeRecipe } from "~/Brevredigering/LetterEditor/actions/merge";
+import { splitRecipe } from "~/Brevredigering/LetterEditor/actions/split";
 import { updateLiteralText } from "~/Brevredigering/LetterEditor/actions/updateContentText";
 import { type Action, withPatches } from "~/Brevredigering/LetterEditor/lib/actions";
 import {
@@ -35,6 +39,7 @@ import {
   isItemList,
   isLiteral,
   isNewLine,
+  isParagraph,
   isTableCellIndex,
   isTextContent,
   isVariable,
@@ -46,19 +51,127 @@ import {
   type ItemList,
   type Table,
   type TextContent,
+  TITLE_INDEX,
 } from "~/types/brevbakerTypes";
 
 export const deleteSelection: Action<LetterEditorState, [selection: SelectionIndex]> =
   withPatches(deleteSelectionRecipe);
 
-export function deleteSelectionRecipe(draft: LetterEditorState, selection: SelectionIndex) {
+/** Deletes the selection and splits the block (Enter) or adds a line break (Shift+Enter) as one undo step. */
+export const replaceSelectionWithBreak: Action<
+  LetterEditorState,
+  [selection: SelectionIndex, breakType: "paragraph" | "lineBreak"]
+> = withPatches((draft, selection, breakType) => {
+  if (!canInsertBreakAt(draft.redigertBrev, selection.start, breakType)) return;
+  if (!deleteSelectionRecipe(draft, selection)) return;
+  const focus = { ...draft.focus, cursorPosition: draft.focus.cursorPosition ?? 0 };
+  if (breakType === "paragraph") {
+    splitRecipe(draft, focus, focus.cursorPosition);
+  } else {
+    addNewLineRecipe(draft, focus);
+  }
+});
+
+/**
+ * Enter splits the title, headings, paragraphs and list items, and Shift+Enter adds a line break in paragraphs and
+ * list items. Where neither applies, as in table cells, the selection must be kept rather than deleted.
+ */
+function canInsertBreakAt(document: EditedDocument, index: LiteralIndex, breakType: "paragraph" | "lineBreak") {
+  if (isTableCellIndex(index)) return false;
+  return breakType === "paragraph" || isParagraph(document.blocks[index.blockIndex]);
+}
+
+/** A valid range collapses to its insertion point; an invalid range leaves the draft untouched. */
+export function deleteSelectionRecipe(draft: LetterEditorState, selection: SelectionIndex): boolean {
   const redigertBrev = draft.redigertBrev;
 
-  // If selection is not valid, do nothing
-  if (!isValidIndex(redigertBrev, selection.start) || !isValidIndex(redigertBrev, selection.end)) return;
-  // Selection must end after it starts
-  if (!isIndexAfter(selection.start, selection.end)) return;
+  const startNode = textContentAtIndex(redigertBrev, selection.start);
+  const endNode = textContentAtIndex(redigertBrev, selection.end);
+  if (!startNode || !endNode) {
+    return false;
+  }
+  if (!isIndexAfter(selection.start, selection.end)) {
+    return false;
+  }
 
+  if (selection.start.blockIndex === TITLE_INDEX) {
+    if (
+      !isValidTextOffset(startNode, selection.start.cursorPosition) ||
+      !isValidTextOffset(endNode, selection.end.cursorPosition)
+    ) {
+      return false;
+    }
+    deleteFromTitle(draft, selection, startNode);
+  } else {
+    deleteBodySelection(draft, selection);
+  }
+  return true;
+}
+
+function deleteFromTitle(draft: LetterEditorState, selection: SelectionIndex, startNode: TextContent) {
+  const redigertBrev = draft.redigertBrev;
+  const { start, end } = selection;
+  const titleParent = {
+    content: redigertBrev.title.text,
+    deletedContent: redigertBrev.title.deletedContent,
+    id: null,
+  };
+  const startLength = text(startNode).length;
+
+  if (end.blockIndex === TITLE_INDEX) {
+    removeInTextContentParent(titleParent, start, end);
+    const contentIndex = Math.min(start.contentIndex, titleParent.content.length - 1);
+    const length = text(titleParent.content[contentIndex]).length;
+    draft.focus = {
+      blockIndex: TITLE_INDEX,
+      contentIndex,
+      cursorPosition:
+        contentIndex < start.contentIndex
+          ? length
+          : titleParent.content[contentIndex] === startNode
+            ? Math.min(start.cursorPosition, length)
+            : 0,
+    };
+  } else {
+    // The selection runs from the title into the body. They are separate model slots, so the selected text is removed
+    // on each side, and the remaining body text stays in the body.
+    const atTitleEnd = start.contentIndex === titleParent.content.length - 1 && start.cursorPosition === startLength;
+    // Only the boundary between the title and the first block is selected, so there is nothing to delete.
+    if (atTitleEnd && end.blockIndex === 0 && end.contentIndex === 0 && isAtContentStart(end)) {
+      draft.focus = { ...start };
+      delete draft.selection;
+      return;
+    }
+
+    // removeInTextContentParent removes a variable or line break at the start whatever the offset. A selection that
+    // starts at the end of the start node doesn't include it, so only what follows is removed.
+    if (start.cursorPosition === startLength && (startLength > 0 || isLiteral(startNode))) {
+      removeElements(start.contentIndex + 1, titleParent.content.length, titleParent);
+    } else {
+      removeInTextContentParent(titleParent, start);
+    }
+    if (!isLiteral(titleParent.content.at(-1))) {
+      titleParent.content.push(newLiteral());
+    }
+    draft.focus = {
+      blockIndex: TITLE_INDEX,
+      contentIndex: titleParent.content.length - 1,
+      cursorPosition: text(titleParent.content[titleParent.content.length - 1]).length,
+    };
+
+    removeElements(0, end.blockIndex, {
+      content: redigertBrev.blocks,
+      deletedContent: redigertBrev.deletedBlocks,
+      id: null,
+    });
+    deleteBeforeTitleSelectionEnd(redigertBrev.blocks[0], end);
+    applyTableSeparatorNormalization(redigertBrev);
+  }
+  draft.saveStatus = "DIRTY";
+}
+
+function deleteBodySelection(draft: LetterEditorState, selection: SelectionIndex) {
+  const redigertBrev = draft.redigertBrev;
   const start = { ...selection.start };
   const end = { ...selection.end };
 
@@ -143,6 +256,20 @@ export function deleteSelectionRecipe(draft: LetterEditorState, selection: Selec
   applyTableSeparatorNormalization(redigertBrev);
 
   draft.saveStatus = "DIRTY";
+}
+
+function deleteBeforeTitleSelectionEnd(block: Draft<AnyBlock>, end: SelectionIndex["end"]) {
+  removeElements(0, end.contentIndex, block);
+  if (!isAtContentStart(end)) {
+    deleteInContentToOffset(block, block.content[0], { ...end, contentIndex: 0 });
+  }
+  makeSureBlockIsValid(block);
+}
+
+function isAtContentStart(index: SelectionIndex["end"]) {
+  return (
+    isAtStartOfItemList(index) || isAtStartOfTable(index) || (isBlockContentIndex(index) && index.cursorPosition === 0)
+  );
 }
 
 function shouldMergeAfterDeletetion(indexAfterDeletion: Focus, { start, end }: SelectionIndex): boolean {

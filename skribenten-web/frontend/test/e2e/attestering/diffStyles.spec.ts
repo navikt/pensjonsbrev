@@ -103,7 +103,6 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/bff/skribenten-backend/me/nyhetsvarsel", (route) =>
     route.fulfill({ json: { settAnnonsen: [], gjennomfoertOmvisningen: ["diff-toggles"] } }),
   );
-  await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
     route.fulfill({ json: letter }),
   );
@@ -196,4 +195,38 @@ test("bruker samme slettestil i hele avsnitt, lister og tabeller", async ({ page
     body: await page.screenshot({ fullPage: true }),
     contentType: "image/png",
   });
+});
+
+test("utklipp som går inn i diff-markert tekst sletter ikke mer enn det som kopieres", async ({ page }) => {
+  await page.getByRole("checkbox", { name: "Vis slettet tekst" }).check();
+  const editor = page.locator(".editor");
+  await expect(editor.locator("[data-diff-deletion]", { hasText: removedText })).toBeVisible();
+
+  const letterText = () =>
+    editor.locator(".editor-surface").evaluate((surface) => {
+      const clone = surface.cloneNode(true) as HTMLElement;
+      for (const deleted of clone.querySelectorAll("[data-diff-deletion], [contenteditable='false']")) deleted.remove();
+      return (clone.textContent ?? "").replaceAll(/[\u200B\u2060]/g, "");
+    });
+  const before = await letterText();
+
+  // From the letter title, which has no diff markup, into the text after the deleted text.
+  const copied = await editor.evaluate((editorElement) => {
+    const literals = [...editorElement.querySelectorAll<HTMLElement>("[data-literal]")];
+    const title = literals.find((el) => el.textContent?.startsWith("Information"))!;
+    const afterDeleted = editorElement.querySelector("[data-diff-deletion]")!.nextSibling!;
+    title.closest<HTMLElement>('[contenteditable="true"]')!.focus();
+    const range = document.createRange();
+    range.setStart(title.firstChild!, "Information ".length);
+    range.setEnd(afterDeleted.firstChild ?? afterDeleted, 1);
+    getSelection()!.removeAllRanges();
+    getSelection()!.addRange(range);
+    const event = new ClipboardEvent("cut", { clipboardData: new DataTransfer(), bubbles: true, cancelable: true });
+    title.dispatchEvent(event);
+    return event.clipboardData!.getData("text/plain");
+  });
+
+  await expect.poll(letterText).toBe(before.replace(copied.replaceAll("\n", ""), ""));
+  // Like any edit in diff-marked text, the cut leaves diff mode, so the next cut works on the letter as it is.
+  await expect(editor.locator("[data-diff-deletion]")).toHaveCount(0);
 });

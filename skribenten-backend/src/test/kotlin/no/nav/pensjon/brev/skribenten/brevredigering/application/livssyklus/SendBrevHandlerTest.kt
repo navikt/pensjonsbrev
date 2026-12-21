@@ -1,17 +1,25 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.asV1
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringStub
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VedleggSnapshot
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.VersjonertBrev
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 
 import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import kotlinx.coroutines.CancellationException
 import no.nav.brev.BrevLandmodell.Landkode
 import no.nav.pensjon.brev.skribenten.auth.withPrincipal
+import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreValgteVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.FerdigRedigertPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
+import no.nav.pensjon.brev.skribenten.db.Hash
+import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenAdresseManglerException
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenServiceException
 import no.nav.pensjon.brev.skribenten.isFailure
@@ -19,6 +27,7 @@ import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.*
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.HentSamhandlerResponseDto
 import no.nav.pensjon.brev.skribenten.services.SamhandlerService
+import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -193,6 +202,141 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
+    suspend fun `sender ikke klart brev naar et ubesvart tekstvalg har blitt brukt i brevet`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev().resultOrFail()
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+
+        // F.eks. endrede fagsystemdata gjør at tekstvalget brukes ved sending.
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `sender ikke klart v2-brev naar et ubesvart tekstvalg har blitt brukt i brevet`() {
+        stageMarkupV2()
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev(markupVersjon = MarkupVersjon.V2).resultOrFail()
+        assertThat(hentEllerOpprettPdf(brev)).isSuccess()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+            assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
+        }
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `sender arkivert brev paa nytt uten aa kontrollere tekstvalg`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(arkiverBrev(brev)).isSuccess()
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev)).isSuccess()
+    }
+
+    @Test
+    suspend fun `sender policy kontrollerer ikke ferdig redigert innhold for arkivert brev`() {
+        val redigertBrevHash = Hash.fromBytes<VersjonertBrev>(byteArrayOf(1))
+        val brevdataHash = Hash.fromBytes<BrevdataResponse.Data>(byteArrayOf(2))
+        val vedleggHash = Hash.fromBytes<VedleggSnapshot>(byteArrayOf(3))
+        val document = Dto.Document(LocalDate.now(), byteArrayOf(), redigertBrevHash, brevdataHash, vedleggHash)
+        val archivedLetter = object : BrevredigeringStub() {
+            override val journalpostId = JournalpostId(123)
+            override val laastForRedigering = true
+            override val redigertBrevHash = redigertBrevHash
+            override val vedleggHash = vedleggHash
+            override val isVedtaksbrev = false
+            override val redigertBrev: VersjonertBrev get() = error("Archived letter readiness must not be checked")
+        }
+
+        assertThat(sendBrevPolicy.kanSende(archivedLetter, document)).isSuccess()
+    }
+
+    @Test
+    suspend fun `sender brev naar dokumentrevisjonen er den som ble forhaandsvist`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val revisjon = hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()
+
+        assertThat(sendBrev(brev, dokumentrevisjon = revisjon)).isSuccess()
+        assertThat(penService.utfoerteSendBrevKall).hasSize(1)
+    }
+
+    @Test
+    suspend fun `sender ikke brev fra gammel forhaandsvisning etter endring av valgte vedlegg`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val forhaandsvist = hentEllerOpprettPdf(brev).resultOrFail().document
+
+        assertThat(veksleKlarStatus(brev, false)).isSuccess()
+        val vedlegg = listOf(AlltidValgbartVedleggBrevkode("kode1", "Visningstekst", setOf()))
+        withPrincipal(saksbehandler1Principal) {
+            endreValgteVedlegg(EndreValgteVedleggHandler.Request(brev.info.id, sak1.saksId, vedlegg)).resultOrFail()
+        }
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        val nyttDokument = hentEllerOpprettPdf(brev).resultOrFail().document
+        assertThat(nyttDokument.redigertBrevHash).isEqualTo(forhaandsvist.redigertBrevHash)
+        assertThat(nyttDokument.brevdataHash).isEqualTo(forhaandsvist.brevdataHash)
+
+        assertThat(sendBrev(brev, dokumentrevisjon = forhaandsvist.revisjon()))
+            .isFailure<SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret, _, _>()
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `pdf-bytene paavirker ikke dokumentrevisjonen`() {
+        val brev = opprettBrev().resultOrFail()
+        val dokument = hentEllerOpprettPdf(brev).resultOrFail().document
+
+        assertThat(dokument.copy(pdf = "ny pdf".encodeToByteArray()).revisjon()).isEqualTo(dokument.revisjon())
+    }
+
+    @Test
+    suspend fun `sender ikke brev naar pdf er rendret paa nytt etter forhaandsvisningen`() {
+        val brev = opprettBrev().resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        stagePdf("forhåndsvist pdf".encodeToByteArray())
+        val forhaandsvist = hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()
+
+        // Endrede fagsystemdata gir en ny pdf uten at selve brevteksten er endret.
+        stagePdf("ny pdf".encodeToByteArray())
+        penService.pesysBrevdata = brevdataResponseData.copy(brevdata = Api.GeneriskBrevdata().also { it["a"] = "b" })
+        assertThat(hentEllerOpprettPdf(brev).resultOrFail().document.revisjon()).isNotEqualTo(forhaandsvist)
+        stageTekstvalgKake(brukt = true)
+        val renderKall = brevbakerService.renderMarkupKall.size
+
+        assertThat(sendBrev(brev, dokumentrevisjon = forhaandsvist))
+            .isFailure<SendBrevPolicy.KanIkkeSende.DokumentrevisjonEndret, _, _>()
+        assertThat(brevbakerService.renderMarkupKall).hasSize(renderKall)
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+    }
+
+    @Test
+    suspend fun `attestert brev beholder attesteringen naar et nytt tekstvalg hindrer sending`() {
+        stageTekstvalgKake(brukt = false)
+        val brev = opprettBrev(brevkode = Testbrevkoder.VEDTAKSBREV, vedtaksId = VedtaksId(1)).resultOrFail()
+        assertThat(veksleKlarStatus(brev, true)).isSuccess()
+        assertThat(attester(brev, frigiReservasjon = true)).isSuccess()
+        val revisjon = hentEllerOpprettAttesteringPdf(brev).resultOrFail().document.revisjon()
+
+        // F.eks. en ny versjon av malen bruker et tekstvalg som ikke var besvart da brevet ble attestert.
+        stageTekstvalgKake(brukt = true)
+
+        assertThat(sendBrev(brev, principal = attestant1Principal, dokumentrevisjon = revisjon))
+            .isFailure<FerdigRedigertPolicy.IkkeFerdigRedigert.TekstvalgUbesvart, _, _> {
+                assertThat(it.tekstvalg.map { navn -> navn.verdi }).containsExactly("Velg kake")
+            }
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+        assertThat(hentBrev(brev.info.id).resultOrFail().info.attestertAv).isEqualTo(attestant1Principal.navIdent)
+    }
+
+    @Test
     suspend fun `kan ikke distribuere vedtaksbrev som ikke er attestert`() {
         val brev = opprettBrev(
             saksbehandlerValg = SaksbehandlervalgMap().apply { put("valg1", SaksbehandlervalgVerdi.Boolean(true)) },
@@ -223,6 +367,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         assertThat(sendBrev(brev, principal = attestant1Principal)).isSuccess {
             assertThat(it.journalpostId?.id).isEqualTo(bestillBrevresponse.journalpostId?.id)
         }
+        assertThat(penService.utfoerteSendBrevKall.single().first.vedtaksId).isEqualTo(VedtaksId(1))
     }
 
     @Test

@@ -408,7 +408,7 @@ object Ufoeretrygd {
                     showIf(btFellesInnvilget) {
                         text(
                             bokmal { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " fratrukket folketrygdens grunnbeløp. Folketrygdens grunnbeløp er for tiden " + grunnbelop.format() + ". " },
-                            nynorsk { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " fratrukket folketrygdens grunnbeløp. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". " }
+                            nynorsk { +"Inntekta til " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + " din består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " fratrukket folketrygdens grunnbeløp. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". " }
                         )
                     }
                     showIf(btFellesInnvilget and btSerkullInnvilget) {
@@ -421,13 +421,13 @@ object Ufoeretrygd {
             }.orShowIf(periodisertInntekt.equalTo(PeriodisertInntektBarnetillegg.PERIODISERT_INNTEKT)) {
                 paragraph {
                     text(
-                        bokmal { +"Inntekten din består av uføretrygd " + fritekst("ta evt også med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. DP/pensjon fra andre)") + " for de " + fritekst("antall mnd") + " gjenstående månedene av året." },
-                        nynorsk { +"Inntekta di består av uføretrygd " + fritekst("ta evt også med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. DP/pensjon fra andre)") + " for dei " + fritekst("antall mnd") + " gjenverande månadene av året." }
+                        bokmal { +"Inntekten din består av uføretrygd " + fritekst("ta evt også med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. DP/pensjon fra andre)") + " for de " + fritekst("antall mnd") + " gjenstående månedene av året. " },
+                        nynorsk { +"Inntekta di består av uføretrygd " + fritekst("ta evt også med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. DP/pensjon fra andre)") + " for dei " + fritekst("antall mnd") + " gjenverande månadene av året. " }
                     )
                     showIf(btFellesInnvilget) {
                         text(
                             bokmal { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " de " + fritekst("antall mnd") + " gjenstående månedene av året, fratrukket " + fritekst("antall mnd") + "/12 av folketrygdens grunnbeløp. Folketrygdens grunnbeløp er for tiden " + grunnbelop.format() + ". Fra 1. januar neste år regnes inntekten om for å gjelde hele året. " },
-                            nynorsk { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " dei " + fritekst("antall mnd") + " gjenverande månedane av året, fråtrukke " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". Frå 1. januar neste år vert inntekta rekna om for å gjelde heile året. " }
+                            nynorsk { +"Inntekta til " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + " din består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " dei " + fritekst("antall mnd") + " gjenverande månedane av året, fråtrukke " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". Frå 1. januar neste år vert inntekta rekna om for å gjelde heile året. " }
                         )
                     }
                     showIf(btFellesInnvilget and btSerkullInnvilget) {
@@ -446,7 +446,7 @@ object Ufoeretrygd {
                     showIf(btFellesInnvilget) {
                         text(
                             bokmal { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " for " + fritekst("antall mnd") + " måneder fratrukket " + fritekst("antall mnd") + "/12 av folketrygdens grunnbeløp. Folketrygdens grunnbeløp er for tiden " + grunnbelop.format() + ". " },
-                            nynorsk { +"Din " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + "s inntekt består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " for " + fritekst("antall mnd") + " månader fråtrukke " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". " }
+                            nynorsk { +"Inntekta til " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + " din består av inntekt " + fritekst("erstatt evt med arbeidsinntekt/hvilke ytelser fra Nav (f.eks. AAP eller DP/pensjon fra andre)") + " for " + fritekst("antall mnd") + " månader fråtrukke " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + grunnbelop.format() + ". " }
                         )
                     }
                     showIf(btFellesInnvilget and btSerkullInnvilget) {
@@ -526,8 +526,8 @@ object Ufoeretrygd {
 
             showIf(barnetillegg.begrunnelse.equalTo(ANNEN_FORLD_RETT_BT) or barnetillegg.begrunnelse.equalTo(OPPHOR_ANNEN_FORLD_RETT_BT)) {
                 text(
-                    bokmal { +"Når " + barnetBarna + " blir forsørget av begge foreldrene og begge mottar uføretrygd, skal barnetillegget gis til den som får det høyeste tillegget. " + barnetBarnaStor + "s andre forelder har rett til et høyere barnetillegg enn det du får." },
-                    nynorsk { +"Når " + barnetBarna + " vert forsørga av begge foreldra og begge mottar uføretrygd, skal barnetillegget givast til den som får det høgaste tillegget. Den andre forelderen til " + barnetBarna + " har rett til eit høgare barnetillegg enn det du vil få." },
+                    bokmal { +"Når barn blir forsørget av begge foreldrene og begge mottar uføretrygd, skal barnetillegget gis til den som får det høyeste tillegget. Den andre forelderen har rett til et høyere barnetillegg enn det du får." },
+                    nynorsk { +"Når barn vert forsørga av begge foreldra og begge mottar uføretrygd, skal barnetillegget givast til den som får det høgaste tillegget. Den andre forelderen har rett til eit høgare barnetillegg enn det du vil få." },
                 )
             }.orShowIf(barnetillegg.begrunnelse.equalTo(BT_GITT_TIL_ANNEN) or barnetillegg.begrunnelse.equalTo(OPPHOR_BT_GITT_TIL_ANNEN)) {
                 text(

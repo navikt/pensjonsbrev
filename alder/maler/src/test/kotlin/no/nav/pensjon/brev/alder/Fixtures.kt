@@ -3,127 +3,67 @@ package no.nav.pensjon.brev.alder
 import no.nav.brev.brevbaker.FellesFactory
 import no.nav.brev.brevbaker.LetterDataFactory
 import no.nav.brev.brevbaker.lagSaksbehandlervalg
-import no.nav.pensjon.brev.api.model.maler.VedleggData
-import no.nav.pensjon.brev.alder.maler.adhoc.createAdhocTidligereUfoereGradertAPAutoDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createAvslagAfpPrivatDto
-import no.nav.pensjon.brev.alder.maler.afp.createAvslagAfpGammelDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createAvslagAfpPrivatAutoDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createVedtakAfpPrivatEndringDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerEtterbetalingDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringAndreAvvikDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createInnvilgelseAvAfpAutoDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createInnvilgelseAvAfpDto
-import no.nav.pensjon.brev.alder.maler.afp.createInnvilgelseAvAfpOffentligSektorDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringAndreAvvikEtterSvarDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerEtterbetalingAutoDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerEtterbetalingEtterSvarDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringAndreAvvikAutoDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringEtterSvarDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerTilbakekrevingAutoDto
-import no.nav.pensjon.brev.alder.maler.afp.createVarselAfpEtteroppgjoerForeloepigAutoDto
-import no.nav.pensjon.brev.alder.maler.afp.createVarselAfpEtteroppgjoerForeloepigDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysningerDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakAfpEtteroppgjoerIngenEndringAutoDto
-import no.nav.pensjon.brev.alder.maler.afp.createVedtakEndringAfpOffentligSektorDto
-import no.nav.pensjon.brev.alder.maler.aldersovergang.createEndringAvAlderspensjonFordiDuFyller75AarAutoDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createMaanedligPensjonFoerSkattAFPDto
-import no.nav.pensjon.brev.alder.maler.aldersovergang.createVedtakAldersovergang67AarGarantitilleggAutoDto
-import no.nav.pensjon.brev.alder.maler.afpprivat.createVedtakEndringAFPEndretOpptjeningAutoDto
-import no.nav.pensjon.brev.alder.maler.aldersovergang.createVedtakOmregningGjenlevendepensjonTilAlderspensjonAutoDto
+import no.nav.pensjon.brev.alder.maler.AvslagUttakFoerNormertPensjonsalder
+import no.nav.pensjon.brev.alder.maler.ForespoerselOmDokumentasjonAvBotidINorgeAlder
+import no.nav.pensjon.brev.alder.maler.InnhentingInformasjonFraBruker
+import no.nav.pensjon.brev.alder.maler.adhoc.*
+import no.nav.pensjon.brev.alder.maler.adhoc.gjenlevenderett2027.*
+import no.nav.pensjon.brev.alder.maler.afp.*
+import no.nav.pensjon.brev.alder.maler.afpprivat.*
+import no.nav.pensjon.brev.alder.maler.aldersovergang.*
+import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.OmregningAlderUfore2016
+import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.OmregningAlderUfore2016Auto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.createOmregningAlderUfore2016Dto
 import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.createOmregningAlderUfore2016RedigerbarDto
+import no.nav.pensjon.brev.alder.maler.avslag.AvslagForLiteTrygdetidAP
+import no.nav.pensjon.brev.alder.maler.avslag.AvslagPaaGjenlevenderettIAlderspensjon
 import no.nav.pensjon.brev.alder.maler.avslag.createAvslagPaaGjenlevenderettIAlderspensjon
-import no.nav.pensjon.brev.alder.maler.avslag.uttak.createUnder5AarTrygdetidAutoDto
+import no.nav.pensjon.brev.alder.maler.avslag.gradsendring.*
+import no.nav.pensjon.brev.alder.maler.avslag.uttak.*
 import no.nav.pensjon.brev.alder.maler.createForespoerselOmDokumentasjonAvBotidINorgeAlderDto
-import no.nav.pensjon.brev.alder.maler.endring.createEndringAvUttaksgradAutoDto
-import no.nav.pensjon.brev.alder.maler.endring.createEndringPgaOpptjeningAutoDto
-import no.nav.pensjon.brev.alder.maler.endring.createOpplysningerBruktIBeregningenAlderAP2025EndringPgaOpptjeningDto
-import no.nav.pensjon.brev.alder.maler.endring.createOpplysningerBruktIBeregningenEndretUttaksgradDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonInstitusjonsoppholdDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvAlderspensjonInstitusjonsoppholdAutoDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto
-import no.nav.pensjon.brev.alder.maler.endring.createVedtakEndringVedFlyttingMellomLandDto
+import no.nav.pensjon.brev.alder.maler.endring.*
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilUtbetalingIngenTilbakekrevingAktsom
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilUtbetalingIngenTilbakekrevingRettsgebyr
+import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.createVedtakFeilUtbetalingIngenTilbakekrevingAktsomDto
+import no.nav.pensjon.brev.alder.maler.info.BekreftelseAvUtsendtKravTilUtlandet
 import no.nav.pensjon.brev.alder.maler.info.afpprivatuforetrygdbrev.createAfpPrivatSokerUforeTrygdDto
 import no.nav.pensjon.brev.alder.maler.info.afpprivatuforetrygdbrev.createAfpPrivatSokerUforeTrygdVedleggDto
 import no.nav.pensjon.brev.alder.maler.info.afpprivatuforetrygdbrev.createUforeTrygdSokerAfpPrivatDto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createEndringAvAlderspensjonAvdodAuto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createEndringAvAlderspensjonGarantitilleggDto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createEndringAvAlderspensjonSivilstandAutoDto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createEndringAvAlderspensjonSivilstandDto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createEndringAvAlderspensjonSivilstandSaerskiltSatsDto
+import no.nav.pensjon.brev.alder.maler.info.afpprivatutforetrygdbrev.AfpPrivatSokerUforeTrygd
+import no.nav.pensjon.brev.alder.maler.info.afpprivatutforetrygdbrev.UforetrygdSokerAfpPrivat
+import no.nav.pensjon.brev.alder.maler.innvilgelse.InnvilgelseAvAlderspensjon
+import no.nav.pensjon.brev.alder.maler.innvilgelse.InnvilgelseAvAlderspensjonAuto
+import no.nav.pensjon.brev.alder.maler.innvilgelse.InnvilgelseAvAlderspensjonTrygdeavtale
+import no.nav.pensjon.brev.alder.maler.sivilstand.*
 import no.nav.pensjon.brev.alder.maler.sivilstand.createMaanedligPensjonFoerSkattAP2025Dto
-import no.nav.pensjon.brev.alder.maler.sivilstand.createVedtakOmregningAFPTilEnsligPensjonistAutoDto
+import no.nav.pensjon.brev.alder.maler.stans.VedtakStansAlderspensjonFlyttingMellomLand
 import no.nav.pensjon.brev.alder.maler.stans.createVedtakStansAlderspensjonFlyttingMellomLandDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createDineRettigheterOgMulighetTilAaKlageAfpPrivatDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createDineRettigheterOgMulighetTilAaKlageDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createMaanedligPensjonFoerSkatt
-import no.nav.pensjon.brev.alder.maler.vedlegg.createMaanedligPensjonFoerSkattAFPOffentligDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createHvordanPensjonenErBeregnetAfpOffentligDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createOpplysningerOmBeregningenAfpDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createOversiktOverPensjonenAfpDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createOversiktOverPensjonenAfpPrivatDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createMaanedligPensjonFoerSkattAlderspensjonDto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createOpplysningerBruktIBeregningAlderAP2025Dto
-import no.nav.pensjon.brev.alder.maler.vedlegg.createOpplysningerBruktIBeregningAlderDto
+import no.nav.pensjon.brev.alder.maler.vedlegg.*
 import no.nav.pensjon.brev.alder.maler.vedlegg.createOpplysningerOmAvdoedBruktIBeregningDto
-import no.nav.pensjon.brev.alder.model.aldersovergang.*
-import no.nav.pensjon.brev.alder.model.avslag.*
+import no.nav.pensjon.brev.alder.model.aldersovergang.InfoAldersovergangEps60AarAutoDto
+import no.nav.pensjon.brev.alder.model.aldersovergang.InfoAldersovergangEps62AarAutoDto
+import no.nav.pensjon.brev.alder.model.aldersovergang.Ytelse
+import no.nav.pensjon.brev.alder.model.aldersovergang.YtelseType
+import no.nav.pensjon.brev.alder.model.avslag.OpplysningerBruktIBeregningen
 import no.nav.pensjon.brev.alder.model.endring.OpplysningerBruktIBeregningenAlderAP2025EndringPgaOpptjeningDto
 import no.nav.pensjon.brev.alder.model.endring.OpplysningerBruktIBeregningenEndretUttaksgradDto
 import no.nav.pensjon.brev.alder.model.info.afpprivatutforetrygdbrev.AFpPrivatSokerUforeTrygdVedleggDto
 import no.nav.pensjon.brev.alder.model.maler.EmptyRedigerbarBrevdata
-import no.nav.pensjon.brev.alder.model.vedlegg.DineRettigheterOgMulighetTilAaKlageAfpPrivatDto
-import no.nav.pensjon.brev.alder.model.vedlegg.DineRettigheterOgMulighetTilAaKlageDto
-import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPDto
-import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPOffentligDto
-import no.nav.pensjon.brev.alder.model.vedlegg.HvordanPensjonenErBeregnetAfpOffentligDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OpplysningerOmBeregningenAfpDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OversiktOverPensjonenAfpDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OversiktOverPensjonenAfpPrivatDto
-import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAP2025Dto
-import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAlderspensjonDto
-import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OpplysningerBruktIBeregningenAlderAP2025Dto
-import no.nav.pensjon.brev.alder.model.vedlegg.OpplysningerBruktIBeregningenAlderDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OpplysningerOmAvdoedBruktIBeregningDto
-import no.nav.pensjon.brev.alder.model.vedlegg.OrienteringOmRettigheterOgPlikterDto
+import no.nav.pensjon.brev.alder.model.vedlegg.*
+import no.nav.pensjon.brev.aldersovergang.InfoAldersovergang67AarAuto
 import no.nav.pensjon.brev.api.model.maler.BrevbakerBrevdata
 import no.nav.pensjon.brev.api.model.maler.EmptyAutobrevdata
+import no.nav.pensjon.brev.api.model.maler.EmptyVedleggData
+import no.nav.pensjon.brev.api.model.maler.VedleggData
 import no.nav.pensjon.brev.fixtures.alder.*
 import no.nav.pensjon.brev.fixtures.redigerbar.createAvslagForLiteTrygdetidAPDto
 import no.nav.pensjon.brev.fixtures.redigerbar.createInnhentingInformasjonFraBrukerDto
 import no.nav.pensjon.brev.fixtures.redigerbar.createInnvilgelseAvAlderspensjonDto
 import no.nav.pensjon.brev.fixtures.redigerbar.createInnvilgelseAvAlderspensjonTrygdeavtaleDto
 import no.nav.pensjon.brev.fixtures.redigerbar.createVedtakEndringAvAlderspensjonGjenlevenderettigheterDto
+import no.nav.pensjon.brev.maler.vedlegg.createOrienteringOmRettigheterOgPlikterDto
 import no.nav.pensjon.brev.template.BrevTemplate
 import kotlin.reflect.KClass
-import no.nav.pensjon.brev.alder.maler.*
-import no.nav.pensjon.brev.alder.maler.adhoc.*
-import no.nav.pensjon.brev.alder.maler.adhoc.gjenlevenderett2027.*
-import no.nav.pensjon.brev.alder.maler.afp.*
-import no.nav.pensjon.brev.alder.maler.afpprivat.*
-import no.nav.pensjon.brev.alder.maler.aldersovergang.*
-import no.nav.pensjon.brev.alder.maler.aldersovergang.omregning.*
-import no.nav.pensjon.brev.alder.maler.avslag.*
-import no.nav.pensjon.brev.alder.maler.avslag.gradsendring.*
-import no.nav.pensjon.brev.alder.maler.avslag.uttak.*
-import no.nav.pensjon.brev.alder.maler.endring.*
-import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.VedtakFeilutbetaltBeloepTilbakekrevesIkke
-import no.nav.pensjon.brev.alder.maler.feilutbetaltbelop.createVedtakFeilutbetaltBeloepTilbakekrevesIkkeDto
-import no.nav.pensjon.brev.alder.maler.info.BekreftelseAvUtsendtKravTilUtlandet
-import no.nav.pensjon.brev.alder.maler.info.afpprivatutforetrygdbrev.*
-import no.nav.pensjon.brev.alder.maler.innvilgelse.*
-import no.nav.pensjon.brev.alder.maler.sivilstand.*
-import no.nav.pensjon.brev.alder.maler.stans.VedtakStansAlderspensjonFlyttingMellomLand
-import no.nav.pensjon.brev.alder.maler.vedlegg.createDinAfpPrivatBeregningDto
-import no.nav.pensjon.brev.alder.model.vedlegg.DinAfpPrivatBeregningDto
-import no.nav.pensjon.brev.aldersovergang.InfoAldersovergang67AarAuto
-import no.nav.pensjon.brev.api.model.maler.EmptyVedleggData
-import no.nav.pensjon.brev.maler.vedlegg.createOrienteringOmRettigheterOgPlikterDto
 
 object Fixtures : LetterDataFactory {
     val fellesAuto = FellesFactory.fellesAuto
@@ -136,8 +76,8 @@ object Fixtures : LetterDataFactory {
             AdhocAlderspensjonFraFolketrygden::class -> EmptyAutobrevdata as T
             AdhocAlderspensjonGjtOpprydding::class -> createAlderspensjonGjtOppryddingAutoDto() as T
             AdhocAlderspensjonGjtVarselBrev::class -> EmptyAutobrevdata as T
-            AdhocGjenlevendepensjonOpphoer::class -> EmptyAutobrevdata as T
             AdhocGjenlevendEtter1970::class -> EmptyAutobrevdata as T
+            AdhocGjenlevendepensjonOpphoer::class -> EmptyAutobrevdata as T
             AdhocSkjermingstilleggFeilBeroertBruker::class -> EmptyAutobrevdata as T
             AdhocSkjermingstilleggFeilMottaker::class -> EmptyAutobrevdata as T
             AdhocTidligereUfoereGradertAP::class -> createAdhocTidligereUfoereGradertAPAutoDto() as T
@@ -206,6 +146,7 @@ object Fixtures : LetterDataFactory {
             VedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysninger::class -> createVedtakAfpEtteroppgjoerTilbakekrevingNyeOpplysningerDto() as T
             VedtakAfpPrivatEndring::class -> createVedtakAfpPrivatEndringDto() as T
             VedtakAldersovergang67AarGarantitilleggAuto::class -> createVedtakAldersovergang67AarGarantitilleggAutoDto() as T
+            VedtakEndringAFPEndretOpptjening::class -> createVedtakEndringAFPEndretOpptjeningDto() as T
             VedtakEndringAFPEndretOpptjeningAuto::class -> createVedtakEndringAFPEndretOpptjeningAutoDto() as T
             VedtakEndringAfpOffentligSektor::class -> createVedtakEndringAfpOffentligSektorDto() as T
             VedtakEndringAvAlderspensjonFordiOpptjeningErEndret::class -> createVedtakEndringAvAlderspensjonFordiOpptjeningErEndretDto() as T
@@ -217,22 +158,23 @@ object Fixtures : LetterDataFactory {
             VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansIkkeBrukerEllerVergeDto() as T
             VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge::class -> createVedtakEndringAvUttaksgradStansBrukerEllerVergeDto() as T
             VedtakEndringVedFlyttingMellomLand::class -> createVedtakEndringVedFlyttingMellomLandDto() as T
-            VedtakFeilutbetaltBeloepTilbakekrevesIkke::class -> createVedtakFeilutbetaltBeloepTilbakekrevesIkkeDto() as T
+            VedtakFeilUtbetalingIngenTilbakekrevingAktsom::class -> createVedtakFeilUtbetalingIngenTilbakekrevingAktsomDto() as T
+            VedtakFeilUtbetalingIngenTilbakekrevingRettsgebyr::class -> EmptyRedigerbarBrevdata(saksbehandlerValg = lagSaksbehandlervalg("brukerHarHattVarsel" to true, "mottattVia" to "telefon")) as T
             VedtakGjpForlengetArskull6061::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6061Utland::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6270::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpForlengetArskull6270Utland::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpOpphorArskull6070::class -> createGjenlevenderett2027Dto() as T
             VedtakGjpOpphorArskull6070Utland::class -> createGjenlevenderett2027Dto() as T
+            VedtakOmOmgjoering::class -> createVedtakOmOmgjoeringDto() as T
             VedtakOmregningAFPTilEnsligPensjonistAuto::class -> createVedtakOmregningAFPTilEnsligPensjonistAutoDto() as T
             VedtakOmregningGjenlevendepensjonTilAlderspensjonAuto::class -> createVedtakOmregningGjenlevendepensjonTilAlderspensjonAutoDto() as T
-            VedtakOmOmgjoering::class -> createVedtakOmOmgjoeringDto() as T
             VedtakStansAlderspensjonFlyttingMellomLand::class -> createVedtakStansAlderspensjonFlyttingMellomLandDto() as T
             else -> throw IllegalArgumentException("Don't know how to construct: ${templateType.qualifiedName}")
         }
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : VedleggData> createVedlegg(letterDataType: KClass<T>): T = when(letterDataType) {
+    override fun <T : VedleggData> createVedlegg(letterDataType: KClass<T>): T = when (letterDataType) {
         AFpPrivatSokerUforeTrygdVedleggDto::class -> createAfpPrivatSokerUforeTrygdVedleggDto() as T
         DineRettigheterOgMulighetTilAaKlageAfpPrivatDto::class -> createDineRettigheterOgMulighetTilAaKlageAfpPrivatDto() as T
         DineRettigheterOgMulighetTilAaKlageDto::class -> createDineRettigheterOgMulighetTilAaKlageDto() as T

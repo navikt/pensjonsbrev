@@ -189,6 +189,42 @@ test.describe("autolagring", () => {
     await expect(page.getByLabel("Ytelse")).toHaveValue("Supplerende stønad");
   });
 
+  for (const undoMethod of ["button", "keyboard"] as const) {
+    test(`angrer og gjør om et radiovalg med ${undoMethod}`, async ({ page }) => {
+      const oppdatertBrev = structuredClone(brev);
+      oppdatertBrev.redigertBrev.blocks[0].content[3].text = "Valgt tekst";
+      oppdatertBrev.saksbehandlerValg = {
+        ...brev.saksbehandlerValg,
+        ettEllerIngenAvMangeAlternativer: "RULLEKAKE",
+      };
+
+      await page.route("**/bff/skribenten-backend/sak/123456/brev/1?frigiReservasjon=false", (route) =>
+        route.request().method() === "PUT" ? route.fulfill({ json: oppdatertBrev }) : route.fallback(),
+      );
+      await page.goto("/saksnummer/123456/brev/1");
+
+      const radio = page.getByRole("radio", { name: "Rullekake", exact: true });
+      await expect(radio).not.toBeChecked();
+      await radio.check();
+      await expect(page.locator("span", { hasText: "Valgt tekst" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Angre (Undo)" })).toBeEnabled();
+
+      if (undoMethod === "button") {
+        await page.getByRole("button", { name: "Angre (Undo)" }).click();
+      } else {
+        await page.locator(".editor-surface").focus();
+        const isMac = await page.evaluate(() => /Mac|iPod|iPad/.test(navigator.userAgent));
+        await page.keyboard.press(isMac ? "Meta+z" : "Control+z");
+      }
+      await expect(page.locator("span", { hasText: "alderspensjon" })).toBeVisible();
+      await expect(radio).not.toBeChecked();
+
+      await page.getByRole("button", { name: "Gjør om (Redo)" }).click();
+      await expect(page.locator("span", { hasText: "Valgt tekst" })).toBeVisible();
+      await expect(radio).toBeChecked();
+    });
+  }
+
   test("autolagrer når nullable tekst felter tømmes", async ({ page }) => {
     let capturedBody: Record<string, unknown> | undefined;
 
@@ -361,7 +397,8 @@ test.describe("autolagring", () => {
 
     await page.getByRole("button", { name: "Angre (Undo)" }).click();
     await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
-    await expect(text).toHaveAttribute("contenteditable", "true");
+    // The letter is one editable root, which is editable again once the undo is done.
+    await expect(page.locator(".editor-surface")).toHaveAttribute("contenteditable", "true");
     await expect(text).toHaveText(beforePaste);
     await expect(pastedLine).toHaveCount(0);
     await expect
@@ -580,6 +617,60 @@ test.describe("autolagring", () => {
     await responsePromise;
 
     await expect(page.getByText("Søknaden din vil også bli oversendt utlandet fordi")).toBeVisible();
+  });
+
+  test("tekstvalg som setter inn tekst plasserer markøren på slutten av teksten og scroller den fram", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 500 });
+    await page.route(
+      "**/bff/skribenten-backend/brevmal/UT_ORIENTERING_OM_SAKSBEHANDLINGSTID/modelSpecification",
+      (route) =>
+        route.fulfill({
+          path: "test/e2e/fixtures/modelSpecificationOrienteringOmSaksbehandlingstid.json",
+          contentType: "application/json",
+        }),
+    );
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+      route.fulfill({ json: orienteringOmSaksbehandlingstidResponse }),
+    );
+    await page.route(
+      (url: URL) => url.pathname.includes("/sak/123456/brev/1") && url.search.includes("frigiReservasjon"),
+      (route) =>
+        route.request().method() === "PUT"
+          ? route.fulfill({ json: orienteringOmSaksbehandlingstidResponseMedSoknadOversendesTilUtlandet })
+          : route.fallback(),
+    );
+
+    await page.goto("/saksnummer/123456/brev/1");
+    await page.locator(".editor").waitFor();
+    await page.getByRole("checkbox", { name: /oversendes til utlandet/i }).click({ force: true });
+
+    const inserted = page.locator(".inserted-flash-text");
+    await expect(inserted).toContainText("Søknaden din vil også bli oversendt utlandet fordi");
+    await expect(page.locator(".editor-surface")).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selection = getSelection();
+          const literal = selection?.anchorNode?.parentElement?.closest(".inserted-flash-text");
+          return selection?.isCollapsed && literal ? selection.anchorOffset === literal.textContent?.length : false;
+        }),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const caret = getSelection()!.getRangeAt(0).getBoundingClientRect();
+          let container = document.querySelector(".editor")?.parentElement ?? null;
+          while (container && !/auto|scroll/.test(getComputedStyle(container).overflowY)) {
+            container = container.parentElement;
+          }
+          const visible = container!.getBoundingClientRect();
+          return container!.scrollTop > 0 && caret.top >= visible.top && caret.bottom <= visible.bottom;
+        }),
+      )
+      .toBe(true);
   });
 
   test("deaktiverer undo/redo mens tekstvalg lagres", async ({ page }) => {
@@ -892,6 +983,8 @@ test.describe("autolagring", () => {
 
       const fjernetAvsnitt = page.locator(".editor-surface").getByText("Saksbehandlingstiden vår er vanligvis");
       const text = page.locator("[data-literal-index]", { hasText: "flere opplysninger fra deg" });
+      // The letter is one editable root: it is frozen and focused as a whole, with the caret in a literal.
+      const editor = page.locator(".editor-surface");
       await expect(fjernetAvsnitt).toBeVisible();
       await text.click();
       await page.keyboard.press("Home");
@@ -913,14 +1006,14 @@ test.describe("autolagring", () => {
         await page.keyboard.press("Space");
       }
       await expect(ekstraTekstvalg).not.toBeChecked();
-      await expect(text).toHaveAttribute("contenteditable", "false");
+      await expect(editor).toHaveAttribute("contenteditable", "false");
       await expect(page.getByRole("button", { name: "Angre (Undo)" })).toBeDisabled();
 
       await page.clock.runFor(SAKSBEHANDLERVALG_TIMER);
-      await expect(text).toHaveAttribute("contenteditable", "false");
+      await expect(editor).toHaveAttribute("contenteditable", "false");
       svar.resolve();
       await expect(fjernetAvsnitt).toHaveCount(0);
-      await expect(text).toHaveAttribute("contenteditable", "true");
+      await expect(editor).toHaveAttribute("contenteditable", "true");
       if (activation === "keyboard") {
         await expect(ekstraTekstvalg).toBeFocused();
       }
@@ -932,11 +1025,16 @@ test.describe("autolagring", () => {
       if (activation === "keyboard") {
         for (let tab = 0; tab < 30; tab++) {
           await page.keyboard.press("Tab");
-          if (await page.locator(".editor [data-literal-index]:focus").count()) break;
+          if (await editor.evaluate((element) => element === document.activeElement)) break;
         }
       }
-      await expect(remappedText).toBeFocused();
-      expect(await remappedText.evaluate(() => globalThis.getSelection()?.anchorOffset)).toBe(caretOffset);
+      await expect(editor).toBeFocused();
+      expect(
+        await remappedText.evaluate((element) => {
+          const selection = globalThis.getSelection();
+          return element.contains(selection?.anchorNode ?? null) ? selection?.anchorOffset : -1;
+        }),
+      ).toBe(caretOffset);
       await page.keyboard.type(" FOKUS");
 
       await expect(remappedText).toContainText("FOKUS");

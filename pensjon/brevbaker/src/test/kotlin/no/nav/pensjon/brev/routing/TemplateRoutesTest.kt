@@ -14,6 +14,7 @@ import no.nav.pensjon.brev.maler.OmsorgEgenAuto
 import no.nav.pensjon.brev.maler.example.OverstyrtModelSpecificationTemplate
 import no.nav.pensjon.brev.maler.redigerbar.BrukerTestBrev
 import no.nav.pensjon.brev.maler.redigerbar.InformasjonOmSaksbehandlingstid
+import no.nav.pensjon.brev.maler.redigerbar.OversettelseAvDokumenter
 import no.nav.pensjon.brev.template.Language
 import no.nav.pensjon.brev.template.brevbakerJacksonObjectMapper
 import no.nav.pensjon.brev.template.render.TemplateDocumentationRenderer
@@ -194,6 +195,10 @@ class TemplateRoutesTest {
         assertEquals(HttpStatusCode.OK, response.status)
         val navn = response.body<List<LinkedHashMap<*, *>>>().map { it["name"] }
         assertNull(navn.firstOrNull { it == "PE_OVERSETTELSE_AV_DOKUMENTER" })
+
+        val disabledTemplate = client.get("/templates/redigerbar/${OversettelseAvDokumenter.kode.name}")
+        assertEquals(HttpStatusCode.OK, disabledTemplate.status)
+        assertEquals(OversettelseAvDokumenter.description(), disabledTemplate.body<TemplateDescription.Redigerbar>())
     }
 
     /** Dokumentasjon for alle autobrevmaler på alle språk, i ett kall. */

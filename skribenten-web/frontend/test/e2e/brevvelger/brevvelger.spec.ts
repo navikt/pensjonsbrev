@@ -9,6 +9,23 @@ test.describe("Brevvelger spec", () => {
     await setupSakStubs(page);
   });
 
+  for (const templateId of ["INFORMASJON_OM_SAKSBEHANDLINGSTID", "PE_IY_05_027"]) {
+    test(`Right panel label rows have equal heights for ${templateId}`, async ({ page }) => {
+      await page.goto(`/saksnummer/123456/brevvelger?templateId=${templateId}`);
+
+      for (const name of ["Mottaker", "Avsenderenhet", "Språk"]) {
+        await expect(page.locator("label").filter({ hasText: new RegExp(`^${name}$`) })).toHaveCSS("height", "20px");
+      }
+
+      const changeRecipientButton = page.getByTestId("toggle-endre-mottaker-modal");
+      await expect(changeRecipientButton).toHaveCSS("height", "20px");
+      await expect(changeRecipientButton).toHaveCSS("padding-left", "8px");
+      await expect(changeRecipientButton).toHaveCSS("padding-right", "8px");
+      await changeRecipientButton.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
+
   test("Søk med saksnummer", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Brevvelger" })).not.toBeVisible();
@@ -39,6 +56,44 @@ test.describe("Brevvelger spec", () => {
     for (const item of await page.getByTestId("category-item").all()) {
       await expect(item).not.toHaveClass(/aksel-accordion__item--open/);
     }
+  });
+
+  test("Valgt brevmal har hel fokusmarkering og midtstilt ikon", async ({ page }) => {
+    await page.goto("/saksnummer/123456/brevvelger");
+    const title = "Varsel - tilbakekreving av feilutbetalt beløp";
+    await page.getByTestId("brevmal-search").fill(title);
+    const category = page.getByRole("button", { name: "Feilutbetaling", exact: true });
+    await category.focus();
+    await page.keyboard.press("Tab");
+    const template = page.getByTestId("brevmal-button").filter({ hasText: title });
+    await expect(template).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(template).toHaveAttribute("aria-current", "page");
+    await expect(template).toBeFocused();
+
+    expect(
+      await template.evaluate((button) => {
+        const style = getComputedStyle(button);
+        const outlineExtent = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+        const bounds = button.getBoundingClientRect();
+        const clippingAncestors = [];
+        for (let parent = button.parentElement; parent; parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflowX === "visible") continue;
+          const left = parent.getBoundingClientRect().left + parent.clientLeft;
+          if (bounds.left - outlineExtent < left || bounds.right + outlineExtent > left + parent.clientWidth) {
+            clippingAncestors.push(parent.className);
+          }
+        }
+        return {
+          hasFocusOutline: button.matches(":focus-visible") && style.outlineStyle !== "none",
+          clippingAncestors,
+        };
+      }),
+    ).toEqual({ hasFocusOutline: true, clippingAncestors: [] });
+
+    const icon = await template.locator("svg").boundingBox();
+    const text = await template.getByText(title, { exact: true }).boundingBox();
+    expect(icon && text ? icon.y + icon.height / 2 - (text.y + text.height / 2) : null).toBeCloseTo(0, 0);
   });
 
   test("Favoritter", async ({ page }) => {
@@ -99,6 +154,25 @@ test.describe("Brevvelger spec", () => {
     expect((await deleteFavoriteRequest).postData()).toBe("INFORMASJON_OM_SAKSBEHANDLINGSTID");
 
     await expect(page.locator(".aksel-accordion__item").filter({ hasText: "Favoritter" })).toHaveCount(0);
+  });
+
+  test("bytte mellom Exstream-maler nullstiller brevtittelen", async ({ page }) => {
+    await page.goto("/saksnummer/123456/brevvelger/mal/exstream/PE_IY_03_156");
+    const tittel = page.getByRole("textbox", { name: "Endre tittel" });
+    await tittel.fill("Tittel for notatet");
+
+    await page.getByTestId("brevmal-search").fill("Brev fra Nav");
+    await page.getByTestId("brevmal-button").filter({ hasText: "Brev fra Nav" }).click();
+    await expect(page).toHaveURL(/\/mal\/exstream\/PE_IY_05_300$/);
+    await expect(tittel).toBeEmpty();
+  });
+
+  test("en malsti som ender på brevvelger tolkes ikke som en gammel lenke", async ({ page }) => {
+    const path = "/saksnummer/123456/brevvelger/mal/exstream/brevvelger?templateId=E001";
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Brevvelger", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByTestId("order-letter")).toHaveCount(0);
   });
 
   test("Bestill Exstream brev", async ({ page }) => {

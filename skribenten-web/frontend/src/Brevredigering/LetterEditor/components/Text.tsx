@@ -2,9 +2,12 @@ import { type Focus, type LiteralIndex } from "~/Brevredigering/LetterEditor/mod
 import { FontType, type NewLine, type VariableValue } from "~/types/brevbakerTypes";
 
 import { isBlockContentIndex, isItemContentIndex } from "../actions/common";
+import { updateFocus } from "../actions/cursorPosition";
 import { isTekstValgHighlighted, useInsertedTekstValgHighlight } from "../InsertedTekstValgHighlight";
 import { useEditor } from "../LetterEditor";
+import { applyAction } from "../lib/actions";
 import { isTableCellIndex } from "../model/utils";
+import { focusEditingHost } from "../services/caretUtils";
 
 export type TextProperties = {
   content: VariableValue | NewLine;
@@ -32,6 +35,7 @@ export const Text = ({ content, literalIndex }: TextProperties) => {
          */
         <span
           className={isInserted ? "inserted-flash-text" : undefined}
+          contentEditable={false}
           css={{
             background: "var(--ax-bg-neutral-moderate)",
             color: "var(--ax-text-neutral)",
@@ -53,11 +57,13 @@ export const Text = ({ content, literalIndex }: TextProperties) => {
           }}
           data-font-type={content.fontType === FontType.PLAIN ? undefined : content.fontType}
           data-literal-index={JSON.stringify(literalIndex)}
-          onClick={() => {
-            setEditorState((oldState) => ({
-              ...oldState,
-              focus: literalIndex,
-            }));
+          data-variable=""
+          onClick={(e) => {
+            if (e.shiftKey && extendSelectionOver(e.currentTarget)) return;
+            const host = e.currentTarget.closest<HTMLElement>('[contenteditable="true"]');
+            focusEditingHost(host);
+            globalThis.getSelection()?.removeAllRanges();
+            applyAction(updateFocus, setEditorState, literalIndex);
           }}
         >
           {content.text}
@@ -66,6 +72,27 @@ export const Text = ({ content, literalIndex }: TextProperties) => {
     }
   }
 };
+
+/**
+ * Shift-click extends the selection to include the whole variable, from where it started. The editor then syncs the
+ * selection into the model. Returns false when there is no selection to extend.
+ */
+function extendSelectionOver(variable: HTMLElement): boolean {
+  const selection = globalThis.getSelection();
+  const anchor = selection?.anchorNode;
+  const parent = variable.parentNode;
+  if (!selection || !anchor || !parent || variable.contains(anchor)) return false;
+  const index = Array.prototype.indexOf.call(parent.childNodes, variable);
+  // Compare boundary points, not nodes: a caret after a trailing variable is anchored on its parent, after the variable.
+  const anchorPosition = document.createRange();
+  anchorPosition.setStart(anchor, selection.anchorOffset);
+  anchorPosition.collapse(true);
+  const variablePosition = document.createRange();
+  variablePosition.selectNode(variable);
+  const isAfterAnchor = anchorPosition.compareBoundaryPoints(Range.START_TO_START, variablePosition) <= 0;
+  selection.setBaseAndExtent(anchor, selection.anchorOffset, parent, isAfterAnchor ? index + 1 : index);
+  return true;
+}
 
 const hasFocus = (focus: Focus, index: LiteralIndex) => {
   const isBlockContentFocused = focus.blockIndex === index.blockIndex && focus.contentIndex === index.contentIndex;

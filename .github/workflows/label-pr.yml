@@ -14,12 +14,12 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      - uses: actions/labeler@v7.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Label Team Pensjonsbrev PRs
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const teamMembers = [
@@ -30,6 +30,7 @@ jobs:
               'mussie009',
               'stainawarjar',
               'behnazsa25',
+              'Karroholm',
               'dependabot',
               'dependabot[bot]',
             ].map(user => user.toLowerCase());

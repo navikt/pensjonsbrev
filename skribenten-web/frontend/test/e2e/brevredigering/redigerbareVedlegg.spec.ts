@@ -286,6 +286,67 @@ test.describe("Redigerbare vedlegg", () => {
     });
   });
 
+  test.describe("vedlegg som slutter med en tabell", () => {
+    const celle = (tekst: string, id: number) => ({ id, text: [literal(tekst, id + 1)], deletedContent: [] });
+    const vedleggMedTabellSist = {
+      ...vedlegg,
+      blocks: [
+        ...vedlegg.blocks,
+        {
+          id: 950,
+          type: "PARAGRAPH",
+          editable: true,
+          deletedContent: [],
+          content: [
+            {
+              type: "TABLE",
+              id: 951,
+              deletedRows: [],
+              header: {
+                id: 952,
+                colSpec: [{ id: 953, alignment: "LEFT", span: 1, headerContent: celle("Topp", 954) }],
+              },
+              rows: [{ id: 956, cells: [celle("Celle", 957)] }],
+            },
+          ],
+        },
+      ],
+    };
+
+    for (const [hvordan, kommUnder] of [
+      [
+        "ArrowDown fra siste rad",
+        async (page: import("@playwright/test").Page) => {
+          await page.getByText("Celle", { exact: true }).click();
+          await page.keyboard.press("ArrowDown");
+        },
+      ],
+      [
+        "klikk under tabellen",
+        async (page: import("@playwright/test").Page) => {
+          const tabell = (await page.getByTestId("letter-table").boundingBox())!;
+          await page.mouse.click(tabell.x + 40, tabell.y + tabell.height + 12);
+        },
+      ],
+    ] as const) {
+      test(`${hvordan} gir en linje å skrive på`, async ({ page }) => {
+        await page.route(vedleggUrl(VEDLEGG_ID), (route) => route.fulfill({ json: vedleggMedTabellSist }));
+        await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
+        await expect(page.getByText("Celle", { exact: true })).toBeVisible();
+
+        await kommUnder(page);
+        await page.keyboard.type("Etter tabellen");
+
+        // The text is on its own line directly after the table, not in the table or the text above it.
+        await expect(page.locator(".editor-surface > .PARAGRAPH").last().locator(":scope > [data-literal]")).toHaveText(
+          "Etter tabellen",
+        );
+        await expect(page.getByText(VEDLEGG_BROEDTEKST, { exact: true })).toBeVisible();
+        await expect(page.getByTestId("letter-table").locator("td")).toHaveText("Celle");
+      });
+    }
+  });
+
   test("åpner brevet på brevmal-fanen", async ({ page }) => {
     await page.goto("/saksnummer/123456/brev/1");
 
@@ -312,7 +373,7 @@ test.describe("Redigerbare vedlegg", () => {
 
     await expect(page.getByRole("heading", { name: "Klarte ikke å hente vedlegg" })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
     await expect(page.getByRole("tab", { name: "Vedlegg" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -327,12 +388,18 @@ test.describe("Redigerbare vedlegg", () => {
     ).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
   });
 
-  test("dyplenke til et vedlegg åpner vedlegg-fanen", async ({ page }) => {
-    await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
+  test("dyplenke åpner vedlegg-fanen og beholder vedlegget når vedtaksId legges til", async ({ page }) => {
+    await page.route("**/bff/skribenten-backend/sak/123456/brev/1?reserver=true", (route) =>
+      route.fulfill({ json: { ...brevResponse, info: { ...brevResponse.info, vedtaksId: 123 } } }),
+    );
+    await page.goto(`/saksnummer/123456/brev/1/vedlegg/${VEDLEGG_ID}?enhetsId=4815`);
 
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}\\?`));
+    await expect(page).toHaveURL((url) => url.searchParams.get("vedtaksId") === '"123"');
+    expect(page.url()).toContain("enhetsId=");
     await expect(page.getByRole("tab", { name: "Vedlegg" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
   });
@@ -340,7 +407,7 @@ test.describe("Redigerbare vedlegg", () => {
   test("ukjent vedlegg i dyplenke går tilbake til brevet og brevmal-fanen", async ({ page }) => {
     await page.goto("/saksnummer/123456/brev/1?vedlegg=finnes-ikke");
 
-    await expect(page).not.toHaveURL(/vedlegg=/);
+    await expect(page).toHaveURL(/\/brev\/1$/);
     await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("Saksbehandlingstiden vår er vanligvis 10 uker.")).toBeVisible();
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeHidden();
@@ -598,11 +665,11 @@ test.describe("Redigerbare vedlegg", () => {
       .catch(() => undefined);
 
     await expect.poll(() => lagringer.length, { timeout: 10_000 }).toBe(1);
-    const redigerbarTekst = page.locator("span[contenteditable='true']", { hasText: "AAA" });
+    const redigerbarTekst = page.locator("[data-literal]", { hasText: "AAA" });
     try {
-      await redigerbarTekst.focus();
-      await redigerbarTekst.press("End");
-      await redigerbarTekst.pressSequentially("BBB");
+      await redigerbarTekst.click();
+      await page.keyboard.press("End");
+      await page.keyboard.type("BBB");
     } finally {
       firstSave.resolve();
     }
@@ -653,7 +720,7 @@ test.describe("Redigerbare vedlegg", () => {
       .catch(() => undefined);
 
     await expect.poll(() => lagringsforsoek, { timeout: 10_000 }).toBe(2);
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
     expect(brevLagret).toBe(false);
   });
 
@@ -692,7 +759,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.getByRole("button", { name: "Tilbake til brevvelger" }).click();
 
     await expect(page.getByText("Klarte ikke lagre")).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
     expect(lagringsforsoek).toBe(1);
   });
 
@@ -758,7 +825,7 @@ test.describe("Redigerbare vedlegg", () => {
       page.getByRole("region", { name: VEDLEGG_TITTEL }).getByRole("button", { name: "Vis mer" }),
     ).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText(ANNET_VEDLEGG_BROEDTEKST)).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
     expect(lagringsforsoek).toBe(1);
   });
 
@@ -857,7 +924,7 @@ test.describe("Redigerbare vedlegg", () => {
     saveResponse.resolve();
 
     await expect(page.getByText("Klarte ikke lagre")).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`vedlegg=${VEDLEGG_ID}`));
+    await expect(page).toHaveURL(new RegExp(`/vedlegg/${VEDLEGG_ID}(?:\\?|$)`));
     expect(brevLagringer).toBe(0);
     expect(lagringsforsoek).toBe(1);
 
@@ -884,7 +951,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
     await page.getByRole("tab", { name: "Brevmal" }).click();
-    await expect(page).not.toHaveURL(/vedlegg=/);
+    await expect(page).toHaveURL(/\/brev\/1$/);
     serverVedlegg = lagVedlegg(VEDLEGG_TITTEL, freshText, 900);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await expect.poll(() => hentinger).toBe(2);
@@ -944,7 +1011,7 @@ test.describe("Redigerbare vedlegg", () => {
     await page.goto(`/saksnummer/123456/brev/1?vedlegg=${VEDLEGG_ID}`);
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
     await page.getByRole("tab", { name: "Brevmal" }).click();
-    await expect(page).not.toHaveURL(/vedlegg=/);
+    await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
 
     // Verken det gamle eller det nye innholdet er redigerbart mens hentingen for denne
@@ -977,7 +1044,7 @@ test.describe("Redigerbare vedlegg", () => {
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();
 
     await page.getByRole("tab", { name: "Brevmal" }).click();
-    await expect(page).not.toHaveURL(/vedlegg=/);
+    await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await expect.poll(() => hentinger).toBe(2);
 
@@ -1040,7 +1107,7 @@ test.describe("Redigerbare vedlegg", () => {
 
     // Brukeren forlater og går tilbake til vedlegget, som utløser et nytt forsøk og lykkes.
     await page.getByRole("tab", { name: "Brevmal" }).click();
-    await expect(page).not.toHaveURL(/vedlegg=/);
+    await expect(page).toHaveURL(/\/brev\/1$/);
     await page.getByRole("tab", { name: "Vedlegg" }).click();
 
     await expect(page.getByText(VEDLEGG_BROEDTEKST)).toBeVisible();

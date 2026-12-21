@@ -19,6 +19,7 @@ import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalApiSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenSettings
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
+import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionSettings
 import no.nav.pensjon.brev.skribenten.services.KrrSettings
 import no.nav.pensjon.brev.skribenten.services.LeaderSettings
 import no.nav.pensjon.brev.skribenten.services.NaisLeaderService
@@ -129,6 +130,7 @@ class DependenciesTest {
                 registry.resolve<LeaderSettings>(),
                 registry.resolve<SkjermingSettings>(),
                 registry.resolve<FoerstesidegeneratorSettings>(),
+                registry.resolve<PidEncryptionSettings>(),
             )
         ).allSatisfy { assertThat(it).isSameAs(config) }
         assertThat(config.leader != null).isEqualTo(leaderEnabled)

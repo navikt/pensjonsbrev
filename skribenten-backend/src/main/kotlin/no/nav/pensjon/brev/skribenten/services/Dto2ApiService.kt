@@ -35,6 +35,7 @@ class Dto2ApiService(
             saksbehandlerValg = brevredigering.saksbehandlerValg,
             propertyUsage = brevredigering.propertyUsage,
             valgteVedlegg = brevredigering.valgteVedlegg,
+            kanFletteEndringer = brevredigering.kanFletteEndringer,
         )
 
     suspend fun toApiV2(brevredigering: Dto.Brevredigering): ApiV2.BrevResponse =
@@ -46,6 +47,7 @@ class Dto2ApiService(
             saksbehandlerValg = brevredigering.saksbehandlerValg,
             propertyUsage = brevredigering.propertyUsage,
             valgteVedlegg = brevredigering.valgteVedlegg,
+            kanFletteEndringer = brevredigering.kanFletteEndringer,
         )
 
     suspend fun toApi(info: Dto.BrevInfo): Api.BrevInfo {
@@ -98,6 +100,7 @@ class Dto2ApiService(
     fun toApi(hentDocumentResult: Dto.HentDocumentResult) = Api.PdfResponse(
         pdf = hentDocumentResult.document.pdf,
         rendretBrevErEndret = hentDocumentResult.rendretBrevErEndret,
+        dokumentrevisjon = hentDocumentResult.document.revisjon().verdi,
     )
 
     fun toApi(result: Dto.SendBrevResult) = Api.BestillBrevResponse(

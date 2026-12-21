@@ -34,7 +34,7 @@ const rightClickCell = (page: Page, row: number, col: number) =>
   page.getByTestId(`table-cell-${row}-${col}`).click({ button: "right" });
 
 const tableCellEditor = (page: Page, row: number, col: number) =>
-  page.getByTestId(`table-cell-${row}-${col}`).locator("span[contenteditable=true]").first();
+  page.getByTestId(`table-cell-${row}-${col}`).locator("[data-literal]").first();
 
 const waitAfterAutosave = async (page: Page) => {
   const autosavePromise = page.waitForResponse(
@@ -105,6 +105,53 @@ test.describe("Tabell innsetting og redigering via kontekstmeny", () => {
     await expect(table).toHaveCount(1);
     await expect(table.locator("tbody tr")).toHaveCount(2);
     await expect(table.locator("tbody tr").first().locator("td")).toHaveCount(3);
+  });
+
+  test("setter markøren i første kolonneoverskrift etter innsetting", async ({ page }) => {
+    await expect(page.locator(".editor-surface")).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const selection = getSelection();
+          return selection?.isCollapsed ? selection.anchorNode?.parentElement?.closest("th")?.textContent : null;
+        }),
+      )
+      .toBe("Kolonne 1");
+
+    await page.keyboard.type("Ny ");
+    await expect(page.getByTestId("letter-table").locator("th")).toHaveText(["Ny Kolonne 1", "Kolonne 2", "Kolonne 3"]);
+  });
+
+  test("markerer tabellen med musen nedenfra og opp, også fra en tom celle", async ({ page }) => {
+    const table = page.getByTestId("letter-table");
+    const lastCell = (await table.locator("td").last().boundingBox())!;
+    const firstHeader = (await table.locator("th").first().boundingBox())!;
+    const from = { x: lastCell.x + lastCell.width / 2, y: lastCell.y + lastCell.height / 2 };
+    const to = { x: firstHeader.x + 4, y: firstHeader.y + firstHeader.height / 2 };
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 10; step++) {
+      await page.mouse.move(from.x + ((to.x - from.x) * step) / 10, from.y + ((to.y - from.y) * step) / 10);
+    }
+    await page.mouse.up();
+
+    const selection = () =>
+      page.evaluate(() => {
+        const domSelection = globalThis.getSelection()!;
+        return {
+          text: domSelection
+            .toString()
+            .replaceAll(/[\s\u200B]+/g, " ")
+            .trim(),
+          anchorInLastCell: !!domSelection.anchorNode?.parentElement?.closest("tbody tr:last-child td:last-child"),
+        };
+      });
+    await expect.poll(selection).toEqual({ text: "Kolonne 1 Kolonne 2 Kolonne 3", anchorInLastCell: true });
+
+    // The whole table is selected, so deleting removes it.
+    await page.keyboard.press("Backspace");
+    await expect(table).toHaveCount(0);
   });
 
   test.describe("med en eksisterende 3x2-tabell", () => {

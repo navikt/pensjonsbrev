@@ -7,8 +7,8 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.OkningUforegradDto
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.PeriodisertInntektBarnetillegg
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradDto.pesysData
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.okningUforegradDto.pesysData.*
-import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.vedtakFattetDatoEllerIdag
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.uforeVedtaksinfo.virkningsdatoTidligereMnd
+import no.nav.pensjon.brev.maler.FeatureToggles
 import no.nav.pensjon.brev.maler.fraser.common.Constants.NAV_URL
 import no.nav.pensjon.brev.maler.fraser.common.Felles
 import no.nav.pensjon.brev.maler.legacy.*
@@ -38,7 +38,6 @@ import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import java.time.LocalDate
-import java.time.Month
 
 @TemplateModelHelpers
 object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
@@ -47,6 +46,7 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
     override val kategori = Brevkategori.VEDTAK_ENDRING_OG_REVURDERING
     override val brevkontekst = TemplateDescription.Brevkontekst.VEDTAK
     override val sakstyper = setOf(Sakstype.UFOREP)
+    override val featureToggle = FeatureToggles.okningUforegrad.toggle
 
     override val template = createTemplate(
         languages = languages(Bokmal, Nynorsk),
@@ -81,7 +81,6 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
             val beregningsresultattilrevurderingtotalnetto = pe.vedtaksdata_beregningsdata_beregningsresultattilrevurderingtotalnetto()//OK
 
             val bunnfradrag = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_bunnfradrag()//OK
-            val bunnfradragFaktisk = pe.ut_bunnfradrag_faktisk()//OK neste år
             val reduksjonsprosent = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_kompensasjonsgrad()//OK
 
             val yrkesskadebest = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_ytelsesgrunnlag_beregningsgrunnlagyrkesskadebest()//OK
@@ -298,8 +297,8 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
                 }
                 paragraph {
                     text(
-                        bokmal { +"Se begrunnelse under avsnittet Derfor har vi avslått søknaden din om barnetillegg" },
-                        nynorsk { +"Sjå grunngiving under avsnittet Derfor har vi avslått søknaden din om barnetillegg" },
+                        bokmal { +"Se begrunnelse under avsnittet " + quoted("Derfor har vi avslått søknaden din om barnetillegg") + "." },
+                        nynorsk { +"Sjå grunngiving under avsnittet " + quoted("Derfor har vi avslått søknaden din om barnetillegg") + "." },
                     )
                 }
             }
@@ -926,20 +925,9 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
                         )
                     }
                     text(
-                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. " },
-                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. " },
+                        bokmal { +" uten at uføretrygden din blir redusert. Dette heter bunnfradrag. Bunnfradraget ditt er " + bunnfradrag.format() + ". " },
+                        nynorsk { +" utan at uføretrygda di blir redusert. Dette heiter botnfrådrag. Botnfrådraget ditt er " + bunnfradrag.format() + ". " },
                     )
-                    showIf(pesysData.vedtaksinfo.vedtakFattetDatoEllerIdag.month.notEqualTo(Month.DECEMBER)) {
-                        text(
-                            bokmal { +"Selv om fribeløpet endrer seg beholder du det nåværende bunnfradraget ditt ut inneværende kalenderår. Det nåværende bunnfradraget ditt er " + bunnfradrag.format() + ". " },
-                            nynorsk { +"Sjølv om fribeløpet endrar seg, beheld du det noverande botnfrådraget ditt ut inneverande kalenderår. Det noverande botnfrådraget ditt er " + bunnfradrag.format() + ". " },
-                        )
-                    }.orShow {
-                        text(
-                            bokmal { +"Bunnfradraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                            nynorsk { +"Botnfrådraget ditt neste år er " + bunnfradragFaktisk.format() + ". " },
-                        )
-                    }
                 }
                 showIf(pesysData.fribelopsperioder.isNotEmpty()) {
                     paragraph {
@@ -977,12 +965,10 @@ object OkningUforegradRedigerbar : RedigerbarTemplate<OkningUforegradDto> {
             paragraph {
                 text(
                     bokmal {
-                        +"For deg utgjør reduksjonsprosenten " + reduksjonsprosent.format() + " prosent. Det er bare den delen av inntekten din som overstiger bunnfradraget ditt "
-                        +"vi justerer uføretrygden din ut fra. Det betyr at et beløp som tilsvarer " + reduksjonsprosent.format() + " prosent av den inntekten du har over bunnfradraget ditt trekkes fra uføretrygden din."
+                        +"Reduksjonsprosenten din er " + reduksjonsprosent.format() + " prosent. Vi justerer uføretrygden din bare ut fra den delen av inntekten som er høyere enn bunnfradraget. Det betyr at vi trekker fra et beløp som tilsvarer " + reduksjonsprosent.format() + " prosent av inntekten din over bunnfradraget."
                     },
                     nynorsk {
-                        +"For deg utgjer reduksjonsprosenten " + reduksjonsprosent.format() + " prosent. Det er berre den delen av inntekta di som overstig botnfrådraget ditt "
-                        +"vi justerer uføretrygda di ut frå. Det betyr at eit beløp som svarer til " + reduksjonsprosent.format() + " prosent av inntekta du har over botnfrådraget ditt blir trekt frå uføretrygda di."
+                        +"Reduksjonsprosenten din er " + reduksjonsprosent.format() + " prosent. Vi justerer uføretrygda di berre ut frå den delen av inntekta som er høgare enn botnfrådraget. Det betyr at vi trekkjer frå eit beløp som svarer til " + reduksjonsprosent.format() + " prosent av inntekta di over botnfrådraget."
                     },
                 )
             }

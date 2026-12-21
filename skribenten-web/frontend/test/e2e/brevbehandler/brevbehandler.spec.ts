@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { type BrevInfo, Distribusjonstype } from "~/types/brev";
@@ -41,10 +42,6 @@ test.describe("Brevbehandler", () => {
     await setupSakStubs(page);
   });
 
-  const stubFoerstesideFeatureToggle = async (page: Page, enabled: boolean) => {
-    await page.route("**/bff/skribenten-backend/features/foersteside", (route) => route.fulfill({ json: { enabled } }));
-  };
-
   test("saken inneholder ingen brev", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
@@ -56,10 +53,45 @@ test.describe("Brevbehandler", () => {
     await expect(page.getByText("Fant ingen brev som er under behandling")).toBeVisible();
   });
 
+  test("gammel brevlenke åpner riktig kort, og kortbytte legger ikke til historikk", async ({ page }) => {
+    const annetBrev = { ...klarBrev, id: 2, brevtittel: "Et annet brev" };
+    await page.route("**/sak/123456/brev", (route) => route.fulfill({ json: [kladdBrev, annetBrev] }));
+    await page.route("**/sak/123456/brev/*/pdf", (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-2);
+      return route.fulfill({ json: { pdf: lagPdfBase64([`Dokument ${id}`]), rendretBrevErEndret: false } });
+    });
+    const base = "/saksnummer/123456/brevbehandler";
+    await page.goto("/personvern");
+    await page.goto(`${base}?brevId=1&enhetsId=4815#oversikt`);
+    await expect(page).toHaveURL(/\/brevbehandler\/brev\/1\?enhetsId=%224815%22#oversikt$/);
+    const kortknapp = (tittel: string) =>
+      page.getByRole("region", { name: tittel }).getByRole("button", { name: "Vis mer" });
+    const førsteKort = kortknapp(kladdBrev.brevtittel);
+    const andreKort = kortknapp(annetBrev.brevtittel);
+    await expect(førsteKort).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Dokument 1", { exact: true })).toBeVisible();
+
+    await andreKort.click();
+    await expect(page).toHaveURL(/\/brevbehandler\/brev\/2\?enhetsId=%224815%22$/);
+    await expect(førsteKort).toHaveAttribute("aria-expanded", "false");
+    await expect(andreKort).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Dokument 2", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Send 1 brev/ })).toBeVisible();
+    await page.reload();
+    await expect(andreKort).toHaveAttribute("aria-expanded", "true");
+    await andreKort.click();
+    await expect(page).toHaveURL(/\/brevbehandler\?enhetsId=%224815%22$/);
+    await expect(andreKort).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: "Send 1 ferdigstilt brev" })).toBeVisible();
+    await expect(page.locator(".pdf-page")).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL("/personvern");
+  });
+
   test("kan velge å legge ved førsteside", async ({ page }) => {
     const brevMedFoersteside = { ...kladdBrev, leggVedFoersteside: true };
 
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [kladdBrev] });
@@ -98,7 +130,6 @@ test.describe("Brevbehandler", () => {
     let gjeldendeBrev: BrevInfo = { ...kladdBrev, leggVedFoersteside: true };
     const loggedeFeil: unknown[] = [];
 
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/api/logg", (route) => {
       loggedeFeil.push(route.request().postDataJSON());
       return route.fulfill({ status: 200 });
@@ -159,7 +190,6 @@ test.describe("Brevbehandler", () => {
         fullfoerPdf = resolve;
       });
 
-      await stubFoerstesideFeatureToggle(page, true);
       await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
         route.fulfill({ json: [gjeldendeBrev, annetBrev] }),
       );
@@ -226,8 +256,7 @@ test.describe("Brevbehandler", () => {
     });
   }
 
-  test("viser ikke førsteside når feature toggle er av", async ({ page }) => {
-    await stubFoerstesideFeatureToggle(page, false);
+  test("viser førsteside for brev under redigering", async ({ page }) => {
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [kladdBrev] });
@@ -238,11 +267,13 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
     await openBrevCard(page, kladdBrev.brevtittel);
 
-    await expect(page.getByRole("checkbox", { name: "Førsteside" })).not.toBeVisible();
+    const foersteside = page.getByRole("checkbox", { name: "Førsteside" });
+    await expect(foersteside).toBeVisible();
+    await expect(foersteside).toBeEnabled();
+    await expect(foersteside).not.toBeChecked();
   });
 
   test("viser førsteside som skrivebeskyttet når brevet er klart for sending/attestering", async ({ page }) => {
-    await stubFoerstesideFeatureToggle(page, true);
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({ json: [{ ...klarBrev, leggVedFoersteside: true }] });
@@ -286,7 +317,7 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
@@ -365,13 +396,13 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
     await page.getByText("Brevet er klart for sending").click();
     await expect(page.getByText("Fortsett redigering")).not.toBeVisible();
-    await page.getByText("Lokalprint").click();
+    await page.getByText("Print og send selv").click();
 
     // ---- ferdigstiller brevet
     await page.getByText("Send 1 brev").click();
@@ -444,13 +475,13 @@ test.describe("Brevbehandler", () => {
 
     // åpner brevet
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
 
     // verifiserer innhold før / etter lås
     await expect(page.getByText("Fortsett redigering")).toBeVisible();
     await page.getByText("Brevet er klart for sending").click();
     await expect(page.getByText("Fortsett redigering")).not.toBeVisible();
-    await page.getByText("Lokalprint").click();
+    await page.getByText("Print og send selv").click();
 
     // ---- ferdigstiller brevet
     await page.getByText("Send 1 brev").click();
@@ -587,7 +618,7 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
 
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await expect(page.getByText("Hello World")).toBeVisible();
   });
 
@@ -620,9 +651,12 @@ test.describe("Brevbehandler", () => {
     await page.goto("/saksnummer/123456/brevbehandler");
 
     await openBrevCard(page, kladdBrev.brevtittel);
-    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?brevId=1/);
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\/brev\/1(?:[?#]|$)/);
     await page.getByRole("button", { name: /Slett/ }).click();
     await expect(page.getByText("Vil du slette brevet?")).toBeVisible();
+    await expect(
+      page.getByText(`Brevet «${kladdBrev.brevtittel}» vil bli slettet, og du kan ikke angre denne handlingen.`),
+    ).toBeVisible();
     const slettResponsePromise = page.waitForResponse(
       (r) => r.url().includes("/sak/123456/brev/1") && r.request().method() === "DELETE",
     );
@@ -630,7 +664,6 @@ test.describe("Brevbehandler", () => {
     const slettResponse = await slettResponsePromise;
     expect(slettResponse.status()).toBe(204);
 
-    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler$/);
   });
 
@@ -740,7 +773,7 @@ test.describe("Brevbehandler", () => {
 
     await expect(page.getByText("Brevet er klart for sending")).not.toBeVisible();
     await expect(page.getByText("Fortsett redigering")).not.toBeVisible();
-    await expect(page.getByText("Distribusjon")).not.toBeVisible();
+    await expect(page.getByText("Utsending")).not.toBeVisible();
 
     await expect(page.getByText("Brevet er journalført med id 123456. Brevet kan ikke endres")).toBeVisible();
     await expect(page.getByText("Brevet har ikke blitt sendt. Du kan prøve å sende brevet på nytt.")).toBeVisible();
@@ -775,5 +808,103 @@ test.describe("Brevbehandler", () => {
 
     //TODO - Her skal vi egentlig på en faktisk feilmelding om at brevet inneholder uendret fritekst
     await expect(page.getByText("Noe gikk galt")).toBeVisible();
+  });
+
+  test("viser hjelpepopover under radioknappene for utsending og lar brukeren skru den av og på", async ({ page }) => {
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill({ json: [klarBrev] });
+      }
+      return route.fallback();
+    });
+
+    await page.goto("/saksnummer/123456/brevbehandler");
+    await openBrevCard(page, klarBrev.brevtittel);
+
+    const radioGroup = page.getByRole("radiogroup", { name: "Utsending" });
+    await expect(radioGroup).toBeVisible();
+    await expect(radioGroup.getByRole("radio", { name: "Automatisk" })).toBeChecked();
+    await expect(radioGroup.getByRole("radio", { name: "Print og send selv" })).not.toBeChecked();
+
+    const helpButton = page.getByRole("button", { name: "Mer om utsending" });
+    await expect(helpButton).toHaveAttribute("aria-expanded", "false");
+
+    const popoverText = page.getByText(
+      "Automatisk velger du når brevet skal sendes automatisk digitalt eller per post basert på brukers opplysninger i kontakt- og reservasjonsregisteret.",
+    );
+    await expect(popoverText).not.toBeVisible();
+
+    await helpButton.click();
+    await expect(helpButton).toHaveAttribute("aria-expanded", "true");
+    await expect(popoverText).toBeVisible();
+    await expect(
+      page.getByText("Print og send selv velger du når du skal printe ut og sende brevet per post selv."),
+    ).toBeVisible();
+
+    const popover = page.locator(".aksel-popover:not(.aksel-popover--hidden)");
+    await expect(popover.getByRole("heading", { name: "Utsending" })).toBeVisible();
+
+    const expansionCard = page.locator(".aksel-expansioncard");
+    const cardBox = await expansionCard.boundingBox();
+    const radioGroupBox = await radioGroup.boundingBox();
+    const popoverBox = await popover.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(radioGroupBox).not.toBeNull();
+    expect(popoverBox).not.toBeNull();
+    expect(popoverBox!.y).toBeGreaterThanOrEqual(radioGroupBox!.y + radioGroupBox!.height);
+    expect(popoverBox!.width).toBe(cardBox!.width - 16);
+    expect(popoverBox!.x).toBeGreaterThan(cardBox!.x);
+
+    const axeResults = await new AxeBuilder({ page })
+      .include(".aksel-expansioncard")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(axeResults.violations).toEqual([]);
+
+    // Klikker hjelpeknappen på nytt for å lukke popoveren
+    await helpButton.click();
+    await expect(helpButton).toHaveAttribute("aria-expanded", "false");
+    await expect(popoverText).not.toBeVisible();
+
+    // Åpner igjen og lukker med lukkeknappen i popoveren
+    await helpButton.click();
+    await expect(popoverText).toBeVisible();
+    await popover.getByRole("button", { name: "Lukk" }).press("Enter");
+    await expect(helpButton).toHaveAttribute("aria-expanded", "false");
+    await expect(popoverText).not.toBeVisible();
+    await expect(helpButton).toBeFocused();
+  });
+
+  test("viser hele hjelpepopoveren over utsendingsvalgene når det ikke er plass under", async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 760 });
+    const brev = Array.from({ length: 10 }, (_, index) => ({
+      ...klarBrev,
+      id: index + 1,
+      brevtittel: `Brev ${index + 1}`,
+    }));
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) => route.fulfill({ json: brev }));
+
+    await page.goto("/saksnummer/123456/brevbehandler/brev/10");
+    const sisteKort = page.getByRole("region", { name: "Brev 10" });
+    const helpButton = sisteKort.getByRole("button", { name: "Mer om utsending" });
+    const popover = sisteKort.locator(".aksel-popover");
+    await expect(helpButton).toBeVisible();
+    await sisteKort.evaluate((kort) => {
+      for (let ancestor = kort.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (getComputedStyle(ancestor).overflowY === "auto") {
+          ancestor.scrollTop = ancestor.scrollHeight - ancestor.clientHeight - 48;
+          return;
+        }
+      }
+      throw new Error("Fant ikke den skrollbare brevlisten");
+    });
+    await expect(page.getByRole("region", { name: "Brev 1", exact: true })).not.toBeInViewport();
+
+    await helpButton.click();
+    await expect(popover).toHaveAttribute("data-placement", "top");
+    await expect(popover).toBeInViewport({ ratio: 1 });
+    await popover.getByRole("button", { name: "Lukk" }).press("Escape");
+    await expect(helpButton).toHaveAttribute("aria-expanded", "false");
+    await expect(helpButton).toBeFocused();
   });
 });

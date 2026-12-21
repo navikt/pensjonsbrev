@@ -1,10 +1,10 @@
 * xref:index.adoc[Hjem]
 
-.For saksbehandlere
-* xref:skribenten-101.adoc[Veiledning (101)]
+.xref:skribenten.adoc[Skribenten]
+* xref:skribenten-brukerveiledning.adoc[Brukerveiledning]
 * xref:skribenten-produktoppdateringer.adoc[Produktoppdateringer]
 
-.For mal-interesserte
+.Brevoppskrift
 * xref:brevoppskriften-produktoppdateringer.adoc[Produktoppdateringer]
 
 .For utviklere

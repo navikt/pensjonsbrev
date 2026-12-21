@@ -5,7 +5,10 @@ import {
   ATTESTANT_DIFF_ANNOUNCEMENT_REPLAYABLE_UNTIL,
   ATTESTANT_DIFF_ANNOUNCEMENT_SHOW_UNTIL,
 } from "~/Brevredigering/LetterEditor/diff/AttestantDiffAnnouncement";
-import { SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT } from "~/components/notifications/productAnnouncements";
+import {
+  EDITOR_IMPROVEMENTS_ANNOUNCEMENT,
+  SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT,
+} from "~/components/notifications/productAnnouncements";
 import { setupSakStubs } from "~test/e2e/support/helpers";
 import { brevInfo, brevResponse } from "~test/support/brevFixtures";
 
@@ -21,7 +24,7 @@ const givenAcknowledged = (page: Page, ids: string[]) =>
   page.route(STATUS_URL, (route) =>
     route.fulfill({
       json: {
-        settAnnonsen: [],
+        settAnnonsen: [EDITOR_IMPROVEMENTS_ANNOUNCEMENT.id],
         gjennomfoertOmvisningen: [...ids, SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT.id],
       },
     }),
@@ -39,7 +42,6 @@ test.describe("varslingsklokke i toppmenyen", () => {
     await page.route("**/bff/skribenten-backend/me/userinfo", (route) =>
       route.fulfill({ json: { navident: "Z990297", name: "F_Z990297 E_Z990297", erAttestant: true } }),
     );
-    await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
       route.fulfill({ json: defaultLetter }),
     );
@@ -53,7 +55,7 @@ test.describe("varslingsklokke i toppmenyen", () => {
   });
 
   test("åpning av klokken fjerner prikken, men gjennomgangen starter automatisk i attesteringen", async ({ page }) => {
-    const seen: string[] = [];
+    const seen: string[] = [EDITOR_IMPROVEMENTS_ANNOUNCEMENT.id];
     await page.route(STATUS_URL, (route) =>
       route.fulfill({
         json: { settAnnonsen: seen, gjennomfoertOmvisningen: [SAMHANDLER_DISTRIBUTION_ANNOUNCEMENT.id] },
@@ -198,7 +200,6 @@ test("viser ikke klokken når nyhetsvarsling er skrudd av, men gjennomgangen sta
   await page.route("**/bff/skribenten-backend/me/userinfo", (route) =>
     route.fulfill({ json: { navident: "Z990297", name: "F_Z990297 E_Z990297", erAttestant: true } }),
   );
-  await page.route("**/bff/skribenten-backend/features/diff", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) =>
     route.fulfill({ json: defaultLetter }),
   );

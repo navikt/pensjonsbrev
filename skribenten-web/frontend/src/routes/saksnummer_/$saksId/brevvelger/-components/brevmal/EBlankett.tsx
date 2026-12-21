@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Label, Radio, RadioGroup, Select, Textarea, VStack } from "@navikt/ds-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type AxiosError } from "axios";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -11,7 +11,8 @@ import { Divider } from "~/components/Divider";
 import { type LetterMetadata, type OrderEblankettRequest } from "~/types/apiTypes";
 import { trackEvent } from "~/utils/innblikk";
 
-import { Route, type SubmitTemplateOptions } from "../../route";
+import { Route } from "../../route";
+import { useFooterSubmitForm } from "../BrevvelgerContext";
 import BrevmalFormWrapper, { OrderLetterResult } from "./components/BrevmalFormWrapper";
 import LetterTemplateHeading from "./components/LetterTemplate";
 import SelectAvtaleland from "./components/SelectAvtaleland";
@@ -94,17 +95,15 @@ export default function EBlankett({
   letterTemplate,
   defaultValues,
   saksId,
-  setOnFormSubmitClick,
 }: {
   letterTemplate: LetterMetadata;
   defaultValues: { enhetsId: string };
   saksId: string;
-  setOnFormSubmitClick: (v: SubmitTemplateOptions) => void;
 }) {
   const { enhetsId: urlEnhetsId } = Route.useSearch();
   const mottakerId = useId();
   const mottakerLabelId = `${mottakerId}-label`;
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFooterSubmitForm();
   const avtalelandQuery = useQuery(getAvtaleLand);
   const validationSchema = eblankettValidationSchema.refine(
     ({ landkode }) => avtalelandQuery.isSuccess && avtalelandQuery.data.some((land) => land.kode === landkode),
@@ -156,10 +155,6 @@ export default function EBlankett({
     },
     mutationKey: orderLetterKeys.brevsystem("e-blankett"),
   });
-
-  useEffect(() => {
-    setOnFormSubmitClick({ onClick: () => formRef.current?.requestSubmit() });
-  }, [setOnFormSubmitClick]);
 
   return (
     <>

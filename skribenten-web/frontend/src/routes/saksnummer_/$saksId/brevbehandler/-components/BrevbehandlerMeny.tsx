@@ -1,5 +1,5 @@
 import { css } from "@emotion/react";
-import { PencilIcon, XMarkOctagonFillIcon } from "@navikt/aksel-icons";
+import { PencilIcon, QuestionmarkCircleIcon, XMarkIcon, XMarkOctagonFillIcon } from "@navikt/aksel-icons";
 import {
   Alert,
   BodyShort,
@@ -7,17 +7,18 @@ import {
   Button,
   Detail,
   ExpansionCard,
+  Heading,
   HStack,
   Loader,
+  Popover,
   Radio,
   RadioGroup,
   Switch,
   Tag,
   VStack,
 } from "@navikt/ds-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId, useMemo, useRef, useState } from "react";
 
 import { type UserInfo } from "~/api/bff-endpoints";
 import { getBrev } from "~/api/brev-queries";
@@ -28,13 +29,11 @@ import {
   oppdaterFoersteside,
   veksleKlarStatus,
 } from "~/api/sak-api-endpoints";
-import { getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { useEndreMottaker } from "~/hooks/useEndreMottaker";
 import { useUserInfo } from "~/hooks/useUserInfo";
 import { type BrevInfo, type BrevStatus, Distribusjonstype } from "~/types/brev";
-import { type Nullable } from "~/types/Nullable";
 import { erBrevArkivert, erBrevKlar, erBrevLaastForRedigering, erVedtaksbrev } from "~/utils/brevUtils";
 import { formatStringDate, formatStringDateWithTime, isDateToday } from "~/utils/dateUtils";
 import { getErrorMessage } from "~/utils/errorUtils";
@@ -45,73 +44,63 @@ import { brevStatusTypeToTextAndTagVariant, forkortetSaksbehandlernavn, sortBrev
 import { Route } from "../route";
 import { Vedlegg } from "./Vedlegg";
 
-const BrevbehandlerMeny = (properties: { saksId: string; brevInfo: BrevInfo[] }) => {
-  return (
-    <VStack>
-      <Saksbrev brev={properties.brevInfo} saksId={properties.saksId} />
-    </VStack>
-  );
-};
+export default function BrevbehandlerMeny({
+  saksId,
+  brevInfo,
+  valgtBrevId,
+}: {
+  saksId: string;
+  brevInfo: BrevInfo[];
+  valgtBrevId?: number;
+}) {
+  const navigate = Route.useNavigate();
 
-export default BrevbehandlerMeny;
-
-const Saksbrev = (properties: { saksId: string; brev: BrevInfo[] }) => {
-  const { brevId } = Route.useSearch();
-  const [åpenBrevItem, setÅpenBrevItem] = useState<Nullable<number>>(brevId ?? null);
-  const navigate = useNavigate({ from: Route.fullPath });
-
-  const handleOpenChange = (brevId: number) => (isOpen: boolean) => {
-    setÅpenBrevItem(isOpen ? brevId : null);
-
-    if (isOpen) {
+  const toggleBrev = (brevId: number) => {
+    if (brevId === valgtBrevId) {
       return navigate({
         to: "/saksnummer/$saksId/brevbehandler",
-        params: { saksId: properties.saksId },
-        search: (s) => ({ ...s, brevId: brevId }),
-        replace: true,
-      });
-    } else {
-      return navigate({
-        to: "/saksnummer/$saksId/brevbehandler",
-        params: { saksId: properties.saksId },
+        params: { saksId },
         search: (s) => ({ ...s, brevId: undefined }),
         replace: true,
       });
     }
+    return navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId },
+      search: (s) => ({ ...s, brevId: undefined }),
+      replace: true,
+    });
   };
 
-  if (properties.brev.length === 0) {
+  if (brevInfo.length === 0) {
     return <Alert variant="info">Fant ingen brev som er under behandling</Alert>;
   }
 
   return (
     <VStack gap="space-8">
-      {sortBrev(properties.brev).map((brev) => (
+      {sortBrev(brevInfo).map((brev) => (
         <BrevItem
           brev={brev}
           key={brev.id}
-          onOpenChange={handleOpenChange(brev.id)}
-          open={åpenBrevItem === brev.id}
-          saksId={properties.saksId}
+          onToggle={() => toggleBrev(brev.id)}
+          open={valgtBrevId === brev.id}
+          saksId={saksId}
         />
       ))}
     </VStack>
   );
-};
+}
 
-const BrevItem = (properties: {
-  saksId: string;
-  brev: BrevInfo;
-  open: boolean;
-  onOpenChange: (isOpen: boolean) => void;
-}) => {
+const BrevItem = (properties: { saksId: string; brev: BrevInfo; open: boolean; onToggle: () => void }) => {
   const gjeldendeBruker = useUserInfo();
+  const [cardEl, setCardEl] = useState<HTMLDivElement | null>(null);
 
   return (
     <ExpansionCard
       aria-label={properties.brev.brevtittel}
-      onToggle={() => properties.onOpenChange(!properties.open)}
+      onToggle={properties.onToggle}
       open={properties.open}
+      ref={setCardEl}
       size="small"
     >
       <ExpansionCard.Header
@@ -137,7 +126,7 @@ const BrevItem = (properties: {
           {erBrevArkivert(properties.brev) ? (
             <ArkivertBrev brev={properties.brev} />
           ) : (
-            <ActiveBrev brev={properties.brev} saksId={properties.saksId} />
+            <ActiveBrev brev={properties.brev} cardEl={cardEl} saksId={properties.saksId} />
           )}
           <div
             css={css`
@@ -182,11 +171,10 @@ const ArkivertBrev = (props: { brev: BrevInfo }) => {
   );
 };
 
-const ActiveBrev = (props: { saksId: string; brev: BrevInfo }) => {
+const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement | null }) => {
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
   const { enhetsId, vedtaksId } = Route.useSearch();
-  const foerstesideFeatureToggle = useQuery(getFeatureToggle("foersteside"));
 
   const {
     modalÅpen,
@@ -326,7 +314,7 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo }) => {
         </HStack>
       )}
       <Vedlegg brev={props.brev} erLaast={erLaast} saksId={props.saksId} />
-      {foerstesideFeatureToggle.data?.enabled === true && (
+      {
         <>
           <Switch
             checked={props.brev.leggVedFoersteside ?? false}
@@ -345,7 +333,7 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo }) => {
             </Alert>
           )}
         </>
-      )}
+      }
       <Switch
         checked={erLaast}
         loading={laasForRedigeringMutation.isPending}
@@ -382,31 +370,117 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo }) => {
         </VStack>
       )}
       {erLaast && (
-        <RadioGroup
-          data-testid="brevbehandler-distribusjonstype"
-          description={
-            <HStack align="center" gap="space-20">
-              <BodyShort color="text-neutral" size="small" weight="semibold">
-                Distribusjon
-              </BodyShort>
-              {distribusjonstypeMutation.isPending && <Loader size="small" />}
-              {distribusjonstypeMutation.isError && (
-                <XMarkOctagonFillIcon color="var(--ax-text-danger-decoration)" title="error" />
-              )}
-            </HStack>
-          }
-          legend=""
+        <UtsendingValg
+          cardEl={props.cardEl}
+          distribusjonstype={props.brev.distribusjonstype}
+          isError={distribusjonstypeMutation.isError}
+          isPending={distribusjonstypeMutation.isPending}
           onChange={(v) => {
             distribusjonstypeMutation.mutate(v);
           }}
-          size="small"
-          value={props.brev.distribusjonstype}
-        >
-          <Radio value={Distribusjonstype.SENTRALPRINT}>Sentralprint</Radio>
-          <Radio value={Distribusjonstype.LOKALPRINT}>Lokalprint</Radio>
-        </RadioGroup>
+        />
       )}
       {props.brev.distribusjonstype === Distribusjonstype.LOKALPRINT && erLaast && <LokalPrintInfoAlerts />}
+    </VStack>
+  );
+};
+
+const UtsendingValg = ({
+  cardEl,
+  distribusjonstype,
+  isPending,
+  isError,
+  onChange,
+}: {
+  cardEl: HTMLElement | null;
+  distribusjonstype: Distribusjonstype;
+  isPending: boolean;
+  isError: boolean;
+  onChange: (distribusjonstype: Distribusjonstype) => void;
+}) => {
+  const [helpAnchor, setHelpAnchor] = useState<HTMLDivElement | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpPopoverRef = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  const helpId = useId();
+
+  const closeHelp = (restoreFocus: boolean) => {
+    setHelpOpen(false);
+    if (restoreFocus) {
+      helpButtonRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  return (
+    <VStack gap="space-8" ref={setHelpAnchor}>
+      <HStack align="center" gap="space-4">
+        <BodyShort id={labelId} size="small" weight="semibold">
+          Utsending
+        </BodyShort>
+        <Button
+          aria-controls={helpOpen ? helpId : undefined}
+          aria-expanded={helpOpen}
+          data-color="accent"
+          icon={<QuestionmarkCircleIcon title="Mer om utsending" />}
+          onClick={() => setHelpOpen((open) => !open)}
+          ref={helpButtonRef}
+          size="xsmall"
+          type="button"
+          variant="tertiary"
+        />
+        {isPending && <Loader size="small" />}
+        {isError && <XMarkOctagonFillIcon color="var(--ax-text-danger-decoration)" title="error" />}
+      </HStack>
+      <RadioGroup
+        aria-labelledby={labelId}
+        data-testid="brevbehandler-distribusjonstype"
+        hideLegend
+        legend="Velg utsending"
+        onChange={onChange}
+        size="small"
+        value={distribusjonstype}
+      >
+        <Radio value={Distribusjonstype.SENTRALPRINT}>Automatisk</Radio>
+        <Radio value={Distribusjonstype.LOKALPRINT}>Print og send selv</Radio>
+      </RadioGroup>
+      <Popover
+        anchorEl={helpAnchor}
+        id={helpId}
+        onClose={() => closeHelp(helpPopoverRef.current?.contains(document.activeElement) ?? false)}
+        open={helpOpen}
+        placement="bottom"
+        ref={helpPopoverRef}
+        strategy="fixed"
+        style={{ width: cardEl ? cardEl.offsetWidth - 16 : undefined }}
+      >
+        {helpOpen && (
+          <Popover.Content>
+            <VStack gap="space-16">
+              <HStack align="center" gap="space-8" justify="space-between" wrap={false}>
+                <Heading level="2" size="xsmall">
+                  Utsending
+                </Heading>
+                <Button
+                  data-color="neutral"
+                  icon={<XMarkIcon title="Lukk" />}
+                  onClick={() => closeHelp(true)}
+                  size="xsmall"
+                  type="button"
+                  variant="tertiary"
+                />
+              </HStack>
+              <BodyShort size="small">
+                <strong>Automatisk</strong> velger du når brevet skal sendes automatisk digitalt eller per post basert
+                på brukers opplysninger i kontakt- og reservasjonsregisteret.
+              </BodyShort>
+              <BodyShort size="small">
+                <strong>Print og send selv</strong> velger du når du skal printe ut og sende brevet per post selv.
+              </BodyShort>
+            </VStack>
+          </Popover.Content>
+        )}
+      </Popover>
     </VStack>
   );
 };

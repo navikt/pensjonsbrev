@@ -52,6 +52,7 @@ object Api {
     )
 
     data class OppdaterKlarStatusRequest(val klar: Boolean)
+    data class TekstvalgKontrollResponse(val ubesvarteTekstvalg: List<String>)
     data class DistribusjonstypeRequest(val distribusjon: Distribusjon)
     data class OppdaterMottakerRequest(val mottaker: OverstyrtMottaker)
     data class ValgteVedleggRequest(val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>)
@@ -130,6 +131,7 @@ object Api {
         val saksbehandlerValg: SaksbehandlervalgMap,
         val propertyUsage: Set<LetterMarkupWithDataUsage.Property>?,
         val valgteVedlegg: List<AlltidValgbartVedleggBrevkode>?,
+        val kanFletteEndringer: Boolean,
     )
 
     data class ReservasjonResponse(
@@ -143,6 +145,7 @@ object Api {
     data class PdfResponse(
         val pdf: ByteArray,
         val rendretBrevErEndret: Boolean,
+        val dokumentrevisjon: String,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -152,6 +155,7 @@ object Api {
 
             if (rendretBrevErEndret != other.rendretBrevErEndret) return false
             if (!pdf.contentEquals(other.pdf)) return false
+            if (dokumentrevisjon != other.dokumentrevisjon) return false
 
             return true
         }
@@ -159,6 +163,7 @@ object Api {
         override fun hashCode(): Int {
             var result = rendretBrevErEndret.hashCode()
             result = 31 * result + pdf.contentHashCode()
+            result = 31 * result + dokumentrevisjon.hashCode()
             return result
         }
     }

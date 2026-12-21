@@ -73,7 +73,7 @@ test.describe("attestering", () => {
     await page.locator(":focus").pressSequentially("Dette er en signatur");
 
     await page.clock.install();
-    await page.locator("span[contenteditable='true']", { hasText: "ankomst til Norge." }).focus();
+    await page.locator("[data-literal]", { hasText: "ankomst til Norge." }).click();
     await page.locator(":focus").press("End");
     await page.locator(":focus").press("Enter");
     await page.locator(":focus").pressSequentially("Dette er en ny tekstblokk", { delay: 20 });
@@ -132,7 +132,9 @@ test.describe("attestering", () => {
 
   test("kan attestere, forhåndsvise og sende brev", async ({ page }) => {
     await page.route("**/bff/api/baseUrls", (route) => {
-      return route.fulfill({ json: { psak: "https://psak.example.invalid" } });
+      return route.fulfill({
+        json: { penny: "https://penny.example.invalid" },
+      });
     });
 
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) => {
@@ -204,7 +206,7 @@ test.describe("attestering", () => {
     await signatureSavePromise;
 
     // oppdaterer brevtekst
-    await page.locator("span[contenteditable='true']", { hasText: "weeks." }).click();
+    await page.locator("[data-literal]", { hasText: "weeks." }).click();
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
     await page.keyboard.type("Dette er en ny tekstblokk", { delay: 20 });
@@ -270,9 +272,13 @@ test.describe("attestering", () => {
     await expect(page.getByText("Sentral print")).toBeVisible();
     await expect(page.getByText("Journalpost")).toBeVisible();
     await expect(page.getByText("9908")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gå til dokumentoversikt" })).toHaveAttribute(
+      "href",
+      "https://penny.example.invalid/sak/123456",
+    );
     await expect(page.getByRole("button", { name: "Gå til brukeroversikt" })).toHaveAttribute(
       "href",
-      "https://psak.example.invalid/psak/brukeroversikt/fnr=09417320595",
+      /^https:\/\/penny\.example\.invalid\/brukeroversikt\/\d{11}\?saksbehandlerValgtEnhet=0001&vmctx=BRU1$/,
     );
   });
 
@@ -494,7 +500,6 @@ test.describe("attestering", () => {
     const slettBrev2Response = await slettBrev2ResponsePromise;
     expect(slettBrev2Response.status()).toBe(204);
 
-    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?enhetsId=0001/);
   });
 });

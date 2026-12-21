@@ -40,10 +40,10 @@ class AttesterBrevHandler(
             }
 
             val pesysdata = brevdataService.hentBrevdata(brev)
+            ferdigRedigertPolicy.erFerdigRedigert(brev, pesysdata).onError { return@forAttestering failure(it) }
+
             val rendretBrev = brevmalService.renderMarkup(brev, pesysdata)
             brev.oppdaterSakspartOgSignatur(rendretBrev.markup)
-
-            ferdigRedigertPolicy.erFerdigRedigert(brev).onError { return@forAttestering failure(it) }
 
             if (!brev.laastForRedigering) {
                 brev.markerSomKlar()

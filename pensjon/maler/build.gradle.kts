@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val apiModelVersion = 484
+val apiModelVersion = 485
 
 val apiModelJavaTarget: String by System.getProperties()
 
@@ -64,7 +64,7 @@ tasks {
         }
     }
 
-    val test by testing.suites.existing(JvmTestSuite::class)
+    val test = testing.suites.named<JvmTestSuite>("test")
     named<Test>("integrationTest") {
         testClassesDirs = files(test.map { it.sources.output.classesDirs })
         classpath = files(test.map { it.sources.runtimeClasspath })

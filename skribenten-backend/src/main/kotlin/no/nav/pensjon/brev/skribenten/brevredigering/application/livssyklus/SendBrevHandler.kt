@@ -1,6 +1,5 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevmalFinnesIkke
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
@@ -35,7 +34,10 @@ class SendBrevHandler(
     private val samhandlerService: SamhandlerService,
 ) {
 
-    data class Request(val brevId: BrevId, val saksId: SaksId)
+    /**
+     * Når [dokumentrevisjon] er satt, må grunnlaget for lagret PDF samsvare med grunnlaget ved forhåndsvisning.
+     */
+    data class Request(val brevId: BrevId, val saksId: SaksId, val dokumentrevisjon: Dto.Dokumentrevisjon? = null)
 
     suspend operator fun invoke(request: Request): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
         try {
@@ -46,7 +48,7 @@ class SendBrevHandler(
         }
 
     private suspend fun sendBrev(request: Request): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
-        brevtilgang.forSending(request.brevId, request.saksId) { document ->
+        brevtilgang.forSending(request.brevId, request.saksId, request.dokumentrevisjon) { document ->
             val template = brevmalService.getRedigerbarTemplate(brev.brevkode)
                 ?: return@forSending failure(BrevmalFinnesIkke(brev.brevkode))
 
@@ -60,6 +62,7 @@ class SendBrevHandler(
                     pdf = document.pdf,
                     eksternReferanseId = "skribenten:${brev.id.value.id}",
                     mottaker = brev.mottaker?.toPen(),
+                    vedtaksId = brev.vedtaksId,
                 ),
                 distribuer = brev.distribusjonstype == Distribusjon.SENTRALPRINT,
             )

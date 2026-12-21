@@ -130,6 +130,10 @@ fun Application.skribentenApp() {
                 }
             call.respond(status = cause.status, message = responseMessage)
         }
+        exception<AzureAdClientCredentialsAuthorizationException> { call, cause ->
+            logger.error(cause.message, cause)
+            call.respond(status = HttpStatusCode.InternalServerError, message = "Teknisk feil ved henting av systemtoken")
+        }
         exception<Exception> { call, cause ->
             cleanSensitiveDataAndLog(cause)
             call.respond(HttpStatusCode.InternalServerError, cause.message ?: "Ukjent intern feil")
@@ -203,8 +207,9 @@ private fun cleanSensitiveDataAndLog(cause: Exception) {
     }
 }
 
+// CancellationException uten timeout betyr at klienten har lukket forbindelsen (f.eks. ved navigering bort).
 private fun Throwable.isInfoLogLevel(): Boolean =
-    this is HttpRequestTimeoutException
+    this is HttpRequestTimeoutException || (this is CancellationException && this !is TimeoutCancellationException)
 
 private val sensitiveEditedLetterTypes = listOf(
     Edit.Letter::class,

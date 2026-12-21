@@ -61,8 +61,8 @@ object InntektOgAldersovergangNesteAr {
 
                 paragraph {
                     text(
-                        bokmal { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har kun betydning for deg dersom du skal ha inntekt ved siden av uføretrygden i " + vedtakVirkFom.year.format() + ". Du kan ha en inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygden din. Dette beløpet er bunnfradraget ditt. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
-                        nynorsk { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har berre betydning for deg dersom du skal ha inntekt ved sida av uføretrygda i " + vedtakVirkFom.year.format() + ". Du kan ha ei inntekt på " + bunnfradrag.format() + " før " + datoForNormertPensjonsalder.format() + " før vi reduserer uføretrygda di. Dette beløpet er botnfrådraget ditt. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
+                        bokmal { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon fra " + datoForNormertPensjonsalder.format() + ", er bunnfradraget og inntektstaket justert ut fra antall måneder du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har kun betydning for deg dersom du skal ha inntekt ved siden av uføretrygden i " + vedtakVirkFom.year.format() + ". Du kan ha en inntekt på " + bunnfradrag.format() + " før vi reduserer uføretrygden din. Dette beløpet er bunnfradraget ditt. I beregningen bruker vi din forventede inntekt i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " },
+                        nynorsk { +"Du fyller 67 år den " + datoFyller67.format() + ". Fordi du får alderspensjon frå " + datoForNormertPensjonsalder.format() + ", er botnfrådraget og inntektstaket justert ut frå talet på månader du får uføretrygd i " + vedtakVirkFom.year.format() + ". Dette har berre betydning for deg dersom du skal ha inntekt ved sida av uføretrygda i " + vedtakVirkFom.year.format() + ". Du kan ha ei inntekt på " + bunnfradrag.format() + " før vi reduserer uføretrygda di. Dette beløpet er botnfrådraget ditt. I berekninga brukar vi den forventa inntekta di i " + vedtakVirkFom.year.format() + " til og med " + datoForNormertPensjonsalder.plus(Period.ofMonths(-1)).month.format() + ". " }
                     )
                 }
                 title1 {
@@ -135,8 +135,13 @@ object InntektOgAldersovergangNesteAr {
                     )
                     showIf(begrensningFribelop) {
                         text(
-                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-6" },
-                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-6" }
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden §§ 3-6 til 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda §§ 3-6 til 3-7" }
+                        )
+                    }.orShow {
+                        text(
+                            bokmal { +" og forskrift om uføretrygd fra folketrygden § 3-7" },
+                            nynorsk { +" og forskrift om uføretrygd frå folketrygda § 3-7" }
                         )
                     }
                     text(

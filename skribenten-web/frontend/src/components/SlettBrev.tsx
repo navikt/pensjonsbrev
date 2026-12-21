@@ -11,6 +11,7 @@ export const SlettBrev = (properties: {
   brevId: number;
   buttonText: string;
   onSlettSuccess: () => void;
+  alignEnd?: boolean;
   modalTexts?: {
     heading?: string;
     body?: string;
@@ -20,8 +21,8 @@ export const SlettBrev = (properties: {
 }) => {
   const [vilSletteBrev, setVilSletteBrev] = useState(false);
 
-  return (
-    <HStack flexGrow="1" justify="end">
+  const content = (
+    <>
       {vilSletteBrev && (
         <SlettBrevModal
           brevId={properties.brevId}
@@ -37,6 +38,16 @@ export const SlettBrev = (properties: {
           <TrashIcon fontSize="1.5rem" title="slett-ikon" /> {properties.buttonText}
         </HStack>
       </Button>
+    </>
+  );
+
+  if (properties.alignEnd === false) {
+    return content;
+  }
+
+  return (
+    <HStack flexGrow="1" justify="end">
+      {content}
     </HStack>
   );
 };
@@ -62,6 +73,8 @@ const SlettBrevModal = (properties: {
       queryClient.setQueryData(hentAlleBrevInfoForSak.queryKey(properties.sakId), (currentBrevInfo: BrevInfo[]) =>
         currentBrevInfo?.filter((brev) => brev.id !== properties.brevId),
       );
+      properties.onClose();
+      properties.onSlettSuccess();
     },
   });
 
@@ -69,41 +82,42 @@ const SlettBrevModal = (properties: {
     <Modal
       header={{
         closeButton: false,
-        heading: !slett.isSuccess ? (properties.texts?.heading ?? "Vil du slette brevet?") : "Brevet er slettet",
+        size: "small",
+        heading: properties.texts?.heading ?? "Vil du slette brevet?",
       }}
       onClose={properties.onClose}
       open={properties.åpen}
       portal
+      size="small"
       width={450}
     >
       <Modal.Body>
         <BodyLong>
-          {!slett.isSuccess
-            ? (properties.texts?.body ?? "Brevet vil bli slettet, og du kan ikke angre denne handlingen.")
-            : `Brevet med id ${properties.brevId} er slettet. Vil du gå til brevbehandler?`}
+          {properties.texts?.body ?? "Brevet vil bli slettet, og du kan ikke angre denne handlingen."}
         </BodyLong>
         {slett.isError && <ErrorMessage>Kunne ikke slette brev {properties.brevId}. Vil du prøve igjen?</ErrorMessage>}
       </Modal.Body>
       <Modal.Footer>
         <HStack gap="space-16">
-          <Button disabled={slett.isPending} onClick={properties.onClose} type="button" variant="secondary">
-            {slett.isSuccess ? "Avbryt" : (properties.texts?.buttonNo ?? "Nei, behold brevet")}
+          <Button
+            disabled={slett.isPending}
+            onClick={properties.onClose}
+            size="small"
+            type="button"
+            variant="secondary"
+          >
+            {properties.texts?.buttonNo ?? "Nei, behold brevet"}
           </Button>
-          {!slett.isSuccess ? (
-            <Button
-              data-color="danger"
-              loading={slett.isPending}
-              onClick={() => slett.mutate()}
-              type="button"
-              variant="primary"
-            >
-              {properties.texts?.buttonYes ?? "Ja, slett brevet"}
-            </Button>
-          ) : (
-            <Button onClick={() => properties.onSlettSuccess()} type="button" variant="primary">
-              Gå til brevbehandler
-            </Button>
-          )}
+          <Button
+            data-color="danger"
+            loading={slett.isPending}
+            onClick={() => slett.mutate()}
+            size="small"
+            type="button"
+            variant="primary"
+          >
+            {properties.texts?.buttonYes ?? "Ja, slett brevet"}
+          </Button>
         </HStack>
       </Modal.Footer>
     </Modal>
