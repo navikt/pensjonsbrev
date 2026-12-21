@@ -274,9 +274,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: never;
-                header?: {
-                    Authorization?: string;
-                };
+                header?: never;
                 path: {
                     brevkode: string;
                 };
