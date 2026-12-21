@@ -3,39 +3,46 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import com.fasterxml.jackson.databind.node.ObjectNode
+import no.nav.brev.brevbaker.serialization.internalObjectMapper
+import no.nav.brev.skjema.SkjemaField
+import no.nav.brev.skjema.SkjemaField.Kind
+import no.nav.brev.skjema.SkjemaFields
+import no.nav.brev.skjema.SkjemaModell
 
 object MaxFilledModel {
     private const val DEFAULT_LENGTH = 40
     private val json = JsonNodeFactory.instance
 
-    fun create(spec: SkjemaModelSpec): JsonNode = objectNode(spec, "")
+    fun create(definition: SkjemaDefinition): JsonNode = objectNode(definition.empty())
 
-    private fun objectNode(spec: SkjemaModelSpec, prefix: String): ObjectNode =
+    fun model(definition: SkjemaDefinition): SkjemaModell = definition.read(internalObjectMapper(), create(definition))
+
+    private fun objectNode(model: SkjemaFields): ObjectNode =
         json.objectNode().also { node ->
-            spec.fields.values
-                .filter { it.path.startsWith(prefix) && it.path.removePrefix(prefix).none { char -> char == '.' || char == '[' } }
-                .forEach { field ->
-                    val name = field.path.removePrefix(prefix)
-                    when (field.type) {
-                        FieldType.OBJECT -> node.set<JsonNode>(name, objectNode(spec, "${field.path}."))
-                        FieldType.LIST -> node.putArray(name).also { rows ->
-                            repeat(field.capacity!! + 1) { rows.add(objectNode(spec, "${field.path}[].")) }
-                        }
-                        FieldType.TEXT -> text(field)?.let { node.put(name, it) }
-                        FieldType.NUMBER -> node.put(name, 9_999_999)
-                        FieldType.DATE -> node.put(name, "2026-12-31")
-                        FieldType.BOOLEAN -> node.put(name, true)
-                        FieldType.ENUM -> node.put(name, field.options.maxBy { it.displayName.length }.value)
+            model.fields().forEach { field ->
+                when (field) {
+                    is SkjemaField.Group -> node.set(field.name, objectNode(field.fields))
+                    is SkjemaField.Repeated -> node.putArray(field.name).also { rows ->
+                        repeat(field.capacity + 1) { rows.add(objectNode(field.emptyRow)) }
                     }
+                    is SkjemaField.Scalar<*> -> put(node, field.name, field.kind)
                 }
+            }
         }
 
-    private fun text(field: FieldSpec): String? {
-        val length = field.maxLength ?: DEFAULT_LENGTH
-        val lineCount = field.maxLines ?: 1
-        val perLine = minOf(field.maxLineLength ?: length, (length - (lineCount - 1)) / lineCount)
-        return listOf('i', '8')
-            .map { char -> List(lineCount) { char.toString().repeat(perLine) }.joinToString("\n") }
-            .firstOrNull { candidate -> field.pattern?.let { Regex(it.regex).matches(candidate) } ?: true }
+    private fun put(node: ObjectNode, name: String, kind: Kind<*>) {
+        when (kind) {
+            is Kind.Text -> text(kind.maxLength ?: DEFAULT_LENGTH, 1, kind.pattern)?.let { node.put(name, it) }
+            is Kind.Multiline -> text(kind.lineLength, kind.lines, kind.pattern)?.let { node.put(name, it) }
+            Kind.Number -> node.put(name, 9_999_999)
+            Kind.Date -> node.put(name, "2026-12-31")
+            Kind.Bool -> node.put(name, true)
+            is Kind.Choice -> node.put(name, kind.options.maxBy { it.displayName.length }.value)
+        }
     }
+
+    private fun text(lineLength: Int, lines: Int, pattern: SkjemaField.Pattern?): String? =
+        listOf('i', '8')
+            .map { char -> List(lines) { char.toString().repeat(lineLength) }.joinToString("\n") }
+            .firstOrNull { candidate -> pattern?.matches(candidate) ?: true }
 }

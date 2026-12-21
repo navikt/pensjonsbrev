@@ -1,16 +1,15 @@
 package no.nav.pensjon.brev.pdfbygger.assemble
 
 import com.fasterxml.jackson.core.JacksonException
-import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
 import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
+import no.nav.brev.skjema.SkjemaModell
 import no.nav.brev.skjema.SkjemaSpraak
 import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaDefinition
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
-import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaValidator
 import no.nav.pensjon.brev.pdfbygger.skjema.toSafeError
 
 class SkjemabestillingHandler(
@@ -40,7 +39,7 @@ class SkjemabestillingHandler(
         }
     }
 
-    private class ValidSkjema(val definition: SkjemaDefinition, val model: JsonNode)
+    private class ValidSkjema(val definition: SkjemaDefinition, val model: SkjemaModell)
 
     suspend fun prepare(skjemaer: List<Skjemabestilling>, spraak: SkjemaSpraak): Prepared {
         if (skjemaer.isEmpty()) return Prepared.None
@@ -81,14 +80,14 @@ class SkjemabestillingHandler(
             return null
         }
         return try {
-            val model = definition.normalize(mapper, mapper.valueToTree(skjema.data))
-            errors += SkjemaValidator.validate(definition.spec, model).map { InvalidPart(part(skjema.id), it.message, it.path) }
+            val model = definition.read(mapper, mapper.valueToTree(skjema.data))
+            errors += model.validate().map { InvalidPart(part(skjema.id), it.message, it.path) }
             ValidSkjema(definition, model)
         } catch (e: JacksonException) {
             val error = e.toSafeError()
             errors += InvalidPart(part(skjema.id), "Ugyldig modell: ${error.message}", error.path)
             null
-        } catch (e: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             errors += InvalidPart(part(skjema.id), "Ugyldig modell")
             null
         }

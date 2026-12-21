@@ -53,14 +53,14 @@ class SkjemakatalogTest {
     @Test
     fun `skjema uten sider feiler ved oppstart`() {
         assertThrows<IllegalArgumentException> {
-            SkjemaDefinition(SkjemaType("FINNES_IKKE", mapOf(SkjemaSpraak.BOKMAL to "Uten sider"), TestSkjema::class.java))
+            SkjemaDefinition(SkjemaType("FINNES_IKKE", mapOf(SkjemaSpraak.BOKMAL to "Uten sider"), ::TestSkjema))
         }
     }
 
     @Test
     fun `skjema maa ha tittel og titlene kan ikke vaere tomme`() {
-        assertThrows<IllegalArgumentException> { SkjemaType("X", emptyMap(), TestSkjema::class.java) }
-        assertThrows<IllegalArgumentException> { SkjemaType("X", mapOf(SkjemaSpraak.BOKMAL to " "), TestSkjema::class.java) }
+        assertThrows<IllegalArgumentException> { SkjemaType("X", emptyMap(), ::TestSkjema) }
+        assertThrows<IllegalArgumentException> { SkjemaType("X", mapOf(SkjemaSpraak.BOKMAL to " "), ::TestSkjema) }
         assertThrows<IllegalArgumentException> { TestSkjemaType.tittel(SkjemaSpraak.ENGELSK) }
     }
 }

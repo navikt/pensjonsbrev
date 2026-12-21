@@ -1,8 +1,8 @@
 package no.nav.pensjon.brev.pdfbygger.skjema.render
 
-import no.nav.pensjon.brev.pdfbygger.skjema.EnumOption
-import no.nav.pensjon.brev.pdfbygger.skjema.FieldSpec
-import no.nav.pensjon.brev.pdfbygger.skjema.FieldType
+import no.nav.brev.skjema.SkjemaField
+import no.nav.brev.skjema.SkjemaField.Kind
+import no.nav.brev.skjema.SkjemaField.Kind.Choice.Option
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 
@@ -10,31 +10,29 @@ private const val NUMBER_PATTERN = "-?[0-9]+([.,][0-9]+)?"
 private const val NUMBER_PATTERN_MESSAGE = "Må være et tall"
 private const val CHECKED_MARK = "X"
 
-internal enum class FieldTag(val tagName: String, private val acceptedTypes: (FieldType) -> Boolean) {
-    TEXT("skjema-text", { it == FieldType.TEXT }),
-    TEXTAREA("skjema-textarea", { it == FieldType.TEXT }),
-    NUMBER("skjema-number", { it == FieldType.NUMBER }),
-    DATE("skjema-date", { it == FieldType.DATE }),
-    SELECT("skjema-select", { it == FieldType.ENUM }),
-    RADIO("skjema-radio", { it == FieldType.ENUM }),
-    CHECKBOX("skjema-checkbox", { it == FieldType.BOOLEAN }),
-    STATIC("skjema-static", { it.isScalar }),
+internal enum class FieldTag(val tagName: String, private val acceptedKinds: (Kind<*>) -> Boolean) {
+    TEXT("skjema-text", { it is Kind.Text }),
+    TEXTAREA("skjema-textarea", { it is Kind.Multiline }),
+    NUMBER("skjema-number", { it == Kind.Number }),
+    DATE("skjema-date", { it == Kind.Date }),
+    SELECT("skjema-select", { it is Kind.Choice }),
+    RADIO("skjema-radio", { it is Kind.Choice }),
+    CHECKBOX("skjema-checkbox", { it == Kind.Bool }),
+    STATIC("skjema-static", { true }),
     ;
 
-    fun accepts(type: FieldType): Boolean = acceptedTypes(type)
+    fun accepts(kind: Kind<*>): Boolean = acceptedKinds(kind)
 }
 
 private class BoundField(
     val source: Element,
     val tag: FieldTag,
-    val path: String,
-    val spec: FieldSpec,
-    val value: String?,
+    val located: LocatedField,
     val editable: Boolean,
 ) {
-    val lines: Int
-        get() = spec.maxLines
-            ?: throw SkjemaRenderException("<${tag.tagName} path=\"$path\"> krever @MaxLines på feltet")
+    val path: String get() = located.path
+    val kind: Kind<*> get() = located.kind
+    val value: String? get() = located.text
 }
 
 internal fun renderFields(page: Element, context: RenderContext) =
@@ -45,23 +43,20 @@ internal fun renderFields(page: Element, context: RenderContext) =
     }
 
 internal fun hiddenInput(path: String, context: RenderContext): Element {
-    val spec = context.scalarSpec(SkjemaTag.BARCODE.tagName, path)
-    return inputElement(InputType.HIDDEN, context.value(path).orEmpty())
-        .also { input -> constrain(input, spec, path) }
+    val located = context.scalar(SkjemaTag.BARCODE.tagName, path)
+    return inputElement(InputType.HIDDEN, located.text.orEmpty()).also { input -> constrain(input, located) }
 }
 
 private fun bind(element: Element, tag: FieldTag, context: RenderContext): BoundField {
     val path = element.requireAttr(TemplateAttribute.PATH)
-    val spec = context.fieldSpec(tag.tagName, path)
-    if (!tag.accepts(spec.type)) {
-        throw SkjemaRenderException("<${tag.tagName} path=\"$path\"> passer ikke med felttype ${spec.type}")
+    val located = context.scalar(tag.tagName, path)
+    if (!tag.accepts(located.kind)) {
+        throw SkjemaRenderException("<${tag.tagName} path=\"$path\"> passer ikke med felttype ${located.kind.name}")
     }
     return BoundField(
         source = element,
         tag = tag,
-        path = path,
-        spec = spec,
-        value = context.value(path),
+        located = located,
         editable = context.mode == RenderMode.FILL && tag != FieldTag.STATIC,
     )
 }
@@ -69,12 +64,13 @@ private fun bind(element: Element, tag: FieldTag, context: RenderContext): Bound
 private fun renderField(field: BoundField): Element {
     val wrapper = copyStyle(field.source, Element("span").addClass(CssClass.FIELD).addClass(field.tag.tagName))
     if (!field.editable) wrapper.attr(DataAttribute.PATH, field.path)
-    if (field.tag == FieldTag.TEXTAREA) {
-        wrapper.attr("style", "--skjema-lines: ${field.lines};" + wrapper.attr("style"))
+    val kind = field.kind
+    if (field.tag == FieldTag.TEXTAREA && kind is Kind.Multiline) {
+        wrapper.attr("style", "--skjema-lines: ${kind.lines};" + wrapper.attr("style"))
     }
     val content = when (field.tag) {
         FieldTag.CHECKBOX -> listOf(checkbox(field))
-        FieldTag.RADIO -> field.spec.options.map { option -> radioOption(field, option) }
+        FieldTag.RADIO if kind is Kind.Choice -> kind.options.map { option -> radioOption(field, option) }
         else -> listOf(if (field.editable) editableInput(field) else displayValue(field))
     }
     return wrapper.appendChildren(content)
@@ -82,28 +78,28 @@ private fun renderField(field: BoundField): Element {
 
 private fun displayValue(field: BoundField): Element {
     val unit = field.source.attrOrNull(TemplateAttribute.UNIT)
-    return Element("span").addClass(CssClass.VALUE).text(formatValue(field.spec, field.value, unit))
+    return Element("span").addClass(CssClass.VALUE).text(displayText(field.located.scalar.value, unit))
 }
 
 private fun editableInput(field: BoundField): Element {
     val value = field.value.orEmpty()
-    val input = when (field.tag) {
-        FieldTag.TEXTAREA -> Element("textarea")
-            .attr("rows", field.lines.toString())
+    val input = when (val kind = field.kind) {
+        is Kind.Multiline -> Element("textarea")
+            .attr("rows", kind.lines.toString())
             .attr("wrap", "off")
             .text(value)
-        FieldTag.SELECT -> select(field)
-        FieldTag.DATE -> inputElement(InputType.DATE, value)
-        FieldTag.NUMBER -> inputElement(InputType.TEXT, value).attr("inputmode", "decimal")
-        else -> inputElement(InputType.TEXT, value)
+        is Kind.Choice -> select(field, kind.options)
+        Kind.Date -> inputElement(InputType.DATE, value)
+        Kind.Number -> inputElement(InputType.TEXT, value).attr("inputmode", "decimal")
+        is Kind.Text, Kind.Bool -> inputElement(InputType.TEXT, value)
     }
-    return input.addClass(CssClass.INPUT).also { constrain(it, field.spec, field.path) }
+    return input.addClass(CssClass.INPUT).also { constrain(it, field.located) }
 }
 
-private fun select(field: BoundField): Element {
+private fun select(field: BoundField, options: List<Option>): Element {
     val select = Element("select")
     select.appendElement("option").attr("value", "")
-    field.spec.options.forEach { option ->
+    options.forEach { option ->
         select.appendElement("option")
             .attr("value", option.value)
             .attr("selected", option.value == field.value)
@@ -112,7 +108,7 @@ private fun select(field: BoundField): Element {
     return select
 }
 
-private fun radioOption(field: BoundField, option: EnumOption): Element {
+private fun radioOption(field: BoundField, option: Option): Element {
     val label = Element("span").addClass(CssClass.OPTION_LABEL).text(option.displayName)
     val choice = choice(
         field = field,
@@ -141,8 +137,8 @@ private fun checkbox(field: BoundField): Element {
 private fun choice(field: BoundField, input: Element, checked: Boolean, label: List<Node>): Element {
     val box = Element("span").addClass(CssClass.CHECK)
     if (field.editable) {
-        identify(input, field.spec, field.path)
-        markRequired(input, field.spec, field.path)
+        identify(input, field.located)
+        markRequired(input, field.located)
         box.appendChild(input.attr("checked", checked))
     } else if (checked) {
         box.text(CHECKED_MARK)
@@ -150,27 +146,37 @@ private fun choice(field: BoundField, input: Element, checked: Boolean, label: L
     return Element("label").addClass(CssClass.CHOICE).appendChild(box).appendChildren(label)
 }
 
-private fun constrain(input: Element, spec: FieldSpec, path: String) {
-    identify(input, spec, path)
-    spec.maxLength?.let { input.attr("maxlength", it.toString()) }
-    spec.maxLines?.let { input.attr(DataAttribute.MAX_LINES, it.toString()) }
-    spec.maxLineLength?.let { input.attr(DataAttribute.MAX_LINE_LENGTH, it.toString()) }
-    markRequired(input, spec, path)
-    when {
-        spec.pattern != null -> input.attr("pattern", spec.pattern.regex).attr("title", spec.pattern.message)
-        spec.type == FieldType.NUMBER -> input.attr("pattern", NUMBER_PATTERN).attr("title", NUMBER_PATTERN_MESSAGE)
+private fun constrain(input: Element, located: LocatedField) {
+    identify(input, located)
+    markRequired(input, located)
+    when (val kind = located.kind) {
+        is Kind.Text -> {
+            kind.maxLength?.let { input.attr("maxlength", it.toString()) }
+            kind.pattern?.let { pattern(input, it) }
+        }
+        is Kind.Multiline -> {
+            input.attr("maxlength", kind.maxLength.toString())
+                .attr(DataAttribute.MAX_LINES, kind.lines.toString())
+                .attr(DataAttribute.MAX_LINE_LENGTH, kind.lineLength.toString())
+            kind.pattern?.let { pattern(input, it) }
+        }
+        Kind.Number -> input.attr("pattern", NUMBER_PATTERN).attr("title", NUMBER_PATTERN_MESSAGE)
+        Kind.Date, Kind.Bool, is Kind.Choice -> Unit
     }
 }
 
-private fun identify(input: Element, spec: FieldSpec, path: String) {
-    input.attr("name", path)
-        .attr(DataAttribute.PATH, path)
-        .attr(DataAttribute.TYPE, spec.type.dataType.value)
+private fun pattern(input: Element, pattern: SkjemaField.Pattern): Element =
+    input.attr("pattern", pattern.regex).attr("title", pattern.message)
+
+private fun identify(input: Element, located: LocatedField) {
+    input.attr("name", located.path)
+        .attr(DataAttribute.PATH, located.path)
+        .attr(DataAttribute.TYPE, located.kind.dataType.value)
 }
 
-private fun markRequired(input: Element, spec: FieldSpec, path: String) {
-    if (!spec.required) return
-    if (isInList(path)) input.attr(DataAttribute.REQUIRED, true) else input.attr("required", true)
+private fun markRequired(input: Element, located: LocatedField) {
+    if (!located.required) return
+    if (isInList(located.path)) input.attr(DataAttribute.REQUIRED, true) else input.attr("required", true)
 }
 
 private fun isInList(path: String): Boolean = path.contains('[')

@@ -1,6 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema.render
 
-import no.nav.pensjon.brev.pdfbygger.skjema.FieldType
+import no.nav.brev.skjema.SkjemaField
 import org.jsoup.nodes.Element
 
 internal enum class SkjemaTag(val tagName: String) {
@@ -59,17 +59,17 @@ internal enum class DataType(val value: String) {
     ENUM("enum"),
 }
 
-internal val FieldType.dataType: DataType
+internal val SkjemaField.Kind<*>.dataType: DataType
     get() = when (this) {
-        FieldType.NUMBER -> DataType.NUMBER
-        FieldType.DATE -> DataType.DATE
-        FieldType.BOOLEAN -> DataType.BOOLEAN
-        FieldType.ENUM -> DataType.ENUM
-        FieldType.TEXT, FieldType.LIST, FieldType.OBJECT -> DataType.TEXT
+        is SkjemaField.Kind.Text, is SkjemaField.Kind.Multiline -> DataType.TEXT
+        SkjemaField.Kind.Number -> DataType.NUMBER
+        SkjemaField.Kind.Date -> DataType.DATE
+        SkjemaField.Kind.Bool -> DataType.BOOLEAN
+        is SkjemaField.Kind.Choice -> DataType.ENUM
     }
 
-internal val FieldType.isScalar: Boolean
-    get() = this != FieldType.OBJECT && this != FieldType.LIST
+internal val SkjemaField.Kind<*>.name: String
+    get() = this::class.simpleName.orEmpty()
 
 internal val RenderMode.cssClass: CssClass
     get() = when (this) {

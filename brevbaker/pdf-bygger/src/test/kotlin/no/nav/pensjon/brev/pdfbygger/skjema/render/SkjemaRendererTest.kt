@@ -3,7 +3,8 @@ package no.nav.pensjon.brev.pdfbygger.skjema.render
 import no.nav.pensjon.brev.pdfbygger.skjema.LeveattestDefinition
 import no.nav.pensjon.brev.pdfbygger.skjema.MaxFilledModel
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaDefinition
-import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaModelSpec
+import no.nav.pensjon.brev.pdfbygger.skjema.normalizePath
+import no.nav.pensjon.brev.pdfbygger.skjema.scalarPaths
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
 import no.nav.pensjon.brev.pdfbygger.skjema.TestSkjemaDefinition
 import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjema
@@ -13,6 +14,8 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import com.fasterxml.jackson.databind.node.ObjectNode
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.skjema.LeveattestSkjema
+import no.nav.brev.skjema.SkjemaField.Kind
+import no.nav.brev.skjema.SkjemaModell
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,8 +31,8 @@ class SkjemaRendererTest {
     private val mapper = internalObjectMapper()
     private val renderer = SkjemaRenderer()
 
-    private fun render(definition: SkjemaDefinition, model: Any, mode: RenderMode): Document =
-        Jsoup.parse(renderer.render(definition, mapper.valueToTree(model), mode))
+    private fun render(definition: SkjemaDefinition, model: SkjemaModell, mode: RenderMode): Document =
+        Jsoup.parse(renderer.render(definition, model, mode))
 
     private val filledLeveattest = LeveattestSkjema(
         LeveattestSkjema.Pensjonist(navn = "Ola Nordmann", foedselsnummer = "01019878910", adresse = "Linje 1\nLinje 2"),
@@ -48,9 +51,9 @@ class SkjemaRendererTest {
     @Test
     fun `alle felter i modellen er koblet til en komponent og alle komponenter finnes i modellen`() {
         alleSkjema.forEach { definition ->
-            val document = Jsoup.parse(renderer.render(definition, MaxFilledModel.create(definition.spec), RenderMode.FILL))
-            val inTemplate = document.select("[data-path]").map { SkjemaModelSpec.normalize(it.attr("data-path")) }.toSet()
-            val inModel = definition.spec.leafFields().map { it.path }.toSet()
+            val document = Jsoup.parse(renderer.render(definition, MaxFilledModel.model(definition), RenderMode.FILL))
+            val inTemplate = document.select("[data-path]").map { normalizePath(it.attr("data-path")) }.toSet()
+            val inModel = definition.empty().scalarPaths().keys
             assertEquals(inModel, inTemplate, definition.id)
         }
     }
@@ -65,8 +68,7 @@ class SkjemaRendererTest {
     @Test
     fun `utfylling gir samme modell tilbake`() {
         val document = render(LeveattestDefinition, filledLeveattest, RenderMode.FILL)
-        val collected = LeveattestDefinition.normalize(mapper, collect(document))
-        assertEquals(mapper.valueToTree<JsonNode>(filledLeveattest), collected)
+        assertEquals(filledLeveattest, LeveattestDefinition.read(mapper, collect(document)))
     }
 
     @Test
@@ -77,8 +79,7 @@ class SkjemaRendererTest {
             bekreftet = true,
             perioder = (1..4).map { TestSkjema.Periode(LocalDate.of(2020, 1, it), BigDecimal(it * 100), TestSkjema.Land.SE) },
         )
-        val collected = TestSkjemaDefinition.normalize(mapper, collect(render(TestSkjemaDefinition, model, RenderMode.FILL)))
-        assertEquals(mapper.valueToTree<JsonNode>(model), collected)
+        assertEquals(model, TestSkjemaDefinition.read(mapper, collect(render(TestSkjemaDefinition, model, RenderMode.FILL))))
     }
 
     @ParameterizedTest
@@ -118,22 +119,29 @@ class SkjemaRendererTest {
     @Test
     fun `alle valideringsregler i modellen finnes som attributter i fill-html`() {
         alleSkjema.forEach { definition ->
-            val fields = Jsoup.parse(renderer.render(definition, MaxFilledModel.create(definition.spec), RenderMode.FILL)).select("input[data-path], select[data-path], textarea[data-path]")
+            val fields = Jsoup.parse(renderer.render(definition, MaxFilledModel.model(definition), RenderMode.FILL)).select("input[data-path], select[data-path], textarea[data-path]")
             assertTrue(fields.isNotEmpty())
             fields.forEach { field ->
                 val path = field.attr("data-path")
-                val spec = definition.spec.spec(path)!!
+                val spec = checkNotNull(definition.empty().scalarPaths()[normalizePath(path)])
+                val kind = spec.kind
                 val inList = path.contains('[')
+                val (maxLength, pattern) = when (kind) {
+                    is Kind.Text -> kind.maxLength to kind.pattern
+                    is Kind.Multiline -> kind.maxLength to kind.pattern
+                    else -> null to null
+                }
+                val multiline = kind as? Kind.Multiline
                 assertEquals(spec.required && !inList, field.hasAttr("required"), "${definition.id} required $path")
                 assertEquals(spec.required && inList, field.hasAttr("data-required"), "data-required $path")
-                assertEquals(spec.maxLength?.toString() ?: "", field.attr("maxlength"), "maxlength $path")
-                assertEquals(spec.maxLines?.toString() ?: "", field.attr("data-max-lines"), "data-max-lines $path")
-                assertEquals(spec.maxLineLength?.toString() ?: "", field.attr("data-max-line-length"), "data-max-line-length $path")
-                spec.pattern?.let { assertEquals(it.regex, field.attr("pattern"), "pattern $path") }
+                assertEquals(maxLength?.toString() ?: "", field.attr("maxlength"), "maxlength $path")
+                assertEquals(multiline?.lines?.toString() ?: "", field.attr("data-max-lines"), "data-max-lines $path")
+                assertEquals(multiline?.lineLength?.toString() ?: "", field.attr("data-max-line-length"), "data-max-line-length $path")
+                pattern?.let { assertEquals(it.regex, field.attr("pattern"), "pattern $path") }
             }
-            val requiredPaths = definition.spec.leafFields().filter { it.required }.map { it.path }.toSet()
+            val requiredPaths = definition.empty().scalarPaths().filterValues { it.required }.keys
             val markedPaths = fields.filter { it.hasAttr("required") || it.hasAttr("data-required") }
-                .map { SkjemaModelSpec.normalize(it.attr("data-path")) }.toSet()
+                .map { normalizePath(it.attr("data-path")) }.toSet()
             assertEquals(requiredPaths, markedPaths)
         }
     }
@@ -152,7 +160,7 @@ class SkjemaRendererTest {
         assertEquals("4815", fill.selectFirst("input[type=hidden][data-path=enhet]")!!.attr("value"))
         assertEquals(1, fill.select("[data-path=pensjonist.foedselsnummer]").size)
 
-        val utenEnhet = render(LeveattestDefinition, filledLeveattest.copy(enhet = null), RenderMode.DISPLAY)
+        val utenEnhet = render(LeveattestDefinition, LeveattestSkjema(filledLeveattest.pensjonist), RenderMode.DISPLAY)
         assertTrue(utenEnhet.select(".skjema-barcode").isEmpty())
     }
 
@@ -169,14 +177,14 @@ class SkjemaRendererTest {
     fun `ukjent path i mal feiler`() {
         val definition = TestSkjemaDefinition
         val renderer = SkjemaRenderer { path -> if (path.endsWith("side1.html")) "<skjema-page><skjema-text path=\"finnesIkke\"/></skjema-page>" else "" }
-        assertThrows<SkjemaRenderException> { renderer.render(definition, mapper.valueToTree(TestSkjema()), RenderMode.DISPLAY) }
+        assertThrows<SkjemaRenderException> { renderer.render(definition, TestSkjema(), RenderMode.DISPLAY) }
     }
 
     @Test
-    fun `textarea uten MaxLines feiler`() {
+    fun `textarea paa enlinjes tekstfelt feiler`() {
         val definition = TestSkjemaDefinition
         val renderer = SkjemaRenderer { path -> if (path.endsWith("side1.html")) "<skjema-page><skjema-textarea path=\"navn\"/></skjema-page>" else "" }
-        assertThrows<SkjemaRenderException> { renderer.render(definition, mapper.valueToTree(TestSkjema()), RenderMode.DISPLAY) }
+        assertThrows<SkjemaRenderException> { renderer.render(definition, TestSkjema(), RenderMode.DISPLAY) }
     }
 
     private fun collect(document: Document): ObjectNode {

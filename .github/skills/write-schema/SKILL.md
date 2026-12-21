@@ -16,11 +16,11 @@ applies_to:
 
 | Piece | Location | Role |
 |---|---|---|
-| Model + annotations | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
-| Catalog | `skjema-model/.../Skjemakatalog.kt` | One typed `SkjemaType(id, tittel, modelClass)` per skjema, plus `alle`. The **single source of truth** for metadata and the only registration. Consumers list schemas with `Skjemakatalog.alle.map { it.id to it.tittel }` (no reflection), and pdf-bygger builds `SkjemaRegistry.standard` from it. |
+| Model | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/` | **Published, dependency-free** contract (`no.nav.brev.brevbaker:skjema-model`). Callers such as Pesys build `Skjemabestilling(skjemaer = [Skjemabestilling.Skjema.av(Skjemakatalog.LEVEATTEST, data)])` with it. |
+| Catalog | `skjema-model/.../Skjemakatalog.kt` | One typed `SkjemaType(id, tittel, empty)` per skjema, plus `alle`. The **single source of truth** for metadata and the only registration. Consumers list schemas with `Skjemakatalog.alle.map { it.id to it.tittel }` (no reflection), and pdf-bygger builds `SkjemaRegistry.standard` from it. |
 | Definition | `pdfbygger/skjema/SkjemaDefinition.kt` | Generic. It is created from the model class by convention, so you write no per-skjema code in pdf-bygger. |
 | Pages + CSS | `src/main/resources/skjema/<ID>/side1.html`, `side2.html`, …, optional `<id lowercase>.css` | One `<skjema-page>` per file = one A4 page. Shared components are in `skjema/common/components.css`. |
-| Tests | `src/test/kotlin/.../pdfbygger/skjema/` | `SkjemaVisualTestCases` (examples), `SkjemaRendererTest` (model↔HTML parity, automatic for every catalog entry), `SkjemaValidatorTest`, `SkjemakatalogTest`. |
+| Tests | `src/test/kotlin/.../pdfbygger/skjema/` | `SkjemaVisualTestCases` (examples), `SkjemaRendererTest` (model↔HTML parity, automatic for every catalog entry), `SkjemaValidationTest`, `SkjemaPathTest`, `SkjemaModelJsonTest`, `SkjemakatalogTest`. |
 
 Flow:
 1. The caller puts a `Skjemabestilling` object in the `skjemabestilling` field of the brevbaker request. The field is typed `Any?`, so brevbaker-api does not depend on skjema-model, and a new skjema needs no brevbaker-api release.
@@ -29,7 +29,15 @@ Flow:
 
 Brevbaker knows nothing about skjema models. pdf-bygger never accepts caller HTML or PDF; it only renders its own templates from typed data.
 
-Brevbaker also proxies `GET /skjema` and `POST /skjema/<ID>/{validate,html,pdf}` to pdf-bygger (`SkjemaProxyRoutes.kt`, authenticated), so consumers such as Skribenten only need access to brevbaker. HTML responses carry a Content-Security-Policy (as a header and a `<meta>` tag, so it also applies when embedded via `srcdoc`): no network, no forms, and only `fill.js` may run (allowed by its SHA-256 hash). Show fill-mode HTML in a sandboxed iframe. `validate` returns `{"errors": [...]}` without running WeasyPrint.
+pdf-bygger also exposes `GET /skjema` (lists skjemaer) and `POST /skjema/{validate,pdf,html/fill,html/display}`. All POST routes take a JSON `SkjemaRequest`: `{"skjemaId": "LEVEATTEST", "spraak": "BOKMAL", "modell": {...}}`. `spraak` is optional and defaults to the skjema's first language. Responses are JSON:
+
+| Route | 200 | 400 |
+|---|---|---|
+| `validate` | `{"errors": [...]}` (empty list when valid), without running WeasyPrint | invalid request or model |
+| `pdf` | `{"pdf": "<base64>"}` | `{"errors": [...]}` for validation or overflow errors |
+| `html/fill`, `html/display` | `{"html": "..."}` | invalid request or model |
+
+An unknown skjema or language gives 404. Bodies are limited to `MAX_SKJEMA_BODY_BYTES` (5 MB). The HTML contains a Content-Security-Policy `<meta>` tag, so it also applies when embedded via `srcdoc`: no network, no forms, and only `fill.js` may run (allowed by its SHA-256 hash). Show fill-mode HTML in a sandboxed iframe.
 
 ## Naming
 
@@ -52,29 +60,35 @@ Ask **one question at a time**. You must know:
 ### 2. Model in `skjema-model`
 
 ```kotlin
-data class MittSkjema(
-    val person: Person = Person(),
-    @Capacity(8) val perioder: List<Periode> = emptyList(),
-) : SkjemaModell {
-    data class Person(
-        @Required @MaxLength(115) val navn: String? = null,
-        @Required @Pattern("[0-9]{11}", "Fødselsnummer må være 11 siffer") val foedselsnummer: String? = null,
-        @MaxLength(811) @MaxLines(7) @MaxLineLength(115) val adresse: String? = null,
-    )
+class MittSkjema(person: Person = Person(), perioder: List<Periode> = emptyList()) : SkjemaModell() {
+    val person by group(person)
+    val perioder by list(perioder, capacity = 8, empty = ::Periode)
 
-    data class Periode(@Required val fra: LocalDate? = null, val beloep: BigDecimal? = null, val land: Land? = null)
+    class Person(navn: String? = null, foedselsnummer: String? = null, adresse: String? = null) : SkjemaFields() {
+        val navn by text(navn, required = true, maxLength = 115)
+        val foedselsnummer by text(foedselsnummer, required = true, pattern = SkjemaField.Pattern("[0-9]{11}", "Fødselsnummer må være 11 siffer"))
+        val adresse by multiline(adresse, lines = 7, lineLength = 115)
+    }
 
-    enum class Land(override val displayName: String) : DisplayName { NO("Norge"), SE("Sverige") }
+    class Periode(fra: LocalDate? = null, beloep: BigDecimal? = null, land: Land? = null) : SkjemaFields() {
+        val fra by date(fra, required = true)
+        val beloep by number(beloep)
+        val land by choice(land)
+    }
+
+    enum class Land(override val displayName: String) : SkjemaDisplayName { NO("Norge"), SE("Sverige") }
 }
 ```
 
 Rules:
-- **All leaf fields are nullable with a `null` default, and every class has a no-arg constructor.** A model can then be partially prefilled, and the visual test can build an empty instance. Required fields are enforced by `@Required` at validation time, not by Kotlin nullability.
-- Supported leaf types: `String` (text/textarea), `LocalDate` (date), `BigDecimal`/`Int`/`Long` (number), `Boolean` (checkbox), an enum implementing `DisplayName` (select/radio/option), nested data classes (objects) and `List<data class>` (repeated rows, which need `@Capacity`).
-- **Limits.** Fields with a known format (fnr, phone numbers, codes, case numbers) get their real limit from the format, often with `@Pattern`. Free text (names, addresses, places, descriptions) gets a worst-case limit: the number of `i` characters that fit at the minimum font size. Nothing longer can ever fit. Whether a real value fits is decided when the PDF is rendered (see *Shrink to fit and overflow* below). `@MaxLines` is the number of lines in the box. For multi-line fields, set `@MaxLength = maxLines × maxLineLength + (maxLines − 1)`.
+- **Each field is declared once**, as a property delegate in a plain class extending `SkjemaFields`. The constructor parameter carries the value; the delegate (`text`, `multiline`, `number`, `date`, `bool`, `choice`, `group`, `list`) carries the type and constraints. Callers construct the model with normal named arguments. Jackson serializes the properties and deserializes through the constructor, so parameter and property names must match.
+- **Every constructor parameter has a default** (`null`, `false`, `emptyList()` or an empty group). A model can then be partially prefilled, and `SkjemaType.empty` and `list(empty = …)` can build empty instances. Required fields are enforced by `required = true` at validation time, not by Kotlin nullability.
+- Field kinds: `text` (single line, `<skjema-text>`), `multiline` (`<skjema-textarea>`, `lines` and `lineLength` are required), `number` (`BigDecimal`), `date` (`LocalDate`), `bool` (checkbox), `choice` (an enum implementing `DisplayName`), `group` (a nested `Fields` class) and `list` (repeated rows; `capacity` is rows per page). Constraints only exist where they make sense, so a misplaced constraint is a compile error.
+- **Validation lives in the model.** `model.validate()` returns `SkjemaValidationError(path, message)` with concrete paths (`perioder[1].fra`). Callers can validate before ordering; pdf-bygger runs the same validation.
+- **Limits.** Fields with a known format (fnr, phone numbers, codes, case numbers) get their real limit from the format, often with a `SkjemaField.Pattern`. Free text (names, addresses, places, descriptions) gets a worst-case limit: the number of `i` characters that fit at the minimum font size. Nothing longer can ever fit. Whether a real value fits is decided when the PDF is rendered (see *Shrink to fit and overflow* below). For `multiline` the max length is derived as `lines × lineLength + (lines − 1)`.
 - Parts the recipient fills in on paper are not in the model. Draw them as plain HTML (empty boxes, lines, `skjema-check` squares) in the page.
-- `@Pattern(regex, message)`. The message is shown to users and returned in the 422 error. Keep it static and **never include the value**.
-- The top-level model class implements the marker interface `SkjemaModell` (nested classes don't). It carries no metadata; id and title live in `Skjemakatalog` (step 4).
+- `SkjemaField.Pattern(regex, message)`. The message is shown to users and returned in the 422 error. Keep it static and **never include the value**.
+- The top-level model class extends `SkjemaModell` (nested classes extend `SkjemaFields`). It carries no metadata; id and title live in `Skjemakatalog` (step 4).
 - Unknown JSON fields are rejected. Callers on an older skjema-model version can therefore keep working only while you add fields, not when you remove them.
 
 ### 3. Version, ABI and publish
@@ -101,7 +115,7 @@ Always:
 Add a typed entry to `Skjemakatalog` in skjema-model and include it in `alle`. That is all.
 
 ```kotlin
-val MITT_SKJEMA = SkjemaType("MITT_SKJEMA", "Mitt skjema", MittSkjema::class.java)
+val MITT_SKJEMA = SkjemaType("MITT_SKJEMA", mapOf(SkjemaSpraak.BOKMAL to "Mitt skjema"), ::MittSkjema)
 ```
 
 `tittel` becomes the title in the letter's attachment list. The entry holds only what the ordering system needs; rendering details such as page count live in pdf-bygger's resources. `SkjemakatalogTest` checks that each model class is used by only one entry.
@@ -113,20 +127,20 @@ pdf-bygger then:
 
 ### 5. HTML pages
 
-Each file contains exactly one root `<skjema-page>`. Any other root element throws `SkjemaRenderException`. The renderer turns the custom elements into plain HTML. It renders form controls in `RenderMode.FILL` (`POST /skjema/<ID>/html?mode=fill`) and static values in `RenderMode.DISPLAY`, which is what goes to the PDF.
+Each file contains exactly one root `<skjema-page>`. Any other root element throws `SkjemaRenderException`. The renderer turns the custom elements into plain HTML. It renders form controls in `RenderMode.FILL` (`POST /skjema/html/fill`) and static values in `RenderMode.DISPLAY`, which is what goes to the PDF.
 
 | Element | Binds to | Notes |
 |---|---|---|
-| `<skjema-text path="a.b"/>` | `String` | Single line |
-| `<skjema-textarea path="a.b"/>` | `String` | Requires `@MaxLines`, which sets the height |
-| `<skjema-number path="x" unit="kr"/>` | number | `unit` is optional and shown after the value in DISPLAY mode |
-| `<skjema-date path="x"/>` | `LocalDate` | Rendered as `dd.MM.yyyy` |
-| `<skjema-select path="x"/>` | enum | Options come from `DisplayName` |
-| `<skjema-radio path="x"/>` | enum | All options |
-| `<skjema-checkbox path="x">label</skjema-checkbox>` | `Boolean` | |
+| `<skjema-text path="a.b"/>` | `text` | Single line |
+| `<skjema-textarea path="a.b"/>` | `multiline` | `lines` sets the height |
+| `<skjema-number path="x" unit="kr"/>` | `number` | `unit` is optional and shown after the value in DISPLAY mode |
+| `<skjema-date path="x"/>` | `date` | Rendered as `dd.MM.yyyy` |
+| `<skjema-select path="x"/>` | `choice` | Options come from `SkjemaDisplayName` |
+| `<skjema-radio path="x"/>` | `choice` | All options |
+| `<skjema-checkbox path="x">label</skjema-checkbox>` | `bool` | |
 | `<skjema-static path="x"/>` | any | Shows the value as read-only text, also in FILL mode |
 | `<skjema-barcode data="{a.b}1234" module="0.2152" height="6.7" label="{c}"/>` | — | Code 128 (set B), drawn as an inline `<svg>`. `{path}` placeholders are filled from the model. Shown only in DISPLAY mode, and only when every placeholder has a value. In FILL mode each placeholder path that no visible field binds becomes a hidden input, so the value is kept but not editable. Placeholders count as bindings for the parity test. `module` and `height` are in mm. |
-| `<skjema-page repeat-for="perioder">` + `<tr data-repeat="perioder">` | `List` | The row template is cloned `@Capacity` times per page, and the page is repeated until every element fits. Paths in the row are **relative** (`path="fra"`). |
+| `<skjema-page repeat-for="perioder">` + `<tr data-repeat="perioder">` | `list` | The row template is cloned `capacity` times per page, and the page is repeated until every element fits. Paths in the row are **relative** (`path="fra"`). |
 
 Rules:
 - **Layout is plain HTML/CSS.** The renderer only handles what differs between FILL and DISPLAY (fields, barcodes, repeated rows). Sections, rows, labels and boxes are written as ordinary elements in the page HTML and styled in `<id>.css`. `common/components.css` has optional `skjema-section`/`skjema-row` classes (see `TEST/side1.html`).
@@ -151,7 +165,7 @@ Do this when the input is an existing blankett PDF. The goal is visual parity, n
 ### 7. Tests
 
 - **`SkjemaVisualTestCases.examples`:** add one `<ID>_eksempel` case that fills **every** field with fake data. `SkjemaVisualTestCasesTest` fails if an example leaves a leaf field empty or fails validation. `<ID>_maks` (`MaxFilledModel`, every field at its max length) is generated automatically for every registered definition.
-- **Model↔HTML parity:** `SkjemaRendererTest` asserts `leafFields == data-path set` and validation-attribute parity for every catalog entry automatically.
+- **Model↔HTML parity:** `SkjemaRendererTest` asserts `scalar paths == data-path set` and validation-attribute parity for every catalog entry automatically.
 - Add page-count assertions if the skjema uses `repeat-for`.
 - Validation messages must stay value-free. Jackson errors go through `toSafeError()` (`SafeJacksonError.kt`).
 
@@ -173,7 +187,7 @@ To derive a free-text limit, find the largest number of `i` that renders without
 
 ### 8. Render locally
 
-WeasyPrint is not a JVM dependency. It is installed self-contained under `/opt/weasyprint` in the pdf-bygger image (Wolfi build stage in the `Dockerfile`), and every test that needs it runs against that image through Testcontainers. `SkjemaVisualITest` calls `/skjema/<ID>/pdf` and the development-only `/utvikling/weasyprint` endpoint:
+WeasyPrint is not a JVM dependency. It is installed self-contained under `/opt/weasyprint` in the pdf-bygger image (Wolfi build stage in the `Dockerfile`), and every test that needs it runs against that image through Testcontainers. `SkjemaVisualITest` calls `/skjema/pdf` and the development-only `/utvikling/weasyprint` endpoint:
 
 ```bash
 ./gradlew :brevbaker:pdf-bygger:build
@@ -196,7 +210,7 @@ Optional conformance check: `verapdf -f 3a file.pdf` and `-f ua1`. A merged lett
 # plus the visual render in step 8
 ```
 
-End to end: POST `/skjema/<ID>/pdf` with a model, or `/v2/produserBrev` with a `skjemabestilling` object. Use `POST /skjema/<ID>/validate` for a quick check without WeasyPrint.
+End to end: POST `/skjema/pdf` with a `SkjemaRequest`, or `/v2/produserBrev` with a `skjemabestilling` object. Use `POST /skjema/validate` for a quick check without WeasyPrint.
 
 ## Common mistakes
 

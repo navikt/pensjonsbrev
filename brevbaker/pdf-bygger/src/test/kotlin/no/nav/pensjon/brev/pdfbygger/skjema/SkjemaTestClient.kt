@@ -3,7 +3,6 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import com.fasterxml.jackson.databind.JsonNode
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
-import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -26,11 +25,12 @@ class SkjemaTestClient(private val baseUrl: String = PDFByggerTestContainer.mapp
     }
 
     suspend fun pdf(id: String, spraak: SkjemaSpraak, model: JsonNode): Response =
-        client.post("$baseUrl/skjema/$id/pdf") {
-            parameter("spraak", spraak.name)
+        client.post("$baseUrl/skjema/pdf") {
             contentType(ContentType.Application.Json)
-            setBody(mapper.writeValueAsString(model))
+            setBody(mapper.writeValueAsString(SkjemaRequest(id, spraak, model)))
         }.toResponse()
+
+    fun pdfBytes(response: Response): ByteArray = readJson(response, SkjemaPdfResponse::class.java).pdf
 
     suspend fun weasyprint(html: String): Response =
         client.post("$baseUrl/utvikling/weasyprint") {

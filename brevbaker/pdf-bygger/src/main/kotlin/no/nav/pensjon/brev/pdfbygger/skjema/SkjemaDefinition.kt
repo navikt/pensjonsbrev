@@ -3,15 +3,16 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import no.nav.brev.skjema.SkjemaModell
 import no.nav.brev.skjema.SkjemaSpraak
 import no.nav.brev.skjema.SkjemaType
 import no.nav.brev.skjema.Skjemakatalog
 import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjemaType
 
-class SkjemaDefinition(type: SkjemaType<*>, val spraak: SkjemaSpraak = type.spraak.first()) {
+class SkjemaDefinition(private val type: SkjemaType<*>, val spraak: SkjemaSpraak = type.spraak.first()) {
     val id: String = type.id
     val title: String = type.tittel(spraak)
-    val modelClass: Class<*> = type.modelClass
+    val modelClass: Class<out SkjemaModell> = type.modelClass
     val pages: List<String> = generateSequence(1) { it + 1 }.map { "side$it.html" }.takeWhile(::exists).toList()
     val css: List<String> = listOf("${id.lowercase()}.css").filter { exists(it) }
 
@@ -19,19 +20,17 @@ class SkjemaDefinition(type: SkjemaType<*>, val spraak: SkjemaSpraak = type.spra
         require(pages.isNotEmpty()) { "Skjema $id mangler ressurs side1.html for språk $spraak (${languagePath("side1.html")} eller ${rootPath("side1.html")})" }
     }
 
-    val spec: SkjemaModelSpec by lazy { SkjemaModelSpec.from(modelClass) }
-
     val htmlLang: String = spraak.htmlLang
 
     fun resourcePath(navn: String): String = languagePath(navn).takeIf(::resourceExists) ?: rootPath(navn)
 
-    fun normalize(mapper: ObjectMapper, model: JsonNode): JsonNode =
-        mapper.valueToTree(
-            mapper.readerFor(modelClass)
-                .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-                .readValue(model)
-        )
+    fun empty(): SkjemaModell = type.empty()
+
+    fun read(mapper: ObjectMapper, json: JsonNode): SkjemaModell =
+        mapper.readerFor(modelClass)
+            .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .readValue(json)
 
     private fun languagePath(navn: String) = "/skjema/$id/${spraak.htmlLang}/$navn"
     private fun rootPath(navn: String) = "/skjema/$id/$navn"

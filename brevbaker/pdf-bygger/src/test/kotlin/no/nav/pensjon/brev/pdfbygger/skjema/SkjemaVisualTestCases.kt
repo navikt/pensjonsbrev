@@ -58,7 +58,7 @@ object SkjemaVisualTestCases {
 
     val allCases: List<SkjemaVisualTestCase> =
         allSkjema.map { definition ->
-            SkjemaVisualTestCase("${definition.navn()}_maks", definition, MaxFilledModel.create(definition.spec))
+            SkjemaVisualTestCase("${definition.navn()}_maks", definition, MaxFilledModel.create(definition))
         } + examples
 }
 

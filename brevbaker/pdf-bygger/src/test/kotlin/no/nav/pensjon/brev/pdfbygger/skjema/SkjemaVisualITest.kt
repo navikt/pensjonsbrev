@@ -2,6 +2,8 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 
 import com.fasterxml.jackson.databind.node.ObjectNode
 import kotlinx.coroutines.runBlocking
+import no.nav.brev.skjema.SkjemaField
+import no.nav.brev.skjema.SkjemaValidationError
 import no.nav.pensjon.brev.pdfbygger.TestTags
 import no.nav.pensjon.brev.pdfbygger.writeTestPDF
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,19 +29,20 @@ class SkjemaVisualITest {
         assertEquals(200, response.status, response.text)
         writeTestPDF(
             pdfFileName = "skjema_${testCase.name}",
-            pdf = response.body,
+            pdf = client.pdfBytes(response),
             path = Path.of("build/test_visual/pdf"),
         )
     }
 
     @Test
     fun `tekst som ikke faar plass selv med minste skriftstoerrelse gir feil med sti`() {
+        val navnKind = (LeveattestDefinition.empty().field("pensjonist.navn") as SkjemaField.Scalar<*>).kind as SkjemaField.Kind.Multiline
         val model = SkjemaVisualTestCases.examples.first { it.definition.id == "LEVEATTEST" }.model.deepCopy<ObjectNode>()
-        (model["pensjonist"] as ObjectNode).put("navn", "W".repeat(LeveattestDefinition.spec.spec("pensjonist.navn")!!.maxLineLength!!))
+        (model["pensjonist"] as ObjectNode).put("navn", "W".repeat(navnKind.lineLength))
         val response = runBlocking { client.pdf(LeveattestDefinition.id, LeveattestDefinition.spraak, model) }
         assertEquals(400, response.status, response.text)
         assertEquals(
-            SkjemaValidationErrorResponse(listOf(ValidationError("pensjonist.navn", SkjemaPdfProducer.OVERFLOW_MESSAGE))),
+            SkjemaValidationErrorResponse(listOf(SkjemaValidationError("pensjonist.navn", SkjemaPdfProducer.OVERFLOW_MESSAGE))),
             client.readJson(response, SkjemaValidationErrorResponse::class.java),
         )
     }

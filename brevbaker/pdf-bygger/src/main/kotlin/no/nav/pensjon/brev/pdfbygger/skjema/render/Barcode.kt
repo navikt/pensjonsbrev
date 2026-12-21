@@ -41,14 +41,13 @@ private fun barcode(element: Element, context: RenderContext): Element? {
 
 private fun substitute(template: String, context: RenderContext): String? {
     val paths = placeholder.findAll(template).map { it.groupValues[1] }.toList()
-    paths.forEach { context.scalarSpec(SkjemaTag.BARCODE.tagName, it) }
+    val values = paths.associateWith { context.scalar(SkjemaTag.BARCODE.tagName, it).text }
     context.barcodePaths += paths
-    if (paths.any { context.value(it) == null }) return null
-    return placeholder.replace(template) { match -> context.value(match.groupValues[1]).orEmpty() }
+    if (values.values.any { it == null }) return null
+    return placeholder.replace(template) { match -> values[match.groupValues[1]].orEmpty() }
 }
 
 private fun Element.requireMillimeters(attribute: TemplateAttribute): Double =
     requireAttr(attribute).toDoubleOrNull()
         ?: throw SkjemaRenderException("<${tagName()}> ${attribute.attributeName} må være et tall (mm)")
-
 private fun millimeters(value: Double): String = "${"%.3f".format(Locale.ROOT, value)}mm"

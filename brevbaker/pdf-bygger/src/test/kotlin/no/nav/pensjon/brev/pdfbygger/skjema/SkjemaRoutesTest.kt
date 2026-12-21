@@ -4,14 +4,15 @@ import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjemaType
 import io.ktor.client.request.post
 import io.ktor.client.request.get
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.config.MapApplicationConfig
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import no.nav.pensjon.brev.pdfbygger.setUp
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,7 +33,7 @@ class SkjemaRoutesTest {
         }
     }
 
-    private fun test(block: suspend io.ktor.server.testing.ApplicationTestBuilder.() -> Unit) = testApplication {
+    private fun test(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         environment { config = MapApplicationConfig() }
         application { setUp(TypstCompileService(), fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
         block()
@@ -48,46 +49,33 @@ class SkjemaRoutesTest {
 
     @Test
     fun `html rendres paa valgt spraak`() = test {
-        suspend fun html(spraak: String?) = client.post("/skjema/TEST/html?mode=display" + (spraak?.let { "&spraak=$it" } ?: "")) {
-            contentType(ContentType.Application.Json)
-            setBody("""{"navn":"Ola"}""")
-        }
-        val nynorsk = Jsoup.parse(html("NYNORSK").bodyAsText())
+        suspend fun render(spraak: String?) = post("html/display", """{"navn":"Ola"}""", spraak = spraak)
+        val nynorsk = Jsoup.parse(html(render("NYNORSK")))
         assertEquals("nn", nynorsk.selectFirst("html")!!.attr("lang"))
         assertTrue(nynorsk.text().contains("Namn:"))
-        val standard = Jsoup.parse(html(null).bodyAsText())
+        val standard = Jsoup.parse(html(render(null)))
         assertEquals("nb", standard.selectFirst("html")!!.attr("lang"))
         assertTrue(standard.text().contains("Navn:"))
-        assertEquals(HttpStatusCode.NotFound, html("ENGELSK").status)
-        assertEquals(HttpStatusCode.BadRequest, html("TULL").status)
+        assertEquals(HttpStatusCode.NotFound, render("ENGELSK").status)
+        assertEquals(HttpStatusCode.BadRequest, render("TULL").status)
     }
-
 
     @Test
     fun `html i fill- og display-modus`() = test {
         listOf("fill" to "<input", "display" to "skjema-value").forEach { (mode, forventet) ->
-            val response = client.post("/skjema/TEST/html?mode=$mode") {
-                contentType(ContentType.Application.Json)
-                setBody("""{"navn":"Ola"}""")
-            }
+            val response = post("html/$mode", """{"navn":"Ola"}""")
             assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(response.bodyAsText().contains(forventet))
+            assertTrue(html(response).contains(forventet))
         }
     }
 
     @Test
     fun `html har content security policy som kun tillater eget fill-script`() = test {
         listOf("fill", "display").forEach { mode ->
-            val response = client.post("/skjema/TEST/html?mode=$mode") {
-                contentType(ContentType.Application.Json)
-                setBody("""{"navn":"Ola"}""")
-            }
-            val document = Jsoup.parse(response.bodyAsText())
-            val csp = response.headers["Content-Security-Policy"]!!
-            assertTrue(csp.startsWith("default-src 'none'"))
-            assertTrue(csp.endsWith("frame-ancestors 'none'"))
+            val document = Jsoup.parse(html(post("html/$mode", """{"navn":"Ola"}""")))
             val meta = document.head().selectFirst("meta[http-equiv=Content-Security-Policy]")!!
-            assertEquals(csp.removeSuffix("; frame-ancestors 'none'"), meta.attr("content"))
+            val csp = meta.attr("content")
+            assertTrue(csp.startsWith("default-src 'none'"))
             assertTrue(meta.elementSiblingIndex() < document.head().select("style, script").first()!!.elementSiblingIndex())
 
             val scripts = document.select("script").map { it.data() }
@@ -104,20 +92,14 @@ class SkjemaRoutesTest {
 
     @Test
     fun `pdf validerer modellen`() = test {
-        val response = client.post("/skjema/TEST/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"navn":"altforlangtnavn"}""")
-        }
+        val response = post("pdf", """{"navn":"altforlangtnavn"}""")
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("""{"errors":[{"path":"navn","message":"Maks 10 tegn"}]}""", response.bodyAsText())
     }
 
     @Test
     fun `validate gir valideringsfeil uten aa rendre pdf`() = test {
-        val response = client.post("/skjema/TEST/validate") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"navn":"altforlangtnavn"}""")
-        }
+        val response = post("validate", """{"navn":"altforlangtnavn"}""")
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals("""{"errors":[{"path":"navn","message":"Maks 10 tegn"}]}""", response.bodyAsText())
         assertEquals(null, fakeWeasyPrint.html)
@@ -125,20 +107,22 @@ class SkjemaRoutesTest {
 
     @Test
     fun `ukjente felt i modellen avvises`() = test {
-        val response = client.post("/skjema/TEST/validate") {
+        assertEquals(HttpStatusCode.BadRequest, post("validate", """{"navnn":"Ola"}""").status)
+    }
+
+    @Test
+    fun `forespoersel uten modell avvises`() = test {
+        val response = client.post("/skjema/validate") {
             contentType(ContentType.Application.Json)
-            setBody("""{"navnn":"Ola"}""")
+            setBody("""{"skjemaId":"TEST"}""")
         }
         assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
     @Test
     fun `ugyldig modell gjengir ikke innsendte verdier`() = test {
-        listOf("""{"navn":"Ola","perioder":[{"fra":"12345678901"}]}""", """{"navn":"Ola", 12345678901}""").forEach { body ->
-            val response = client.post("/skjema/TEST/pdf") {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-            }
+        listOf("""{"navn":"Ola","perioder":[{"fra":"12345678901"}]}""", """{"navn":"Ola", 12345678901}""").forEach { modell ->
+            val response = post("pdf", modell)
             assertEquals(HttpStatusCode.BadRequest, response.status)
             assertFalse(response.bodyAsText().contains("12345678901"), response.bodyAsText())
         }
@@ -146,36 +130,24 @@ class SkjemaRoutesTest {
 
     @Test
     fun `pdf rendres fra display-html`() = test {
-        val response = client.post("/skjema/TEST/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"navn":"Ola","perioder":[{"fra":"2020-01-01"}]}""")
-        }
+        val response = post("pdf", """{"navn":"Ola","perioder":[{"fra":"2020-01-01"}]}""")
         assertEquals(HttpStatusCode.OK, response.status)
-        assertEquals("%PDF", String(response.bodyAsBytes()))
+        assertEquals("%PDF", String(mapper.readValue(response.bodyAsText(), SkjemaPdfResponse::class.java).pdf))
         assertTrue(fakeWeasyPrint.html!!.contains("skjema-display"))
     }
 
     @Test
     fun `tekst som ikke faar plass i pdf gir valideringsfeil med sti`() = test {
         fakeWeasyPrint.result = PdfResult.Overflow(listOf("navn"))
-        val response = client.post("/skjema/TEST/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"navn":"Ola"}""")
-        }
+        val response = post("pdf", """{"navn":"Ola"}""")
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("""{"errors":[{"path":"navn","message":"Teksten får ikke plass i feltet"}]}""", response.bodyAsText())
     }
 
     @Test
     fun `ugyldig type og ukjent skjema`() = test {
-        assertEquals(HttpStatusCode.BadRequest, client.post("/skjema/TEST/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"status":"UKJENT"}""")
-        }.status)
-        assertEquals(HttpStatusCode.NotFound, client.post("/skjema/FINNES_IKKE/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("{}")
-        }.status)
+        assertEquals(HttpStatusCode.BadRequest, post("pdf", """{"status":"UKJENT"}""").status)
+        assertEquals(HttpStatusCode.NotFound, post("pdf", "{}", skjemaId = "FINNES_IKKE").status)
     }
 
     @Test
@@ -185,11 +157,8 @@ class SkjemaRoutesTest {
             """{"navn":"${"a".repeat(20_000)}"}""",
             "[".repeat(40) + "]".repeat(40),
             """{"perioder":[{"fra":"2020-01-01","beloep":${"1".repeat(100)}}]}""",
-        ).forEach { body ->
-            val response = client.post("/skjema/TEST/validate") {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-            }
+        ).forEach { modell ->
+            val response = post("validate", modell)
             assertTrue(response.status == HttpStatusCode.BadRequest || response.status == HttpStatusCode.PayloadTooLarge, "${response.status}")
         }
         assertEquals(null, fakeWeasyPrint.html)
@@ -197,18 +166,28 @@ class SkjemaRoutesTest {
 
     @Test
     fun `tall med ekstrem eksponent rendres ikke ut`() = test {
-        fun model(beloep: String) = """{"navn":"Ola","perioder":[{"fra":"2020-01-01","beloep":$beloep}]}"""
+        fun modell(beloep: String) = """{"navn":"Ola","perioder":[{"fra":"2020-01-01","beloep":$beloep}]}"""
         listOf("1e999999999", "\"1e999999999\"").forEach { beloep ->
-            val html = client.post("/skjema/TEST/html?mode=display") {
-                contentType(ContentType.Application.Json)
-                setBody(model(beloep))
-            }
-            assertTrue(html.status == HttpStatusCode.BadRequest || html.bodyAsText().length < 100_000, "${html.status}")
+            val response = post("html/display", modell(beloep))
+            assertTrue(response.status == HttpStatusCode.BadRequest || response.bodyAsText().length < 100_000, "${response.status}")
         }
-        val validate = client.post("/skjema/TEST/validate") {
-            contentType(ContentType.Application.Json)
-            setBody(model("1e30"))
-        }
+        val validate = post("validate", modell("1e30"))
         assertEquals("""{"errors":[{"path":"perioder[0].beloep","message":"Ugyldig tall"}]}""", validate.bodyAsText())
     }
+
+    private val mapper = jacksonObjectMapper()
+
+    private suspend fun ApplicationTestBuilder.post(
+        route: String,
+        modell: String,
+        spraak: String? = null,
+        skjemaId: String = "TEST",
+    ): HttpResponse = client.post("/skjema/$route") {
+        contentType(ContentType.Application.Json)
+        val spraakFelt = spraak?.let { ""","spraak":"$it"""" }.orEmpty()
+        setBody("""{"skjemaId":"$skjemaId"$spraakFelt,"modell":$modell}""")
+    }
+
+    private suspend fun html(response: HttpResponse): String =
+        mapper.readValue(response.bodyAsText(), SkjemaHtmlResponse::class.java).html
 }

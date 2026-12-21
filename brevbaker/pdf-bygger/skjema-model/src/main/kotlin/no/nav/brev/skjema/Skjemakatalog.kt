@@ -1,11 +1,13 @@
 package no.nav.brev.skjema
 
-interface SkjemaModell
+abstract class SkjemaModell : SkjemaFields()
 
 enum class SkjemaSpraak { BOKMAL, NYNORSK, ENGELSK }
 
-class SkjemaType<T : SkjemaModell>(val id: String, val tittel: Map<SkjemaSpraak, String>, val modelClass: Class<T>) {
+class SkjemaType<T : SkjemaModell>(val id: String, val tittel: Map<SkjemaSpraak, String>, val empty: () -> T) {
     val spraak: Set<SkjemaSpraak> = tittel.keys
+
+    val modelClass: Class<out T> by lazy { empty().javaClass }
 
     init {
         require(id.isNotBlank()) { "Skjema må ha id" }
@@ -27,7 +29,7 @@ object Skjemakatalog {
             SkjemaSpraak.NYNORSK to "Leveattest",
             SkjemaSpraak.ENGELSK to "Life certificate",
         ),
-        LeveattestSkjema::class.java,
+        ::LeveattestSkjema,
     )
 
     val alle: List<SkjemaType<*>> = listOf(LEVEATTEST)

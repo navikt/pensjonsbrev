@@ -1,6 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema.render
 
-import com.fasterxml.jackson.databind.JsonNode
+import no.nav.brev.skjema.SkjemaModell
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaDefinition
 import org.jsoup.Jsoup
 import org.jsoup.nodes.DataNode
@@ -16,9 +16,7 @@ class SkjemaRenderer(
     private val fillScriptHash by lazy { sha256Source(fillScript) }
     private val selfClosing = Regex("""<(skjema-[a-z-]+)(\s[^<>]*?)?\s*/>""")
 
-    fun contentSecurityPolicy(mode: RenderMode): String = contentSecurityPolicy(mode, fillScriptHash)
-
-    fun render(definition: SkjemaDefinition, model: JsonNode, mode: RenderMode): String {
+    fun render(definition: SkjemaDefinition, model: SkjemaModell, mode: RenderMode): String {
         val document = Jsoup.parse(
             """<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>"""
         )
@@ -26,7 +24,7 @@ class SkjemaRenderer(
         document.outputSettings().prettyPrint(false)
         document.head().appendElement("meta")
             .attr("http-equiv", "Content-Security-Policy")
-            .attr("content", contentSecurityPolicy(mode))
+            .attr("content", contentSecurityPolicy(mode, fillScriptHash))
         document.title(definition.title)
         val stylesheets = listOf(readResource("/skjema/common/components.css")) +
             definition.css.map { readResource(definition.resourcePath(it)) }
@@ -66,9 +64,9 @@ class SkjemaRenderer(
     private fun renderPage(template: Element, context: RenderContext): List<Element> {
         val repeatFor = template.attrOrNull(TemplateAttribute.REPEAT_FOR)
             ?: return listOf(renderCopy(template.clone(), context, null, 0))
-        val capacity = context.listCapacity(repeatFor)
-        val count = context.count(repeatFor)
-        val rows = if (context.mode == RenderMode.FILL) count + 1 else count
+        val list = context.repeated(repeatFor)
+        val capacity = list.capacity
+        val rows = if (context.mode == RenderMode.FILL) list.rows.size + 1 else list.rows.size
         val pages = maxOf(1, (rows + capacity - 1) / capacity)
         return (0 until pages).map { pageIndex ->
             renderCopy(template.clone(), context, repeatFor, pageIndex * capacity)

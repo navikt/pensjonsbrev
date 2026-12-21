@@ -17,7 +17,7 @@ private fun expandRepeatedRows(page: Element, context: RenderContext, repeatFor:
             throw SkjemaRenderException("Gjentatt rad for $list må ligge på en side med $repeatForAttribute=\"$list\"")
         }
         template.removeAttr(TemplateAttribute.REPEAT.attributeName)
-        (offset until offset + context.listCapacity(list)).forEach { index ->
+        (offset until offset + context.repeated(list).capacity).forEach { index ->
             template.before(rowFor(template, "$list[$index]"))
         }
         template.remove()

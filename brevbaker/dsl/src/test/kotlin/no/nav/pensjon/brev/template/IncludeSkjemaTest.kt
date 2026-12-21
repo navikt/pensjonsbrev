@@ -17,9 +17,9 @@ import org.junit.jupiter.api.assertThrows
 class IncludeSkjemaTest {
     private val metadata = LetterMetadata("Test", LetterMetadata.Distribusjonstype.VIKTIG, LetterMetadata.Brevtype.INFORMASJONSBREV)
 
-    private object BareBokmal : SkjemaModell
+    private object BareBokmal : SkjemaModell()
 
-    private val bareBokmalSkjema = SkjemaType("BARE_BOKMAL", mapOf(SkjemaSpraak.BOKMAL to "Bare bokmål"), BareBokmal::class.java)
+    private val bareBokmalSkjema = SkjemaType("BARE_BOKMAL", mapOf(SkjemaSpraak.BOKMAL to "Bare bokmål")) { BareBokmal }
 
     @Test
     fun `includeSkjema legges paa malen`() {

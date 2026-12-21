@@ -1,29 +1,26 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
-import no.nav.pensjon.brev.pdfbygger.skjema.render.RenderMode
-import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
+import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.core.StreamReadConstraints
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.ktor.http.ContentType
+import com.fasterxml.jackson.module.kotlin.readValue
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
-import com.fasterxml.jackson.core.JacksonException
-import io.ktor.server.application.install
 import io.ktor.server.request.receiveText
-import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondBytes
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import no.nav.brev.skjema.SkjemaSpraak
+import no.nav.brev.skjema.SkjemaModell
+import no.nav.brev.skjema.SkjemaValidationError
+import no.nav.pensjon.brev.pdfbygger.skjema.render.RenderMode
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
 
-const val MAX_SKJEMA_BODY_BYTES = 256L * 1024
+const val MAX_SKJEMA_BODY_BYTES = 5L * 1024 * 1024
 
 val SKJEMA_READ_CONSTRAINTS: StreamReadConstraints = StreamReadConstraints.builder()
     .maxDocumentLength(MAX_SKJEMA_BODY_BYTES)
@@ -33,7 +30,17 @@ val SKJEMA_READ_CONSTRAINTS: StreamReadConstraints = StreamReadConstraints.build
     .maxNameLength(256)
     .build()
 
-data class SkjemaValidationErrorResponse(val errors: List<ValidationError>)
+data class SkjemaRequest(
+    val skjemaId: String,
+    val spraak: SkjemaSpraak? = null,
+    val modell: JsonNode,
+)
+
+data class SkjemaValidationErrorResponse(val errors: List<SkjemaValidationError>)
+
+data class SkjemaHtmlResponse(val html: String)
+
+class SkjemaPdfResponse(val pdf: ByteArray)
 
 fun Route.skjemaRoutes(
     registry: SkjemaRegistry,
@@ -42,37 +49,42 @@ fun Route.skjemaRoutes(
     mapper: ObjectMapper,
 ) {
     val skjemaMapper = mapper.copy().apply { factory.setStreamReadConstraints(SKJEMA_READ_CONSTRAINTS) }
+
+    suspend fun RoutingCall.withSkjema(handle: suspend (SkjemaDefinition, SkjemaModell) -> Unit) =
+        when (val input = readSkjemaInput(receiveText(), registry, skjemaMapper)) {
+            is SkjemaInput.Valid -> handle(input.definition, input.model)
+            is SkjemaInput.NotFound -> respond(HttpStatusCode.NotFound, input.message)
+            is SkjemaInput.BadRequest -> respond(HttpStatusCode.BadRequest, input.message)
+        }
+
+    suspend fun RoutingCall.respondHtml(mode: RenderMode) =
+        withSkjema { definition, model ->
+            respond(SkjemaHtmlResponse(renderer.render(definition, model, mode)))
+        }
+
     route("/skjema") {
         install(RequestBodyLimit) { bodyLimit { MAX_SKJEMA_BODY_BYTES } }
+
         get {
             call.respond(registry.all())
         }
 
-        route("/{skjemaId}") {
-            post("/validate") {
-                val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, skjemaMapper)
-                call.respond(SkjemaValidationErrorResponse(SkjemaValidator.validate(definition.spec, model)))
+        post("/validate") {
+            call.withSkjema { _, model ->
+                call.respond(SkjemaValidationErrorResponse(model.validate()))
             }
+        }
 
-            post("/html") {
-                val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, skjemaMapper)
-                val mode = when (call.request.queryParameters["mode"]) {
-                    "fill" -> RenderMode.FILL
-                    "display", null -> RenderMode.DISPLAY
-                    else -> return@post call.respond(HttpStatusCode.BadRequest, "mode må være fill eller display")
-                }
-                call.response.header("Content-Security-Policy", "${renderer.contentSecurityPolicy(mode)}; frame-ancestors 'none'")
-                call.respondText(renderer.render(definition, model, mode), ContentType.Text.Html)
-            }
+        post("/html/fill") { call.respondHtml(RenderMode.FILL) }
 
-            post("/pdf") {
-                val definition = call.definition(registry) ?: return@post
-                val model = call.model(definition, skjemaMapper)
+        post("/html/display") { call.respondHtml(RenderMode.DISPLAY) }
+
+        post("/pdf") {
+            call.withSkjema { definition, model ->
                 when (val result = pdfProducer.createPdf(definition, model)) {
-                    is SkjemaPdfProducer.Result.Ok -> call.respondBytes(result.pdf, ContentType.Application.Pdf)
-                    is SkjemaPdfProducer.Result.Invalid -> call.respond(HttpStatusCode.BadRequest, SkjemaValidationErrorResponse(result.errors))
+                    is SkjemaPdfProducer.Result.Ok -> call.respond(SkjemaPdfResponse(result.pdf))
+                    is SkjemaPdfProducer.Result.Invalid ->
+                        call.respond(HttpStatusCode.BadRequest, SkjemaValidationErrorResponse(result.errors))
                     is SkjemaPdfProducer.Result.Failure -> {
                         call.application.environment.log.warn("Skjema-PDF feilet: ${result.reason} ${result.details.orEmpty()}")
                         call.respond(HttpStatusCode.InternalServerError, result.reason)
@@ -83,31 +95,30 @@ fun Route.skjemaRoutes(
     }
 }
 
-private suspend fun RoutingCall.definition(registry: SkjemaRegistry): SkjemaDefinition? {
-    val id = parameters["skjemaId"]
-    val type = id?.let { registry.type(it) }
-    if (type == null) {
-        respond(HttpStatusCode.NotFound, "Fant ikke skjema $id")
-        return null
-    }
-    val spraakParameter = request.queryParameters["spraak"]
-    val spraak = if (spraakParameter == null) {
-        type.spraak.first()
-    } else {
-        SkjemaSpraak.entries.firstOrNull { it.name == spraakParameter }
-            ?: return null.also { respond(HttpStatusCode.BadRequest, "Ukjent språk $spraakParameter") }
-    }
-    return registry.get(type.id, spraak)
-        ?: null.also { respond(HttpStatusCode.NotFound, "Skjema ${type.id} finnes ikke på språk $spraak") }
+internal sealed interface SkjemaInput {
+    data class Valid(val definition: SkjemaDefinition, val model: SkjemaModell) : SkjemaInput
+    data class NotFound(val message: String) : SkjemaInput
+    data class BadRequest(val message: String) : SkjemaInput
 }
 
-private suspend fun RoutingCall.model(definition: SkjemaDefinition, mapper: ObjectMapper): JsonNode =
-    try {
-        definition.normalize(mapper, mapper.readTree(receiveText()))
-    } catch (e: BadRequestException) {
-        throw BadRequestException("Ugyldig modell for skjema ${definition.id}: ${(e.findJackson()?.toSafeError() ?: "ugyldig innhold")}")
-    } catch (e: JacksonException) {
-        throw BadRequestException("Ugyldig modell for skjema ${definition.id}: ${e.toSafeError()}")
+internal fun readSkjemaInput(body: String, registry: SkjemaRegistry, mapper: ObjectMapper): SkjemaInput {
+    val request = readJson({ mapper.readValue<SkjemaRequest>(body) }) { error ->
+        return SkjemaInput.BadRequest("Ugyldig forespørsel: $error")
     }
+    val type = registry.type(request.skjemaId)
+        ?: return SkjemaInput.NotFound("Fant ikke skjema ${request.skjemaId}")
+    val spraak = request.spraak ?: type.spraak.first()
+    val definition = registry.get(type.id, spraak)
+        ?: return SkjemaInput.NotFound("Skjema ${type.id} finnes ikke på språk $spraak")
+    val model = readJson({ definition.read(mapper, request.modell) }) { error ->
+        return SkjemaInput.BadRequest("Ugyldig modell for skjema ${definition.id}: $error")
+    }
+    return SkjemaInput.Valid(definition, model)
+}
 
-private fun Throwable.findJackson(): JacksonException? = generateSequence(this) { it.cause }.filterIsInstance<JacksonException>().firstOrNull()
+private inline fun <T> readJson(read: () -> T, onError: (SafeJacksonError) -> Nothing): T =
+    try {
+        read()
+    } catch (e: JacksonException) {
+        onError(e.toSafeError())
+    }
