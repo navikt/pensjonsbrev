@@ -24,8 +24,20 @@ import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.document.DocumentPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
+import no.nav.brev.skjema.SkjemaSpraak
+import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
+import no.nav.pensjon.brev.pdfbygger.assemble.SkjemabestillingHandler
+import no.nav.brev.brevbaker.markup.Markup
+import no.nav.pensjon.brev.pdfbygger.utvikling.utviklingRoutes
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfProducer
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
+import no.nav.pensjon.brev.pdfbygger.skjema.render.SkjemaRenderer
+import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
+import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
+import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRendererV2
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstDocumentRenderer
@@ -54,14 +66,22 @@ private val logger = LoggerFactory.getLogger("no.nav.pensjon.brev.pdfbygger.PdfB
 @Suppress("unused")
 fun Application.module() {
     try {
-        setUp(TypstCompileService())
+        setUp(
+            TypstCompileService(),
+            WeasyPrintService(),
+            if (developmentMode) SkjemaRegistry.utvikling else SkjemaRegistry.standard,
+        )
     } catch (e: Exception) {
         logger.error(e.message, e)
         throw e
     }
 }
 
-internal fun Application.setUp(typstCompileService: TypstCompileService) {
+internal fun Application.setUp(
+    typstCompileService: TypstCompileService,
+    weasyPrintService: WeasyPrintService = WeasyPrintService(),
+    skjemaRegistry: SkjemaRegistry = SkjemaRegistry.standard,
+) {
     monitor.subscribe(ApplicationStopPreparing) {
         it.log.info("Application preparing to shutdown gracefully")
     }
@@ -106,23 +126,35 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
         config
     } else null
 
+    val skjemaRenderer = SkjemaRenderer()
+    val skjemaPdfProducer = SkjemaPdfProducer(skjemaRenderer, weasyPrintService)
+    val skjemabestillingHandler = SkjemabestillingHandler(skjemaRegistry, skjemaPdfProducer, objectMapper)
+
     routing {
 
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRenderer.render(request, it)
+                val spraak = when (request.language) {
+                    LanguageCode.BOKMAL -> SkjemaSpraak.BOKMAL
+                    LanguageCode.NYNORSK -> SkjemaSpraak.NYNORSK
+                    LanguageCode.ENGLISH -> SkjemaSpraak.ENGELSK
                 }
-                handleResult(result, call.application.environment.log)
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, spraak) { writer, vedleggstitler ->
+                    TypstLetterRenderer.render(request, writer, vedleggstitler)
+                }
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRendererV2.render(request, it)
+                val spraak = when (request.spraak) {
+                    Markup.Spraak.BOKMAL -> SkjemaSpraak.BOKMAL
+                    Markup.Spraak.NYNORSK -> SkjemaSpraak.NYNORSK
+                    Markup.Spraak.ENGLISH -> SkjemaSpraak.ENGELSK
                 }
-                handleResult(result, call.application.environment.log)
+                produserBrevMedSkjema(skjemabestillingHandler, typstCompileService, request.skjemaer, spraak) { writer, vedleggstitler ->
+                    TypstLetterRendererV2.render(request, writer, vedleggstitler)
+                }
             }
 
             post("/produserDokument") {
@@ -131,6 +163,11 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
                     TypstDocumentRenderer.render(request, it)
                 }
                 handleResult(result, call.application.environment.log)
+            }
+
+            skjemaRoutes(skjemaRegistry, skjemaRenderer, skjemaPdfProducer, objectMapper)
+            if (developmentMode) {
+                utviklingRoutes(weasyPrintService)
             }
         }
 
@@ -150,6 +187,26 @@ private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> U
         authenticate(name, optional =false, build = build)
     } else {
         build()
+    }
+}
+
+private suspend fun RoutingContext.produserBrevMedSkjema(
+    handler: SkjemabestillingHandler,
+    typstCompileService: TypstCompileService,
+    skjemaer: List<Skjemabestilling>,
+    spraak: SkjemaSpraak,
+    render: (TypstFileWriter, List<String>) -> Unit,
+) {
+    val log = call.application.environment.log
+    when (val vedlegg = handler.prepare(skjemaer, spraak)) {
+        is SkjemabestillingHandler.Prepared.Invalid ->
+            call.respond(HttpStatusCode.UnprocessableEntity, SkjemabestillingHandler.ErrorResponse(vedlegg.errors))
+        is SkjemabestillingHandler.Prepared.Failed ->
+            handleResult(PDFCompilationResponse.Failure.Server(vedlegg.reason), log)
+        else -> {
+            val result = typstCompileService.createLetter { render(it, vedlegg.attachmentTitles) }
+            handleResult(handler.append(result, vedlegg), log)
+        }
     }
 }
 
