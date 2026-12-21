@@ -20,7 +20,11 @@ fun Route.statistikkRoute() {
     val hentStatistikkHandler: HentStatistikkHandler by app.dependencies
     route("/statistikk") {
         get("/{brevkode}") {
-            val brevkode = RedigerbarBrevkode(call.parameters.getOrFail("brevkode"))
+            val rawBrevkode = call.parameters.getOrFail("brevkode")
+            if (rawBrevkode.length > 50) {
+                throw io.ktor.server.plugins.BadRequestException("Brevkode kan ikke være lengre enn 50 tegn.")
+            }
+            val brevkode = RedigerbarBrevkode(rawBrevkode)
             val statistikk = hentStatistikkHandler(HentStatistikkHandler.Request(brevkode))
             respondSuccess(statistikk.asSuccess()) { respond(it) }
         }
