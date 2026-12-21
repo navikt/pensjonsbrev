@@ -59,18 +59,12 @@ data class SkribentenStatisticsConfig(
 ) {
     init {
         val uri = runCatching { URI(baseUrl) }.getOrNull()
-        require(
-            uri != null &&
-                uri.scheme in setOf("http", "https") &&
-                !uri.host.isNullOrBlank() &&
-                uri.userInfo == null &&
-                uri.query == null &&
-                uri.fragment == null &&
-                uri.path in setOf("", "/") &&
-                scope.startsWith("api://") &&
-                scope.endsWith("/.default") &&
-                scope.none(Char::isWhitespace)
-        ) { "Skribenten statistics requires a valid base URL and scope" }
+        require(uri != null && uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()) {
+            "Skribenten statistics baseUrl must be an HTTP(S) URL"
+        }
+        require(scope.startsWith("api://") && scope.endsWith("/.default")) {
+            "Skribenten statistics scope must be of the form api://<app>/.default"
+        }
     }
 }
 
