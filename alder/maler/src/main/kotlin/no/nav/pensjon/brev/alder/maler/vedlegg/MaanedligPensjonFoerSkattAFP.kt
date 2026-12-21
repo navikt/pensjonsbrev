@@ -2,6 +2,7 @@ package no.nav.pensjon.brev.alder.maler.vedlegg
 
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAFP.TabellDinMaanedligAFP
 import no.nav.pensjon.brev.alder.maler.vedlegg.maanedligPensjonFoerSkattAFP.TabellMaanedligPensjonAFP
+import no.nav.pensjon.brev.alder.model.BeloepEndring
 import no.nav.pensjon.brev.alder.model.vedlegg.MaanedligPensjonFoerSkattAFPDto
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregningListe.*
 import no.nav.pensjon.brev.alder.model.vedlegg.selectors.maanedligPensjonFoerSkattAFPDto.aFPPrivatBeregning.*
@@ -95,7 +96,9 @@ val vedleggMaanedligPensjonFoerSkattAFP =
                 }
             }
 
-            showIf(afpPrivatBeregningListe.antallBeregningsperioder.greaterThan(1)) {
+            showIf(
+                belopEndring.equalTo(BeloepEndring.ENDR_OKT) and afpPrivatBeregningListe.antallBeregningsperioder.greaterThan(1),
+            ) {
                 title1 {
                     text(
                         bokmal { +"Oversikt over pensjonen fra " + krav.virkDatoFom.format() },
