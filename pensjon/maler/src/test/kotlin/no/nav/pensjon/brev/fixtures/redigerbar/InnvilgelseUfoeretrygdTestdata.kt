@@ -518,6 +518,7 @@ fun createOkningUforegradV2Dto() =
                 uforetidspunkt = LocalDate.of(2020, Month.JANUARY, 1),
                 utbetalingsgrad = 100,
                 totalNetto = Kroner(1231),
+                totalBrutto = Kroner(1500),
                 belopHarOkt = true,
                 beregningsresultatTilRevurderingTotalNetto = Kroner(1000),
                 bunnfradrag = Kroner(1913),

@@ -10,6 +10,7 @@ data class Beregning(
     val utbetalingsgrad: Int,
 
     val totalNetto: Kroner,
+    val totalBrutto: Kroner,
     val belopHarOkt: Boolean,
     val beregningsresultatTilRevurderingTotalNetto: Kroner?,
 

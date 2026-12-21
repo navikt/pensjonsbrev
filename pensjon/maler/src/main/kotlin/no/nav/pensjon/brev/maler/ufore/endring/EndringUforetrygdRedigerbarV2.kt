@@ -99,7 +99,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val mndVirkningstidspunkt = pesysData.krav.virkFom.month //endrer til krav: dette brukes allerede i økning, ser ingen grunn til at beregningsperiode skal ha noe riktigere dato her
         val yrkesskadeBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_vilkar_yrkesskadebegrunnelse() //TODO: pe. stdbegr_12_17_3_1 brukes bare på beregningsvilkåret INNTEKT_SKADETIDSPKT, ikke yrkesskadevilkåret, så sjekken slår trolig aldri til. Avklar med fag om den skal bruke ivsBegrunnelse
         val virkningstidspunktBegrunnelse = pesysData.vilkarsvurdering.virkningstidspunktBegrunnelse
-        val totalBrutto = pe.vedtaksdata_beregningsdata_beregningufore_total() //TODO: pe. Beregning mangler totalt bruttobeløp
+        val totalBrutto = pesysData.beregning.totalBrutto
         val belopRedusert = pe.vedtaksdata_beregningsdata_beregningufore_belopredusert() //TODO: pe. Beregning har bare belopHarOkt, ikke belopRedusert
         val antallBeregningsperioder = pe.vedtaksdata_beregningsdata_beregningantallperioder() //TODO: pe. Beregning mangler antall beregningsperioder
         val utOrdinerNetto = pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_netto() //TODO: pe. Beregning mangler netto for ordinær uføretrygd
