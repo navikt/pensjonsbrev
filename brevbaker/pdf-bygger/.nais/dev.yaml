@@ -1,6 +1,8 @@
 app-name: "pensjon-pdf-bygger"
 brevbaker-app: "pensjon-brevbaker"
 minReplicas: 6
+buckets:
+  - name: "no-nav-pensjonsbrev-pdf-visuals"
 ingresses:
   - "https://pensjon-pdf-bygger.intern.dev.nav.no"
 

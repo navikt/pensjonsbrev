@@ -75,6 +75,8 @@ import no.nav.pensjon.brev.alder.maler.endring.VedtakOmOmgjoering
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvAlderspensjonFordiOpptjeningErEndret
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvAlderspensjonGjenlevenderettigheter
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvAlderspensjonInstitusjonsopphold
+import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto
+import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvAlderspensjonInstitusjonsoppholdEPSAuto
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgrad
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgradStansIkkeInitiertAvBrukerEllerVerge
 import no.nav.pensjon.brev.alder.maler.endring.VedtakEndringAvUttaksgradStansInitiertAvBrukerEllerVerge
@@ -158,6 +160,8 @@ object AlderTemplates : AllTemplates {
             AvslagAfpPrivatAuto,
             VedtakAldersovergang67AarGarantitilleggAuto,
             VedtakEndringAFPEndretOpptjeningAuto,
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdAuto,
+            VedtakEndringAvAlderspensjonInstitusjonsoppholdEPSAuto,
             VedtakOmregningAFPTilEnsligPensjonistAuto,
             VedtakOmregningGjenlevendepensjonTilAlderspensjonAuto,
         )

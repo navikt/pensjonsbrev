@@ -6,6 +6,13 @@ metadata:
   labels:
     "team": "pensjonsbrev"
 spec:
+{{#if buckets}}
+  gcp:
+    buckets:
+{{#each buckets as |bucket|}}
+      - name: {{bucket.name}}
+{{/each}}
+{{/if}}
   image: {{image}}
   port: 8080
   terminationGracePeriodSeconds: 60
