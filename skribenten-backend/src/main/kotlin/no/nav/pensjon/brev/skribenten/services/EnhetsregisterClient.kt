@@ -58,7 +58,7 @@ class EnhetsregisterClientHttp(
     engine: HttpClientEngine,
 ) : EnhetsregisterClient, Closeable {
     private val logger = LoggerFactory.getLogger(javaClass)
-    private val baseUrl = config.enhetsregister.url.trimEnd('/')
+    private val baseUrl = config.enhetsregister.url
     private val client = lagHttpClient(engine) {
         followRedirects = false
         installRetry(logger, maxRetries = 1) { _, _, cause ->
