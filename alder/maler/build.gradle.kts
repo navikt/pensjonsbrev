@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-val alderApiModelVersion = 128
+val alderApiModelVersion = 129
 
 val apiModelJavaTarget: String by System.getProperties()
 
