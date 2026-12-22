@@ -27,7 +27,7 @@ import java.nio.channels.UnresolvedAddressException
 
 interface EnhetsregisterClient {
     suspend fun soek(navn: String): EnhetssoekResultat
-    suspend fun hent(orgnr: OrgNr, oppdater: Boolean = false): Registerenhet?
+    suspend fun hent(orgnr: OrgNr): Registerenhet?
 }
 
 interface EnhetsregisterSettings {
@@ -95,8 +95,8 @@ class EnhetsregisterClientHttp(
         )
     }
 
-    override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? =
-        cache.cached(Cacheomraade.ENHETSREGISTER, orgnr.value, oppdater = oppdater) {
+    override suspend fun hent(orgnr: OrgNr): Registerenhet? =
+        cache.cached(Cacheomraade.ENHETSREGISTER, orgnr.value) {
             val hovedenhet = oppslag("enheter", orgnr)
             val enhet = when (hovedenhet.status) {
                 HttpStatusCode.NotFound -> {

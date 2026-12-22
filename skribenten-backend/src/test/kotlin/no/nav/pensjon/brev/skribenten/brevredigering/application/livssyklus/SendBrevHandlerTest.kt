@@ -49,15 +49,14 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     suspend fun `lagrer verifisert organisasjon og sender som ORGNR uten nytt oppslag`() {
         val orgnr = OrgNr("974551918")
         val navn = "Organisasjon med langt navn ".repeat(6).trim()
-        enhetsoppslag = { etterspurt, oppdater ->
+        enhetsoppslag = { etterspurt ->
             assertThat(etterspurt).isEqualTo(orgnr)
-            assertThat(oppdater).isFalse()
             Registerenhet(orgnr, navn, Registerenhet.Organisasjonsform("BEDR"))
         }
         val valg = Api.OverstyrtMottaker.Organisasjon(orgnr.value, navn = "Uverifisert navn")
         val brev = opprettBrev(mottaker = valg.tilMottakervalg()).resultOrFail()
 
-        enhetsoppslag = { _, _ -> error("Enhetsregisteret skal ikke brukes etter valg") }
+        enhetsoppslag = { error("Enhetsregisteret skal ikke brukes etter valg") }
         val gjenlest = hentBrev(brev.info.id).resultOrFail()
         assertThat(gjenlest.info.mottaker?.organisasjon).isEqualTo(Organisasjonsmottaker(orgnr, navn))
         assertThat(gjenlest.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(navn)

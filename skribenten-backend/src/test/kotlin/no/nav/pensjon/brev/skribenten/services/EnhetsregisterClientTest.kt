@@ -74,22 +74,6 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `fersk verifisering av en fjernet enhet tømmer et tidligere cachetreff`(): Unit = runBlocking {
-        var fjernet = false
-        val engine = MockEngine {
-            if (fjernet) respondError(HttpStatusCode.Gone) else respondJson(underenhet)
-        }
-        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
-            val orgnr = OrgNr("974551918")
-            assertThat(client.hent(orgnr)).isNotNull()
-            fjernet = true
-            assertThat(client.hent(orgnr, oppdater = true)).isNull()
-            assertThat(client.hent(orgnr)).isNull()
-            assertThat(engine.requestHistory).hasSize(3)
-        }
-    }
-
-    @Test
     fun `429 gir feil og forsøkes ikke på nytt`(): Unit = runBlocking {
         val engine = MockEngine { respondError(HttpStatusCode.TooManyRequests) }
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
