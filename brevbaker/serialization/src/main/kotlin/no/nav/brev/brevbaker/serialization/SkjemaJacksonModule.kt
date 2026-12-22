@@ -7,14 +7,10 @@ import com.fasterxml.jackson.databind.jsontype.NamedType
 import com.fasterxml.jackson.databind.module.SimpleModule
 import no.nav.brev.skjema.Enhetsnummer
 import no.nav.brev.skjema.Foedselsnummer
-import no.nav.brev.skjema.Leveattest
 import no.nav.brev.skjema.Skjema
 import no.nav.brev.skjema.Utkast
-import kotlin.reflect.KClass
 
-val skjematyper: Map<String, KClass<out Skjema>> = mapOf(
-    "LEVEATTEST" to Leveattest::class,
-)
+fun skjematype(klasse: Class<out Skjema>): String = klasse.simpleName.uppercase()
 
 object SkjemaJacksonModule : SimpleModule("SkjemaJacksonModule") {
     @Suppress("unused")
@@ -25,7 +21,9 @@ object SkjemaJacksonModule : SimpleModule("SkjemaJacksonModule") {
         setMixInAnnotation(Foedselsnummer::class.java, VerdiMixin::class.java)
         setMixInAnnotation(Enhetsnummer::class.java, VerdiMixin::class.java)
         setMixInAnnotation(Utkast::class.java, UtkastMixin::class.java)
-        skjematyper.forEach { (navn, klasse) -> registerSubtypes(NamedType(klasse.java, navn)) }
+        Skjema::class.java.permittedSubclasses.forEach { klasse ->
+            registerSubtypes(NamedType(klasse, skjematype(klasse.asSubclass(Skjema::class.java))))
+        }
     }
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")

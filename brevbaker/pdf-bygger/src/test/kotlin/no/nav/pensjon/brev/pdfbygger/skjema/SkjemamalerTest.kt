@@ -1,6 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
-import no.nav.brev.brevbaker.serialization.skjematyper
+import no.nav.brev.brevbaker.serialization.skjematype
 import no.nav.brev.skjema.Skjema
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -12,9 +12,9 @@ import kotlin.io.path.writeText
 class SkjemamalerTest {
     @Test
     fun `alle skjemaer har mal og eksempel`() {
-        assertEquals(Skjema::class.sealedSubclasses.toSet(), skjematyper.values.toSet())
-        assertEquals(skjematyper.keys.sorted(), skjemamaler.map { it.type }.sorted())
-        assertEquals(skjematyper.keys, skjemaeksempler.map { it.mal.type }.toSet())
+        val typer = Skjema::class.java.permittedSubclasses.map { skjematype(it.asSubclass(Skjema::class.java)) }.toSet()
+        assertEquals(typer, skjemamaler.map { it.type }.toSet())
+        assertEquals(typer, skjemaeksempler.map { it.mal.type }.toSet())
     }
 
     @Test

@@ -28,17 +28,12 @@ class SkjemaJacksonModuleTest {
 
     @Test
     fun `json-kontrakten for hvert skjema er uendret`() {
-        assertEquals(skjematyper.keys, eksempler.keys)
+        assertEquals(Skjema::class.java.permittedSubclasses.map { skjematype(it.asSubclass(Skjema::class.java)) }.toSet(), eksempler.keys)
         eksempler.forEach { (type, skjema) ->
             val json = javaClass.getResource("/skjema/$type.json")!!.readText()
             assertEquals(mapper.readTree(json), mapper.readTree(mapper.writerFor(Skjema::class.java).writeValueAsString(skjema)))
             assertEquals(skjema, mapper.readValue<Skjema>(json))
         }
-    }
-
-    @Test
-    fun `alle skjemaer har et typenavn`() {
-        assertEquals(Skjema::class.java.permittedSubclasses.toSet(), skjematyper.values.map { it.java }.toSet())
     }
 
     @Test
