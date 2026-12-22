@@ -226,9 +226,9 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    fun `oppretting avviser organisasjonsnummer med ugyldig kontrollsiffer i v1 og v2`() = routeTest { client ->
+    fun `oppretting avviser organisasjonsnummer med feil lengde i v1 og v2`() = routeTest { client ->
         Features.override(Features.markupV2, true)
-        val request = createRequest().copy(mottaker = Api.OverstyrtMottaker.Organisasjon("974551919"))
+        val request = createRequest().copy(mottaker = Api.OverstyrtMottaker.Organisasjon("97455191"))
 
         for (path in listOf(basePath, "$basePath/v2")) {
             val response = client.post(path) {

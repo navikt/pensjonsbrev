@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 
 class EnhetsregisterRouteTest {
     @Test
-    fun `avviser fødselsnummer og ugyldig kontrollsiffer uten oppslag`() = medRuter {
+    fun `avviser fødselsnummer og organisasjonsnummer med feil lengde uten oppslag`() = medRuter {
         val avvist = client.post("/enhetsregister/soek") {
             contentType(ContentType.Application.Json)
             setBody("""{"soeketekst":"123456-78901"}""")
@@ -27,7 +27,7 @@ class EnhetsregisterRouteTest {
 
         assertThat(client.post("/enhetsregister/oppslag") {
             contentType(ContentType.Application.Json)
-            setBody("""{"organisasjonsnummer":"974551919"}""")
+            setBody("""{"organisasjonsnummer":"97455191"}""")
         }.status).isEqualTo(HttpStatusCode.BadRequest)
     }
 
@@ -37,10 +37,10 @@ class EnhetsregisterRouteTest {
     ) {
         val response = client.post("/enhetsregister/soek") {
             contentType(ContentType.Application.Json)
-            setBody("""{"soeketekst":"974551918"}""")
+            setBody("""{"soeketekst":"974551919"}""")
         }
         assertThat(response.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(response.bodyAsText()).contains(""""organisasjonsnummer":"974551918"""", """"totaltAntall":1""")
+        assertThat(response.bodyAsText()).contains(""""organisasjonsnummer":"974551919"""", """"totaltAntall":1""")
     }
 
     private fun medRuter(

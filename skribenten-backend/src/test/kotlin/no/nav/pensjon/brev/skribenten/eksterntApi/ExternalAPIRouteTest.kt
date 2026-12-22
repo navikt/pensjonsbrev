@@ -233,8 +233,8 @@ class ExternalAPIRouteTest {
 
     private fun mottakerRequests() = listOf(
         Arguments.of(
-            """{"type":"Organisasjon","organisasjonsnummer":"974551918"}""",
-            Dto.Mottaker.organisasjon(OrgNr("974551918")),
+            """{"type":"Organisasjon","organisasjonsnummer":"974551919"}""",
+            Dto.Mottaker.organisasjon(OrgNr("974551919")),
         ),
         Arguments.of(
             """{"type":"Organisasjon","organisasjonsnummer":"974551918","navn":"Uverifisert navn"}""",
@@ -304,7 +304,7 @@ class ExternalAPIRouteTest {
         """{"tssId":"samhandler1"}""",
         """{"type":"Ukjent","tssId":"samhandler1"}""",
         """{"type":"Organisasjon"}""",
-        """{"type":"Organisasjon","organisasjonsnummer":"974551919"}""",
+        """{"type":"Organisasjon","organisasjonsnummer":"97455191A"}""",
         """{"type":"NorskAdresse","navn":"Test Mottaker","postnummer":"0001","poststed":"Oslo","manueltAdressertTil":"UKJENT"}""",
     ])
     fun `ugyldig mottaker avvises foer opprettelse`(mottakerJson: String) {
