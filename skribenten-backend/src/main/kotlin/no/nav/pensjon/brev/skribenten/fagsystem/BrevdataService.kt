@@ -61,7 +61,7 @@ class BrevdataService(private val penClient: PenClient, private val samhandlerSe
     suspend fun hentAnnenMottakerNavn(mottaker: Dto.Mottaker): String? = with(mottaker) {
         when (type) {
             MottakerType.SAMHANDLER -> tssId?.let { samhandlerService.hentSamhandlerNavn(it) }?.let { Navn(it).value }
-            MottakerType.ORGANISASJON -> checkNotNull(organisasjon).navn
+            MottakerType.ORGANISASJON -> checkNotNull(organisasjon).organisasjonsnummer.value
             MottakerType.NORSK_ADRESSE, MottakerType.UTENLANDSK_ADRESSE ->
                 if (manueltAdressertTil == Dto.Mottaker.ManueltAdressertTil.ANNEN) navn?.value else null
         }

@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
@@ -103,6 +104,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             skribentenContenNegotiation()
             install(StatusPages) {
                 exception<FeilMarkupVersjonException> { call, cause -> call.respond(HttpStatusCode.Conflict, cause.message ?: "") }
+                exception<BadRequestException> { call, cause -> call.respond(HttpStatusCode.BadRequest, cause.message.orEmpty()) }
             }
             install(Authentication) {
                 basic("test") {
@@ -221,6 +223,22 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         }
         assertThat(response.status).isEqualTo(HttpStatusCode.Created)
         assertThat(mapper.readValue<Api.BrevResponse>(response.bodyAsText()).info.markupVersjon).isEqualTo(MarkupVersjon.V1)
+    }
+
+    @Test
+    fun `oppretting avviser organisasjonsnummer med ugyldig kontrollsiffer i v1 og v2`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val request = createRequest().copy(mottaker = Api.OverstyrtMottaker.Organisasjon("974551919"))
+
+        for (path in listOf(basePath, "$basePath/v2")) {
+            val response = client.post(path) {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(request))
+            }
+
+            assertThat(response.status).isEqualTo(HttpStatusCode.BadRequest)
+            assertThat(response.bodyAsText()).isEqualTo("Oppgi et gyldig organisasjonsnummer")
+        }
     }
 
     @Test

@@ -37,7 +37,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevmalFinnesIkke
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.InMemoryCache
 import no.nav.pensjon.brev.skribenten.common.Outcome
@@ -51,9 +50,9 @@ import no.nav.pensjon.brev.skribenten.letter.editedLetter
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Distribusjon
 import no.nav.pensjon.brev.skribenten.model.Dto
-import no.nav.pensjon.brev.skribenten.model.Mottakervalg
 import no.nav.pensjon.brev.skribenten.model.NavIdent
 import no.nav.pensjon.brev.skribenten.model.NorskPostnummer
+import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.model.Pen
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
@@ -219,7 +218,7 @@ class ExternalAPIRouteTest {
 
     @ParameterizedTest
     @MethodSource("mottakerRequests")
-    fun `opprettBrev deserialiserer og sender overstyrtMottaker videre`(mottakerJson: String, forventet: Mottakervalg) {
+    fun `opprettBrev deserialiserer og sender overstyrtMottaker videre`(mottakerJson: String, forventet: Dto.Mottaker) {
         var mottattRequest: OpprettBrevHandler.Request? = null
         routeTestApplication(externalAPIService = lagExternalAPIService(onOpprettBrev = { mottattRequest = it })) { client ->
             val response = client.post("/external/api/v1/brev") {
@@ -235,11 +234,11 @@ class ExternalAPIRouteTest {
     private fun mottakerRequests() = listOf(
         Arguments.of(
             """{"type":"Organisasjon","organisasjonsnummer":"974551918"}""",
-            Mottakervalg.Organisasjon("974551918"),
+            Dto.Mottaker.organisasjon(OrgNr("974551918")),
         ),
         Arguments.of(
             """{"type":"Organisasjon","organisasjonsnummer":"974551918","navn":"Uverifisert navn"}""",
-            Mottakervalg.Organisasjon("974551918"),
+            Dto.Mottaker.organisasjon(OrgNr("974551918")),
         ),
         Arguments.of(
             """{"type":"Samhandler","tssId":"samhandler1"}""",
@@ -305,9 +304,10 @@ class ExternalAPIRouteTest {
         """{"tssId":"samhandler1"}""",
         """{"type":"Ukjent","tssId":"samhandler1"}""",
         """{"type":"Organisasjon"}""",
+        """{"type":"Organisasjon","organisasjonsnummer":"974551919"}""",
         """{"type":"NorskAdresse","navn":"Test Mottaker","postnummer":"0001","poststed":"Oslo","manueltAdressertTil":"UKJENT"}""",
     ])
-    fun `ugyldig mottakertype eller adresseringsvalg avvises foer opprettelse`(mottakerJson: String) {
+    fun `ugyldig mottaker avvises foer opprettelse`(mottakerJson: String) {
         var handlerKalt = false
         routeTestApplication(externalAPIService = lagExternalAPIService(onOpprettBrev = { handlerKalt = true })) { client ->
             val response = client.post("/external/api/v1/brev") {
@@ -322,27 +322,6 @@ class ExternalAPIRouteTest {
 
     private fun requestMedMottaker(mottakerJson: String) =
         opprettBrevRequestJson.dropLast(1) + """, "overstyrtMottaker": $mottakerJson }"""
-
-    @ParameterizedTest
-    @MethodSource("organisasjonsmottakerFeil")
-    fun `opprettBrev returnerer kontraktfestet status for organisasjonsmottakerfeil`(
-        feil: OrganisasjonsmottakerFeil,
-        status: HttpStatusCode,
-    ) = routeTestApplication(externalAPIService = lagExternalAPIService(Outcome.failure(feil))) { client ->
-        val response = client.post("/external/api/v1/brev") {
-            contentType(ContentType.Application.Json)
-            setBody(requestMedMottaker("""{"type":"Organisasjon","organisasjonsnummer":"974551918"}"""))
-        }
-
-        assertThat(response.status).isEqualTo(status)
-        assertThat(response.bodyAsText()).contains(""""status":${status.value}""").doesNotContain("974551918")
-    }
-
-    private fun organisasjonsmottakerFeil() = listOf(
-        Arguments.of(OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer, HttpStatusCode.BadRequest),
-        Arguments.of(OrganisasjonsmottakerFeil.IkkeFunnet, HttpStatusCode.UnprocessableEntity),
-        Arguments.of(OrganisasjonsmottakerFeil.RegisterUtilgjengelig, HttpStatusCode.BadGateway),
-    )
 
     @Test
     fun `opprettBrev returnerer 400 når brevmal krever vedtaksId`() = routeTestApplication(

@@ -63,7 +63,7 @@ class Mottaker(brevredigeringId: EntityID<BrevId>) : Entity<BrevId>(brevredigeri
     fun toDto(): Dto.Mottaker =
         when (adresse.type) {
             MottakerType.SAMHANDLER -> Dto.Mottaker.samhandler(adresse.tssId!!)
-            MottakerType.ORGANISASJON -> Dto.Mottaker.organisasjon(checkNotNull(adresse.organisasjon))
+            MottakerType.ORGANISASJON -> Dto.Mottaker.organisasjon(checkNotNull(adresse.organisasjon).organisasjonsnummer)
             MottakerType.NORSK_ADRESSE -> Dto.Mottaker.norskAdresse(
                 navn = adresse.navn!!,
                 postnummer = adresse.postnummer!!,

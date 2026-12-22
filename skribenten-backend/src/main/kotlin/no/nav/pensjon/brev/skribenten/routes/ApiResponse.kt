@@ -135,7 +135,6 @@ suspend inline fun <T> RoutingContext.respondOutcome(
                 is BrevmalFinnesIkke ->
                     call.respond(HttpStatusCode.BadRequest, "Brevmal finnes ikke: ${outcome.error.brevkode.kode()}")
 
-                is OrganisasjonsmottakerFeil -> call.respondOrganisasjonsmottakerFeil(outcome.error)
 
                 is UgyldigModelspesifikasjon ->
                     call.respond(

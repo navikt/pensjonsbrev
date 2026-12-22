@@ -26,7 +26,6 @@ import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.*
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.HentSamhandlerResponseDto
-import no.nav.pensjon.brev.skribenten.services.Registerenhet
 import no.nav.pensjon.brev.skribenten.services.SamhandlerService
 import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import org.assertj.core.api.Assertions.assertThat
@@ -46,20 +45,14 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `lagrer verifisert organisasjon og sender som ORGNR uten nytt oppslag`() {
+    suspend fun `lagrer organisasjonsnummer og sender som ORGNR uten registeroppslag`() {
         val orgnr = OrgNr("974551918")
-        val navn = "Organisasjon med langt navn ".repeat(6).trim()
-        enhetsoppslag = { etterspurt ->
-            assertThat(etterspurt).isEqualTo(orgnr)
-            Registerenhet(orgnr, navn, Registerenhet.Organisasjonsform("BEDR"))
-        }
-        val valg = Api.OverstyrtMottaker.Organisasjon(orgnr.value, navn = "Uverifisert navn")
-        val brev = opprettBrev(mottaker = valg.tilMottakervalg()).resultOrFail()
+        val mottaker = Dto.Mottaker.organisasjon(orgnr)
+        val brev = opprettBrev(mottaker = mottaker).resultOrFail()
 
-        enhetsoppslag = { error("Enhetsregisteret skal ikke brukes etter valg") }
         val gjenlest = hentBrev(brev.info.id).resultOrFail()
-        assertThat(gjenlest.info.mottaker?.organisasjon).isEqualTo(Organisasjonsmottaker(orgnr, navn))
-        assertThat(gjenlest.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(navn)
+        assertThat(gjenlest.info.mottaker).isEqualTo(mottaker)
+        assertThat(gjenlest.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(orgnr.value)
         assertThat(hentEllerOpprettPdf(gjenlest)).isSuccess()
         assertThat(veksleKlarStatus(gjenlest, true)).isSuccess()
         assertThat(sendBrev(gjenlest)).isSuccess()

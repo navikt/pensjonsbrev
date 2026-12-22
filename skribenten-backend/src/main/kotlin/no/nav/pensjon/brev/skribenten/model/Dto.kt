@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.skribenten.model
 
+import io.ktor.server.plugins.BadRequestException
 import no.nav.brev.BrevLandmodell.Landkode
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
@@ -127,12 +128,12 @@ object Dto {
         val landkode: Landkode? = null,
         val manueltAdressertTil: ManueltAdressertTil,
         val organisasjon: Organisasjonsmottaker? = null,
-    ) : Mottakervalg {
+    ) {
         companion object {
-            internal fun organisasjon(organisasjon: Organisasjonsmottaker) = Mottaker(
+            internal fun organisasjon(organisasjonsnummer: OrgNr) = Mottaker(
                 type = MottakerType.ORGANISASJON,
                 manueltAdressertTil = ManueltAdressertTil.IKKE_RELEVANT,
-                organisasjon = organisasjon,
+                organisasjon = Organisasjonsmottaker(organisasjonsnummer),
             )
 
             fun samhandler(tssId: TssId) = Mottaker(
@@ -186,16 +187,17 @@ object Dto {
     }
 }
 
-sealed interface Mottakervalg {
-    data class Organisasjon(val organisasjonsnummer: String) : Mottakervalg
-}
+data class Organisasjonsmottaker(val organisasjonsnummer: OrgNr)
 
-data class Organisasjonsmottaker(val organisasjonsnummer: OrgNr, val navn: String)
+internal fun organisasjonsmottakerFraApi(organisasjonsnummer: String): Dto.Mottaker =
+    Dto.Mottaker.organisasjon(
+        OrgNr.validert(organisasjonsnummer.trim()) ?: throw BadRequestException("Oppgi et gyldig organisasjonsnummer")
+    )
 
-fun Api.OverstyrtMottaker.tilMottakervalg(): Mottakervalg =
+fun Api.OverstyrtMottaker.toDto(): Dto.Mottaker =
     when (this) {
         is Api.OverstyrtMottaker.Samhandler -> samhandler(tssId)
-        is Api.OverstyrtMottaker.Organisasjon -> Mottakervalg.Organisasjon(organisasjonsnummer)
+        is Api.OverstyrtMottaker.Organisasjon -> organisasjonsmottakerFraApi(organisasjonsnummer)
         is Api.OverstyrtMottaker.NorskAdresse -> norskAdresse(
             navn = navn,
             postnummer = postnummer,

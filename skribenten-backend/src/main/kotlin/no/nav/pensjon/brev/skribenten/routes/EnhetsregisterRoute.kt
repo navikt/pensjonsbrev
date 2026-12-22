@@ -10,7 +10,6 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
@@ -61,15 +60,6 @@ fun Route.enhetsregisterRoute() {
             }
         }
     }
-}
-
-suspend fun ApplicationCall.respondOrganisasjonsmottakerFeil(feil: OrganisasjonsmottakerFeil) {
-    val (status, title) = when (feil) {
-        OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer -> HttpStatusCode.BadRequest to "Oppgi et gyldig organisasjonsnummer"
-        OrganisasjonsmottakerFeil.IkkeFunnet -> HttpStatusCode.UnprocessableEntity to "Fant ikke organisasjonen i Enhetsregisteret"
-        OrganisasjonsmottakerFeil.RegisterUtilgjengelig -> HttpStatusCode.BadGateway to "Enhetsregisteret er utilgjengelig"
-    }
-    problem(status, title)
 }
 
 private suspend fun ApplicationCall.problem(status: HttpStatusCode, title: String) =

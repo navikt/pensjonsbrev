@@ -15,11 +15,9 @@ import no.nav.pensjon.brev.skribenten.auth.PrincipalHasGroup
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.validerTilgangTilSak
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
-import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.fagsystem.FagsakService
 import no.nav.pensjon.brev.skribenten.model.SaksId
-import no.nav.pensjon.brev.skribenten.routes.respondOrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.services.PdlService
 import org.slf4j.LoggerFactory
 
@@ -65,8 +63,6 @@ fun Route.externalAPI() =
 
                             is OpprettBrevPolicy.KanIkkeOppretteBrev.IkkeTilgangTilEnhet ->
                                 call.respond(HttpStatusCode.BadRequest, "Ikke tilgang til enhet: ${error.enhetsId}")
-
-                            is OrganisasjonsmottakerFeil -> call.respondOrganisasjonsmottakerFeil(error)
 
                             else -> {
                                 logger.warn("Feil ved opprettelse av brev: {}", error)
