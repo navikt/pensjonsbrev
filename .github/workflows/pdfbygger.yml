@@ -156,6 +156,7 @@ jobs:
       - name: "run integration tests"
         run: |
           ./gradlew :brevbaker:brevdata:publishToMavenLocal
+          ./gradlew :brevbaker:skjema-model:publishToMavenLocal
           ./gradlew :brevbaker:markup-model:publishToMavenLocal
           ./gradlew :brevbaker:markup-dsl:publishToMavenLocal
           ./gradlew :brevbaker:brevbaker-api:publishToMavenLocal

@@ -1,0 +1,79 @@
+public final class no/nav/brev/skjema/Enhetsnummer {
+	public static final field Companion Lno/nav/brev/skjema/Enhetsnummer$Companion;
+	public static final field MELDING Ljava/lang/String;
+	public static final field MOENSTER Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lno/nav/brev/skjema/Enhetsnummer;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/Enhetsnummer;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/Enhetsnummer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVerdi ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Enhetsnummer$Companion {
+}
+
+public final class no/nav/brev/skjema/Foedselsnummer {
+	public static final field Companion Lno/nav/brev/skjema/Foedselsnummer$Companion;
+	public static final field MELDING Ljava/lang/String;
+	public static final field MOENSTER Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lno/nav/brev/skjema/Foedselsnummer;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/Foedselsnummer;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/Foedselsnummer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVerdi ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Foedselsnummer$Companion {
+}
+
+public final class no/nav/brev/skjema/Leveattest : no/nav/brev/skjema/Skjema {
+	public fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/Foedselsnummer;Ljava/lang/String;Lno/nav/brev/skjema/Enhetsnummer;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lno/nav/brev/skjema/Foedselsnummer;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lno/nav/brev/skjema/Enhetsnummer;
+	public final fun copy (Ljava/lang/String;Lno/nav/brev/skjema/Foedselsnummer;Ljava/lang/String;Lno/nav/brev/skjema/Enhetsnummer;)Lno/nav/brev/skjema/Leveattest;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/Leveattest;Ljava/lang/String;Lno/nav/brev/skjema/Foedselsnummer;Ljava/lang/String;Lno/nav/brev/skjema/Enhetsnummer;ILjava/lang/Object;)Lno/nav/brev/skjema/Leveattest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getEnhet ()Lno/nav/brev/skjema/Enhetsnummer;
+	public final fun getFoedselsnummer ()Lno/nav/brev/skjema/Foedselsnummer;
+	public final fun getNavn ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class no/nav/brev/skjema/Skjema {
+}
+
+public final class no/nav/brev/skjema/Utkast {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Lno/nav/brev/skjema/Utkast;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/Utkast;Ljava/util/Map;ILjava/lang/Object;)Lno/nav/brev/skjema/Utkast;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVerdier ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/UtkastBygger {
+	public final fun gruppe (Lkotlin/reflect/KProperty1;Lkotlin/jvm/functions/Function1;)V
+	public final fun sett (Lkotlin/reflect/KProperty1;Ljava/lang/String;)V
+}
+
+public abstract interface annotation class no/nav/brev/skjema/UtkastDsl : java/lang/annotation/Annotation {
+}
+
+public final class no/nav/brev/skjema/UtkastKt {
+	public static final fun utkast (Lkotlin/jvm/functions/Function1;)Lno/nav/brev/skjema/Utkast;
+}
+

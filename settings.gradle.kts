@@ -22,11 +22,13 @@ dependencyResolutionManagement {
             version("brevdataVersion", publishedVersion("brevdata"))
             version("markupVersion", publishedVersion("markup"))
             version("brevbakerApiVersion", publishedVersion("brevbaker-api"))
+            version("skjemaModelVersion", publishedVersion("skjema-model"))
 
             library("brevdata", "no.nav.brev.brevbaker", "brevdata").versionRef("brevdataVersion")
             library("brevbaker-api", "no.nav.brev.brevbaker", "brevbaker-api").versionRef("brevbakerApiVersion")
             library("markup-model", "no.nav.brev.brevbaker", "markup-model").versionRef("markupVersion")
             library("markup-dsl", "no.nav.brev.brevbaker", "markup-dsl").versionRef("markupVersion")
+            library("skjema-model", "no.nav.brev.brevbaker", "skjema-model").versionRef("skjemaModelVersion")
         }
     }
 }
@@ -43,6 +45,8 @@ include("brevbaker:markup-dsl")
 project(":brevbaker:markup-dsl").projectDir = file("brevbaker/markup/dsl")
 include("brevbaker:dsl")
 include("brevbaker:pdf-bygger")
+include("brevbaker:skjema-model")
+project(":brevbaker:skjema-model").projectDir = file("brevbaker/pdf-bygger/skjema-model")
 include("brevbaker:template-model-generator")
 
 include("skribenten-backend")

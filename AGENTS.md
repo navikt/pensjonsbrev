@@ -52,6 +52,7 @@ Step-by-step recipes for common authoring tasks live under [`.github/skills/`](.
 |---|---|
 | Add a new letter template (autobrev or redigerbar) — module selection, brevkode rules, Dto, DSL body, fixture, registration, verification | [`.github/skills/write-template/SKILL.md`](.github/skills/write-template/SKILL.md) |
 | Deltas specific to a `RedigerbarTemplate` — `Saksbehandlervalg` / fagsystem split, `kategori` / `brevkontekst` / `sakstyper`, `fritekst(...)` | [`.github/skills/write-template/write-redigerbar-template.md`](.github/skills/write-template/write-redigerbar-template.md) |
+| Add or change a skjema (blankett) in pdf-bygger — data class in `skjema-model`, one kotlinx.html page for editor/display/PDF, registration, contract JSON, visual tests | [`.github/skills/write-schema/SKILL.md`](.github/skills/write-schema/SKILL.md) |
 | Write or refactor LetterEditor actions in `skribenten-web/frontend/src/Brevredigering/LetterEditor/actions` — focus/index safety, `deleted*` bookkeeping, table/list invariants, utility-first edits | [`.github/skills/letter-editor-actions/SKILL.md`](.github/skills/letter-editor-actions/SKILL.md) |
 | Size a route component or layout correctly against `.page-margins`' bounded, non-scrolling height — `height`/`flexGrow`/`minHeight`/`overflowY` choices | [`.github/skills/page-layout-height/SKILL.md`](.github/skills/page-layout-height/SKILL.md) |
 | Debug production issues with Mimir/Loki/Tempo (`observability-debugging` skill). **Note:** the skill assumes Spring Boot Actuator metric names; this repo's Kotlin backends (`pensjon/brevbaker`, `brevbaker/pdf-bygger`, `skribenten-backend`) use Ktor + Micrometer instead — read [`.github/instructions/observability-debugging-ktor.instructions.md`](.github/instructions/observability-debugging-ktor.instructions.md) first for the correct metric/tag names (`ktor_http_server_requests_seconds_*`, `route` instead of `uri`, `throwable` instead of `exception`, no `outcome` tag) | [`.github/skills/observability-debugging/SKILL.md`](.github/skills/observability-debugging/SKILL.md) |
@@ -79,10 +80,11 @@ If the agent finds itself about to write to one of these, stop and change the up
 - `brevbaker/brevbaker-api` - Shared API models, bestiller-DTOs (published)
 - `brevbaker/markup/model` + `brevbaker/markup/dsl` - Markup model (incl. the pdf-bygger wire
   contract) and its DSL (published, **model is dependency-free**)
+- `brevbaker/pdf-bygger/skjema-model` - Typed skjema data classes (published, **dependency-free**); the pages live in `brevbaker/pdf-bygger`
 - `brevbaker/serialization` (`internalObjectMapper()`) and `brevbaker/pdf-bygger/client` - never published
 
 Published versions live in `gradle/libs.versions.toml` (`brevdataVersion`, `markupVersion` covers both
-markup modules, `brevbakerApiVersion`); consumers use the catalog aliases, and a bump requires
+markup modules, `skjemaModelVersion`, `brevbakerApiVersion`); consumers use the catalog aliases, and a bump requires
 `publishToMavenLocal` before building them.
 
 ### Critical Build Commands
@@ -93,9 +95,9 @@ markup modules, `brevbakerApiVersion`); consumers use the catalog aliases, and a
 ./gradlew manualTest               # Visual tests tagged @Tag("manual-test")
 ```
 
-**Binary compatibility validation** (Kotlin Gradle plugin's built-in `abiValidation`): Public API changes in `brevbaker:brevdata`, `brevbaker:brevbaker-api`, `brevbaker:markup-model`, `brevbaker:markup-dsl`, `brevbaker:dsl` and `brevbaker:core` require running `./gradlew updateKotlinAbi` to update `.api` files or build fails (`checkKotlinAbi` runs as part of `check`).
+**Binary compatibility validation** (Kotlin Gradle plugin's built-in `abiValidation`): Public API changes in `brevbaker:brevdata`, `brevbaker:skjema-model`, `brevbaker:brevbaker-api`, `brevbaker:markup-model`, `brevbaker:markup-dsl`, `brevbaker:dsl` and `brevbaker:core` require running `./gradlew updateKotlinAbi` to update `.api` files or build fails (`checkKotlinAbi` runs as part of `check`).
 
-**Published-artifact version bumps**: the three version axes live in separate files so that a bump of one artifact doesn't trigger a release of the others — `gradle/published/brevdata.properties` (`brevdataVersion`), `gradle/published/markup.properties` (`markupVersion`, shared by `markup-model` and `markup-dsl`) and `gradle/published/brevbaker-api.properties` (`brevbakerApiVersion`). Bump the relevant one whenever that artifact's public API/models change, then run `publishToMavenLocal` for the library modules before building their consumers.
+**Published-artifact version bumps**: the four version axes live in separate files so that a bump of one artifact doesn't trigger a release of the others — `gradle/published/brevdata.properties` (`brevdataVersion`), `gradle/published/skjema-model.properties` (`skjemaModelVersion`), `gradle/published/markup.properties` (`markupVersion`, shared by `markup-model` and `markup-dsl`) and `gradle/published/brevbaker-api.properties` (`brevbakerApiVersion`). Bump the relevant one whenever that artifact's public API/models change, then run `publishToMavenLocal` for the library modules before building their consumers.
 
 ## Code Generation (KSP)
 

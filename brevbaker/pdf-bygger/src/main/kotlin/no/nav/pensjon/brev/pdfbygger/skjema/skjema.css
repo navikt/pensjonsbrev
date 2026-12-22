@@ -1,0 +1,113 @@
+@page {
+    size: A4;
+    margin: 0;
+}
+
+:root {
+    --skjema-font: "Source Sans 3", Arial, Helvetica, sans-serif;
+    --skjema-font-size: 8pt;
+    --skjema-min-font-scale: 0.75;
+    --skjema-line-height: 4.6mm;
+    --skjema-page-padding: 12mm 19mm;
+    --skjema-editable: #dce8f7;
+    --skjema-focus: #0067c5;
+    --skjema-error: #c30000;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body.skjema {
+    font-family: var(--skjema-font);
+    font-size: var(--skjema-font-size);
+    line-height: 1.2;
+    color: #000;
+}
+
+.skjema-page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    padding: var(--skjema-page-padding);
+    background: #fff;
+    break-after: page;
+}
+
+.skjema-page:last-of-type {
+    break-after: auto;
+}
+
+@media screen {
+    body.skjema {
+        background: #e6e6e6;
+        padding: 6mm 0;
+    }
+
+    .skjema-page {
+        margin: 0 auto 6mm;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+}
+
+.skjema-label {
+    display: block;
+}
+
+.skjema-field {
+    height: calc(var(--skjema-lines, 1) * var(--skjema-line-height));
+    line-height: var(--skjema-line-height);
+}
+
+.skjema-value,
+.skjema-input {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    white-space: pre;
+}
+
+.skjema-input {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--skjema-editable);
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    resize: none;
+}
+
+.skjema-input:focus {
+    outline: 0;
+    background: #fff;
+}
+
+.skjema-field:has(.skjema-input:user-invalid, .skjema-input[aria-invalid="true"]) {
+    outline: 1px solid var(--skjema-error);
+}
+
+.skjema-field:focus-within {
+    outline: 2px solid var(--skjema-focus);
+}
+
+.skjema-barcode svg,
+.skjema-barcode-label {
+    display: block;
+}
+
+.skjema-barcode-placeholder {
+    width: 40mm;
+    border: 1px dashed #6a6a6a;
+    color: #6a6a6a;
+    text-align: center;
+}

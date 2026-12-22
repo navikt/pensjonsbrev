@@ -30,6 +30,11 @@ tasks {
     compileTestJava {
         targetCompatibility = javaTarget
     }
+    processResources {
+        from("src/main/kotlin") {
+            include("**/*.css", "**/*.js")
+        }
+    }
     build {
         dependsOn(installDist)
     }
@@ -55,6 +60,7 @@ dependencies {
     implementation(ktorLibs.serialization.jackson)
     implementation(ktorLibs.server.auth)
     implementation(ktorLibs.server.auth.jwt)
+    implementation(ktorLibs.server.bodyLimit)
     implementation(ktorLibs.server.callId)
     implementation(ktorLibs.server.callLogging)
     implementation(ktorLibs.server.contentNegotiation)
@@ -67,8 +73,12 @@ dependencies {
 
     implementation(publishedLibs.brevbaker.api) // trengs fortsatt fordi gammel letterMarkup ligger her. Kan fjernes når den er borte.
     implementation(publishedLibs.markup.model)
+    implementation(publishedLibs.skjema.model)
     implementation(project(":brevbaker:serialization"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.html)
+    implementation(libs.pdfbox)
+    implementation(kotlin("reflect"))
 
     testImplementation(libs.bundles.junit)
     testImplementation(ktorLibs.server.testHost) {
@@ -77,6 +87,8 @@ dependencies {
     testImplementation(ktorLibs.client.cio)
     testImplementation(ktorLibs.client.contentNegotiation)
     testImplementation(publishedLibs.markup.dsl)
+    testImplementation(libs.jsoup)
+    testImplementation(libs.zxing.core)
     testImplementation(libs.testcontainers.core)
 }
 

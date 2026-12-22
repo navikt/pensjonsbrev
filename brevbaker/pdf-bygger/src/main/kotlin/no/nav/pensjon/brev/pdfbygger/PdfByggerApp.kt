@@ -22,17 +22,28 @@ import io.ktor.server.routing.*
 import io.ktor.util.logging.Logger
 import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.document.DocumentPDFRequest
-import no.nav.brev.brevbaker.serialization.internalObjectMapper
+import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
+import no.nav.brev.brevbaker.serialization.internalObjectMapper
+import no.nav.brev.skjema.Skjema
 import no.nav.pensjon.brev.pdfbygger.Metrics.configureMetrics
+import no.nav.pensjon.brev.pdfbygger.assemble.BrevMedSkjemaService
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfService
+import no.nav.pensjon.brev.pdfbygger.skjema.UgyldigSkjemaException
+import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
+import no.nav.pensjon.brev.pdfbygger.skjema.respondUgyldigSkjema
+import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
+import no.nav.pensjon.brev.pdfbygger.skjema.withSkjemaValidation
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
+import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
+import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstDocumentRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRendererV2
-import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstDocumentRenderer
+import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import org.slf4j.LoggerFactory
 import java.util.concurrent.RejectedExecutionException
 
-private val objectMapper = internalObjectMapper()
+private val objectMapper = internalObjectMapper().withSkjemaValidation()
 
 fun main(args: Array<String>) {
     Thread.setDefaultUncaughtExceptionHandler { thread, ex ->
@@ -61,7 +72,10 @@ fun Application.module() {
     }
 }
 
-internal fun Application.setUp(typstCompileService: TypstCompileService) {
+internal fun Application.setUp(
+    typstCompileService: TypstCompileService,
+    weasyPrintService: WeasyPrintService = WeasyPrintService(),
+) {
     monitor.subscribe(ApplicationStopPreparing) {
         it.log.info("Application preparing to shutdown gracefully")
     }
@@ -82,7 +96,10 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
     install(StatusPages) {
         exception<BadRequestException> { call, cause ->
             val jacksonCause = cause.findJacksonCause()
-            if (jacksonCause != null) {
+            if (jacksonCause is UgyldigSkjemaException) {
+                call.application.log.warn("Invalid skjema: ${jacksonCause.feil}")
+                call.respondUgyldigSkjema(jacksonCause.feil)
+            } else if (jacksonCause != null) {
                 val message = jacksonCause.message ?: "Failed to deserialize json body: unknown reason"
                 call.application.log.info(message)
                 call.respond(HttpStatusCode.BadRequest, message)
@@ -106,23 +123,24 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
         config
     } else null
 
+    val skjemaPdfService = SkjemaPdfService(weasyPrintService)
+    val brevMedSkjemaService = BrevMedSkjemaService(skjemaPdfService, typstCompileService)
+
     routing {
 
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRenderer.render(request, it)
+                produserBrev(brevMedSkjemaService, request.skjemaer, request.language.toSpraak()) { writer, skjematitler ->
+                    TypstLetterRenderer.render(request, writer, skjematitler)
                 }
-                handleResult(result, call.application.environment.log)
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                val result = typstCompileService.createLetter {
-                    TypstLetterRendererV2.render(request, it)
+                produserBrev(brevMedSkjemaService, request.skjemaer, request.spraak) { writer, skjematitler ->
+                    TypstLetterRendererV2.render(request, writer, skjematitler)
                 }
-                handleResult(result, call.application.environment.log)
             }
 
             post("/produserDokument") {
@@ -132,6 +150,8 @@ internal fun Application.setUp(typstCompileService: TypstCompileService) {
                 }
                 handleResult(result, call.application.environment.log)
             }
+
+            skjemaRoutes(skjemaPdfService)
         }
 
         get("/isAlive") {
@@ -151,6 +171,27 @@ private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> U
     } else {
         build()
     }
+}
+
+private suspend fun RoutingContext.produserBrev(
+    service: BrevMedSkjemaService,
+    skjemaer: List<Skjema>,
+    spraak: Markup.Spraak,
+    render: (TypstFileWriter, skjematitler: List<String>) -> Unit,
+) {
+    when (val resultat = service.produser(skjemaer, spraak, render)) {
+        is BrevMedSkjemaService.Resultat.Ferdig -> handleResult(resultat.respons, call.application.environment.log)
+        is BrevMedSkjemaService.Resultat.UgyldigeSkjemaer -> {
+            call.application.log.warn("Invalid skjema: ${resultat.feil}")
+            call.respondUgyldigSkjema(resultat.feil)
+        }
+    }
+}
+
+private fun LanguageCode.toSpraak(): Markup.Spraak = when (this) {
+    LanguageCode.BOKMAL -> Markup.Spraak.BOKMAL
+    LanguageCode.NYNORSK -> Markup.Spraak.NYNORSK
+    LanguageCode.ENGLISH -> Markup.Spraak.ENGLISH
 }
 
 private suspend fun RoutingContext.handleResult(
