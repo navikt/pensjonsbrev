@@ -14,9 +14,9 @@ import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.asSuccess
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.model.Dto
-import no.nav.pensjon.brev.skribenten.model.Mottakervalg
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.organisasjonsmottakerFraApi
 import no.nav.pensjon.brev.skribenten.routes.toLanguageCode
 import no.nav.pensjon.brev.skribenten.services.toApi
 import org.slf4j.LoggerFactory
@@ -80,7 +80,7 @@ class ExternalAPIService(
 
     private fun Dto.Mottaker.toExternal(): ExternalAPI.OverstyrtMottaker = when (type) {
         MottakerType.ORGANISASJON -> with(checkNotNull(organisasjon)) {
-            ExternalAPI.OverstyrtMottaker.Organisasjon(organisasjonsnummer.value, navn)
+            ExternalAPI.OverstyrtMottaker.Organisasjon(organisasjonsnummer.value)
         }
         MottakerType.SAMHANDLER -> ExternalAPI.OverstyrtMottaker.Samhandler(tssId!!)
         MottakerType.NORSK_ADRESSE -> ExternalAPI.OverstyrtMottaker.NorskAdresse(
@@ -103,8 +103,8 @@ class ExternalAPIService(
         )
     }
 
-    private fun ExternalAPI.OverstyrtMottaker.toDto(): Mottakervalg = when (this) {
-        is ExternalAPI.OverstyrtMottaker.Organisasjon -> Mottakervalg.Organisasjon(organisasjonsnummer)
+    private fun ExternalAPI.OverstyrtMottaker.toDto(): Dto.Mottaker = when (this) {
+        is ExternalAPI.OverstyrtMottaker.Organisasjon -> organisasjonsmottakerFraApi(organisasjonsnummer)
         is ExternalAPI.OverstyrtMottaker.Samhandler -> Dto.Mottaker.samhandler(tssId)
         is ExternalAPI.OverstyrtMottaker.NorskAdresse -> Dto.Mottaker.norskAdresse(
             navn = navn,

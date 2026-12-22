@@ -11,15 +11,10 @@ import { trackEvent } from "~/utils/innblikk";
 
 type Organisasjonsvalg = Extract<EndreMottakerValg, { type: "Organisasjon" }>;
 
-export function OrganisasjonsmottakerFeil({ error }: { error: unknown }) {
-  const status = isAxiosError(error) ? error.response?.status : undefined;
+export function OrganisasjonsmottakerFeil() {
   return (
     <Alert size="small" variant="error">
-      {status === 404
-        ? "Kunne ikke lagre mottakeren. Last siden på nytt, eller legg til mottakeren manuelt."
-        : status === 422
-          ? "Organisasjonen finnes ikke lenger i Enhetsregisteret. Velg en annen mottaker eller legg til manuelt."
-          : "Kunne ikke lagre mottakeren. Prøv igjen, eller legg til mottakeren manuelt."}
+      Kunne ikke lagre mottakeren. Prøv igjen, eller legg til mottakeren manuelt.
     </Alert>
   );
 }
@@ -188,7 +183,7 @@ export default function SøkOgVelgEnhetForm({
           Lagre og lukk
         </Button>
       </HStack>
-      {!!error && <OrganisasjonsmottakerFeil error={error} />}
+      {!!error && <OrganisasjonsmottakerFeil />}
     </VStack>
   );
 }

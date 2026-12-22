@@ -107,15 +107,14 @@ class ExternalAPIServiceTest {
 
     @Test
     fun `ekstern brevinfo returnerer organisasjon med egen type`(): Unit = runBlocking {
-        val organisasjon = Organisasjonsmottaker(OrgNr("974551918"), "FLORØ NAV")
         val service = lagExternalAPIService(
-            brevInfo = brevDto.copy(mottaker = Dto.Mottaker.organisasjon(organisasjon)),
+            brevInfo = brevDto.copy(mottaker = Dto.Mottaker.organisasjon(OrgNr("974551918"))),
         ) { error("Henting skal ikke opprette brev") }
         val mapper = ObjectMapper().skribentenServerJackson()
         val brev = service.hentAlleBrevForSaker(setOf(saksId)).single()
         val json = mapper.readTree(mapper.writeValueAsString(brev)).get("overstyrtMottaker")
         assertThat(json).isEqualTo(
-            mapper.readTree("""{"type":"Organisasjon","organisasjonsnummer":"974551918","navn":"FLORØ NAV"}""")
+            mapper.readTree("""{"type":"Organisasjon","organisasjonsnummer":"974551918"}""")
         )
     }
 
@@ -227,11 +226,11 @@ class ExternalAPIServiceTest {
 
         assertThat(request.required).doesNotContain("overstyrtMottaker")
         assertThat(mottaker.oneOf!!.mapNotNull { it.ref })
-            .containsExactly("#/components/schemas/mottaker", "#/components/schemas/organisasjonsmottakerInput")
+            .containsExactly("#/components/schemas/mottaker", "#/components/schemas/organisasjonsmottaker")
         assertThat(mottaker.oneOf.any { it.type == listOf("null") }).isTrue()
         assertThat(ExternalAPI.OpprettBrevRequest::class.primaryConstructor!!.parameters.single { it.name == "overstyrtMottaker" }.isOptional).isTrue()
-        assertThat(schemas.organisasjonsmottakerInput.required).containsExactly("type", "organisasjonsnummer")
-        assertThat(schemas.organisasjonsmottaker.required).containsExactly("type", "organisasjonsnummer", "navn")
+        assertThat(schemas.organisasjonsmottaker.required).containsExactly("type", "organisasjonsnummer")
+        assertThat(schemas.organisasjonsmottaker.properties).doesNotContainKey("navn")
 
         val adressemodeller = listOf(ExternalAPI.OverstyrtMottaker.NorskAdresse::class, ExternalAPI.OverstyrtMottaker.UtenlandskAdresse::class)
         val adresser = schemas.mottaker.oneOf.filter { it.properties.getValue("type").enum!!.single() in adressemodeller.map { modell -> modell.simpleName } }
@@ -322,7 +321,7 @@ class Yamlstruktur(
     data class Server(val url: String, val description: String)
     data class Path(val description: String, val security: List<Any>, val parameters: List<Map<String, Any>>?, val requestBody: Any?/*TODO*/, val responses: Map<String, Response>) {
         data class Response(val description: String, val content: Map<String, Map<String, Content>>) {
-            data class Content(val type: String?, val items: Map<String, Any>?, val ref: String?, val oneOf: List<Map<String, Any>>?)
+            data class Content(val type: String?, val items: Map<String, Any>?, val ref: String?)
         }
     }
     data class Components(
@@ -333,14 +332,12 @@ class Yamlstruktur(
             val brevinfo: Brevinfo,
             val mottaker: Mottaker,
             val organisasjonsmottaker: Mottaker.OneOfMottaker,
-            val organisasjonsmottakerInput: Mottaker.OneOfMottaker,
-            val organisasjonsmottakerFeil: Mottaker.OneOfMottaker,
             val opprettetBrev: OpprettetBrev,
             val opprettBrevRequest: OpprettBrevRequest,
         ) {
             data class Brevinfo(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class Mottaker(val oneOf: List<OneOfMottaker>) {
-                data class OneOfMottaker(val type: String, val description: String?, val required: List<String>, val properties: Map<String, Property>)
+                data class OneOfMottaker(val type: String, val description: String, val required: List<String>, val properties: Map<String, Property>)
             }
             data class OpprettetBrev(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class OpprettBrevRequest(val type: String, val required: List<String>, val properties: Map<String, Property>)

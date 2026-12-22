@@ -163,14 +163,7 @@ abstract class BrevredigeringHandlerTestBase {
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
 
-    protected var enhetsoppslag: (OrgNr) -> Registerenhet? = { error("Uventet enhetsoppslag") }
-    private val verifiserOrganisasjonsmottaker = VerifiserOrganisasjonsmottaker(
-        enhetsregister = object : EnhetsregisterClient {
-            override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
-            override suspend fun hent(orgnr: OrgNr): Registerenhet? = enhetsoppslag(orgnr)
-        },
-    )
-    protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService, verifiserOrganisasjonsmottaker) }
+    protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService) }
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
     protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy) }
@@ -191,7 +184,6 @@ abstract class BrevredigeringHandlerTestBase {
             brevmalService = brevmalService,
             brevdataService = brevdataService,
             navansattService = navAnsattService,
-            verifiserOrganisasjonsmottaker = verifiserOrganisasjonsmottaker,
         )
     }
     protected val tilbakestillBrev by lazy { TilbakestillBrevHandler(brevtilgang, brevmalService, brevdataService) }
@@ -372,7 +364,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected suspend fun opprettBrev(
         principal: UserPrincipal = saksbehandler1Principal,
         reserverForRedigering: Boolean = false,
-        mottaker: Mottakervalg? = null,
+        mottaker: Dto.Mottaker? = null,
         saksbehandlerValg: SaksbehandlervalgMap = SaksbehandlervalgMap().apply {
             put(
                 "valg",

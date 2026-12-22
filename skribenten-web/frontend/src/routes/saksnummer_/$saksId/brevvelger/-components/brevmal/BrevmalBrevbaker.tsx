@@ -256,7 +256,7 @@ const BrevmalBrevbaker = (props: {
         <Spacer />
         {opprettBrevMutation.isError &&
           (opprettBrevMutation.variables.mottaker?.type === "Organisasjon" ? (
-            <OrganisasjonsmottakerFeil error={opprettBrevMutation.error} />
+            <OrganisasjonsmottakerFeil />
           ) : (
             <ApiError error={opprettBrevMutation.error} title="Bestilling feilet" />
           ))}

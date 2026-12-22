@@ -69,7 +69,7 @@ object ExternalAPI {
     )
     sealed class OverstyrtMottaker {
         data class Samhandler(val tssId: TssId) : OverstyrtMottaker()
-        data class Organisasjon(val organisasjonsnummer: String, val navn: String? = null) : OverstyrtMottaker()
+        data class Organisasjon(val organisasjonsnummer: String) : OverstyrtMottaker()
         data class NorskAdresse(
             val navn: Navn,
             val postnummer: NorskPostnummer,
