@@ -47,9 +47,8 @@ class OpprettBrevHandler(
         val markupVersjon: MarkupVersjon = MarkupVersjon.V1,
     )
 
-    override suspend fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError> {
-        return transactional.rollbackOnFailure {
-            val mottaker = request.mottaker
+    override suspend fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError> =
+        transactional.rollbackOnFailure {
             val principal = PrincipalInContext.require()
             val parametre = opprettBrevPolicy
                 .kanOppretteBrev(request.brevkode, request.vedtaksId, request.avsenderEnhetsId, principal)
@@ -60,7 +59,7 @@ class OpprettBrevHandler(
                 vedtaksId = parametre.vedtaksId,
                 brevkode = request.brevkode,
                 avsenderEnhetsId = request.avsenderEnhetsId,
-                mottaker = mottaker,
+                mottaker = request.mottaker,
                 signatur = SignerendeSaksbehandlere(saksbehandler = principal.hentSignatur(navansattService)),
                 statiskFagsystemBrevdata = request.statiskFagsystemBrevdata,
             )
@@ -90,11 +89,10 @@ class OpprettBrevHandler(
             if (request.reserverForRedigering) {
                 brev.reserver(Instant.now(), principal.navIdent, brevreservasjonPolicy)
             }
-            if (mottaker != null) {
-                brev.settMottaker(mottaker, pesysData.felles.annenMottakerNavn)
+            if (request.mottaker != null) {
+                brev.settMottaker(request.mottaker, pesysData.felles.annenMottakerNavn)
             }
 
             success(brev.toDto(brevreservasjonPolicy, rendretBrev.letterDataUsage))
         }
-    }
 }
