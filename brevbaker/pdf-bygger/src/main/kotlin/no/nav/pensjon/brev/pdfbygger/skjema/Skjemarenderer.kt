@@ -28,23 +28,23 @@ internal object Skjemarenderer {
         "form-action 'none'",
     ).joinToString("; ")
 
-    fun <T : Any> render(side: Skjemaside<T>, verdier: Map<String, String>, spraak: Markup.Spraak, modus: Visningsmodus): String =
+    fun <T : Any> render(mal: Skjemamal<T>, verdier: Map<String, String>, spraak: Markup.Spraak, modus: Visningsmodus): String =
         "<!DOCTYPE html>" + createHTML(prettyPrint = false).html {
             lang = spraak.htmlLang
             head {
                 meta(charset = "utf-8")
                 meta(content = contentSecurityPolicy) { httpEquiv = "Content-Security-Policy" }
-                title(side.titler.getValue(spraak))
-                style { unsafe { +"$css\n${side.css}" } }
+                title(mal.titler.getValue(spraak))
+                style { unsafe { +"$css\n${mal.css}" } }
             }
             body("skjema") {
                 when (modus) {
-                    Visningsmodus.VISNING -> innhold(side, Utfylling(this, verdier, modus), spraak)
+                    Visningsmodus.VISNING -> innhold(mal, Utfylling(this, verdier, modus), spraak)
                     Visningsmodus.EDITOR -> form(classes = "skjema-editor") {
                         attributes["autocomplete"] = "off"
                         val utfylling = Utfylling(this, verdier, modus)
-                        innhold(side, utfylling, spraak)
-                        (side.modell.feltnavn - utfylling.redigerbare).forEach { navn ->
+                        innhold(mal, utfylling, spraak)
+                        (mal.modell.feltnavn - utfylling.redigerbare).forEach { navn ->
                             hiddenInput(name = navn) { value = verdier[navn].orEmpty() }
                         }
                     }
@@ -53,8 +53,8 @@ internal object Skjemarenderer {
             }
         }
 
-    private fun <T : Any> innhold(side: Skjemaside<T>, utfylling: Utfylling, spraak: Markup.Spraak) {
-        with(side) { Skjemabygger(spraak, modell, utfylling).innhold() }
+    private fun <T : Any> innhold(mal: Skjemamal<T>, utfylling: Utfylling, spraak: Markup.Spraak) {
+        with(mal) { Skjemabygger(spraak, modell, utfylling).innhold() }
     }
 
     private fun ressurs(navn: String): String =

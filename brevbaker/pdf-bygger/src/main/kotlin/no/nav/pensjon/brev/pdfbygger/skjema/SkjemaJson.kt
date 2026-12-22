@@ -22,14 +22,14 @@ internal data class SkjemaFeil(val skjema: String, val felt: String?, val meldin
 
 internal data class SkjemaFeilrespons(val feil: List<SkjemaFeil>)
 
-internal fun Skjemaside<*>.skjemafeil(feil: List<Feltfeil>): List<SkjemaFeil> = feil.map { SkjemaFeil(type, it.felt, it.melding) }
+internal fun Skjemamal<*>.skjemafeil(feil: List<Feltfeil>): List<SkjemaFeil> = feil.map { SkjemaFeil(type, it.felt, it.melding) }
 
 internal class UgyldigSkjemaException(val feil: List<SkjemaFeil>) : JsonMappingException(null, "Ugyldig skjema: $feil")
 
 internal fun ObjectMapper.withSkjemaValidation(): ObjectMapper =
     registerModule(SimpleModule("SkjemaValidation").addDeserializer(Skjema::class.java, SkjemaDeserializer()))
 
-internal fun Skjemaside<*>.verdier(json: ObjectNode): Map<String, String> {
+internal fun Skjemamal<*>.verdier(json: ObjectNode): Map<String, String> {
     val verdier = buildMap { flatten(json, "", this) } - TYPE
     val ukjente = verdier.keys - modell.feltnavn.toSet()
     if (ukjente.isNotEmpty()) {
@@ -50,10 +50,10 @@ private fun flatten(node: JsonNode, navn: String, verdier: MutableMap<String, St
 private class SkjemaDeserializer : StdDeserializer<Skjema>(Skjema::class.java) {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): Skjema {
         val json = context.readTree(parser) as? ObjectNode ?: ukjentSkjema()
-        val side = skjemasider.find { it.type == json[TYPE]?.textValue() } ?: ukjentSkjema()
-        return when (val lest = side.modell.les(side.verdier(json))) {
+        val mal = skjemamaler.find { it.type == json[TYPE]?.textValue() } ?: ukjentSkjema()
+        return when (val lest = mal.modell.les(mal.verdier(json))) {
             is Lest.Gyldig -> lest.skjema
-            is Lest.Ugyldig -> throw UgyldigSkjemaException(side.skjemafeil(lest.feil))
+            is Lest.Ugyldig -> throw UgyldigSkjemaException(mal.skjemafeil(lest.feil))
         }
     }
 

@@ -1,7 +1,7 @@
 {
   "type": "LEVEATTEST",
-  "navn": "Kari Nordmann",
+  "navn": "Fiktiv Testperson",
   "foedselsnummer": "12345678901",
-  "adresse": "Calle Mayor 1\n28013 Madrid\nSpania",
-  "enhet": "4815"
+  "adresse": "Testveien 0\n0000 TESTBY\nTestland",
+  "enhet": "0000"
 }
