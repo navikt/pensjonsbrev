@@ -2,10 +2,8 @@ package no.nav.pensjon.brev.skribenten.services
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES
-import io.ktor.client.HttpClient
 import io.ktor.client.call.*
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
 import io.ktor.client.statement.HttpResponse
@@ -22,6 +20,7 @@ import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.Cacheomraade
 import no.nav.pensjon.brev.skribenten.common.cached
 import no.nav.pensjon.brev.skribenten.model.OrgNr
+import no.nav.pensjon.brev.skribenten.services.HttpClientFactory.lagHttpClient
 import org.slf4j.LoggerFactory
 import java.nio.channels.UnresolvedAddressException
 
@@ -60,20 +59,11 @@ class EnhetsregisterClientHttp(
 ) : EnhetsregisterClient, Closeable {
     private val logger = LoggerFactory.getLogger(javaClass)
     private val baseUrl = config.enhetsregister.url.trimEnd('/')
-    private val client = HttpClient(engine) {
+    private val client = lagHttpClient(engine) {
         followRedirects = false
-        install(HttpClientMetrics)
-        install(HttpRequestRetry) {
-            retryIf(maxRetries = 1) { _, response ->
-                response.status in setOf(HttpStatusCode.BadGateway, HttpStatusCode.GatewayTimeout, HttpStatusCode.RequestTimeout)
-            }
-            retryOnExceptionIf(maxRetries = 1) { _, cause -> cause.unwrapCancellationException() is IOException || cause.unwrapCancellationException() is UnresolvedAddressException }
-            delayMillis { 100 }
-        }
-        install(HttpTimeout) {
-            requestTimeoutMillis = 2_000
-            connectTimeoutMillis = 1_000
-            socketTimeoutMillis = 2_000
+        installRetry(logger, maxRetries = 1) { _, _, cause ->
+            val feil = cause?.unwrapCancellationException()
+            feil != null && feil !is IOException && feil !is UnresolvedAddressException
         }
         install(ContentNegotiation) {
             jackson {
