@@ -1,11 +1,8 @@
 package no.nav.pensjon.brev.skribenten.routes
 
-import com.fasterxml.jackson.core.JacksonException
 import io.ktor.http.*
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.plugins.BadRequestException
-import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -27,7 +24,7 @@ fun Route.enhetsregisterRoute() {
 
     route("/enhetsregister") {
         post("/soek") {
-            val request = call.mottaForespoersel { call.receive<EnhetssoekRequest>() } ?: return@post
+            val request = call.receive<EnhetssoekRequest>()
             val soeketekst = request.soeketekst.trim()
             val orgnr = OrgNr.validert(soeketekst)
             if (orgnr == null && (soeketekst.length !in 2..128 || identifikator.containsMatchIn(soeketekst) ||
@@ -48,7 +45,7 @@ fun Route.enhetsregisterRoute() {
         }
 
         post("/oppslag") {
-            val request = call.mottaForespoersel { call.receive<EnhetsoppslagRequest>() } ?: return@post
+            val request = call.receive<EnhetsoppslagRequest>()
             val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
                 ?: return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et gyldig organisasjonsnummer")
             try {
@@ -64,16 +61,3 @@ fun Route.enhetsregisterRoute() {
 
 private suspend fun ApplicationCall.problem(status: HttpStatusCode, title: String) =
     respond(status, EnhetsregisterProblem(status.value, title))
-
-private suspend inline fun <T> ApplicationCall.mottaForespoersel(motta: () -> T): T? = try {
-    motta()
-} catch (_: BadRequestException) {
-    problem(HttpStatusCode.BadRequest, "Ugyldig forespørsel")
-    null
-} catch (_: JacksonException) {
-    problem(HttpStatusCode.BadRequest, "Ugyldig forespørsel")
-    null
-} catch (_: UnsupportedMediaTypeException) {
-    problem(HttpStatusCode.UnsupportedMediaType, "Forventet en forespørsel med JSON")
-    null
-}
