@@ -26,6 +26,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.model.Api
+import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.toDto
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Companion.fase
@@ -257,6 +258,19 @@ fun Route.sakBrev() =
                 apiRespond(dto2ApiService, brevInfo)
             }
 
+            val kontrollerTekstvalg: KontrollerTekstvalgHandler by app.dependencies
+            get("/tekstvalgkontroll") {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                val brevId = call.parameters.brevId()
+                val sak: Fagsak = call.attributes[SakKey]
+
+                val result = kontrollerTekstvalg(KontrollerTekstvalgHandler.Request(brevId = brevId, saksId = sak.saksId))
+
+                respondOutcome(dto2ApiService, result) {
+                    respond(HttpStatusCode.OK, Api.TekstvalgKontrollResponse(ubesvarteTekstvalg = it.map { navn -> navn.verdi }))
+                }
+            }
+
             val slettBrev: SlettBrevHandler by app.dependencies
             delete {
                 val brevId = call.parameters.brevId()
@@ -312,8 +326,9 @@ fun Route.sakBrev() =
                 post("/send") {
                     val brevId = call.parameters.brevId()
                     val sak: Fagsak = call.attributes[SakKey]
+                    val dokumentrevisjon = call.request.queryParameters["dokumentrevisjon"]?.let { Dto.Dokumentrevisjon(it) }
 
-                    val resultat = sendBrev(SendBrevHandler.Request(brevId = brevId, saksId = sak.saksId))
+                    val resultat = sendBrev(SendBrevHandler.Request(brevId = brevId, saksId = sak.saksId, dokumentrevisjon = dokumentrevisjon))
                     apiRespond(dto2ApiService, resultat)
                 }
             }

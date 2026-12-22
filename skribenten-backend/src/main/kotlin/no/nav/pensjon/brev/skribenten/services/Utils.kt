@@ -10,7 +10,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
+import no.nav.pensjon.brev.skribenten.auth.AppTokenService
 import no.nav.pensjon.brev.skribenten.auth.AuthService
+import no.nav.pensjon.brev.skribenten.auth.AzureAdClientCredentials
 import no.nav.pensjon.brev.skribenten.auth.AzureAdOnBehalfOf
 import org.slf4j.Logger
 import java.nio.channels.UnresolvedAddressException
@@ -21,6 +23,13 @@ fun HttpClientConfig<*>.onBehalfOfClient(scope: String, authService: AuthService
     install(AzureAdOnBehalfOf) {
         this.scope = scope
         this.authService = authService
+    }
+}
+
+fun HttpClientConfig<*>.clientCredentialsClient(scope: String, appTokenService: AppTokenService) {
+    install(AzureAdClientCredentials) {
+        this.scope = scope
+        this.appTokenService = appTokenService
     }
 }
 

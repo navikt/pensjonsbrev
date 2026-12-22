@@ -175,7 +175,7 @@ export default function DebugPanel() {
             },
           },
           ".editor": {
-            "[contenteditable]": {
+            "[data-literal], [data-variable]": {
               "&:focus-within": {
                 outline: "1px dotted var(--ax-border-brand-magenta-subtle)",
               },

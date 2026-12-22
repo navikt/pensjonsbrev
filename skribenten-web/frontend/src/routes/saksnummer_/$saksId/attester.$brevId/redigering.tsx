@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { getBrevAttestering, getBrevReservasjon } from "~/api/brev-queries";
+import { getBrevAttestering, getBrevInfo, getBrevReservasjon } from "~/api/brev-queries";
 import { attesterBrev } from "~/api/sak-api-endpoints";
 import { useGuardedFormSubmit } from "~/Brevredigering/hooks/useGuardedFormSubmit";
 import { findFirstUneditedFritekstFocus } from "~/Brevredigering/LetterEditor/actions/common";
@@ -40,6 +40,7 @@ import { type DiffToggles, useAttestantLetterDiff } from "~/hooks/useAttestantLe
 import { useBrevEditorWarnings } from "~/hooks/useBrevEditorWarnings";
 import { useReleaseReservationOnPageExit } from "~/hooks/useReleaseReservationOnPageExit";
 import { useUserInfo } from "~/hooks/useUserInfo";
+import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/BrevfeilHandlinger";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse, type SaksbehandlerValg } from "~/types/brev";
 import { captureInnblikkVisit, type InnblikkVisit, trackEvent } from "~/utils/innblikk";
@@ -81,12 +82,6 @@ const VedtakWrapper = () => {
   const { saksId, brevId } = Route.useParams();
   const navigate = useNavigate({ from: Route.fullPath });
   const { vedtaksId, enhetsId } = Route.useSearch();
-  const tilbakeTilBrevbehandler = () =>
-    navigate({
-      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
-      params: { saksId, brevId: Number(brevId) },
-      search: { vedtaksId, enhetsId },
-    });
 
   const hentBrevQuery = useQuery({
     ...getBrevAttestering(saksId, Number(brevId)),
@@ -94,6 +89,26 @@ const VedtakWrapper = () => {
     retry: (failureCount: number, error: AxiosError) =>
       failureCount < queryRetries && !shouldSkipRetry(error.response?.status),
   });
+
+  const brevInfoQuery = useQuery({
+    ...getBrevInfo(Number(brevId)),
+    enabled: hentBrevQuery.isError && vedtaksId === undefined,
+  });
+
+  const resolvedVedtaksId = vedtaksId ?? brevInfoQuery.data?.vedtaksId?.toString();
+
+  const navigateToBrevvelger = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevvelger",
+      params: { saksId },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
+  const tilbakeTilBrevbehandler = () =>
+    navigate({
+      to: "/saksnummer/$saksId/brevbehandler/brev/$brevId",
+      params: { saksId, brevId: Number(brevId) },
+      search: { vedtaksId: resolvedVedtaksId, enhetsId },
+    });
 
   return queryFold({
     query: hentBrevQuery,
@@ -128,22 +143,21 @@ const VedtakWrapper = () => {
         }
       }
 
-      if (err.response?.status === 500) {
-        return (
-          <Box asChild background="default">
-            <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
-              <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+      return (
+        <Box asChild background="default">
+          <VStack align="center" flexGrow="1" gap="space-8" padding="space-24">
+            <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            <BrevfeilHandlinger
+              brevInfo={err.response?.status === 422 && vedtaksId === undefined ? brevInfoQuery : undefined}
+            >
+              <Button onClick={navigateToBrevvelger} size="small" variant="secondary">
+                Gå til brevvelger
+              </Button>
               <Button onClick={tilbakeTilBrevbehandler} size="small" variant="secondary">
                 Gå til brevbehandler
               </Button>
-            </VStack>
-          </Box>
-        );
-      }
-
-      return (
-        <Box background="default" flexGrow="1">
-          <ApiError error={err} title="En feil skjedde ved henting av vedtaksbrev" />
+            </BrevfeilHandlinger>
+          </VStack>
         </Box>
       );
     },

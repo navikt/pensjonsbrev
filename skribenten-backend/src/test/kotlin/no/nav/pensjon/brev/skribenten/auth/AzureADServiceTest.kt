@@ -13,6 +13,7 @@ import no.nav.pensjon.brev.skribenten.AzureADConfig
 import no.nav.pensjon.brev.skribenten.common.InMemoryCache
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -127,6 +128,77 @@ class AzureADServiceTest {
             assertEquals(HttpStatusCode.InternalServerError, exception.status)
         }
     }
+
+    @Test
+    fun `henter systemtoken med client credentials`() {
+        val service = createService {
+            val body = it.body as FormDataContent
+            assertThat(it.url.toString()).isEqualTo(jwtConfig.tokenEndpoint)
+            assertThat(body.formData["grant_type"]).isEqualTo("client_credentials")
+            assertThat(body.formData["client_id"]).isEqualTo(jwtConfig.clientId)
+            assertThat(body.formData["client_secret"]).isEqualTo(jwtConfig.clientSecret)
+            assertThat(body.formData["scope"]).isEqualTo("api://pid/.default")
+            assertThat(body.formData["assertion"]).isNull()
+            respondToken("systemtoken", 3600)
+        }
+
+        val token = runBlocking { service.getClientCredentialsToken("api://pid/.default") }
+
+        assertThat(token).isEqualTo(TokenResponse.ClientCredentialsToken("systemtoken", "Bearer", 3600))
+    }
+
+    @Test
+    fun `gjenbruker gyldig token per scope`() {
+        var kall = 0
+        val service = createService {
+            kall++
+            respondToken("token-$kall", 3600)
+        }
+
+        runBlocking {
+            assertThat(service.getClientCredentialsToken("scope-a").accessToken).isEqualTo("token-1")
+            assertThat(service.getClientCredentialsToken("scope-a").accessToken).isEqualTo("token-1")
+            assertThat(service.getClientCredentialsToken("scope-b").accessToken).isEqualTo("token-2")
+        }
+        assertThat(kall).isEqualTo(2)
+    }
+
+    @Test
+    fun `henter nytt token naar levetiden er kortere enn sikkerhetsmarginen`() {
+        var kall = 0
+        val service = createService {
+            kall++
+            respondToken("token-$kall", 60)
+        }
+
+        runBlocking {
+            assertThat(service.getClientCredentialsToken("scope").accessToken).isEqualTo("token-1")
+            assertThat(service.getClientCredentialsToken("scope").accessToken).isEqualTo("token-2")
+        }
+    }
+
+    @Test
+    fun `feil fra Azure kastes med feilresponsen`() {
+        val service = createService {
+            respond(
+                content = """{"error":"invalid_client","error_description":"bad client secret","error_codes":[],"timestamp":"t","trace_id":"tr","correlation_id":"c"}""",
+                status = HttpStatusCode.Unauthorized,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+
+        val exception = assertThrows<AzureAdClientCredentialsAuthorizationException> {
+            runBlocking { service.getClientCredentialsToken("scope") }
+        }
+        assertThat(exception.error.error).isEqualTo("invalid_client")
+        assertThat(exception.error.correlation_id).isEqualTo("c")
+    }
+
+    private fun MockRequestHandleScope.respondToken(accessToken: String, expiresIn: Long) = respond(
+        content = """{"access_token":"$accessToken","token_type":"Bearer","expires_in":$expiresIn,"ext_expires_in":$expiresIn}""",
+        status = HttpStatusCode.OK,
+        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+    )
 
     private fun createService(handler: (suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) = { respond("") }) =
         AzureADService(

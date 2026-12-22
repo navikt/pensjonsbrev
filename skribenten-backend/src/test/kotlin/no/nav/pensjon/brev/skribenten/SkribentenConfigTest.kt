@@ -29,6 +29,7 @@ class SkribentenConfigTest {
             AzureADConfig.PreAuthorizedApp("abc:def:hij", "1234"),
             AzureADConfig.PreAuthorizedApp("klm:nop:qrs", "567"),
         )
+        assertThat(config.pidEncryption).isEqualTo(OboClientConfig("fake-PID_ENCRYPTION_URL", "fake-PID_ENCRYPTION_SCOPE"))
     }
 
     @Test
@@ -61,7 +62,7 @@ class SkribentenConfigTest {
         assertThat(serialized.jsonObject.getValue("services").jsonObject.keys).containsExactly(
             "pen", "pdl", "saf", "pensjonPersondata", "pensjonRepresentasjon", "krr", "brevbaker",
             "brevmetadata", "navansatt", "samhandlerProxy", "norg2", "externalApi", "leader", "skjerming",
-            "foerstesidegenerator",
+            "foerstesidegenerator", "pidEncryption",
         )
 
         val restored = Json.decodeFromJsonElement(SkribentenConfig.serializer(), serialized)

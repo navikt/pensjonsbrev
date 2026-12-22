@@ -18,6 +18,7 @@ import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalApiSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenSettings
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
+import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionSettings
 import no.nav.pensjon.brev.skribenten.services.KrrSettings
 import no.nav.pensjon.brev.skribenten.services.LeaderSettings
 import no.nav.pensjon.brev.skribenten.services.NavansattSettings
@@ -54,7 +55,8 @@ data class SkribentenConfig(
     ExternalApiSettings by services,
     LeaderSettings by services,
     SkjermingSettings by services,
-    FoerstesidegeneratorSettings by services
+    FoerstesidegeneratorSettings by services,
+    PidEncryptionSettings by services
 
 @Serializable
 data class ValkeyConfig(
@@ -168,6 +170,8 @@ data class ServicesConfig(
     override val leader: NoAuthClientConfig? = null,
     override val skjerming: OboClientConfig,
     override val foerstesidegenerator: OboClientConfig,
+    override val pidEncryption: OboClientConfig,
 ) : PenSettings, PdlSettings, SafSettings, PensjonPersonDataSettings, PensjonRepresentasjonSettings,
     KrrSettings, BrevbakerSettings, BrevmetadataSettings, NavansattSettings, SamhandlerSettings,
-    Norg2Settings, ExternalApiSettings, LeaderSettings, SkjermingSettings, FoerstesidegeneratorSettings
+    Norg2Settings, ExternalApiSettings, LeaderSettings, SkjermingSettings, FoerstesidegeneratorSettings,
+    PidEncryptionSettings

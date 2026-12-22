@@ -1,0 +1,11 @@
+= Skribenten
+
+Skribenten er verktøyet saksbehandlere bruker til å lage, redigere og sende brev.
+
+I brevvelgeren velger du hvilket brev du skal lage, hvem som skal motta det, og hvilket språk brevet skal ha. Deretter tilpasser du teksten til saken. I brevbehandleren ser du brevet slik mottakeren vil se det. Der velger du hvordan brevet skal sendes, og ferdigstiller eller sender det.
+
+== Mer om Skribenten
+
+* xref:skribenten-brukerveiledning.adoc[Brukerveiledning]
+* xref:skribenten-produktoppdateringer.adoc[Produktoppdateringer]
+* xref:skribenten-beskrivelse.adoc[Teknisk beskrivelse]

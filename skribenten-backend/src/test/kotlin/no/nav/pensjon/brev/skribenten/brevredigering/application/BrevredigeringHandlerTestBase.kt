@@ -39,7 +39,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.*
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.*
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.db.Transactional
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.fagsystem.*
 import no.nav.pensjon.brev.skribenten.fagsystem.domain.Tema
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
@@ -88,6 +88,9 @@ abstract class BrevredigeringHandlerTestBase {
         brevbakerService.renderPdfV2Kall.clear()
         brevbakerService.renderPdfV2VedleggKall.clear()
         brevbakerService.renderMarkupStableHashCode = StableHashCode(123)
+        brevbakerService.letterDataUsageResultat = emptySet()
+        brevbakerService.sjekkSaksbehandlervalgVedRendring = null
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(types = emptyMap(), letterModelTypeName = null)
         brevbakerService.renderMarkupV2Resultat = { notYetStubbed("Mangler renderMarkupV2 stub") }
         brevbakerService.renderMarkupResultat = {
             letter.medSignatur(
@@ -142,7 +145,8 @@ abstract class BrevredigeringHandlerTestBase {
     protected val redigerBrevPolicy = RedigerBrevPolicy()
     protected val brevreservasjonPolicy = BrevreservasjonPolicy()
     protected val attesterBrevPolicy = AttesterBrevPolicy()
-    protected val ferdigRedigertPolicy = FerdigRedigertPolicy()
+    protected val tekstvalgPolicy = TekstvalgPolicy(brevmalService, brevdataService)
+    protected val ferdigRedigertPolicy = FerdigRedigertPolicy(tekstvalgPolicy)
     protected val sendBrevPolicy = SendBrevPolicy(ferdigRedigertPolicy)
     protected val opprettBrevPolicy = OpprettBrevPolicy(brevmalService, navAnsattService)
     protected val slettBrevPolicy = SlettBrevPolicy(pdlService)
@@ -162,6 +166,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
     protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy) }
+    protected val kontrollerTekstvalg by lazy { KontrollerTekstvalgHandler(brevtilgang, tekstvalgPolicy) }
     protected val hentBrevAttestering by lazy { HentBrevAttesteringHandler(brevtilgang, brevmalService, brevdataService, navAnsattService) }
     protected val hentBrevInfoHandler by lazy { HentBrevInfoHandler(brevtilgang) }
     protected val hentBrevForSakHandler by lazy { HentBrevForSakHandler(transactional, brevreservasjonPolicy) }
@@ -485,7 +490,7 @@ abstract class BrevredigeringHandlerTestBase {
         brev: Dto.Brevredigering,
         attestant: UserPrincipal = attestant1Principal,
         frigiReservasjon: Boolean = false,
-        nyttRedigertbrev: Edit.Letter? = null,
+        nyttRedigertbrev: VersjonertBrev? = null,
         saksId: SaksId = sak1.saksId,
     ) = withPrincipal(attestant) {
         attesterBrev(
@@ -493,14 +498,14 @@ abstract class BrevredigeringHandlerTestBase {
                 brevId = brev.info.id,
                 saksId = saksId,
                 frigiReservasjon = frigiReservasjon,
-                nyttRedigertbrev = nyttRedigertbrev?.let { VersjonertBrev.V1(it) },
+                nyttRedigertbrev = nyttRedigertbrev,
             )
         )
     }
 
     protected suspend fun lagreAttestertBrev(
         brev: Dto.Brevredigering,
-        nyttRedigertbrev: Edit.Letter,
+        nyttRedigertbrev: VersjonertBrev,
         attestant: UserPrincipal = attestant1Principal,
         frigiReservasjon: Boolean = false,
         saksId: SaksId = sak1.saksId,
@@ -509,7 +514,7 @@ abstract class BrevredigeringHandlerTestBase {
             LagreAttestertBrevHandler.Request(
                 brevId = brev.info.id,
                 saksId = saksId,
-                nyttRedigertbrev = VersjonertBrev.V1(nyttRedigertbrev),
+                nyttRedigertbrev = nyttRedigertbrev,
                 frigiReservasjon = frigiReservasjon,
             )
         )
@@ -572,6 +577,29 @@ abstract class BrevredigeringHandlerTestBase {
                     )
                 }
         }
+        brevbakerService.renderMarkupV2Resultat = {
+            letterV2(
+                MarkupV2Dsl.paragraph(1, MarkupV2Dsl.literal(1, "blue pill")),
+                saksinformasjon = MarkupV2Dsl.saksinformasjon(gjelderNavn = "Nytt Navn"),
+                signatur = MarkupV2Dsl.signatur(
+                    saksbehandlerNavn = "Endret Saksbehandler",
+                    attesterendeSaksbehandlerNavn = "Endret Attestant",
+                    navAvsenderEnhet = "Ny avsenderenhet",
+                ),
+            )
+        }
+    }
+
+    protected fun rendretVedOpprettelse(versjon: MarkupVersjon): VersjonertBrev = when (versjon) {
+        MarkupVersjon.V1 -> VersjonertBrev.V1(letter.toEdit())
+        MarkupVersjon.V2 -> VersjonertBrev.V2(
+            EditV2.Letter.from(
+                letterV2(
+                    MarkupV2Dsl.paragraph(1, MarkupV2Dsl.literal(1, "red pill")),
+                    signatur = MarkupV2Dsl.signatur(saksbehandlerNavn = saksbehandler1Principal.fullName),
+                )
+            )
+        )
     }
 
     protected suspend fun hentEllerOpprettAttesteringPdf(
@@ -609,10 +637,33 @@ abstract class BrevredigeringHandlerTestBase {
         leggVedFoersteside(LeggVedFoerstesideHandler.Request(brevId = brevId, saksId = saksId, leggVedFoersteside = leggVedFoersteside))
     }
 
-    protected suspend fun sendBrev(brev: Dto.Brevredigering, principal: UserPrincipal = saksbehandler1Principal): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
+    protected suspend fun sendBrev(
+        brev: Dto.Brevredigering,
+        principal: UserPrincipal = saksbehandler1Principal,
+        dokumentrevisjon: Dto.Dokumentrevisjon? = null,
+    ): Outcome<Dto.SendBrevResult, BrevredigeringError>? =
         withPrincipal(principal) {
-            sendBrevHandler(SendBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId))
+            sendBrevHandler(SendBrevHandler.Request(brevId = brev.info.id, saksId = sak1.saksId, dokumentrevisjon = dokumentrevisjon))
         }
+
+    /** Malen har tekstvalget "kake", som bare brukes i brevet når [brukt] er true. */
+    protected fun stageTekstvalgKake(brukt: Boolean) {
+        brevbakerService.modelSpecificationResultat = TemplateModelSpecification(
+            types = mapOf(
+                "BrevData" to mapOf("saksbehandlerValg" to TemplateModelSpecification.FieldType.Object(false, "Valg")),
+                "Valg" to mapOf(
+                    "kake" to TemplateModelSpecification.FieldType.Enum(
+                        nullable = true,
+                        values = listOf(TemplateModelSpecification.FieldType.EnumEntry("OSTEKAKE")),
+                        displayText = "Velg kake",
+                    ),
+                ),
+            ),
+            letterModelTypeName = "BrevData",
+        )
+        brevbakerService.letterDataUsageResultat =
+            if (brukt) setOf(LetterMarkupWithDataUsageImpl.PropertyImpl("Valg", "kake")) else emptySet()
+    }
 
     protected fun stagePdf(pdf: ByteArray) {
         brevbakerService.renderPdfResultat = LetterResponse(
@@ -644,7 +695,10 @@ abstract class BrevredigeringHandlerTestBase {
         lateinit var renderMarkupV2Resultat: suspend ((f: BrevbakerFelles) -> MarkupV2)
         lateinit var renderPdfResultat: LetterResponse
         var modelSpecificationResultat: TemplateModelSpecification? = null
+        var letterDataUsageResultat: Set<LetterMarkupWithDataUsage.Property> = emptySet()
+        var sjekkSaksbehandlervalgVedRendring: ((SaksbehandlervalgIDSL) -> Unit)? = null
         var alltidValgbareVedleggResultat: Set<AlltidValgbartVedleggBrevkode> = emptySet()
+        var alltidValgbareVedleggHook: (() -> Unit)? = null
         override var redigerbareMaler: MutableMap<RedigerbarBrevkode, TemplateDescription.Redigerbar> = mutableMapOf()
         val renderMarkupKall = mutableListOf<Pair<Brevkode.Redigerbart, LanguageCode>>()
         val renderPdfKall = mutableListOf<LetterMarkup>()
@@ -663,10 +717,13 @@ abstract class BrevredigeringHandlerTestBase {
             saksbehandlervalg: SaksbehandlervalgIDSL,
         ): LetterMarkupWithDataUsage =
             renderMarkupResultat(felles)
-                .also { renderMarkupKall.add(Pair(brevkode, spraak)) }
+                .also {
+                    renderMarkupKall.add(Pair(brevkode, spraak))
+                    sjekkSaksbehandlervalgVedRendring?.invoke(saksbehandlervalg)
+                }
                 .let { LetterMarkupWithDataUsageImpl(
                     markup = it,
-                    letterDataUsage = emptySet(),
+                    letterDataUsage = letterDataUsageResultat,
                     brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) LetterMetadata.Brevtype.VEDTAKSBREV else LetterMetadata.Brevtype.INFORMASJONSBREV,
                     stableHashCode = renderMarkupStableHashCode,
                 ) }
@@ -678,8 +735,13 @@ abstract class BrevredigeringHandlerTestBase {
             fagsystemBrevdata: FagsystemBrevdata,
             saksbehandlervalg: SaksbehandlervalgIDSL,
         ) = MarkupModel.letterMarkupWithDataUsage(
-            markup = renderMarkupV2Resultat(felles).also { renderMarkupKall.add(Pair(brevkode, spraak)) },
-            letterDataUsage = emptySet(),
+            markup = renderMarkupV2Resultat(felles).also {
+                renderMarkupKall.add(Pair(brevkode, spraak))
+                sjekkSaksbehandlervalgVedRendring?.invoke(saksbehandlervalg)
+            },
+            letterDataUsage = letterDataUsageResultat
+                .map { MarkupModel.letterMarkupWithDataUsageProperty(it.typeName, it.propertyName) }
+                .toSet(),
             brevtype = if (brevkode == Testbrevkoder.VEDTAKSBREV) Markup.Brevtype.VEDTAKSBREV else Markup.Brevtype.INFORMASJONSBREV,
             stableHashCode = StableHashCode(123),
         )
@@ -715,7 +777,10 @@ abstract class BrevredigeringHandlerTestBase {
         }
 
         override suspend fun getRedigerbarTemplate(brevkode: Brevkode.Redigerbart) = redigerbareMaler[brevkode]
-        override suspend fun getAlltidValgbareVedlegg(brevkode: Brevkode.Redigerbart) = alltidValgbareVedleggResultat
+        override suspend fun getAlltidValgbareVedlegg(brevkode: Brevkode.Redigerbart): Set<AlltidValgbartVedleggBrevkode> {
+            alltidValgbareVedleggHook?.invoke()
+            return alltidValgbareVedleggResultat
+        }
 
         override suspend fun hentRedigerbareVedleggTitler(
             brevkode: Brevkode.Redigerbart,

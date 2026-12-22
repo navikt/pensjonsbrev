@@ -61,11 +61,12 @@ object OversendelsesbrevTilKlageinstansUT : RedigerbarTemplate<EmptyRedigerbarBr
     override val kode = Pesysbrevkoder.Redigerbar.UT_KLAGE_OVERSENDELSESBREV_TIL_KLAGEINSTANS
     override val kategori = Brevkategori.KLAGE_OG_OMGJOERING
     override val brevkontekst = TemplateDescription.Brevkontekst.ALLE
-    override val sakstyper = setOf(Sakstype.UFOREP)
+    override val sakstyper = setOf(Sakstype.UFOREP, Sakstype.ALDER)
 
     override val template = createTemplate(
         languages = languages(Language.Bokmal),
-        letterMetadata = LetterMetadata(displayTitle = "Klage - oversendelse til Nav klageinstans",
+        letterMetadata = LetterMetadata(
+            displayTitle = "Klage - oversendelse til Nav klageinstans",
             distribusjonstype = LetterMetadata.Distribusjonstype.VIKTIG,
             brevtype = LetterMetadata.Brevtype.INFORMASJONSBREV,
         )

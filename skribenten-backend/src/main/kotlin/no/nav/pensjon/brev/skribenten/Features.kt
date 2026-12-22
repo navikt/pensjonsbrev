@@ -55,6 +55,7 @@ object Features {
     val eblanketter = UnleashToggle("eblanketter")
     val visAutobrev = UnleashToggle("visAutobrev")
     val markupV2 = UnleashToggle("markupV2")
+    val markupV2EksterntApi = UnleashToggle("markupV2EksterntApi")
     val nyhetsvarsling = UnleashToggle("nyhetsvarsling")
     val kunFlettVedUendretMal = UnleashToggle("kunFlettVedUendretMal")
 

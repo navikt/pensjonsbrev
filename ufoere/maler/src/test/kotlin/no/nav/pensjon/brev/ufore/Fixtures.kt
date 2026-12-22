@@ -128,6 +128,10 @@ object Fixtures : LetterDataFactory {
             InnhentingAvOpplysninger::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             InnhentingAvBotidsopplysninger::class -> lagBrukersNavnRedigerbarBrevdata() as T
             InnhentingAvOpplysningerLege::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            BrevFraNav::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            OrienteringOmMuligRettTilBarnetillegg::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            EndringAvBunnfradrag::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
+            Styreverv::class -> lagEmptyRedigerbarRedigerbarBrevdata() as T
             else -> throw IllegalArgumentException("Don't know how to construct: ${templateType.qualifiedName}")
         }
 

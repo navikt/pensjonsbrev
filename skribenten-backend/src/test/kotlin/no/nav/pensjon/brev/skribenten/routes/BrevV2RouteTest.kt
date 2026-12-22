@@ -19,8 +19,11 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import no.nav.pensjon.brev.skribenten.Features
+import no.nav.pensjon.brev.skribenten.ExternalApiConfig
+import no.nav.pensjon.brev.skribenten.Testbrevkoder
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.SakKey
+import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.HentP1DataHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.p1.LagreP1DataHandler
@@ -38,14 +41,21 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentAll
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.FeilMarkupVersjonException
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
 import no.nav.pensjon.brev.skribenten.db.databaseObjectMapper
+import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPI
+import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPIService
+import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalApiSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.letter.v2.MarkupV2
+import no.nav.pensjon.brev.skribenten.letter.v2.ContentIndexV2
+import no.nav.pensjon.brev.skribenten.letter.v2.DiffSegmentV2
+import no.nav.pensjon.brev.skribenten.letter.v2.UnifiedDiffV2
 import no.nav.pensjon.brev.skribenten.letter.v2.attachment
 import no.nav.pensjon.brev.skribenten.letter.v2.letter as letterV2
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.ApiV2
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
+import no.nav.pensjon.brev.skribenten.model.VedtaksId
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.override
 import no.nav.pensjon.brev.skribenten.services.Dto2ApiService
@@ -63,6 +73,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.junit.jupiter.api.parallel.Isolated
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
@@ -94,7 +106,13 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             }
             install(Authentication) {
                 basic("test") {
-                    validate { if (it.name == "test" && it.password == "test") saksbehandler1Principal else null }
+                    validate {
+                        if (it.password != "test") null else when (it.name) {
+                            "test" -> saksbehandler1Principal
+                            "attestant" -> attestant1Principal
+                            else -> null
+                        }
+                    }
                 }
             }
             intercept(ApplicationCallPipeline.Call) {
@@ -107,7 +125,9 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
                 provide { hentBrevFlett }
                 provide { oppdaterBrev }
                 provide { tilbakestillBrev }
+                provide { DiffBrevHandler(brevtilgang, brevdataService, brevmalService) }
                 provide { veksleKlarStatus }
+                provide { kontrollerTekstvalg }
                 provide { hentEllerOpprettPdf }
                 provide { sendBrevHandler }
                 provide { hentBrevForSakHandler }
@@ -173,10 +193,10 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         block(authenticatedClient)
     }
 
-    private suspend fun HttpClient.createV2(): ApiV2.BrevResponse {
+    private suspend fun HttpClient.createV2(request: Api.OpprettBrevRequest = createRequest()): ApiV2.BrevResponse {
         val response = post("$basePath/v2") {
             contentType(ContentType.Application.Json)
-            setBody(mapper.writeValueAsString(createRequest()))
+            setBody(mapper.writeValueAsString(request))
         }
         assertThat(response.status).isEqualTo(HttpStatusCode.Created)
         return mapper.readValue(response.bodyAsText())
@@ -233,12 +253,16 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         val resetLetter = mapper.readValue<ApiV2.BrevResponse>(reset.bodyAsText()).redigertBrev
         assertThat(((resetLetter.blocks.single() as EditV2.Block.Paragraph).content.single() as EditV2.Text.Literal).editedText).isNull()
 
-        assertThat(client.get("$basePath/${original.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
+        val pdf = client.get("$basePath/${original.info.id}/pdf")
+        assertThat(pdf.status).isEqualTo(HttpStatusCode.OK)
+        val dokumentrevisjon = mapper.readValue<Api.PdfResponse>(pdf.bodyAsText()).dokumentrevisjon
         assertThat(client.put("$basePath/${original.info.id}/status") {
             contentType(ContentType.Application.Json)
             setBody("""{"klar":true}""")
         }.status).isEqualTo(HttpStatusCode.OK)
-        assertThat(client.post("$basePath/${original.info.id}/pdf/send").status).isEqualTo(HttpStatusCode.OK)
+        assertThat(client.post("$basePath/${original.info.id}/pdf/send?dokumentrevisjon=00").status).isEqualTo(HttpStatusCode.Conflict)
+        assertThat(penService.utfoerteSendBrevKall).isEmpty()
+        assertThat(client.post("$basePath/${original.info.id}/pdf/send?dokumentrevisjon=$dokumentrevisjon").status).isEqualTo(HttpStatusCode.OK)
         assertThat(penService.utfoerteSendBrevKall).hasSize(1)
         assertThat(client.get(path).status).isEqualTo(HttpStatusCode.NotFound)
     }
@@ -424,6 +448,157 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             assertThat(client.get("$basePath/${brev.info.id}/pdf").status).isEqualTo(HttpStatusCode.OK)
             assertThat(brevbakerService.renderPdfV2VedleggKall.last()).isEmpty()
         }
+    }
+
+    @Test
+    fun `v2-diff viser redigert tekst i baade split og unified format`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val original = client.createV2()
+        Features.override(Features.markupV2, false)
+        val paragraph = original.redigertBrev.blocks.single() as EditV2.Block.Paragraph
+        val edited = original.redigertBrev.copy(
+            blocks = listOf(paragraph.copy(content = listOf((paragraph.content.single() as EditV2.Text.Literal).copy(editedText = "edited")))),
+        )
+        val path = "$basePath/v2/${original.info.id}/diff"
+        val split = client.post("$path?split=true") {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(edited))
+        }
+        assertThat(split.status).isEqualTo(HttpStatusCode.OK)
+        val splitDiff = mapper.readValue<DiffBrevHandler.ResponseV2.Split>(split.bodyAsText())
+        assertThat(splitDiff.inserts).containsExactly(DiffSegmentV2(ContentIndexV2.BlockContentIndex(0, 0), 0, 6))
+        assertThat(splitDiff.deletes).containsExactly(DiffSegmentV2(ContentIndexV2.BlockContentIndex(0, 0), 0, 8))
+        assertThat(splitDiff.rendretBrev).isEqualTo(original.redigertBrev)
+
+        val unified = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(edited))
+        }
+        assertThat(unified.status).isEqualTo(HttpStatusCode.OK)
+        val unifiedDiff = mapper.readValue<DiffBrevHandler.ResponseV2.Unified>(unified.bodyAsText())
+        val blockEdit = unifiedDiff.editedBlocks.getValue(0) as UnifiedDiffV2.BlockEdit.TextBlockEdit
+        assertThat(blockEdit.textEdits.getValue(0).segments)
+            .containsExactly(UnifiedDiffV2.TextSegment.Deleted("original"), UnifiedDiffV2.TextSegment.Inserted(0, 6))
+        assertThat(mapper.readValue<ApiV2.BrevResponse>(client.get("$basePath/v2/${original.info.id}").bodyAsText()).redigertBrev)
+            .isEqualTo(original.redigertBrev)
+    }
+
+    @Test
+    fun `v2-vedtaksbrev og vedlegg kan attesteres av annen bruker med toggle av`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val original = client.createV2(createRequest().copy(brevkode = Testbrevkoder.VEDTAKSBREV, vedtaksId = VedtaksId(1234)))
+        Features.override(Features.markupV2, false)
+        val path = "$basePath/v2/${original.info.id}/attestering"
+        assertThat(client.get("$path?reserver=true").status).isEqualTo(HttpStatusCode.Forbidden)
+        assertThat(client.put("$basePath/${original.info.id}/status") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"klar":true}""")
+        }.status).isEqualTo(HttpStatusCode.OK)
+        val attestant = createClient {
+            install(Auth) {
+                basic {
+                    credentials { BasicAuthCredentials("attestant", "test") }
+                    sendWithoutRequest { true }
+                }
+            }
+        }
+        val hent = attestant.get("$path?reserver=true")
+        assertThat(hent.status).isEqualTo(HttpStatusCode.OK)
+        val forAttestering = mapper.readValue<ApiV2.BrevResponse>(hent.bodyAsText())
+        assertThat(forAttestering.redigertBrev.signatur.attesterendeSaksbehandlerNavn).isEqualTo(attestant1Principal.fullName)
+        val paragraph = forAttestering.redigertBrev.blocks.single() as EditV2.Block.Paragraph
+        val edited = forAttestering.redigertBrev.copy(
+            blocks = listOf(paragraph.copy(content = listOf((paragraph.content.single() as EditV2.Text.Literal).copy(editedText = "attested")))),
+        )
+        assertThat(attestant.put("$path/redigertBrev") {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(edited))
+        }.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<ApiV2.BrevResponse>(attestant.get(path).bodyAsText()).redigertBrev).isEqualTo(edited)
+
+        val vedleggId = VedleggId("attestering")
+        brevbakerService.redigerbareVedlegg = RedigerbareVedlegg.V2(mapOf(vedleggId to attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "original")))))
+        val vedleggPath = "$path/redigerbareVedlegg/${vedleggId.id}"
+        val vedleggResponse = attestant.get(vedleggPath)
+        assertThat(vedleggResponse.status).isEqualTo(HttpStatusCode.OK)
+        val vedlegg = mapper.readValue<EditV2.Attachment>(vedleggResponse.bodyAsText())
+        val vedleggParagraph = vedlegg.blocks.single() as EditV2.Block.Paragraph
+        val editedVedlegg = vedlegg.copy(blocks = listOf(vedleggParagraph.copy(content = listOf(
+            (vedleggParagraph.content.single() as EditV2.Text.Literal).copy(editedText = "attested attachment"),
+        ))))
+        assertThat(attestant.put(vedleggPath) {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(ApiV2.RedigertVedleggRequest(editedVedlegg)))
+        }.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<EditV2.Attachment>(attestant.get(vedleggPath).bodyAsText())).isEqualTo(editedVedlegg)
+        assertThat(attestant.get("$basePath/${original.info.id}/attestering/pdf").status).isEqualTo(HttpStatusCode.OK)
+        assertThat(brevbakerService.renderPdfV2VedleggKall.last().getValue(vedleggId).blocks)
+            .isEqualTo(attachment(MarkupV2.paragraph(10, MarkupV2.literal(11, "attested attachment"))).blocks)
+
+        val attestert = attestant.put("$path?frigiReservasjon=true") {
+            contentType(ContentType.Application.Json)
+            setBody(mapper.writeValueAsString(ApiV2.OppdaterAttesteringRequest(edited)))
+        }
+        assertThat(attestert.status).isEqualTo(HttpStatusCode.OK)
+        val status = mapper.readValue<ApiV2.BrevResponse>(attestert.bodyAsText()).info.status as Api.BrevStatus.Klar
+        assertThat(status.attestertAv?.id).isEqualTo(attestant1Principal.navIdent)
+    }
+
+    private val externalApiSettings = object : ExternalApiSettings {
+        override val externalApi = ExternalApiConfig("https://skribenten.test")
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `ekstern oppretting styres av egen toggle og kan aapnes etter at toggle slaas av`(v2: Boolean) = routeTest { client ->
+        Features.override(Features.markupV2, !v2)
+        Features.override(Features.markupV2EksterntApi, v2)
+        val service = ExternalAPIService(
+            config = externalApiSettings,
+            hentBrevForAlleSaker = hentBrevForAlleSakerHandler,
+            brevmalService = brevmalService,
+            opprettBrevHandler = opprettBrev,
+        )
+        val created = withPrincipal(saksbehandler1Principal) {
+            service.opprettBrev(ExternalAPI.OpprettBrevRequest(
+                saksId = sak1.saksId,
+                brevkode = Testbrevkoder.INFORMASJONSBREV,
+                spraak = SpraakKode.EN,
+                avsenderEnhetsId = PRINCIPAL_NAVENHET_ID,
+                saksbehandlerValg = null,
+                statiskFagsystemBrevdata = null,
+                reserverForRedigering = null,
+                vedtaksId = null,
+            )).resultOrFail()
+        }
+        Features.override(Features.markupV2EksterntApi, false)
+        assertThat(created.info.markupVersjon).isEqualTo(if (v2) MarkupVersjon.V2 else MarkupVersjon.V1)
+        val response = client.get(if (v2) "$basePath/v2/${created.info.id}" else "$basePath/${created.info.id}")
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        if (v2) {
+            val reopened = mapper.readValue<ApiV2.BrevResponse>(response.bodyAsText())
+            assertThat(reopened.info.id).isEqualTo(created.info.id)
+            assertThat(reopened.redigertBrev.version).isEqualTo(2)
+        } else {
+            val reopened = mapper.readValue<Api.BrevResponse>(response.bodyAsText())
+            assertThat(reopened.info.id).isEqualTo(created.info.id)
+            assertThat(reopened.info.markupVersjon).isEqualTo(MarkupVersjon.V1)
+        }
+        val listed = service.hentAlleBrevForSaker(setOf(sak1.saksId)).single { it.id == created.info.id }
+        assertThat(listed.url).isEqualTo("https://skribenten.test/aapne/brev/${created.info.id.id}")
+    }
+
+    @Test
+    fun `tekstvalgkontroll returnerer visningsnavn som strenger`() = routeTest { client ->
+        Features.override(Features.markupV2, true)
+        val brev = client.createV2()
+        stageTekstvalgKake(brukt = true)
+
+        val response = client.get("$basePath/${brev.info.id}/tekstvalgkontroll")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(mapper.readValue<Api.TekstvalgKontrollResponse>(response.bodyAsText()).ubesvarteTekstvalg)
+            .containsExactly("Velg kake")
     }
 
     @Test

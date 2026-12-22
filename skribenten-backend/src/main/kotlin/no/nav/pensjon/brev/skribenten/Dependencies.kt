@@ -8,7 +8,6 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.di.provide
 import kotlinx.coroutines.launch
 import no.nav.pensjon.brev.skribenten.auth.ADGroups
-import no.nav.pensjon.brev.skribenten.auth.AuthService
 import no.nav.pensjon.brev.skribenten.auth.AzureADService
 import no.nav.pensjon.brev.skribenten.brevbaker.BrevbakerServiceHttp
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
@@ -36,6 +35,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.pdf.HentEllerOp
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.DiffBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreDistribusjonstypeHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.EndreMottakerHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.KontrollerTekstvalgHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.LeggVedFoerstesideHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
@@ -59,11 +59,12 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.OpprettBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SendBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.SlettBrevPolicy
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.TekstvalgPolicy
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.cacheFactory
 import no.nav.pensjon.brev.skribenten.db.dataSourceFactory
 import no.nav.pensjon.brev.skribenten.db.databaseReady
-import no.nav.pensjon.brev.skribenten.db.kryptering.KrypteringService
+import no.nav.pensjon.brev.skribenten.kryptering.KrypteringService
 import no.nav.pensjon.brev.skribenten.eksterntApi.ExternalAPIService
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevService
@@ -74,6 +75,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataServiceHttp
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.LegacyBrevServiceImpl
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PentHttpClient
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorClient
+import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionClient
 import no.nav.pensjon.brev.skribenten.saksbehandler.FjernFavorittHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentFavoritterHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.HentNyhetsvarslerHandler
@@ -103,7 +105,7 @@ fun Application.configureDependencies() {
         provide { skribentenConfig }
 
         provide<Cache>(::cacheFactory)
-        provide<AuthService>(AzureADService::class)
+        provide(AzureADService::class)
         provide<HikariDataSource>(::dataSourceFactory)
         provide { datasource: HikariDataSource ->
             Database.connect(datasource).also { databaseReady.set(true) }
@@ -128,6 +130,7 @@ fun Application.configureDependencies() {
         provide(NavansattServiceHttp::class)
         provide(LegacyBrevServiceImpl::class)
         provide(Norg2ServiceHttp::class)
+        provide(PidEncryptionClient::class)
 
         provide(BrevService::class)
         provide(BrevdataService::class)
@@ -149,6 +152,7 @@ fun Application.configureDependencies() {
         provide(RedigerBrevPolicy::class)
         provide(SendBrevPolicy::class)
         provide(SlettBrevPolicy::class)
+        provide(TekstvalgPolicy::class)
 
         provide(AttesterBrevHandler::class)
         provide(DiffBrevHandler::class)
@@ -175,6 +179,7 @@ fun Application.configureDependencies() {
         provide(HentRedigertVedleggAttesteringHandler::class)
         provide(HentRedigertVedleggHandler::class)
         provide(HentNyhetsvarslerHandler::class)
+        provide(KontrollerTekstvalgHandler::class)
         provide(LagreAttestertBrevHandler::class)
         provide(LagreAttestertVedleggHandler::class)
         provide(LagreP1DataHandler::class)

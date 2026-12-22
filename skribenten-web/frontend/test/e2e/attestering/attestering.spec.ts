@@ -132,7 +132,9 @@ test.describe("attestering", () => {
 
   test("kan attestere, forhåndsvise og sende brev", async ({ page }) => {
     await page.route("**/bff/api/baseUrls", (route) => {
-      return route.fulfill({ json: { psak: "https://psak.example.invalid" } });
+      return route.fulfill({
+        json: { penny: "https://penny.example.invalid" },
+      });
     });
 
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) => {
@@ -270,9 +272,13 @@ test.describe("attestering", () => {
     await expect(page.getByText("Sentral print")).toBeVisible();
     await expect(page.getByText("Journalpost")).toBeVisible();
     await expect(page.getByText("9908")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gå til dokumentoversikt" })).toHaveAttribute(
+      "href",
+      "https://penny.example.invalid/sak/123456",
+    );
     await expect(page.getByRole("button", { name: "Gå til brukeroversikt" })).toHaveAttribute(
       "href",
-      "https://psak.example.invalid/psak/brukeroversikt/fnr=09417320595",
+      /^https:\/\/penny\.example\.invalid\/brukeroversikt\/\d{11}\?saksbehandlerValgtEnhet=0001&vmctx=BRU1$/,
     );
   });
 
@@ -494,7 +500,6 @@ test.describe("attestering", () => {
     const slettBrev2Response = await slettBrev2ResponsePromise;
     expect(slettBrev2Response.status()).toBe(204);
 
-    await page.getByRole("button", { name: "Gå til brevbehandler" }).click();
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brevbehandler\?enhetsId=0001/);
   });
 });

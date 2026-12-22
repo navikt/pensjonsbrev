@@ -7,10 +7,10 @@ import no.nav.pensjon.brev.api.model.maler.SaksbehandlervalgIDSL
 import java.time.LocalDate
 
 @Suppress("unused")
-data class VedtakFeilutbetaltBeloepTilbakekrevesIkkeDto(
+data class VedtakFeilUtbetalingIngenTilbakekrevingAktsomDto(
     override val saksbehandlerValg: SaksbehandlervalgIDSL,
     override val pesysData: PesysData,
-) : RedigerbarBrevdata<VedtakFeilutbetaltBeloepTilbakekrevesIkkeDto.PesysData> {
+) : RedigerbarBrevdata<VedtakFeilUtbetalingIngenTilbakekrevingAktsomDto.PesysData> {
 
     data class PesysData(
         // PE_VedtaksData_Sakskode (brevet har tekst for alder, afp, barnep, gjenlev og uforep)

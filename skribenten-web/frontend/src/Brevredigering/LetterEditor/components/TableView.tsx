@@ -9,8 +9,9 @@ import { useAttestantDiff } from "~/Brevredigering/LetterEditor/diff/AttestantDi
 import { DeletedCellContentAt, DeletedCellsAt, DeletedRowsAt } from "~/Brevredigering/LetterEditor/diff/DeletedMarkup";
 import { useEditor } from "~/Brevredigering/LetterEditor/LetterEditor";
 import { applyAction } from "~/Brevredigering/LetterEditor/lib/actions";
-import { type Cell as CellType, type ColumnSpec, type Table } from "~/types/brevbakerTypes";
+import { type Cell as CellType, type ColumnSpec, type Row, type Table } from "~/types/brevbakerTypes";
 
+import { useStableKeys } from "../hooks/useStableKeys";
 import { type TableCellIndex } from "../model/state";
 import { isEmptyTableHeader } from "../model/utils";
 import { TableCellContent } from "./TableCellContent";
@@ -59,30 +60,89 @@ const selectedBackgroundStyle = css`
 
 // TODO: render <ContentGroup> once that component
 // can accept TableCellIndex (rowIndex/cellIndex)
-const CellText = ({ cell, index }: { cell: CellType; index: TableCellIndex }) => (
-  <>
-    {cell.text.map((txt, i) => (
-      <React.Fragment key={i}>
-        <DeletedCellContentAt
-          blockIndex={index.blockIndex}
-          cellContentIndex={i}
-          cellIndex={index.cellIndex}
-          contentIndex={index.contentIndex}
-          rowIndex={index.rowIndex}
+const CellText = ({ cell, index }: { cell: CellType; index: TableCellIndex }) => {
+  const textKeys = useStableKeys(cell.text, { getId: (txt) => txt.id, getType: (txt) => txt.type });
+  return (
+    <>
+      {cell.text.map((txt, i) => (
+        <React.Fragment key={textKeys[i]}>
+          <DeletedCellContentAt
+            blockIndex={index.blockIndex}
+            cellContentIndex={i}
+            cellIndex={index.cellIndex}
+            contentIndex={index.contentIndex}
+            rowIndex={index.rowIndex}
+          />
+          <TableCellContent content={txt} tableCellIndex={{ ...index, cellContentIndex: i }} />
+        </React.Fragment>
+      ))}
+      <DeletedCellContentAt
+        blockIndex={index.blockIndex}
+        cellContentIndex={cell.text.length}
+        cellIndex={index.cellIndex}
+        contentIndex={index.contentIndex}
+        rowIndex={index.rowIndex}
+        trailing
+      />
+    </>
+  );
+};
+
+const TableRowView = ({
+  row,
+  rowIndex,
+  blockIndex,
+  contentIndex,
+  highlight,
+}: {
+  row: Row;
+  rowIndex: number;
+  blockIndex: number;
+  contentIndex: number;
+  highlight: { row: number; col: number } | null;
+}) => {
+  const cellKeys = useStableKeys(row.cells, { getId: (cell) => cell.id });
+  return (
+    <>
+      <DeletedRowsAt blockIndex={blockIndex} contentIndex={contentIndex} rowIndex={rowIndex} />
+      <tr data-testid={`table-row-${rowIndex}`}>
+        {row.cells.map((cell, cellIndex) => {
+          const isHighlighted =
+            !!highlight && highlight.row === rowIndex && (highlight.col === -1 || highlight.col === cellIndex);
+          return (
+            <React.Fragment key={cellKeys[cellIndex]}>
+              <DeletedCellsAt
+                blockIndex={blockIndex}
+                cellIndex={cellIndex}
+                contentIndex={contentIndex}
+                rowIndex={rowIndex}
+              />
+              <td css={isHighlighted && selectedBackgroundStyle} data-testid={`table-cell-${rowIndex}-${cellIndex}`}>
+                <CellText
+                  cell={cell}
+                  index={{
+                    blockIndex,
+                    contentIndex,
+                    rowIndex,
+                    cellIndex,
+                    cellContentIndex: 0,
+                  }}
+                />
+              </td>
+            </React.Fragment>
+          );
+        })}
+        <DeletedCellsAt
+          blockIndex={blockIndex}
+          cellIndex={row.cells.length}
+          contentIndex={contentIndex}
+          rowIndex={rowIndex}
+          trailing
         />
-        <TableCellContent content={txt} tableCellIndex={{ ...index, cellContentIndex: i }} />
-      </React.Fragment>
-    ))}
-    <DeletedCellContentAt
-      blockIndex={index.blockIndex}
-      cellContentIndex={cell.text.length}
-      cellIndex={index.cellIndex}
-      contentIndex={index.contentIndex}
-      rowIndex={index.rowIndex}
-      trailing
-    />
-  </>
-);
+      </tr>
+    </>
+  );
+};
 
 const TableView: React.FC<{
   node: Table;
@@ -95,6 +155,8 @@ const TableView: React.FC<{
   const [highlight, setHighlight] = useState<{ row: number; col: number } | null>(null);
 
   const [menuTarget, setMenuTarget] = useState<{ rowIndex: number; colIndex: number } | null>(null);
+  const headerKeys = useStableKeys(node.header.colSpec, { getId: (col) => col.headerContent.id });
+  const rowKeys = useStableKeys(node.rows, { getId: (row) => row.id });
 
   const headerHasContent = !isEmptyTableHeader(node.header);
   const canPromoteHeader = !headerHasContent;
@@ -148,7 +210,7 @@ const TableView: React.FC<{
               const isHeaderHighlighted =
                 !!highlight && highlight.row === -1 && (highlight.col === -1 || highlight.col === colIndex);
               return (
-                <React.Fragment key={colIndex}>
+                <React.Fragment key={headerKeys[colIndex]}>
                   <DeletedCellsAt
                     asHeader
                     blockIndex={blockIndex}
@@ -186,53 +248,16 @@ const TableView: React.FC<{
           </tr>
         </thead>
         <tbody>
-          {node.rows.map((row, rowIndex) => {
-            return (
-              <React.Fragment key={rowIndex}>
-                <DeletedRowsAt blockIndex={blockIndex} contentIndex={contentIndex} rowIndex={rowIndex} />
-                <tr data-testid={`table-row-${rowIndex}`}>
-                  {row.cells.map((cell, cellIndex) => {
-                    const isHighlighted =
-                      !!highlight &&
-                      highlight.row === rowIndex &&
-                      (highlight.col === -1 || highlight.col === cellIndex);
-                    return (
-                      <React.Fragment key={cellIndex}>
-                        <DeletedCellsAt
-                          blockIndex={blockIndex}
-                          cellIndex={cellIndex}
-                          contentIndex={contentIndex}
-                          rowIndex={rowIndex}
-                        />
-                        <td
-                          css={isHighlighted && selectedBackgroundStyle}
-                          data-testid={`table-cell-${rowIndex}-${cellIndex}`}
-                        >
-                          <CellText
-                            cell={cell}
-                            index={{
-                              blockIndex,
-                              contentIndex,
-                              rowIndex: rowIndex,
-                              cellIndex: cellIndex,
-                              cellContentIndex: 0,
-                            }}
-                          />
-                        </td>
-                      </React.Fragment>
-                    );
-                  })}
-                  <DeletedCellsAt
-                    blockIndex={blockIndex}
-                    cellIndex={row.cells.length}
-                    contentIndex={contentIndex}
-                    rowIndex={rowIndex}
-                    trailing
-                  />
-                </tr>
-              </React.Fragment>
-            );
-          })}
+          {node.rows.map((row, rowIndex) => (
+            <TableRowView
+              blockIndex={blockIndex}
+              contentIndex={contentIndex}
+              highlight={highlight}
+              key={rowKeys[rowIndex]}
+              row={row}
+              rowIndex={rowIndex}
+            />
+          ))}
           <DeletedRowsAt blockIndex={blockIndex} contentIndex={contentIndex} rowIndex={node.rows.length} trailing />
         </tbody>
       </table>
