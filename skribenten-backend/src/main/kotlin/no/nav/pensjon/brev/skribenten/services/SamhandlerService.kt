@@ -18,6 +18,7 @@ import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.Cacheomraade
 import no.nav.pensjon.brev.skribenten.common.cached
 import no.nav.pensjon.brev.skribenten.common.defaultTtl
+import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.FinnSamhandlerRequestDto
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.FinnSamhandlerResponseDto
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.HentSamhandlerAdresseResponseDto
@@ -72,7 +73,7 @@ class SamhandlerServiceHttp(
         }
 
         return if (response.status.isSuccess()) {
-            response.body<FinnSamhandlerResponse>().toFinnSamhandlerResponseDto()
+            response.body<FinnSamhandlerResponse>().toFinnSamhandlerResponseDto(requestDto)
         } else {
             logger.error("Feil ved samhandler søk. Status: ${response.status}. Melding: ${response.bodyAsText()}")
             FinnSamhandlerResponseDto("Feil ved henting av samhandler")
@@ -170,20 +171,41 @@ class SamhandlerServiceHttp(
         val samhandlerList: List<Samhandler>,
     )
 
-    private fun FinnSamhandlerResponse.toFinnSamhandlerResponseDto() =
-        FinnSamhandlerResponseDto(
-            samhandlere = samhandlerList.flatMap { samhandler ->
-                samhandler.avdelinger.map { avdeling ->
-                    FinnSamhandlerResponseDto.Samhandler(
-                        navn = avdeling.avdelingNavn.takeIf { !it.isNullOrBlank() } ?: samhandler.navn,
-                        samhandlerType = samhandler.samhandlerType,
-                        offentligId = samhandler.offentligId,
-                        idType = samhandler.idType,
-                        idTSSEkstern = avdeling.idTSSEkstern
-                    )
-                }
+    private fun FinnSamhandlerResponse.toFinnSamhandlerResponseDto(
+        requestDto: FinnSamhandlerRequestDto,
+    ): FinnSamhandlerResponseDto {
+        val samhandlere = samhandlerList.flatMap { samhandler ->
+            samhandler.avdelinger.map { avdeling ->
+                FinnSamhandlerResponseDto.Samhandler(
+                    navn = avdeling.avdelingNavn.takeIf { !it.isNullOrBlank() } ?: samhandler.navn,
+                    samhandlerType = samhandler.samhandlerType,
+                    offentligId = samhandler.offentligId,
+                    idType = samhandler.idType,
+                    idTSSEkstern = avdeling.idTSSEkstern,
+                )
             }
+        }
+
+        return FinnSamhandlerResponseDto(
+            samhandlere = if (requestDto.erOrgnrOppslag()) {
+                samhandlere.dedupliserPaaOrgnrOgNavn()
+            } else {
+                samhandlere
+            },
         )
+    }
+
+    private fun FinnSamhandlerRequestDto.erOrgnrOppslag(): Boolean =
+        this is FinnSamhandlerRequestDto.DirekteOppslag && identtype == "ORG"
+
+    private fun List<FinnSamhandlerResponseDto.Samhandler>.dedupliserPaaOrgnrOgNavn(): List<FinnSamhandlerResponseDto.Samhandler> {
+        val sette = mutableSetOf<Pair<OrgNr, String>>()
+        return filter { samhandler ->
+            val orgNr = samhandler.offentligId.takeIf { samhandler.idType == "ORG" }?.let(OrgNr::normaliser)
+                ?: return@filter true
+            sette.add(orgNr to samhandler.navn.trim().lowercase())
+        }
+    }
 
     data class SamhandlerEnkel(
         val navn: String,
