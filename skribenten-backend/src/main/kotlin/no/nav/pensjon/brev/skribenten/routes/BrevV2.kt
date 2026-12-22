@@ -30,7 +30,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.Fagsak
 import no.nav.pensjon.brev.skribenten.letter.v2.EditV2
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.ApiV2
-import no.nav.pensjon.brev.skribenten.model.toDto
+import no.nav.pensjon.brev.skribenten.model.tilMottakervalg
 import no.nav.pensjon.brev.skribenten.services.Dto2ApiService
 
 context(app: Application)
@@ -56,7 +56,7 @@ fun Route.sakBrevV2() =
                     avsenderEnhetsId = request.avsenderEnhetsId,
                     saksbehandlerValg = request.saksbehandlerValg,
                     reserverForRedigering = true,
-                    mottaker = request.mottaker?.toDto(),
+                    mottaker = request.mottaker?.tilMottakervalg(),
                     markupVersjon = MarkupVersjon.V2,
                 )
             )

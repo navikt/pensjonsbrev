@@ -82,6 +82,12 @@ class SendtBrevMetrikker(
         Counter.builder(metricName)
             .description("Antall brev sendt fra Skribenten, fordelt på hvem brevet ble sendt til.")
             .tag("mottaker", maaling.mottakerType?.name ?: BRUKER)
+            .tag("mottaker_kilde", when (maaling.mottakerType) {
+                MottakerType.SAMHANDLER -> "TSS"
+                MottakerType.ORGANISASJON -> "ENHETSREGISTERET"
+                MottakerType.NORSK_ADRESSE, MottakerType.UTENLANDSK_ADRESSE -> "MANUELL"
+                null -> "FAGSYSTEM"
+            })
             .tag("samhandler_type", samhandler?.map { it?.samhandlerType }?.getOrUkjent() ?: IKKE_RELEVANT)
             .tag("id_type", samhandler?.map { it?.idType()?.name }?.getOrUkjent() ?: IKKE_RELEVANT)
             .tag("adressert_til", maaling.manueltAdressertTil?.name ?: IKKE_RELEVANT)

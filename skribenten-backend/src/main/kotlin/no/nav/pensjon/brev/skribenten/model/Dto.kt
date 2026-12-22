@@ -126,8 +126,15 @@ object Dto {
         val adresselinje3: Adresselinje? = null,
         val landkode: Landkode? = null,
         val manueltAdressertTil: ManueltAdressertTil,
-    ) {
+        val organisasjon: Organisasjonsmottaker? = null,
+    ) : Mottakervalg {
         companion object {
+            internal fun organisasjon(organisasjon: Organisasjonsmottaker) = Mottaker(
+                type = MottakerType.ORGANISASJON,
+                manueltAdressertTil = ManueltAdressertTil.IKKE_RELEVANT,
+                organisasjon = organisasjon,
+            )
+
             fun samhandler(tssId: TssId) = Mottaker(
                 type = MottakerType.SAMHANDLER,
                 tssId = tssId,
@@ -179,9 +186,16 @@ object Dto {
     }
 }
 
-fun Api.OverstyrtMottaker.toDto() =
+sealed interface Mottakervalg {
+    data class Organisasjon(val organisasjonsnummer: String) : Mottakervalg
+}
+
+data class Organisasjonsmottaker(val organisasjonsnummer: OrgNr, val navn: String)
+
+fun Api.OverstyrtMottaker.tilMottakervalg(): Mottakervalg =
     when (this) {
         is Api.OverstyrtMottaker.Samhandler -> samhandler(tssId)
+        is Api.OverstyrtMottaker.Organisasjon -> Mottakervalg.Organisasjon(organisasjonsnummer)
         is Api.OverstyrtMottaker.NorskAdresse -> norskAdresse(
             navn = navn,
             postnummer = postnummer,

@@ -30,6 +30,16 @@ const OppsummeringAvMottaker = (props: { saksId: string; mottaker: Mottaker | nu
     );
   }
 
+  if (props.mottaker.type === "Organisasjon") {
+    return (
+      <AdresseVisning
+        adresselinjer={[`Organisasjonsnummer: ${props.mottaker.organisasjonsnummer}`]}
+        navn={props.mottaker.navn ?? "Organisasjon"}
+        withTitle={props.withTitle}
+      />
+    );
+  }
+
   const adresselinjer: string[] = [];
   if (props.mottaker.adresselinje1) adresselinjer.push(props.mottaker.adresselinje1);
   if (props.mottaker.adresselinje2) adresselinjer.push(props.mottaker.adresselinje2);

@@ -72,7 +72,7 @@ class EnhetsregisterRouteTest {
                 provide<EnhetsregisterService> {
                     object : EnhetsregisterService {
                         override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
-                        override suspend fun hent(orgnr: OrgNr): Registerenhet? = oppslag(orgnr)
+                        override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = oppslag(orgnr)
                     }
                 }
             }

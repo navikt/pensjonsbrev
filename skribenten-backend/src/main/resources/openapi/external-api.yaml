@@ -173,6 +173,7 @@ components:
           description: Brevet skal distribueres til annen adresse eller mottaker. `null` om brevet sendes til bruker.
           oneOf:
             - $ref: "#/components/schemas/mottaker"
+            - $ref: "#/components/schemas/organisasjonsmottaker"
             - type: "null"
         status:
           type: string
@@ -187,6 +188,20 @@ components:
             * `ATTESTERING` - Attestant må lese gjennom og sende brevet
             * `KLAR` - Brevet er market som klar til å sendes, men er ikke arkivert enda
             * `ARKIVERT` - Brevet er journalført og journalposten er ferdigstilt, men distribusjon må forsøkes på nytt  
+
+    organisasjonsmottaker:
+      type: object
+      description: Organisasjon valgt i Skribenten. Returneres kun ved henting.
+      required: [ type, organisasjonsnummer, navn ]
+      properties:
+        type:
+          type: string
+          enum: [ "Organisasjon" ]
+        organisasjonsnummer:
+          type: string
+          pattern: '^[0-9]{9}$'
+        navn:
+          type: string
 
     mottaker:
       oneOf:

@@ -77,7 +77,10 @@ class ExternalAPIService(
             null
         }
 
-    private fun Dto.Mottaker.toExternal(): ExternalAPI.OverstyrtMottaker = when (type) {
+    private fun Dto.Mottaker.toExternal(): ExternalAPI.Mottakerrespons = when (type) {
+        MottakerType.ORGANISASJON -> with(checkNotNull(organisasjon)) {
+            ExternalAPI.Mottakerrespons.Organisasjon(organisasjonsnummer.value, navn)
+        }
         MottakerType.SAMHANDLER -> ExternalAPI.OverstyrtMottaker.Samhandler(tssId!!)
         MottakerType.NORSK_ADRESSE -> ExternalAPI.OverstyrtMottaker.NorskAdresse(
             navn = navn!!,

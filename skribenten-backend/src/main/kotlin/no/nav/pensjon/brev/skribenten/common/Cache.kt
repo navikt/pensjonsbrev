@@ -26,6 +26,7 @@ sealed class Cache : Closeable {
     val objectMapper = databaseObjectMapper
     abstract suspend fun read(key: String): String?
     abstract suspend fun update(key: String, value: String, ttl: Duration)
+    abstract suspend fun delete(key: String)
 }
 
 interface CacheSettings {
@@ -45,12 +46,14 @@ suspend inline fun <K, reified V> Cache.cached(
     omraade: Cacheomraade,
     key: K,
     noinline ttl: (V) -> Duration = { defaultTtl },
+    oppdater: Boolean = false,
     noinline fetch: suspend () -> V,
 ): V {
     val serializedKey = "${omraade.prefix}-${objectMapper.writeValueAsString(key)}"
-    return read(serializedKey)?.let { objectMapper.readValue<V>(it) }
+    return (if (oppdater) null else read(serializedKey)?.let { objectMapper.readValue<V>(it) })
         ?: fetch().also {
             if (it == null) {
+                if (oppdater) delete(serializedKey)
                 return@also
             }
             val timeToLive = ttl(it)
@@ -131,6 +134,22 @@ class Valkey(config: ValkeyConfig, private val registry: MeterRegistry = Metrics
         }
     }
 
+    override suspend fun delete(key: String) {
+        val sample = Timer.start(registry)
+        try {
+            withContext(Dispatchers.IO) {
+                jedisPool.resource.use {
+                    retryOgPakkUt(times = 3, ventetid = 50.milliseconds) { it.del(key) }
+                }
+            }
+            recordOperation(sample, "delete", "success")
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            recordOperation(sample, "delete", "error")
+            logger.info("Kunne ikke fjerne verdi fra Valkey", e)
+        }
+    }
+
     private fun setupJedis(config: ValkeyConfig): JedisPool = with(config) {
         JedisPool(
             JedisPoolConfig().apply {
@@ -169,6 +188,10 @@ class InMemoryCache : Cache() {
 
     override suspend fun update(key: String, value: String, ttl: Duration) {
         cache[key] = Value(timesource.markNow() + ttl, value)
+    }
+
+    override suspend fun delete(key: String) {
+        cache.remove(key)
     }
 
     override fun close() {

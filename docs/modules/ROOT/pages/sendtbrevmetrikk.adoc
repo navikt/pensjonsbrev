@@ -19,8 +19,12 @@ Et brev som får journalpost, men feiler under distribusjon, telles ikke — tal
 | Label | Verdier | Merknad
 
 | `mottaker`
-| `BRUKER`, `SAMHANDLER`, `NORSK_ADRESSE`, `UTENLANDSK_ADRESSE`
+| `BRUKER`, `SAMHANDLER`, `ORGANISASJON`, `NORSK_ADRESSE`, `UTENLANDSK_ADRESSE`
 | `BRUKER` når saksbehandler ikke har overstyrt mottaker. Skiller også innland fra utland.
+
+| `mottaker_kilde`
+| `FAGSYSTEM`, `TSS`, `ENHETSREGISTERET`, `MANUELL`
+| Hvor mottakeren ble hentet fra. Serien inneholder ikke organisasjonsnummer eller navn.
 
 | `samhandler_type`
 | Kodeverksverdi (`ADVO`, `LE`, `FULL` …), `IKKE_RELEVANT`, `UKJENT`

@@ -39,7 +39,7 @@ object ExternalAPI {
         val redigeresAv: NavIdent?,
         val opprettet: Instant,
         val sistRedigert: Instant,
-        val overstyrtMottaker: OverstyrtMottaker?,
+        val overstyrtMottaker: Mottakerrespons?,
         val status: BrevStatus,
     )
 
@@ -65,8 +65,19 @@ object ExternalAPI {
         JsonSubTypes.Type(OverstyrtMottaker.Samhandler::class, name = "Samhandler"),
         JsonSubTypes.Type(OverstyrtMottaker.NorskAdresse::class, name = "NorskAdresse"),
         JsonSubTypes.Type(OverstyrtMottaker.UtenlandskAdresse::class, name = "UtenlandskAdresse"),
+        JsonSubTypes.Type(Mottakerrespons.Organisasjon::class, name = "Organisasjon"),
     )
-    sealed class OverstyrtMottaker {
+    sealed interface Mottakerrespons {
+        data class Organisasjon(val organisasjonsnummer: String, val navn: String) : Mottakerrespons
+    }
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
+    @JsonSubTypes(
+        JsonSubTypes.Type(OverstyrtMottaker.Samhandler::class, name = "Samhandler"),
+        JsonSubTypes.Type(OverstyrtMottaker.NorskAdresse::class, name = "NorskAdresse"),
+        JsonSubTypes.Type(OverstyrtMottaker.UtenlandskAdresse::class, name = "UtenlandskAdresse"),
+    )
+    sealed class OverstyrtMottaker : Mottakerrespons {
         data class Samhandler(val tssId: TssId) : OverstyrtMottaker()
         data class NorskAdresse(
             val navn: Navn,

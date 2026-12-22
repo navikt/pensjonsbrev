@@ -9,6 +9,7 @@ import no.nav.pensjon.brev.skribenten.auth.withPrincipal
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevreservasjonPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Poststed
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.RedigerBrevPolicy
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.TssId
@@ -16,16 +17,34 @@ import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
+import no.nav.pensjon.brev.skribenten.model.Mottakervalg
 import no.nav.pensjon.brev.skribenten.model.NorskPostnummer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class EndreMottakerHandlerTest : BrevredigeringHandlerTestBase() {
 
-    private suspend fun endreMottaker(brevId: BrevId, mottaker: Dto.Mottaker?, principal: UserPrincipal = saksbehandler1Principal) =
+    private suspend fun endreMottaker(brevId: BrevId, mottaker: Mottakervalg?, principal: UserPrincipal = saksbehandler1Principal) =
         withPrincipal(principal) {
             endreMottaker(EndreMottakerHandler.Request(brevId, sak1.saksId, mottaker))
         }
+
+    @Test
+    suspend fun `skriver ikke organisasjonsmottaker når bryteren er av eller enheten er fjernet`() {
+        val forrige = Dto.Mottaker.samhandler(TssId("samhandler1"))
+        val brev = opprettBrev(mottaker = forrige, reserverForRedigering = true).resultOrFail()
+        val valg = Mottakervalg.Organisasjon("974551918")
+        assertThat(endreMottaker(brev.info.id, valg)).isFailure<OrganisasjonsmottakerFeil, _, _> {
+            assertThat(it).isEqualTo(OrganisasjonsmottakerFeil.IkkeAktivert)
+        }
+
+        brukEnhetsregisteret = true
+        enhetsoppslag = { _, _ -> null }
+        assertThat(endreMottaker(brev.info.id, valg)).isFailure<OrganisasjonsmottakerFeil, _, _> {
+            assertThat(it).isEqualTo(OrganisasjonsmottakerFeil.IkkeFunnet)
+        }
+        assertThat(hentBrev(brev.info.id).resultOrFail().info.mottaker).isEqualTo(forrige)
+    }
 
     @Test
     suspend fun `kan fjerne overstyrt mottaker av brev`() {

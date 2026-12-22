@@ -106,6 +106,20 @@ class ExternalAPIServiceTest {
     }
 
     @Test
+    fun `ekstern brevinfo returnerer organisasjon med egen type`(): Unit = runBlocking {
+        val organisasjon = Organisasjonsmottaker(OrgNr("974551918"), "FLORØ NAV")
+        val service = lagExternalAPIService(
+            brevInfo = brevDto.copy(mottaker = Dto.Mottaker.organisasjon(organisasjon)),
+        ) { error("Henting skal ikke opprette brev") }
+        val mapper = ObjectMapper().skribentenServerJackson()
+        val brev = service.hentAlleBrevForSaker(setOf(saksId)).single()
+        val json = mapper.readTree(mapper.writeValueAsString(brev)).get("overstyrtMottaker")
+        assertThat(json).isEqualTo(
+            mapper.readTree("""{"type":"Organisasjon","organisasjonsnummer":"974551918","navn":"FLORØ NAV"}""")
+        )
+    }
+
+    @Test
     fun `modellen som blir returnert matcher med modellen i openapi-deklarasjonen`() {
         val yamlfil = Files.readAllLines(Paths.get("src/main/resources/openapi/external-api.yaml")).joinToString(System.lineSeparator()).replace($$"$ref", "ref")
         val yaml = ObjectMapper(YAMLFactory())
@@ -288,7 +302,7 @@ class ExternalAPIServiceTest {
         SpraakKode::class -> Pair("string", null)
         RedigerbarBrevkode::class, LetterMetadata.Brevtype::class -> Pair("string", null)
         Instant::class -> Pair("string", "date-time")
-        ExternalAPI.OverstyrtMottaker::class -> Pair(null, null)
+        ExternalAPI.Mottakerrespons::class -> Pair(null, null)
         ExternalAPI.BrevStatus::class -> Pair("string", null)
         else -> throw IllegalArgumentException("testen mangler definisjon av forventet type for: ${(parameter.type.classifier as KClass<*>).qualifiedName}")
     }
@@ -312,7 +326,13 @@ class Yamlstruktur(
         val schemas: Schemas,
         val securitySchemes: Map<String, SecurityScheme>,
     ) {
-        data class Schemas(val brevinfo: Brevinfo, val mottaker: Mottaker, val opprettetBrev: OpprettetBrev, val opprettBrevRequest: OpprettBrevRequest) {
+        data class Schemas(
+            val brevinfo: Brevinfo,
+            val mottaker: Mottaker,
+            val organisasjonsmottaker: Mottaker.OneOfMottaker,
+            val opprettetBrev: OpprettetBrev,
+            val opprettBrevRequest: OpprettBrevRequest,
+        ) {
             data class Brevinfo(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class Mottaker(val oneOf: List<OneOfMottaker>) {
                 data class OneOfMottaker(val type: String, val description: String, val required: List<String>, val properties: Map<String, Property>)
@@ -331,6 +351,7 @@ class Yamlstruktur(
                 val minLength: Int?,
                 val maxLength: Int?,
                 val default: Any?,
+                val pattern: String?,
             )
         }
 
