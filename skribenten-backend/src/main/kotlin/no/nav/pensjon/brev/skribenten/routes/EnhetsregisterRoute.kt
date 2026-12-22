@@ -15,7 +15,7 @@ class EnhetssoekRequest(soeketekst: String) {
     val soeketekst: String = soeketekst.trim()
 }
 
-data class EnhetsoppslagRequest(val organisasjonsnummer: String)
+data class EnhetsoppslagRequest(val organisasjonsnummer: OrgNr)
 
 context(app: Application)
 fun Route.enhetsregisterRoute() {
@@ -45,9 +45,7 @@ fun Route.enhetsregisterRoute() {
         }
 
         post("/oppslag") {
-            val request = call.receive<EnhetsoppslagRequest>()
-            val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
-                ?: return@post call.respondText("Oppgi et gyldig organisasjonsnummer", status = HttpStatusCode.BadRequest)
+            val orgnr = call.receive<EnhetsoppslagRequest>().organisasjonsnummer
             try {
                 val enhet = client.hent(orgnr)
                     ?: return@post call.respondText("Fant ikke organisasjonen", status = HttpStatusCode.NotFound)

@@ -1,7 +1,9 @@
 package no.nav.pensjon.brev.skribenten.model
 
+import com.fasterxml.jackson.annotation.JsonCreator
+
 @JvmInline
-value class OrgNr(val value: String) {
+value class OrgNr private constructor(val value: String) {
     init {
         require(NI_SIFFER.matches(value)) { "Organisasjonsnummer må være ni siffer" }
     }
@@ -12,7 +14,11 @@ value class OrgNr(val value: String) {
         private val NI_SIFFER = Regex("\\d{9}")
         private val TSS_ORGNR = Regex("00(\\d{9})")
 
-        fun validert(verdi: String): OrgNr? = verdi.takeIf(NI_SIFFER::matches)?.let(::OrgNr)
+        @JvmStatic
+        @JsonCreator
+        operator fun invoke(value: String): OrgNr = OrgNr(value.trim())
+
+        fun validert(verdi: String): OrgNr? = verdi.trim().takeIf(NI_SIFFER::matches)?.let(::OrgNr)
 
         fun normaliser(orgNr: String): OrgNr? =
             when {
