@@ -141,7 +141,7 @@ abstract class BrevredigeringHandlerTestBase {
         offentligIder = mapOf(SAMHANDLER_TSS_ID to SAMHANDLER_ORGNR),
     )
     protected val brevmalService = BrevmalService(brevbakerService, penService, FakeBrevmetadataService())
-    protected val brevdataService = BrevdataService(penService, samhandlerService)
+    protected val brevdataService = BrevdataService(penService, samhandlerService, FakeEnhetsregisterClient())
     protected val brevService = BrevService(penService, LegacyBrevServiceStub())
     protected val redigerBrevPolicy = RedigerBrevPolicy()
     protected val brevreservasjonPolicy = BrevreservasjonPolicy()

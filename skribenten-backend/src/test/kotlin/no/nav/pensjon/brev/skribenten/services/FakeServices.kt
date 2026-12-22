@@ -90,6 +90,15 @@ open class FakeSamhandlerService(
     override suspend fun hentSamhandlerAdresse(idTSSEkstern: TssId): HentSamhandlerAdresseResponseDto = notYetStubbed()
 }
 
+open class FakeEnhetsregisterClient(
+    val enheter: Map<OrgNr, Registerenhet> = mapOf(),
+    val utilgjengelig: Boolean = false,
+) : EnhetsregisterClient {
+    override suspend fun soek(navn: String): EnhetssoekResultat = notYetStubbed()
+    override suspend fun hent(orgnr: OrgNr): Registerenhet? =
+        if (utilgjengelig) throw EnhetsregisterUtilgjengelig() else enheter[orgnr]
+}
+
 open class FakeBrevmetadataService(
     val eblanketter: List<BrevdataDto> = listOf(),
     val brevmaler: List<BrevdataDto> = listOf(),

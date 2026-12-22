@@ -7,14 +7,23 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.MottakerType
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenClient
+import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.model.Dto
+import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.VedtaksId
 import no.nav.pensjon.brev.skribenten.services.EnhetId
+import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
+import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
 import no.nav.pensjon.brev.skribenten.services.SamhandlerService
 import no.nav.pensjon.brevbaker.api.model.BrevbakerFelles.SignerendeSaksbehandlere
+import org.slf4j.LoggerFactory
 
-class BrevdataService(private val penClient: PenClient, private val samhandlerService: SamhandlerService) {
+class BrevdataService(
+    private val penClient: PenClient,
+    private val samhandlerService: SamhandlerService,
+    private val enhetsregisterClient: EnhetsregisterClient,
+) {
 
     suspend fun hentBrevdata(
         saksId: SaksId,
@@ -64,8 +73,24 @@ class BrevdataService(private val penClient: PenClient, private val samhandlerSe
     private suspend fun Dto.Mottaker.annenMottakerNavn(): Navn? =
         when (type) {
             MottakerType.SAMHANDLER -> tssId?.let { samhandlerService.hentSamhandlerNavn(it) }?.let { Navn(it) }
-            MottakerType.ORGANISASJON -> Navn(checkNotNull(organisasjon).organisasjonsnummer.value)
+            MottakerType.ORGANISASJON -> checkNotNull(organisasjon).organisasjonsnummer.let { orgnr ->
+                Navn(hentOrganisasjonsnavn(orgnr) ?: orgnr.value)
+            }
             MottakerType.NORSK_ADRESSE, MottakerType.UTENLANDSK_ADRESSE ->
                 if (manueltAdressertTil == Dto.Mottaker.ManueltAdressertTil.ANNEN) navn else null
         }
+
+    private suspend fun hentOrganisasjonsnavn(orgnr: OrgNr): String? {
+        if (!Features.brukEnhetsregisteret.isEnabled()) return null
+        return try {
+            enhetsregisterClient.hent(orgnr)?.navn
+        } catch (_: EnhetsregisterUtilgjengelig) {
+            logger.warn("Klarte ikke å hente organisasjonsnavn fra Enhetsregisteret. Bruker organisasjonsnummer som mottakernavn.")
+            null
+        }
+    }
+
+    private companion object {
+        private val logger = LoggerFactory.getLogger(BrevdataService::class.java)
+    }
 }
