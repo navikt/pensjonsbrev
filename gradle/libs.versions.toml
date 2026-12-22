@@ -22,6 +22,7 @@ micrometerVersion = "1.18.0"
 nettyVersion = "4.2.21.Final"
 openTelemetryVersion = "1.68.0"
 pdfboxVersion = "3.0.8"
+zxingVersion = "3.5.4"
 postgresqlVersion = "42.7.15"
 testcontainersVersion = "2.0.5"
 unleashVersion = "12.3.2"
@@ -63,6 +64,7 @@ opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api" }
 opentelemetry-extension-kotlin = { module = "io.opentelemetry:opentelemetry-extension-kotlin" }
 opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfboxVersion" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxingVersion" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresqlVersion" }
 unleash = { module = "io.getunleash:unleash-client-java", version.ref = "unleashVersion" }
 valkey = { module = "io.valkey:valkey-java", version.ref = "valkeyVersion" }

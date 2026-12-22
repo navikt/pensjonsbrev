@@ -9,6 +9,7 @@ plugins {
 
 dependencyLocking {
     lockAllConfigurations()
+    ignoredDependencies.add("no.nav.brev.brevbaker:skjema-model")
 }
 
 group = "no.nav.brev.brevbaker"
@@ -28,6 +29,9 @@ repositories {
 }
 
 dependencies {
+    api(publishedLibs.skjema.model) {
+        because("LetterPDFRequest tar med skjemaer. skjema-model har ingen avhengigheter.")
+    }
     testImplementation(libs.bundles.junit)
 }
 

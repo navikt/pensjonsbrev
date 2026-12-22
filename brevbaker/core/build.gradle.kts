@@ -16,6 +16,7 @@ dependencyLocking {
     ignoredDependencies.add("no.nav.brev.brevbaker:brevdata")
     ignoredDependencies.add("no.nav.brev.brevbaker:markup-dsl")
     ignoredDependencies.add("no.nav.brev.brevbaker:markup-model")
+    ignoredDependencies.add("no.nav.brev.brevbaker:skjema-model")
 }
 
 group = "no.nav.brev.brevbaker"

@@ -284,5 +284,6 @@
     } ]
   } ],
   "spraak" : "NYNORSK",
-  "brevtype" : "VEDTAKSBREV"
+  "brevtype" : "VEDTAKSBREV",
+  "skjemaer" : [ ]
 }
