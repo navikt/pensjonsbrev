@@ -6,6 +6,8 @@ data class Barnetillegg(
     val btFellesbarn: BarnetilleggFellesbarn?,
     val btSerkullsbarn: BarnetilleggSerkullsbarn?,
     val antallForekomsterAvBarnetillegg: Int,
+    val btFellesbarnBelopEndret: Boolean,
+    val btSerkullsbarnBelopEndret: Boolean,
 ) {
     data class BarnetilleggFellesbarn(
         val innvilget: Boolean,

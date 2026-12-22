@@ -22,6 +22,8 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFulls
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.InntektVedSkadetidspunktBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.VilkarsvurderingFullstendig.VirkningstidspunktBegrunnelse
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.antallForekomsterAvBarnetillegg
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.btFellesbarnBelopEndret
+import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.btSerkullsbarnBelopEndret
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggFellesbarn.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.barnetilleggSerkullsbarn.*
 import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.selectors.barnetillegg.btFellesbarn
@@ -112,10 +114,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val inntektstak = pesysData.beregning.inntektstak
         val etNetto = pesysData.tillegg.ektefelletilleggNetto
         val gjtNetto = pesysData.tillegg.gjenlevendetilleggNetto
-        val btfbBelopGammel = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopgammelbtfb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
-        val btfbBelopNy = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggfellesyk_belopnybtfb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
-        val btsbBelopGammel = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopgammelbtsb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
-        val btsbBelopNy = pe.vedtaksdata_beregningsdata_beregningufore_belopsendring_barnetilleggserkullyk_belopnybtsb() //TODO: pe. Barnetillegg mangler beløpsendring (gammelt/nytt beløp)
+        val btfbBelopEndret = pesysData.barnetillegg.btFellesbarnBelopEndret
+        val btsbBelopEndret = pesysData.barnetillegg.btSerkullsbarnBelopEndret
         val virkningbegrunnelseStdbegr_22_12_1_5 = virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)
 
         val kravMottattDato = pesysData.krav.mottattDato
@@ -1560,7 +1560,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_BTFBinnvilget = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
             showIf(
-                (barnetilleggInnvilget and harBtKravlinje and ((btfbBelopGammel.notEqualTo(btfbBelopNy)) or (btsbBelopGammel.notEqualTo(btsbBelopNy))) and kravarsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
+                (barnetilleggInnvilget and harBtKravlinje and (btfbBelopEndret or btsbBelopEndret) and kravarsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
                     .greaterThan(sumBruttoEtterReduksjonBt) and sumBruttoEtterReduksjonBt.notEqualTo(0))
             ) {
                 paragraph {

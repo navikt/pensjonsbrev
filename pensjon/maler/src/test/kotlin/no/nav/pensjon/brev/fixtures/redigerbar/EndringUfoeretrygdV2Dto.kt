@@ -208,6 +208,8 @@ fun createEndringUfoeretrygdV2Dto() =
                     antallBarn = 2,
                 ),
                 antallForekomsterAvBarnetillegg = 1,
+                btFellesbarnBelopEndret = false,
+                btSerkullsbarnBelopEndret = false,
             ),
             vilkarsvurdering = VilkarsvurderingFullstendig(
                 virkningstidspunkt = LocalDate.of(2020, Month.FEBRUARY, 12),
