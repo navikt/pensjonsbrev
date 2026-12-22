@@ -65,7 +65,6 @@ fun Route.enhetsregisterRoute() {
 
 suspend fun ApplicationCall.respondOrganisasjonsmottakerFeil(feil: OrganisasjonsmottakerFeil) {
     val (status, title) = when (feil) {
-        OrganisasjonsmottakerFeil.IkkeAktivert -> HttpStatusCode.NotFound to "Enhetsregisteret er ikke aktivert"
         OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer -> HttpStatusCode.BadRequest to "Oppgi et gyldig organisasjonsnummer"
         OrganisasjonsmottakerFeil.IkkeFunnet -> HttpStatusCode.UnprocessableEntity to "Fant ikke organisasjonen i Enhetsregisteret"
         OrganisasjonsmottakerFeil.RegisterUtilgjengelig -> HttpStatusCode.BadGateway to "Enhetsregisteret er utilgjengelig"

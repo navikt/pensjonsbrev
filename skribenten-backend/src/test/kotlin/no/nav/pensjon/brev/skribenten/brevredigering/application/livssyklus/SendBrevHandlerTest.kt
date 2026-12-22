@@ -46,10 +46,9 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `lagrer verifisert organisasjon og sender som ORGNR etter at bryteren er slått av`() {
+    suspend fun `lagrer verifisert organisasjon og sender som ORGNR uten nytt oppslag`() {
         val orgnr = OrgNr("974551918")
         val navn = "Organisasjon med langt navn ".repeat(6).trim()
-        brukEnhetsregisteret = true
         enhetsoppslag = { etterspurt, oppdater ->
             assertThat(etterspurt).isEqualTo(orgnr)
             assertThat(oppdater).isFalse()
@@ -58,7 +57,6 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         val valg = Api.OverstyrtMottaker.Organisasjon(orgnr.value, navn = "Uverifisert navn")
         val brev = opprettBrev(mottaker = valg.tilMottakervalg()).resultOrFail()
 
-        brukEnhetsregisteret = false
         enhetsoppslag = { _, _ -> error("Enhetsregisteret skal ikke brukes etter valg") }
         val gjenlest = hentBrev(brev.info.id).resultOrFail()
         assertThat(gjenlest.info.mottaker?.organisasjon).isEqualTo(Organisasjonsmottaker(orgnr, navn))
