@@ -11,14 +11,8 @@ value class OrgNr(val value: String) {
     companion object {
         private val NI_SIFFER = Regex("\\d{9}")
         private val TSS_ORGNR = Regex("00(\\d{9})")
-        private val vekter = listOf(3, 2, 7, 6, 5, 4, 3, 2)
 
-        fun validert(verdi: String): OrgNr? {
-            if (verdi.length != 9 || verdi.any { it !in '0'..'9' } || verdi == "000000000") return null
-            val vektetSum = vekter.indices.sumOf { vekter[it] * verdi[it].digitToInt() }
-            val kontrollsiffer = (11 - vektetSum % 11) % 11
-            return if (kontrollsiffer == verdi.last().digitToInt()) OrgNr(verdi) else null
-        }
+        fun validert(verdi: String): OrgNr? = verdi.takeIf(NI_SIFFER::matches)?.let(::OrgNr)
 
         fun normaliser(orgNr: String): OrgNr? =
             when {
