@@ -9,7 +9,7 @@
       "actualKey": "${ACTUAL_KEY}"
     },
     "reg-publish-gcs-plugin": {
-      "bucketName": "no-nav-pensjonsbrev-reg-suit",
+      "bucketName": "no-nav-pensjonsbrev-pdf-visuals",
       "pathPrefix": "pdf-visual"
     },
     "reg-notify-github-with-api-plugin": {
