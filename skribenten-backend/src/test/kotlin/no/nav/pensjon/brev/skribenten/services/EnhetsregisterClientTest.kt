@@ -11,7 +11,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class EnhetsregisterServiceTest {
+class EnhetsregisterClientTest {
     private val config = object : EnhetsregisterSettings {
         override val enhetsregister = NoAuthClientConfig("https://brreg.test/enhetsregisteret/api")
     }
@@ -37,9 +37,9 @@ class EnhetsregisterServiceTest {
                 else -> error("Uventet rute")
             }
         }
-        EnhetsregisterServiceHttp(config, InMemoryCache(), engine).use { service ->
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             withCallId("intern-sporings-id") {
-                val treff = service.soek("NAV & Co")
+                val treff = client.soek("NAV & Co")
                 assertThat(treff.totaltAntall).isEqualTo(21)
                 assertThat(treff.enheter.single().overordnetEnhet).isEqualTo(OrgNr("974774909"))
                 assertThat(treff.enheter.single().beliggenhetsadresse?.poststed).isEqualTo("FLORØ")
@@ -56,10 +56,10 @@ class EnhetsregisterServiceTest {
                 else -> error("Uventet rute")
             }
         }
-        EnhetsregisterServiceHttp(config, InMemoryCache(), engine).use { service ->
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             val orgnr = OrgNr("974551918")
-            assertThat(service.hent(orgnr)?.navn).isEqualTo("FLORØ NAV")
-            assertThat(service.hent(orgnr)?.navn).isEqualTo("FLORØ NAV")
+            assertThat(client.hent(orgnr)?.navn).isEqualTo("FLORØ NAV")
+            assertThat(client.hent(orgnr)?.navn).isEqualTo("FLORØ NAV")
             assertThat(engine.requestHistory).hasSize(2)
         }
     }
@@ -67,8 +67,8 @@ class EnhetsregisterServiceTest {
     @Test
     fun `410 gir ikke treff og caches ikke`(): Unit = runBlocking {
         val engine = MockEngine { respondError(HttpStatusCode.Gone) }
-        EnhetsregisterServiceHttp(config, InMemoryCache(), engine).use { service ->
-            repeat(2) { assertThat(service.hent(OrgNr("974551918"))).isNull() }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            repeat(2) { assertThat(client.hent(OrgNr("974551918"))).isNull() }
             assertThat(engine.requestHistory).hasSize(2)
         }
     }
@@ -79,12 +79,12 @@ class EnhetsregisterServiceTest {
         val engine = MockEngine {
             if (fjernet) respondError(HttpStatusCode.Gone) else respondJson(underenhet)
         }
-        EnhetsregisterServiceHttp(config, InMemoryCache(), engine).use { service ->
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             val orgnr = OrgNr("974551918")
-            assertThat(service.hent(orgnr)).isNotNull()
+            assertThat(client.hent(orgnr)).isNotNull()
             fjernet = true
-            assertThat(service.hent(orgnr, oppdater = true)).isNull()
-            assertThat(service.hent(orgnr)).isNull()
+            assertThat(client.hent(orgnr, oppdater = true)).isNull()
+            assertThat(client.hent(orgnr)).isNull()
             assertThat(engine.requestHistory).hasSize(3)
         }
     }
@@ -92,8 +92,8 @@ class EnhetsregisterServiceTest {
     @Test
     fun `429 gir feil og forsøkes ikke på nytt`(): Unit = runBlocking {
         val engine = MockEngine { respondError(HttpStatusCode.TooManyRequests) }
-        EnhetsregisterServiceHttp(config, InMemoryCache(), engine).use { service ->
-            assertThrows<EnhetsregisterUtilgjengelig> { service.hent(OrgNr("974551918")) }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            assertThrows<EnhetsregisterUtilgjengelig> { client.hent(OrgNr("974551918")) }
             assertThat(engine.requestHistory).hasSize(1)
         }
     }
