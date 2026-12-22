@@ -41,7 +41,7 @@ class EnhetsregisterRouteTest {
     ) {
         val response = client.post("/enhetsregister/soek") {
             contentType(ContentType.Application.Json)
-            setBody("""{"soeketekst":"Testbedrift 000000-00000"}""")
+            setBody("""{"soeketekst":" Testbedrift 000000-00000 "}""")
         }
         assertThat(response.status).isEqualTo(HttpStatusCode.OK)
     }
