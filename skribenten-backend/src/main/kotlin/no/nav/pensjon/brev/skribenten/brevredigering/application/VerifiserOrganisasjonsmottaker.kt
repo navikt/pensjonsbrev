@@ -31,7 +31,7 @@ class VerifiserOrganisasjonsmottaker(
         val orgnr = OrgNr.validert(valg.organisasjonsnummer.trim())
             ?: return failure(OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer)
         return try {
-            val enhet = enhetsregister.hent(orgnr, oppdater = true)
+            val enhet = enhetsregister.hent(orgnr)
                 ?: return failure(OrganisasjonsmottakerFeil.IkkeFunnet)
             val navn = enhet.navn.filterNot(Char::isISOControl).trim()
             if (navn.isEmpty() || enhet.organisasjonsnummer != orgnr) {

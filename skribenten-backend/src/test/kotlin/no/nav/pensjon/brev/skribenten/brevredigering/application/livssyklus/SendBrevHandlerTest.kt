@@ -52,7 +52,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         brukEnhetsregisteret = true
         enhetsoppslag = { etterspurt, oppdater ->
             assertThat(etterspurt).isEqualTo(orgnr)
-            assertThat(oppdater).isTrue()
+            assertThat(oppdater).isFalse()
             Registerenhet(orgnr, navn, Registerenhet.Organisasjonsform("BEDR"))
         }
         val valg = Api.OverstyrtMottaker.Organisasjon(orgnr.value, navn = "Uverifisert navn")
