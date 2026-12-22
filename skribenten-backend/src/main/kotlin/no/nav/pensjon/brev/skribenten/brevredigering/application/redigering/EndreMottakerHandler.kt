@@ -18,9 +18,8 @@ class EndreMottakerHandler(
 
     suspend operator fun invoke(request: Request): Outcome<Dto.BrevInfo, BrevredigeringError>? =
         brevtilgang.forRedigering(request.brevId, request.saksId, frigiReservasjon = true) {
-            val mottaker = request.mottaker
-            brev.settMottaker(mottaker, mottaker?.let { brevdataService.hentAnnenMottakerNavn(it) })
+            brev.settMottaker(request.mottaker, request.mottaker?.let { brevdataService.hentAnnenMottakerNavn(it) })
 
             success(brev.tilBrevInfo())
-    }
+        }
 }
