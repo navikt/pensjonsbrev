@@ -10,8 +10,6 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import no.nav.pensjon.brev.skribenten.FeatureToggleService
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterService
@@ -27,13 +25,9 @@ private val identifikator = Regex("[0-9](?:[\\p{Zs}.\\-]*[0-9]){10}")
 context(app: Application)
 fun Route.enhetsregisterRoute() {
     val service: EnhetsregisterService by app.dependencies
-    val toggles: FeatureToggleService by app.dependencies
 
     route("/enhetsregister") {
         post("/soek") {
-            if (!toggles.isEnabled(Features.brukEnhetsregisteret)) {
-                return@post call.problem(HttpStatusCode.NotFound, "Enhetsregisteret er ikke aktivert")
-            }
             val request = call.mottaForespoersel { call.receive<EnhetssoekRequest>() } ?: return@post
             val soeketekst = request.soeketekst.trim()
             val orgnr = OrgNr.validert(soeketekst)
@@ -55,9 +49,6 @@ fun Route.enhetsregisterRoute() {
         }
 
         post("/oppslag") {
-            if (!toggles.isEnabled(Features.brukEnhetsregisteret)) {
-                return@post call.problem(HttpStatusCode.NotFound, "Enhetsregisteret er ikke aktivert")
-            }
             val request = call.mottaForespoersel { call.receive<EnhetsoppslagRequest>() } ?: return@post
             val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
                 ?: return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et gyldig organisasjonsnummer")
