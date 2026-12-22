@@ -78,12 +78,13 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>("EKSEMPELSKJEMA", 
 
 ### 3. Register
 
-1. `skjematyper` in `brevbaker/serialization/.../SkjemaJacksonModule.kt`, with the same type name as the mal.
-2. `skjemamaler` and `malFor` in `Skjemamaler.kt`.
-3. An example in `SkjemaJacksonModuleTest` and the contract file `brevbaker/serialization/src/test/resources/skjema/<TYPE>.json`.
-4. Examples in `Skjemaeksempler.kt`: one normal, and one that fills the fields to their limits. Use fake data only.
+The JSON type name is the class name in upper case (`Leveattest` → `LEVEATTEST`). `SkjemaJacksonModule` registers every subclass of `Skjema` automatically, so the serialization module needs no code change. Renaming the class changes the contract.
 
-The compiler or a unit test fails if any of the first three is missing, or if the skjema has no example.
+1. `skjemamaler` and `malFor` in `Skjemamaler.kt`, with the mal's `type` equal to the JSON type name.
+2. An example in `SkjemaJacksonModuleTest` and the contract file `brevbaker/serialization/src/test/resources/skjema/<TYPE>.json`.
+3. Examples in `Skjemaeksempler.kt`: one normal, and one that fills the fields to their limits. Use fake data only.
+
+The compiler or a unit test fails if any of these is missing.
 
 ### 4. Version and ABI
 
