@@ -1,6 +1,6 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application.redigering
 
-import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserMottaker
+import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserOrganisasjonsmottaker
 import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtilgang
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.common.Outcome
@@ -16,13 +16,13 @@ import no.nav.pensjon.brev.skribenten.model.SaksId
 class EndreMottakerHandler(
     private val brevtilgang: Brevtilgang,
     private val brevdataService: BrevdataService,
-    private val verifiserMottaker: VerifiserMottaker,
+    private val verifiserOrganisasjonsmottaker: VerifiserOrganisasjonsmottaker,
 ) {
 
     data class Request(val brevId: BrevId, val saksId: SaksId, val mottaker: Mottakervalg?)
 
     suspend operator fun invoke(request: Request): Outcome<Dto.BrevInfo, BrevredigeringError>? {
-        val mottaker = verifiserMottaker(request.mottaker).getOrElse { return failure(it) }
+        val mottaker = verifiserOrganisasjonsmottaker(request.mottaker).getOrElse { return failure(it) }
         return brevtilgang.forRedigering(request.brevId, request.saksId, frigiReservasjon = true) {
             brev.settMottaker(mottaker, mottaker?.let { brevdataService.hentAnnenMottakerNavn(it) })
 

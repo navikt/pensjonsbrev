@@ -13,7 +13,7 @@ import no.nav.pensjon.brev.skribenten.model.Organisasjonsmottaker
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
 
-class VerifiserMottaker(
+class VerifiserOrganisasjonsmottaker(
     private val enhetsregister: EnhetsregisterClient,
     private val toggles: FeatureToggleService,
 ) {
