@@ -36,6 +36,9 @@ async function fjernValgtLand(page: Page, landnavn: string) {
 test.describe("Endrer på mottaker", () => {
   test.beforeEach(async ({ page }) => {
     await setupSakStubs(page);
+    await page.route("**/bff/skribenten-backend/features/brukEnhetsregisteret", (route) =>
+      route.fulfill({ json: { enabled: false } }),
+    );
 
     await page.route("**/bff/skribenten-backend/hentSamhandler", (route) =>
       route.fulfill({
@@ -78,6 +81,97 @@ test.describe("Endrer på mottaker", () => {
     });
 
     await page.goto("/saksnummer/123456/brevvelger");
+  });
+
+  test("søker i Enhetsregisteret og bestiller brev med valgt organisasjonsnummer", async ({ page }) => {
+    await page.route("**/bff/skribenten-backend/features/brukEnhetsregisteret", (route) =>
+      route.fulfill({ json: { enabled: true } }),
+    );
+    await page.route("**/bff/skribenten-backend/enhetsregister/soek", (route) => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({ soeketekst: "FLORØ" });
+      return route.fulfill({
+        json: {
+          enheter: [
+            {
+              organisasjonsnummer: "974551918",
+              navn: "FLORØ NAV",
+              organisasjonsform: { kode: "BEDR" },
+              overordnetEnhet: "974774909",
+              postadresse: { adresse: ["Postboks 294"], postnummer: "6701", poststed: "MÅLØY", landkode: "NO" },
+              konkurs: false,
+              underAvvikling: true,
+            },
+          ],
+          totaltAntall: 21,
+        },
+      });
+    });
+    await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" })
+        : route.fallback(),
+    );
+
+    await page.getByTestId("brevmal-search").fill("Informasjon om saksbehandlingstid");
+    await page.getByText("Informasjon om saksbehandlingstid").click();
+    await page.getByTestId("toggle-endre-mottaker-modal").click();
+    const modal = page.getByTestId("endre-mottaker-modal");
+    await expect(modal.getByRole("tab", { name: "Finn organisasjon" })).toBeVisible();
+    await expect(modal.getByRole("tab", { name: "Finn samhandler" })).not.toBeVisible();
+    const søkefelt = modal.getByRole("searchbox", { name: "Navn eller organisasjonsnummer" });
+    await søkefelt.fill(" FLORØ ");
+    await søkefelt.press("Enter");
+    await expect(modal.getByText("Viser 1 av 21 treff.", { exact: false })).toBeVisible();
+    await expect(modal.getByText("Underenhet, Under avvikling")).toBeVisible();
+    await modal.getByRole("radio", { name: "FLORØ NAV" }).press("Space");
+    await expect(modal.getByText("Adresse i Enhetsregisteret")).toBeVisible();
+    await expect(modal.getByText("Postboks 294")).toBeVisible();
+    await modal.getByRole("button", { name: "Lagre og lukk" }).click();
+    await expect(modal).not.toBeVisible();
+    await expect(page.getByText("Organisasjonsnummer: 974551918")).toBeVisible();
+
+    await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
+    await page.getByLabel("Mottatt søknad").fill("09.10.2024");
+    await page.getByLabel("Ytelse").fill("Alderspensjon");
+    await page.getByLabel("Svartid uker").fill("4");
+    const opprettBrev = page.waitForRequest(
+      (request) => request.url().endsWith("/sak/123456/brev") && request.method() === "POST",
+    );
+    await page.getByRole("button", { name: "Fortsett" }).click();
+    expect((await opprettBrev).postDataJSON().mottaker).toEqual({
+      type: "Organisasjon",
+      organisasjonsnummer: "974551918",
+    });
+    await expect(page).toHaveURL(/\/saksnummer\/123456\/brev\/1/);
+  });
+
+  test("blokkerer fødselsnummer og lar saksbehandler velge manuell adresse når søket feiler", async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 900 });
+    await page.route("**/bff/skribenten-backend/features/brukEnhetsregisteret", (route) =>
+      route.fulfill({ json: { enabled: true } }),
+    );
+    let antallSøk = 0;
+    await page.route("**/bff/skribenten-backend/enhetsregister/soek", (route) => {
+      antallSøk++;
+      return route.fulfill({ status: 404 });
+    });
+
+    await page.getByTestId("brevmal-search").fill("Informasjon om saksbehandlingstid");
+    await page.getByText("Informasjon om saksbehandlingstid").click();
+    await page.getByTestId("toggle-endre-mottaker-modal").click();
+    const modal = page.getByTestId("endre-mottaker-modal");
+    const søkefelt = modal.getByRole("searchbox", { name: "Navn eller organisasjonsnummer" });
+    await søkefelt.fill("123456-78901");
+    await søkefelt.press("Enter");
+    await expect(modal.getByText("Ikke skriv inn fødselsnummer.", { exact: false })).toBeVisible();
+    expect(antallSøk).toBe(0);
+    await søkefelt.fill("Organisasjon");
+    await modal.getByRole("button", { name: "Søk", exact: true }).click();
+    await expect(modal.getByText("Last siden på nytt", { exact: false })).toBeVisible();
+    expect(antallSøk).toBe(1);
+    await modal.getByRole("tab", { name: "Legg til manuelt" }).click();
+    await expect(modal.getByTestId("land-combobox")).toBeVisible();
   });
 
   for (const scenario of [
@@ -561,11 +655,15 @@ test.describe("Endrer på mottaker", () => {
   });
 
   test("kan ikke legge inn manuell adresse for exstream brev", async ({ page }) => {
+    await page.route("**/bff/skribenten-backend/features/brukEnhetsregisteret", (route) =>
+      route.fulfill({ json: { enabled: true } }),
+    );
     await page.getByTestId("brevmal-search").click();
     await page.getByTestId("brevmal-search").pressSequentially("brev fra nav");
     await page.getByTestId("brevmal-button").click();
 
     await page.getByTestId("toggle-endre-mottaker-modal").click();
+    await expect(page.getByRole("tab", { name: "Finn samhandler" })).toBeVisible();
     await expect(page.getByText("Legg til manuelt")).not.toBeVisible();
   });
 

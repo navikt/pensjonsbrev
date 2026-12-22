@@ -1,14 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Box, Button, HStack, Modal, Tabs, VStack } from "@navikt/ds-react";
-import { type UseMutationResult, useMutation } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { BodyShort, Box, Button, HStack, Modal, Tabs, VStack } from "@navikt/ds-react";
+import { type UseMutationResult, useMutation, useQuery } from "@tanstack/react-query";
+import { type FormEventHandler, useCallback, useState } from "react";
 import { type Control, FormProvider, useForm } from "react-hook-form";
 
-import { finnSamhandler } from "~/api/skribenten-api-endpoints";
+import { finnSamhandler, getFeatureToggle } from "~/api/skribenten-api-endpoints";
 import { ApiError } from "~/components/ApiError";
-import { type Adresse, type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
+import { type FinnSamhandlerRequestDto, type FinnSamhandlerResponseDto } from "~/types/apiTypes";
 import { ManueltAdressertTil } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
+import { type EndreMottakerValg } from "~/utils/AdresseUtils";
 
 import BekreftAvbrytelse from "./BekreftAvbrytelse";
 import {
@@ -20,12 +21,13 @@ import {
   type ManuellAdresseUtfyllingFormData,
   Søketype,
 } from "./EndreMottakerUtils";
+import SøkOgVelgEnhetForm from "./SøkOgVelgEnhetForm";
 import SøkOgVelgSamhandlerForm from "./SøkOgVelgSamhandlerForm";
 import UtfyllingAvManuellAdresseForm from "./UtfyllingAvManuellAdresseForm";
 
 export const EndreMottakerModal = (properties: {
   åpen: boolean;
-  onBekreftNyMottaker: (id: string | Adresse) => void;
+  onBekreftNyMottaker: (valg: EndreMottakerValg) => void;
   resetOnBekreftState: () => void;
   error: Nullable<Error>;
   isPending: Nullable<boolean>;
@@ -36,6 +38,13 @@ export const EndreMottakerModal = (properties: {
   const [vilAvbryte, setVilAvbryte] = useState<boolean>(false);
 
   const finnSamhandlerMutation = useMutation({ mutationFn: finnSamhandler });
+  const bryter = useQuery({
+    ...getFeatureToggle("brukEnhetsregisteret"),
+    enabled: properties.åpen && !properties.skalKunOppdatereSamhandler,
+    staleTime: 0,
+    retry: false,
+  });
+  const brukEnhetsregisteret = !properties.skalKunOppdatereSamhandler && bryter.data?.enabled === true;
 
   const onFinnsamhandlerSubmit = (values: FinnSamhandlerFormData) => {
     switch (values.søketype) {
@@ -110,6 +119,19 @@ export const EndreMottakerModal = (properties: {
     }
   }, [form.formState.isDirty, properties]);
 
+  const sendSkjema: FormEventHandler<HTMLFormElement> = (event) => {
+    event.stopPropagation();
+    form.handleSubmit((values) => {
+      if (tab === "samhandler") {
+        onFinnsamhandlerSubmit(values.finnSamhandler);
+      } else {
+        properties.resetOnBekreftState();
+        properties.onBekreftNyMottaker({ type: "ManuellAdresse", adresse: values.manuellAdresse.adresse });
+      }
+      form.reset(values);
+    })(event);
+  };
+
   return (
     <Modal
       data-testid="endre-mottaker-modal"
@@ -139,42 +161,27 @@ export const EndreMottakerModal = (properties: {
       width={vilAvbryte && form.formState.dirtyFields.manuellAdresse ? 480 : 700}
     >
       <Modal.Body>
-        <form
-          onSubmit={(event) => {
-            event.stopPropagation();
-            form.handleSubmit((values) => {
-              if (tab === "samhandler") {
-                onFinnsamhandlerSubmit(values.finnSamhandler);
-              } else if (tab === "manuellAdresse") {
-                properties.resetOnBekreftState();
-                properties.onBekreftNyMottaker({ ...values.manuellAdresse.adresse });
-              }
-              form.reset(values);
-            })(event);
-          }}
-        >
-          <FormProvider {...form}>
-            {vilAvbryte && form.formState.dirtyFields.manuellAdresse ? (
-              <BekreftAvbrytelse onBekreftAvbryt={properties.onClose} onIkkeAvbryt={() => setVilAvbryte(false)} />
-            ) : (
-              <ModalTabs
-                control={form.control}
-                error={properties.error}
-                isPending={properties.isPending}
-                onAvbrytClick={onAvbrytClick}
-                onBekreftNyMottaker={properties.onBekreftNyMottaker}
-                onClose={properties.onClose}
-                onFinnSamhandlerSubmit={finnSamhandlerMutation}
-                resetOnBekreftState={properties.resetOnBekreftState}
-                skalKunOppdatereSamhandler={properties.skalKunOppdatereSamhandler}
-                tab={{
-                  tab: tab,
-                  setTab: setTab,
-                }}
-              />
-            )}
-          </FormProvider>
-        </form>
+        <FormProvider {...form}>
+          {vilAvbryte && form.formState.dirtyFields.manuellAdresse ? (
+            <BekreftAvbrytelse onBekreftAvbryt={properties.onClose} onIkkeAvbryt={() => setVilAvbryte(false)} />
+          ) : (
+            <ModalTabs
+              avklarerEnhetsregisteret={bryter.isLoading}
+              brukEnhetsregisteret={brukEnhetsregisteret}
+              control={form.control}
+              error={properties.error}
+              isPending={properties.isPending}
+              onAvbrytClick={onAvbrytClick}
+              onBekreftNyMottaker={properties.onBekreftNyMottaker}
+              onClose={properties.onClose}
+              onFinnSamhandlerSubmit={finnSamhandlerMutation}
+              onSubmit={sendSkjema}
+              resetOnBekreftState={properties.resetOnBekreftState}
+              skalKunOppdatereSamhandler={properties.skalKunOppdatereSamhandler}
+              tab={{ tab, setTab }}
+            />
+          )}
+        </FormProvider>
       </Modal.Body>
     </Modal>
   );
@@ -189,13 +196,17 @@ const ModalTabs = (properties: {
   onAvbrytClick: () => void;
   onClose: () => void;
   onFinnSamhandlerSubmit: UseMutationResult<FinnSamhandlerResponseDto, Error, FinnSamhandlerRequestDto, unknown>;
-  onBekreftNyMottaker: (id: string | Adresse) => void;
+  onBekreftNyMottaker: (valg: EndreMottakerValg) => void;
+  onSubmit: FormEventHandler<HTMLFormElement>;
   resetOnBekreftState: () => void;
   error: Nullable<Error>;
   isPending: Nullable<boolean>;
   skalKunOppdatereSamhandler?: boolean;
+  brukEnhetsregisteret: boolean;
+  avklarerEnhetsregisteret: boolean;
 }) => {
   const [selectedSamhandler, setSelectedSamhandler] = useState<Nullable<string>>(null);
+  const visSamhandler = !properties.brukEnhetsregisteret && !properties.avklarerEnhetsregisteret;
 
   return (
     <VStack gap="space-16">
@@ -208,33 +219,58 @@ const ModalTabs = (properties: {
         value={properties.tab.tab}
       >
         <Tabs.List>
-          <Tabs.Tab label="Finn samhandler" value="samhandler" />
+          <Tabs.Tab
+            label={
+              properties.avklarerEnhetsregisteret
+                ? "Finn mottaker"
+                : properties.brukEnhetsregisteret
+                  ? "Finn organisasjon"
+                  : "Finn samhandler"
+            }
+            value="samhandler"
+          />
           {properties.skalKunOppdatereSamhandler ? null : <Tabs.Tab label="Legg til manuelt" value="manuellAdresse" />}
         </Tabs.List>
         <Box marginBlock="space-16 space-0">
           <Tabs.Panel value="samhandler">
-            <SøkOgVelgSamhandlerForm
-              control={properties.control}
-              onFinnSamhandlerSubmit={properties.onFinnSamhandlerSubmit}
-              onSelectedChange={(id) => {
-                properties.resetOnBekreftState();
-                setSelectedSamhandler(id);
-              }}
-              selectedSamhandler={selectedSamhandler}
-            />
+            {properties.avklarerEnhetsregisteret && <BodyShort size="small">Henter mottakeralternativer …</BodyShort>}
+            {properties.brukEnhetsregisteret && properties.tab.tab === "samhandler" && (
+              <SøkOgVelgEnhetForm
+                error={properties.error}
+                isPending={properties.isPending ?? false}
+                onAvbryt={properties.onAvbrytClick}
+                onBekreft={properties.onBekreftNyMottaker}
+                resetLagring={properties.resetOnBekreftState}
+              />
+            )}
+            {visSamhandler && (
+              <form onSubmit={properties.onSubmit}>
+                <SøkOgVelgSamhandlerForm
+                  control={properties.control}
+                  onFinnSamhandlerSubmit={properties.onFinnSamhandlerSubmit}
+                  onSelectedChange={(id) => {
+                    properties.resetOnBekreftState();
+                    setSelectedSamhandler(id);
+                  }}
+                  selectedSamhandler={selectedSamhandler}
+                />
+              </form>
+            )}
           </Tabs.Panel>
           <Tabs.Panel value="manuellAdresse">
-            <UtfyllingAvManuellAdresseForm
-              control={properties.control}
-              error={properties.error}
-              isPending={properties.isPending}
-              onCloseIntent={properties.onAvbrytClick}
-            />
+            <form onSubmit={properties.onSubmit}>
+              <UtfyllingAvManuellAdresseForm
+                control={properties.control}
+                error={properties.error}
+                isPending={properties.isPending}
+                onCloseIntent={properties.onAvbrytClick}
+              />
+            </form>
           </Tabs.Panel>
         </Box>
       </Tabs>
 
-      {properties.tab.tab === "samhandler" && (
+      {visSamhandler && properties.tab.tab === "samhandler" && (
         <HStack justify="space-between">
           <Button onClick={properties.onClose} size="small" type="button" variant="tertiary">
             Avbryt
@@ -245,7 +281,7 @@ const ModalTabs = (properties: {
             loading={properties.isPending ?? false}
             onClick={() => {
               if (selectedSamhandler) {
-                properties.onBekreftNyMottaker(selectedSamhandler);
+                properties.onBekreftNyMottaker({ type: "Samhandler", tssId: selectedSamhandler });
               }
             }}
             size="small"
@@ -255,7 +291,7 @@ const ModalTabs = (properties: {
           </Button>
         </HStack>
       )}
-      {properties.error && properties.tab.tab === "samhandler" && (
+      {visSamhandler && properties.error && properties.tab.tab === "samhandler" && (
         <ApiError error={properties.error} title="En feil skjedde" />
       )}
     </VStack>

@@ -24,6 +24,7 @@ export type InnblikkEventName =
   | "exstream brev valgt"
   | "brev sendt"
   | "endre mottaker klikket"
+  | "organisasjon valgt"
   | "pdfjs mangler nettleserstøtte"
   | "pesys feil"
   | "pesys omdirigering"
