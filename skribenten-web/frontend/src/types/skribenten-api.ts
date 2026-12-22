@@ -597,6 +597,14 @@ export interface paths {
                 };
             };
             responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                    };
+                };
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -853,6 +861,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                    };
+                };
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -2885,6 +2901,14 @@ export interface paths {
                 };
             };
             responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                    };
+                };
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -4407,6 +4431,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                    };
+                };
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -5616,6 +5648,16 @@ export interface components {
              */
             type: "NorskAdresse";
         };
+        /** ApiOverstyrtMottakerOrganisasjon */
+        ApiOverstyrtMottakerOrganisasjon: {
+            navn?: string | null;
+            organisasjonsnummer: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "Organisasjon";
+        };
         /** ApiOverstyrtMottakerSamhandler */
         ApiOverstyrtMottakerSamhandler: {
             navn?: string | null;
@@ -5641,7 +5683,7 @@ export interface components {
             type: "UtenlandskAdresse";
         };
         /** ApiOverstyrtMottaker */
-        ApiOverstyrtMottaker: components["schemas"]["ApiOverstyrtMottakerNorskAdresse"] | components["schemas"]["ApiOverstyrtMottakerSamhandler"] | components["schemas"]["ApiOverstyrtMottakerUtenlandskAdresse"];
+        ApiOverstyrtMottaker: components["schemas"]["ApiOverstyrtMottakerNorskAdresse"] | components["schemas"]["ApiOverstyrtMottakerOrganisasjon"] | components["schemas"]["ApiOverstyrtMottakerSamhandler"] | components["schemas"]["ApiOverstyrtMottakerUtenlandskAdresse"];
         /** ApiNavAnsatt */
         ApiNavAnsatt: {
             id: string;
@@ -5732,6 +5774,12 @@ export interface components {
         BrevExceptionDto: {
             melding: string;
             tittel: string;
+        };
+        /** EnhetsregisterProblem */
+        EnhetsregisterProblem: {
+            status: number;
+            title: string;
+            type: string;
         };
         /** LetterMarkupWithDataUsageProperty */
         LetterMarkupWithDataUsageProperty: {
@@ -7023,12 +7071,6 @@ export interface components {
         EnhetssoekRequest: {
             soeketekst: string;
         };
-        /** EnhetsregisterProblem */
-        EnhetsregisterProblem: {
-            status: number;
-            title: string;
-            type: string;
-        };
         /** RegisterenhetAdresse */
         RegisterenhetAdresse: {
             adresse: string[];
@@ -7129,6 +7171,7 @@ export type Distribusjon = components['schemas']['Distribusjon'];
 export type MarkupVersjon = components['schemas']['MarkupVersjon'];
 export type DtoMottakerManueltAdressertTil = components['schemas']['DtoMottakerManueltAdressertTil'];
 export type ApiOverstyrtMottakerNorskAdresse = components['schemas']['ApiOverstyrtMottakerNorskAdresse'];
+export type ApiOverstyrtMottakerOrganisasjon = components['schemas']['ApiOverstyrtMottakerOrganisasjon'];
 export type ApiOverstyrtMottakerSamhandler = components['schemas']['ApiOverstyrtMottakerSamhandler'];
 export type ApiOverstyrtMottakerUtenlandskAdresse = components['schemas']['ApiOverstyrtMottakerUtenlandskAdresse'];
 export type ApiOverstyrtMottaker = components['schemas']['ApiOverstyrtMottaker'];
@@ -7143,6 +7186,7 @@ export type ApiBrevInfo = components['schemas']['ApiBrevInfo'];
 export type SaksbehandlervalgVerdi = components['schemas']['SaksbehandlervalgVerdi'];
 export type ApiOpprettBrevRequest = components['schemas']['ApiOpprettBrevRequest'];
 export type BrevExceptionDto = components['schemas']['BrevExceptionDto'];
+export type EnhetsregisterProblem = components['schemas']['EnhetsregisterProblem'];
 export type LetterMarkupWithDataUsageProperty = components['schemas']['LetterMarkupWithDataUsageProperty'];
 export type Listetype = components['schemas']['Listetype'];
 export type EditParagraphContentTextFontType = components['schemas']['EditParagraphContentTextFontType'];
@@ -7307,7 +7351,6 @@ export type HentSamhandlerAdresseResponseDtoSamhandlerPostadresse = components['
 export type HentSamhandlerAdresseResponseDtoFailureType = components['schemas']['HentSamhandlerAdresseResponseDtoFailureType'];
 export type HentSamhandlerAdresseResponseDto = components['schemas']['HentSamhandlerAdresseResponseDto'];
 export type EnhetssoekRequest = components['schemas']['EnhetssoekRequest'];
-export type EnhetsregisterProblem = components['schemas']['EnhetsregisterProblem'];
 export type RegisterenhetAdresse = components['schemas']['RegisterenhetAdresse'];
 export type RegisterenhetOrganisasjonsform = components['schemas']['RegisterenhetOrganisasjonsform'];
 export type Registerenhet = components['schemas']['Registerenhet'];

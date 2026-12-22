@@ -12,6 +12,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import no.nav.pensjon.brev.skribenten.FeatureToggleService
 import no.nav.pensjon.brev.skribenten.Features
+import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterService
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
@@ -22,7 +23,6 @@ data class EnhetsoppslagRequest(val organisasjonsnummer: String)
 data class EnhetsregisterProblem(val status: Int, val title: String, val type: String = "about:blank")
 
 private val identifikator = Regex("[0-9](?:[\\p{Zs}.\\-]*[0-9]){10}")
-private val orgnrVekter = listOf(3, 2, 7, 6, 5, 4, 3, 2)
 
 context(app: Application)
 fun Route.enhetsregisterRoute() {
@@ -36,7 +36,7 @@ fun Route.enhetsregisterRoute() {
             }
             val request = call.mottaForespoersel { call.receive<EnhetssoekRequest>() } ?: return@post
             val soeketekst = request.soeketekst.trim()
-            val orgnr = gyldigOrgNr(soeketekst)
+            val orgnr = OrgNr.validert(soeketekst)
             if (orgnr == null && (soeketekst.length !in 2..128 || identifikator.containsMatchIn(soeketekst) ||
                     !soeketekst.any(Char::isLetter) || soeketekst.any(Char::isISOControl))) {
                 return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et organisasjonsnavn eller et gyldig organisasjonsnummer")
@@ -59,7 +59,7 @@ fun Route.enhetsregisterRoute() {
                 return@post call.problem(HttpStatusCode.NotFound, "Enhetsregisteret er ikke aktivert")
             }
             val request = call.mottaForespoersel { call.receive<EnhetsoppslagRequest>() } ?: return@post
-            val orgnr = gyldigOrgNr(request.organisasjonsnummer.trim())
+            val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
                 ?: return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et gyldig organisasjonsnummer")
             try {
                 val enhet = service.hent(orgnr)
@@ -72,11 +72,14 @@ fun Route.enhetsregisterRoute() {
     }
 }
 
-private fun gyldigOrgNr(verdi: String): OrgNr? {
-    if (verdi.length != 9 || verdi.any { it !in '0'..'9' } || verdi == "000000000") return null
-    val vektetSum = orgnrVekter.indices.sumOf { orgnrVekter[it] * verdi[it].digitToInt() }
-    val kontrollsiffer = (11 - vektetSum % 11) % 11
-    return if (kontrollsiffer == verdi.last().digitToInt()) OrgNr(verdi) else null
+suspend fun ApplicationCall.respondOrganisasjonsmottakerFeil(feil: OrganisasjonsmottakerFeil) {
+    val (status, title) = when (feil) {
+        OrganisasjonsmottakerFeil.IkkeAktivert -> HttpStatusCode.NotFound to "Enhetsregisteret er ikke aktivert"
+        OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer -> HttpStatusCode.BadRequest to "Oppgi et gyldig organisasjonsnummer"
+        OrganisasjonsmottakerFeil.IkkeFunnet -> HttpStatusCode.UnprocessableEntity to "Fant ikke organisasjonen i Enhetsregisteret"
+        OrganisasjonsmottakerFeil.RegisterUtilgjengelig -> HttpStatusCode.BadGateway to "Enhetsregisteret er utilgjengelig"
+    }
+    problem(status, title)
 }
 
 private suspend fun ApplicationCall.problem(status: HttpStatusCode, title: String) =

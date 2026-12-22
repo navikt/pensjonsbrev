@@ -26,7 +26,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.SpraakKode
 import no.nav.pensjon.brev.skribenten.letter.Edit
 import no.nav.pensjon.brev.skribenten.model.Api
 import no.nav.pensjon.brev.skribenten.model.Dto
-import no.nav.pensjon.brev.skribenten.model.toDto
+import no.nav.pensjon.brev.skribenten.model.tilMottakervalg
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Companion.fase
 import no.nav.pensjon.brev.skribenten.observability.BrevoppdateringObservability.Fase
@@ -62,7 +62,7 @@ fun Route.sakBrev() =
                     avsenderEnhetsId = avsenderEnhetsId,
                     saksbehandlerValg = request.saksbehandlerValg,
                     reserverForRedigering = true,
-                    mottaker = request.mottaker?.toDto(),
+                    mottaker = request.mottaker?.tilMottakervalg(),
                 )
             )
 
@@ -279,7 +279,7 @@ fun Route.sakBrev() =
                     val brevId = call.parameters.brevId()
                     val sak: Fagsak = call.attributes[SakKey]
                     val brevInfo = endreMottaker(
-                        EndreMottakerHandler.Request(brevId = brevId, saksId = sak.saksId, mottaker = request.mottaker.toDto())
+                        EndreMottakerHandler.Request(brevId = brevId, saksId = sak.saksId, mottaker = request.mottaker.tilMottakervalg())
                     )
 
                     apiRespond(dto2ApiService, brevInfo)

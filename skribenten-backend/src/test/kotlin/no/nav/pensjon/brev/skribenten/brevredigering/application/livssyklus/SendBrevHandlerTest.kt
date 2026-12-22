@@ -26,6 +26,7 @@ import no.nav.pensjon.brev.skribenten.isFailure
 import no.nav.pensjon.brev.skribenten.isSuccess
 import no.nav.pensjon.brev.skribenten.model.*
 import no.nav.pensjon.brev.skribenten.routes.samhandler.dto.HentSamhandlerResponseDto
+import no.nav.pensjon.brev.skribenten.services.Registerenhet
 import no.nav.pensjon.brev.skribenten.services.SamhandlerService
 import no.nav.pensjon.brevbaker.api.model.AlltidValgbartVedleggBrevkode
 import org.assertj.core.api.Assertions.assertThat
@@ -42,6 +43,35 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     @BeforeEach
     fun nullstillSending() {
         penService.utfoerteSendBrevKall.clear()
+    }
+
+    @Test
+    suspend fun `lagrer verifisert organisasjon og sender som ORGNR etter at bryteren er slått av`() {
+        val orgnr = OrgNr("974551918")
+        val navn = "Organisasjon med langt navn ".repeat(6).trim()
+        brukEnhetsregisteret = true
+        enhetsoppslag = { etterspurt, oppdater ->
+            assertThat(etterspurt).isEqualTo(orgnr)
+            assertThat(oppdater).isTrue()
+            Registerenhet(orgnr, navn, Registerenhet.Organisasjonsform("BEDR"))
+        }
+        val valg = Api.OverstyrtMottaker.Organisasjon(orgnr.value, navn = "Uverifisert navn")
+        val brev = opprettBrev(mottaker = valg.tilMottakervalg()).resultOrFail()
+
+        brukEnhetsregisteret = false
+        enhetsoppslag = { _, _ -> error("Enhetsregisteret skal ikke brukes etter valg") }
+        val gjenlest = hentBrev(brev.info.id).resultOrFail()
+        assertThat(gjenlest.info.mottaker?.organisasjon).isEqualTo(Organisasjonsmottaker(orgnr, navn))
+        assertThat(gjenlest.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(navn)
+        assertThat(hentEllerOpprettPdf(gjenlest)).isSuccess()
+        assertThat(veksleKlarStatus(gjenlest, true)).isSuccess()
+        assertThat(sendBrev(gjenlest)).isSuccess()
+        assertThat(penService.utfoerteSendBrevKall.single().first.mottaker).isEqualTo(
+            Pen.SendRedigerbartBrevRequest.Mottaker(
+                type = Pen.SendRedigerbartBrevRequest.Mottaker.Type.ORGNR,
+                organisasjon = Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(orgnr),
+            )
+        )
     }
 
     @ParameterizedTest

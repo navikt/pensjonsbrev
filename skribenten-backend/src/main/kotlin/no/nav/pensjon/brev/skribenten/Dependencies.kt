@@ -11,6 +11,7 @@ import no.nav.pensjon.brev.skribenten.auth.ADGroups
 import no.nav.pensjon.brev.skribenten.auth.AzureADService
 import no.nav.pensjon.brev.skribenten.brevbaker.BrevbakerServiceHttp
 import no.nav.pensjon.brev.skribenten.brevbaker.RenderService
+import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserMottaker
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.AttesterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.HentBrevAttesteringHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.attestering.HentEllerOpprettAttesteringPdfHandler
@@ -135,6 +136,7 @@ fun Application.configureDependencies() {
 
         provide(BrevService::class)
         provide(BrevdataService::class)
+        provide(VerifiserMottaker::class)
         provide(BrevmalService::class)
         provide(FagsakService::class)
         provide(RenderService::class)

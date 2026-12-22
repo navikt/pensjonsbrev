@@ -2,6 +2,9 @@
 
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
+import no.nav.pensjon.brev.skribenten.FeatureToggleService
+import no.nav.pensjon.brev.skribenten.UnleashToggle
+
 import io.ktor.http.*
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -161,7 +164,21 @@ abstract class BrevredigeringHandlerTestBase {
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
 
-    protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService) }
+    protected var brukEnhetsregisteret = false
+    protected var enhetsoppslag: (OrgNr, Boolean) -> Registerenhet? = { _, _ -> error("Uventet enhetsoppslag") }
+    private val verifiserMottaker = VerifiserMottaker(
+        enhetsregister = object : EnhetsregisterService {
+            override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
+            override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = enhetsoppslag(orgnr, oppdater)
+        },
+        toggles = object : FeatureToggleService {
+            override suspend fun isEnabled(toggle: UnleashToggle) =
+                toggle == Features.brukEnhetsregisteret && brukEnhetsregisteret
+
+            override fun close() {}
+        },
+    )
+    protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService, verifiserMottaker) }
     protected val endreDistribusjonstype by lazy { EndreDistribusjonstypeHandler(brevtilgang) }
     protected val leggVedFoersteside by lazy { LeggVedFoerstesideHandler(brevtilgang) }
     protected val veksleKlarStatus by lazy { VeksleKlarStatusHandler(brevtilgang, ferdigRedigertPolicy) }
@@ -182,6 +199,7 @@ abstract class BrevredigeringHandlerTestBase {
             brevmalService = brevmalService,
             brevdataService = brevdataService,
             navansattService = navAnsattService,
+            verifiserMottaker = verifiserMottaker,
         )
     }
     protected val tilbakestillBrev by lazy { TilbakestillBrevHandler(brevtilgang, brevmalService, brevdataService) }
@@ -362,7 +380,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected suspend fun opprettBrev(
         principal: UserPrincipal = saksbehandler1Principal,
         reserverForRedigering: Boolean = false,
-        mottaker: Dto.Mottaker? = null,
+        mottaker: Mottakervalg? = null,
         saksbehandlerValg: SaksbehandlervalgMap = SaksbehandlervalgMap().apply {
             put(
                 "valg",

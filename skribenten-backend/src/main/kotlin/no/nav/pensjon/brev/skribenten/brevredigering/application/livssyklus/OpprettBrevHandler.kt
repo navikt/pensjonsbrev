@@ -3,6 +3,7 @@ package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.hentSignatur
+import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserMottaker
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
@@ -16,6 +17,7 @@ import no.nav.pensjon.brev.skribenten.db.Transactional
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.model.Dto
+import no.nav.pensjon.brev.skribenten.model.Mottakervalg
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
 import no.nav.pensjon.brev.skribenten.model.VedtaksId
@@ -32,6 +34,7 @@ class OpprettBrevHandler(
     private val brevmalService: BrevmalService,
     private val brevdataService: BrevdataService,
     private val navansattService: NavansattService,
+    private val verifiserMottaker: VerifiserMottaker,
 ) : OpprettBrevService {
 
     data class Request(
@@ -43,12 +46,13 @@ class OpprettBrevHandler(
         val saksbehandlerValg: SaksbehandlervalgMap,
         val reserverForRedigering: Boolean = false,
         val statiskFagsystemBrevdata: StatiskFagsystemBrevdata? = null,
-        val mottaker: Dto.Mottaker? = null,
+        val mottaker: Mottakervalg? = null,
         val markupVersjon: MarkupVersjon = MarkupVersjon.V1,
     )
 
-    override suspend fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError> =
-        transactional.rollbackOnFailure {
+    override suspend fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError> {
+        val mottaker = verifiserMottaker(request.mottaker).getOrElse { return failure(it) }
+        return transactional.rollbackOnFailure {
             val principal = PrincipalInContext.require()
             val parametre = opprettBrevPolicy
                 .kanOppretteBrev(request.brevkode, request.vedtaksId, request.avsenderEnhetsId, principal)
@@ -59,7 +63,7 @@ class OpprettBrevHandler(
                 vedtaksId = parametre.vedtaksId,
                 brevkode = request.brevkode,
                 avsenderEnhetsId = request.avsenderEnhetsId,
-                mottaker = request.mottaker,
+                mottaker = mottaker,
                 signatur = SignerendeSaksbehandlere(saksbehandler = principal.hentSignatur(navansattService)),
                 statiskFagsystemBrevdata = request.statiskFagsystemBrevdata,
             )
@@ -89,10 +93,11 @@ class OpprettBrevHandler(
             if (request.reserverForRedigering) {
                 brev.reserver(Instant.now(), principal.navIdent, brevreservasjonPolicy)
             }
-            if (request.mottaker != null) {
-                brev.settMottaker(request.mottaker, pesysData.felles.annenMottakerNavn)
+            if (mottaker != null) {
+                brev.settMottaker(mottaker, pesysData.felles.annenMottakerNavn)
             }
 
             success(brev.toDto(brevreservasjonPolicy, rendretBrev.letterDataUsage))
         }
+    }
 }

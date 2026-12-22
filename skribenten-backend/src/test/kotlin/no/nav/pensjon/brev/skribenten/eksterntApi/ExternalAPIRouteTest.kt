@@ -268,7 +268,9 @@ class ExternalAPIRouteTest {
             }
 
             assertThat(response.status).isEqualTo(HttpStatusCode.Created)
-            assertThat(mottattRequest?.mottaker?.manueltAdressertTil).isEqualTo(Dto.Mottaker.ManueltAdressertTil.BRUKER)
+            assertThat(mottattRequest?.mottaker).isInstanceOfSatisfying(Dto.Mottaker::class.java) {
+                assertThat(it.manueltAdressertTil).isEqualTo(Dto.Mottaker.ManueltAdressertTil.BRUKER)
+            }
         }
     }
 
@@ -292,6 +294,7 @@ class ExternalAPIRouteTest {
     @ValueSource(strings = [
         """{"tssId":"samhandler1"}""",
         """{"type":"Ukjent","tssId":"samhandler1"}""",
+        """{"type":"Organisasjon","organisasjonsnummer":"974551918"}""",
         """{"type":"NorskAdresse","navn":"Test Mottaker","postnummer":"0001","poststed":"Oslo","manueltAdressertTil":"UKJENT"}""",
     ])
     fun `ugyldig mottakertype eller adresseringsvalg avvises foer opprettelse`(mottakerJson: String) {

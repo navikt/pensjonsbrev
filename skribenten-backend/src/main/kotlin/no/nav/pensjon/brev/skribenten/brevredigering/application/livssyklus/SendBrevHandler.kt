@@ -81,6 +81,8 @@ class SendBrevHandler(
 
     private suspend fun Dto.Mottaker.toPen(): Pen.SendRedigerbartBrevRequest.Mottaker {
         return when (type) {
+            MottakerType.ORGANISASJON -> organisasjonsmottaker(checkNotNull(organisasjon).organisasjonsnummer)
+
             MottakerType.SAMHANDLER -> {
                 val tssId = tssId!!
                 hentSamhandlerOrgMottaker(tssId) ?: Pen.SendRedigerbartBrevRequest.Mottaker(
@@ -123,14 +125,14 @@ class SendBrevHandler(
             null
         } else {
             samhandler.organisasjonsnummer
-                ?.let { organisasjon ->
-                    Pen.SendRedigerbartBrevRequest.Mottaker(
-                        type = Pen.SendRedigerbartBrevRequest.Mottaker.Type.ORGNR,
-                        organisasjon = Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(organisasjon),
-                    )
-                }
+                ?.let(::organisasjonsmottaker)
         }
     }
+
+    private fun organisasjonsmottaker(orgnr: OrgNr) = Pen.SendRedigerbartBrevRequest.Mottaker(
+        type = Pen.SendRedigerbartBrevRequest.Mottaker.Type.ORGNR,
+        organisasjon = Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(orgnr),
+    )
 
     /**
      * PEN kan ha journalført brevet selv om sendingen feilet. Transaksjonen i [Brevtilgang.forSending] er

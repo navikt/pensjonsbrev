@@ -5,11 +5,12 @@ import no.nav.pensjon.brev.skribenten.db.MottakerTable
 import no.nav.pensjon.brev.skribenten.model.BrevId
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.NorskPostnummer
+import no.nav.pensjon.brev.skribenten.model.Organisasjonsmottaker
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.dao.EntityClass
 
-enum class MottakerType { SAMHANDLER, NORSK_ADRESSE, UTENLANDSK_ADRESSE }
+enum class MottakerType { SAMHANDLER, NORSK_ADRESSE, UTENLANDSK_ADRESSE, ORGANISASJON }
 
 class Mottaker(brevredigeringId: EntityID<BrevId>) : Entity<BrevId>(brevredigeringId) {
     var adresse by MottakerTable.adresse
@@ -34,6 +35,7 @@ class Mottaker(brevredigeringId: EntityID<BrevId>) : Entity<BrevId>(brevredigeri
         val adresselinje3: Adresselinje?,
         val manueltAdressertTil: Dto.Mottaker.ManueltAdressertTil,
         val landkode: BrevLandmodell.Landkode?,
+        val organisasjon: Organisasjonsmottaker? = null,
     ) {
         companion object {
             fun fraDto(mottaker: Dto.Mottaker) = Adresse(
@@ -47,6 +49,7 @@ class Mottaker(brevredigeringId: EntityID<BrevId>) : Entity<BrevId>(brevredigeri
                 adresselinje3 = mottaker.adresselinje3,
                 manueltAdressertTil = mottaker.manueltAdressertTil,
                 landkode = mottaker.landkode,
+                organisasjon = mottaker.organisasjon,
             )
         }
     }
@@ -60,6 +63,7 @@ class Mottaker(brevredigeringId: EntityID<BrevId>) : Entity<BrevId>(brevredigeri
     fun toDto(): Dto.Mottaker =
         when (adresse.type) {
             MottakerType.SAMHANDLER -> Dto.Mottaker.samhandler(adresse.tssId!!)
+            MottakerType.ORGANISASJON -> Dto.Mottaker.organisasjon(checkNotNull(adresse.organisasjon))
             MottakerType.NORSK_ADRESSE -> Dto.Mottaker.norskAdresse(
                 navn = adresse.navn!!,
                 postnummer = adresse.postnummer!!,
