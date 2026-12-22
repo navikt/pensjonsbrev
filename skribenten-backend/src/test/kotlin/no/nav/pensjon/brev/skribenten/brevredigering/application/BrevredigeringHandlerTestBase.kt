@@ -163,11 +163,11 @@ abstract class BrevredigeringHandlerTestBase {
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
 
-    protected var enhetsoppslag: (OrgNr, Boolean) -> Registerenhet? = { _, _ -> error("Uventet enhetsoppslag") }
+    protected var enhetsoppslag: (OrgNr) -> Registerenhet? = { error("Uventet enhetsoppslag") }
     private val verifiserOrganisasjonsmottaker = VerifiserOrganisasjonsmottaker(
         enhetsregister = object : EnhetsregisterClient {
             override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
-            override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = enhetsoppslag(orgnr, oppdater)
+            override suspend fun hent(orgnr: OrgNr): Registerenhet? = enhetsoppslag(orgnr)
         },
     )
     protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService, verifiserOrganisasjonsmottaker) }

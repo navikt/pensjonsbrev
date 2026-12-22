@@ -34,7 +34,7 @@ class EndreMottakerHandlerTest : BrevredigeringHandlerTestBase() {
         val forrige = Dto.Mottaker.samhandler(TssId("samhandler1"))
         val brev = opprettBrev(mottaker = forrige, reserverForRedigering = true).resultOrFail()
         val valg = Mottakervalg.Organisasjon("974551918")
-        enhetsoppslag = { _, _ -> null }
+        enhetsoppslag = { null }
         assertThat(endreMottaker(brev.info.id, valg)).isFailure<OrganisasjonsmottakerFeil, _, _> {
             assertThat(it).isEqualTo(OrganisasjonsmottakerFeil.IkkeFunnet)
         }
