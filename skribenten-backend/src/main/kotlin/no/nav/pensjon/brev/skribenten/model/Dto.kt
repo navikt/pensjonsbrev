@@ -191,7 +191,7 @@ data class Organisasjonsmottaker(val organisasjonsnummer: OrgNr)
 
 internal fun organisasjonsmottakerFraApi(organisasjonsnummer: String): Dto.Mottaker =
     Dto.Mottaker.organisasjon(
-        OrgNr.validert(organisasjonsnummer.trim()) ?: throw BadRequestException("Oppgi et gyldig organisasjonsnummer")
+        OrgNr.validert(organisasjonsnummer) ?: throw BadRequestException("Oppgi et gyldig organisasjonsnummer")
     )
 
 fun Api.OverstyrtMottaker.toDto(): Dto.Mottaker =

@@ -9,8 +9,8 @@ import org.junit.jupiter.params.provider.ValueSource
 
 class PenOrganisasjonTest {
     @Test
-    fun `ni siffer er gyldig`() {
-        Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(OrgNr("987654321"))
+    fun `fjerner mellomrom rundt organisasjonsnummeret`() {
+        assertThat(OrgNr(" 987654321 ").value).isEqualTo("987654321")
     }
 
     @Test
@@ -28,7 +28,7 @@ class PenOrganisasjonTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", " ", "12345678", "1234567890", "12345678a", " 987654321", "987 654 321"])
+    @ValueSource(strings = ["", " ", "12345678", "1234567890", "12345678a", "987 654 321"])
     fun `ugyldig orgnummer avvises`(orgNr: String) {
         assertThrows<IllegalArgumentException> {
             OrgNr(orgNr)

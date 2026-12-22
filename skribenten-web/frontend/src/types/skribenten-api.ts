@@ -4810,14 +4810,6 @@ export interface paths {
                         "application/json": components["schemas"]["Registerenhet"];
                     };
                 };
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": unknown;
-                    };
-                };
                 404: {
                     headers: {
                         [name: string]: unknown;

@@ -33,6 +33,18 @@ class EnhetsregisterRouteTest {
     }
 
     @Test
+    fun `direkte oppslag trimmer organisasjonsnummeret ved innlesing`() = medRuter(
+        oppslag = { Registerenhet(it, "FLORØ NAV", Registerenhet.Organisasjonsform("BEDR")) },
+    ) {
+        val response = client.post("/enhetsregister/oppslag") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"organisasjonsnummer":" 974551919 "}""")
+        }
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+        assertThat(response.bodyAsText()).contains(""""organisasjonsnummer":"974551919"""")
+    }
+
+    @Test
     fun `navnesøk kan inneholde en tallsekvens`() = medRuter(
         navnesoek = { navn ->
             assertThat(navn).isEqualTo("Testbedrift 000000-00000")
