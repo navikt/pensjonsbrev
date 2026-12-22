@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PRO
 import io.ktor.client.HttpClient
 import io.ktor.client.call.*
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.plugins.*
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
@@ -68,7 +67,7 @@ class EnhetsregisterClientHttp(
             retryIf(maxRetries = 1) { _, response ->
                 response.status in setOf(HttpStatusCode.BadGateway, HttpStatusCode.GatewayTimeout, HttpStatusCode.RequestTimeout)
             }
-            retryOnExceptionIf(maxRetries = 1) { _, cause -> erNettverksfeil(cause.unwrapCancellationException()) }
+            retryOnExceptionIf(maxRetries = 1) { _, cause -> cause.unwrapCancellationException() is IOException || cause.unwrapCancellationException() is UnresolvedAddressException }
             delayMillis { 100 }
         }
         install(HttpTimeout) {
@@ -174,9 +173,5 @@ class EnhetsregisterClientHttp(
 
     private companion object {
         const val MAX_TREFF = 20
-
-        fun erNettverksfeil(cause: Throwable): Boolean =
-            cause is IOException || cause is HttpRequestTimeoutException ||
-                cause is ConnectTimeoutException || cause is UnresolvedAddressException
     }
 }
