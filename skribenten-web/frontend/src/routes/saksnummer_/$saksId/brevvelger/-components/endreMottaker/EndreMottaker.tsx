@@ -31,21 +31,20 @@ const EndreMottaker = (properties: {
           isPending={false}
           onBekreftNyMottaker={(bekreftetMottaker) => {
             setModalÅpen(false);
-            //hvis mottaker er en string, betyr det at det er en samhandler
-            if (typeof bekreftetMottaker === "string") {
+            if (bekreftetMottaker.type === "Samhandler") {
               properties.onManuellAdresseBekreft?.(null);
               return navigate({
-                search: (s) => ({ ...s, idTSSEkstern: bekreftetMottaker }),
+                search: (s) => ({ ...s, idTSSEkstern: bekreftetMottaker.tssId }),
                 replace: true,
               });
-            } else {
-              //hvis mottaker er en adresse, betyr det at det er en manuell adresse
-              properties.onManuellAdresseBekreft?.(bekreftetMottaker);
+            } else if (bekreftetMottaker.type === "ManuellAdresse") {
+              properties.onManuellAdresseBekreft?.(bekreftetMottaker.adresse);
               return navigate({
                 search: (s) => ({ ...s, idTSSEkstern: undefined }),
                 replace: true,
               });
             }
+            throw new Error("Kan ikke velge organisasjon som mottaker for Exstream-brev");
           }}
           onClose={() => setModalÅpen(false)}
           resetOnBekreftState={() => {}}

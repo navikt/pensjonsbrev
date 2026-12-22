@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type Adresse } from "~/types/apiTypes";
 import { ManueltAdressertTil } from "~/types/brev";
-import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
+import { mapEndreMottakerValueTilMottaker, mottakerTilRequest } from "~/utils/AdresseUtils";
 
 function adresse(overstyringer: Partial<Adresse> = {}): Adresse {
   return {
@@ -19,16 +19,23 @@ function adresse(overstyringer: Partial<Adresse> = {}): Adresse {
 }
 
 describe("mapEndreMottakerValueTilMottaker", () => {
-  test("mapper en streng til samhandler", () => {
-    expect(mapEndreMottakerValueTilMottaker("80000123456")).toEqual({
+  test("mapper et samhandlervalg til samhandler", () => {
+    expect(mapEndreMottakerValueTilMottaker({ type: "Samhandler", tssId: "80000123456" })).toEqual({
       type: "Samhandler",
       tssId: "80000123456",
       navn: null,
     });
   });
 
+  test("beholder organisasjonsnavnet i visningen, men sender bare nummeret", () => {
+    const valg = { type: "Organisasjon", organisasjonsnummer: "974551918", navn: "FLORØ NAV" } as const;
+    const mottaker = mapEndreMottakerValueTilMottaker(valg);
+    expect(mottaker).toEqual(valg);
+    expect(mottakerTilRequest(mottaker)).toEqual({ type: "Organisasjon", organisasjonsnummer: "974551918" });
+  });
+
   test("mapper land NO til norsk adresse med postnummer og poststed", () => {
-    expect(mapEndreMottakerValueTilMottaker(adresse())).toMatchObject({
+    expect(mapEndreMottakerValueTilMottaker({ type: "ManuellAdresse", adresse: adresse() })).toMatchObject({
       type: "NorskAdresse",
       postnummer: "0001",
       poststed: "Oslo",
@@ -37,7 +44,12 @@ describe("mapEndreMottakerValueTilMottaker", () => {
   });
 
   test("mapper andre land til utenlandsk adresse med landkode", () => {
-    expect(mapEndreMottakerValueTilMottaker(adresse({ land: "SE", postnr: "", poststed: "" }))).toMatchObject({
+    expect(
+      mapEndreMottakerValueTilMottaker({
+        type: "ManuellAdresse",
+        adresse: adresse({ land: "SE", postnr: "", poststed: "" }),
+      }),
+    ).toMatchObject({
       type: "UtenlandskAdresse",
       landkode: "SE",
       adresselinje1: "Gateveien 1",
@@ -50,8 +62,8 @@ describe("mapEndreMottakerValueTilMottaker", () => {
   annen kilde. Da skal vi feile høylytt framfor å sende landkode: null videre til PEN.
   */
   test("kaster dersom land mangler, i stedet for å sende en adresse uten landkode videre", () => {
-    expect(() => mapEndreMottakerValueTilMottaker(adresse({ land: null }))).toThrow(
-      "Teknisk feil - manuell adresse mangler land",
-    );
+    expect(() =>
+      mapEndreMottakerValueTilMottaker({ type: "ManuellAdresse", adresse: adresse({ land: null }) }),
+    ).toThrow("Teknisk feil - manuell adresse mangler land");
   });
 });

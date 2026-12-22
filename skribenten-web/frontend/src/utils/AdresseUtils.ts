@@ -20,14 +20,26 @@ export const erAdresseKontaktAdresse = (
   adresse: SamhandlerPostadresse | KontaktAdresseResponse,
 ): adresse is KontaktAdresseResponse => "adresseString" in adresse && "adresselinjer" in adresse && "type" in adresse;
 
-export const mapEndreMottakerValueTilMottaker = (v: string | Adresse): Mottaker => {
-  if (typeof v === "string") {
+export type EndreMottakerValg =
+  | { type: "Samhandler"; tssId: string }
+  | { type: "Organisasjon"; organisasjonsnummer: string; navn: string }
+  | { type: "ManuellAdresse"; adresse: Adresse };
+
+export const mottakerTilRequest = (mottaker: Mottaker): Mottaker =>
+  mottaker.type === "Organisasjon"
+    ? { type: mottaker.type, organisasjonsnummer: mottaker.organisasjonsnummer }
+    : mottaker;
+
+export const mapEndreMottakerValueTilMottaker = (valg: EndreMottakerValg): Mottaker => {
+  if (valg.type === "Organisasjon") return valg;
+  if (valg.type === "Samhandler") {
     return {
       type: "Samhandler",
-      tssId: v,
+      tssId: valg.tssId,
       navn: null,
     };
   } else {
+    const v = valg.adresse;
     if (v.land === null) {
       throw new Error("Teknisk feil - manuell adresse mangler land");
     }
