@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     application
 }
+// kun for test
 
 group="no.nav.pensjon.brev"
 version="0.0.1-SNAPSHOT"
