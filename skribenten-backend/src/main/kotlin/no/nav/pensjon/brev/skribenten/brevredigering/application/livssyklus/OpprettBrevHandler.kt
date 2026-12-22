@@ -3,7 +3,7 @@ package no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.auth.PrincipalInContext
 import no.nav.pensjon.brev.skribenten.auth.hentSignatur
-import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserMottaker
+import no.nav.pensjon.brev.skribenten.brevredigering.application.VerifiserOrganisasjonsmottaker
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringEntity
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.MarkupVersjon
@@ -34,7 +34,7 @@ class OpprettBrevHandler(
     private val brevmalService: BrevmalService,
     private val brevdataService: BrevdataService,
     private val navansattService: NavansattService,
-    private val verifiserMottaker: VerifiserMottaker,
+    private val verifiserOrganisasjonsmottaker: VerifiserOrganisasjonsmottaker,
 ) : OpprettBrevService {
 
     data class Request(
@@ -51,7 +51,7 @@ class OpprettBrevHandler(
     )
 
     override suspend fun invoke(request: Request): Outcome<Dto.Brevredigering, BrevredigeringError> {
-        val mottaker = verifiserMottaker(request.mottaker).getOrElse { return failure(it) }
+        val mottaker = verifiserOrganisasjonsmottaker(request.mottaker).getOrElse { return failure(it) }
         return transactional.rollbackOnFailure {
             val principal = PrincipalInContext.require()
             val parametre = opprettBrevPolicy
