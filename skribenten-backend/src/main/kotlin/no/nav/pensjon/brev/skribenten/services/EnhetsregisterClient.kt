@@ -26,7 +26,7 @@ import no.nav.pensjon.brev.skribenten.model.OrgNr
 import org.slf4j.LoggerFactory
 import java.nio.channels.UnresolvedAddressException
 
-interface EnhetsregisterService {
+interface EnhetsregisterClient {
     suspend fun soek(navn: String): EnhetssoekResultat
     suspend fun hent(orgnr: OrgNr, oppdater: Boolean = false): Registerenhet?
 }
@@ -54,11 +54,11 @@ data class Registerenhet(
 
 class EnhetsregisterUtilgjengelig : RuntimeException("Enhetsregisteret er utilgjengelig")
 
-class EnhetsregisterServiceHttp(
+class EnhetsregisterClientHttp(
     config: EnhetsregisterSettings,
     private val cache: Cache,
     engine: HttpClientEngine,
-) : EnhetsregisterService, Closeable {
+) : EnhetsregisterClient, Closeable {
     private val logger = LoggerFactory.getLogger(javaClass)
     private val baseUrl = config.enhetsregister.url.trimEnd('/')
     private val client = HttpClient(engine) {

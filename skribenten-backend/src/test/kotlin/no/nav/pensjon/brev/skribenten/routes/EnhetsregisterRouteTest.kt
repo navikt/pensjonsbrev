@@ -8,7 +8,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import no.nav.pensjon.brev.skribenten.model.OrgNr
-import no.nav.pensjon.brev.skribenten.services.EnhetsregisterService
+import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetssoekResultat
 import no.nav.pensjon.brev.skribenten.services.Registerenhet
 import no.nav.pensjon.brev.skribenten.skribentenContenNegotiation
@@ -50,8 +50,8 @@ class EnhetsregisterRouteTest {
         application {
             skribentenContenNegotiation()
             dependencies {
-                provide<EnhetsregisterService> {
-                    object : EnhetsregisterService {
+                provide<EnhetsregisterClient> {
+                    object : EnhetsregisterClient {
                         override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
                         override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = oppslag(orgnr)
                     }

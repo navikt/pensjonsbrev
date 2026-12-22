@@ -12,7 +12,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.model.OrgNr
-import no.nav.pensjon.brev.skribenten.services.EnhetsregisterService
+import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
 import no.nav.pensjon.brev.skribenten.services.EnhetssoekResultat
 
@@ -24,7 +24,7 @@ private val identifikator = Regex("[0-9](?:[\\p{Zs}.\\-]*[0-9]){10}")
 
 context(app: Application)
 fun Route.enhetsregisterRoute() {
-    val service: EnhetsregisterService by app.dependencies
+    val client: EnhetsregisterClient by app.dependencies
 
     route("/enhetsregister") {
         post("/soek") {
@@ -37,10 +37,10 @@ fun Route.enhetsregisterRoute() {
             }
             try {
                 val resultat = if (orgnr != null) {
-                    val enheter = listOfNotNull(service.hent(orgnr))
+                    val enheter = listOfNotNull(client.hent(orgnr))
                     EnhetssoekResultat(enheter, enheter.size)
                 } else {
-                    service.soek(soeketekst)
+                    client.soek(soeketekst)
                 }
                 call.respond(resultat)
             } catch (_: EnhetsregisterUtilgjengelig) {
@@ -53,7 +53,7 @@ fun Route.enhetsregisterRoute() {
             val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
                 ?: return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et gyldig organisasjonsnummer")
             try {
-                val enhet = service.hent(orgnr)
+                val enhet = client.hent(orgnr)
                     ?: return@post call.problem(HttpStatusCode.NotFound, "Fant ikke organisasjonen")
                 call.respond(enhet)
             } catch (_: EnhetsregisterUtilgjengelig) {

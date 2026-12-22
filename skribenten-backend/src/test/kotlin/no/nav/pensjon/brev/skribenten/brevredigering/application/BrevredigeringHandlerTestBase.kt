@@ -167,7 +167,7 @@ abstract class BrevredigeringHandlerTestBase {
     protected var brukEnhetsregisteret = false
     protected var enhetsoppslag: (OrgNr, Boolean) -> Registerenhet? = { _, _ -> error("Uventet enhetsoppslag") }
     private val verifiserMottaker = VerifiserMottaker(
-        enhetsregister = object : EnhetsregisterService {
+        enhetsregister = object : EnhetsregisterClient {
             override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
             override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = enhetsoppslag(orgnr, oppdater)
         },
