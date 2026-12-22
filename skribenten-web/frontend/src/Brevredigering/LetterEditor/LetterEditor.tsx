@@ -24,7 +24,7 @@ import { TITLE_INDEX } from "~/types/brevbakerTypes";
 import { type MissingInRenderedEventName, trackMissingInRenderedAction } from "~/utils/editorTracking";
 
 import Actions from "./actions";
-import { countMissingInRenderedBlocks, getBlockClassName, isMissingInRendered } from "./actions/common";
+import { countMissingInRenderedBlocks, getBlockClassName, isMissingOrRemovedInRendered } from "./actions/common";
 import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
 import { EditableSurface } from "./components/EditableSurface";
@@ -245,7 +245,7 @@ export const LetterEditor = ({
                       showMissingInRendered,
                     )}
                   >
-                    {isMissingInRendered(block) && showMissingInRendered && (
+                    {isMissingOrRemovedInRendered(block) && showMissingInRendered && (
                       <HStack
                         className="missing-in-rendered-actions"
                         contentEditable={false}
