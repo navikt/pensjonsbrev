@@ -5,4 +5,6 @@ data class Leveattest(
     val foedselsnummer: Foedselsnummer,
     val adresse: String,
     val enhet: Enhetsnummer,
-) : Skjema
+) : Skjema {
+    override val type get() = Skjematype.LEVEATTEST
+}

@@ -32,7 +32,9 @@ data class Eksempelskjema(
     val foedselsnummer: Foedselsnummer,
     val telefon: String?,
     val verge: Verge?,
-) : Skjema
+) : Skjema {
+    override val type get() = Skjematype.EKSEMPELSKJEMA
+}
 
 data class Verge(val navn: String, val adresse: String)
 ```
@@ -40,14 +42,14 @@ data class Verge(val navn: String, val adresse: String)
 - Non-null means required. Nullable means optional.
 - An optional group with only blank fields becomes `null`. If any field is filled, its required fields are required.
 - Only include fields Nav fills in. Boxes for handwriting (signatures, dates, witnesses) are plain layout.
-- Format checks belong in value types in `Verdier.kt`. A new value type must also be added to the field types in `Skjemamodell.kt`.
+- Format checks belong in value types (`@JvmInline value class`) in `Verdier.kt`. A new value type must also be added to the field types in `Skjemamodell.kt`.
 - Checks across fields go in `init { require(...) { "melding" } }`. The message must never contain the value.
-- `skjema-model` must stay free of dependencies.
+- `skjema-model` must stay free of dependencies, including Jackson annotations. Consumers serialize the model with plain Jackson + `KotlinModule`: value classes become bare values and `Skjema.type` writes the type name. Only pdf-bygger reads skjemaer (`withSkjemaValidation()` in `SkjemaJson.kt`).
 
 ### 2. Mal
 
 ```kotlin
-internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>("EKSEMPELSKJEMA", Eksempelskjema::class) {
+internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPELSKJEMA, Eksempelskjema::class) {
     override val titler = mapOf(
         Markup.Spraak.BOKMAL to "Eksempelskjema",
         Markup.Spraak.NYNORSK to "Eksempelskjema",
@@ -78,10 +80,10 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>("EKSEMPELSKJEMA", 
 
 ### 3. Register
 
-The JSON type name is the class name in upper case (`Leveattest` → `LEVEATTEST`). `SkjemaJacksonModule` registers every subclass of `Skjema` automatically, so the serialization module needs no code change. Renaming the class changes the contract.
+The JSON type name is `Skjema.type`, a `Skjematype` entry in `Skjema.kt`. Every skjema overrides it (`override val type get() = Skjematype.LEVEATTEST`). pdf-bygger finds the mal by this name when reading. Renaming the entry changes the contract; renaming the class does not.
 
-1. `skjemamaler` and `malFor` in `Skjemamaler.kt`, with the mal's `type` equal to the JSON type name.
-2. An example in `SkjemaJacksonModuleTest` and the contract file `brevbaker/serialization/src/test/resources/skjema/<TYPE>.json`.
+1. A `Skjematype` entry, and `skjemamaler` and `malFor` in `Skjemamaler.kt` with the same `type` in the mal.
+2. An example in `SkjemaJsonKontraktTest` and the contract file `brevbaker/pdf-bygger/src/test/resources/skjema/<TYPE>.json`.
 3. Examples in `Skjemaeksempler.kt`: one normal, and one that fills the fields to their limits. Use fake data only.
 
 The compiler or a unit test fails if any of these is missing.

@@ -15,7 +15,6 @@ dependencies {
     // Konsumenter deklarerer dem selv.
     implementation(publishedLibs.brevbaker.api)
     implementation(publishedLibs.markup.model)
-    implementation(publishedLibs.skjema.model)
     implementation(platform(libs.jackson.bom))
     implementation(libs.jackson.databind)
     implementation(libs.jackson.annotations)

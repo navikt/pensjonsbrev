@@ -57,9 +57,6 @@ internal object Skjemarenderer {
         with(mal) { Skjemabygger(spraak, modell, utfylling).innhold() }
     }
 
-    private fun ressurs(navn: String): String =
-        requireNotNull(Skjemarenderer::class.java.getResource(navn)) { "Fant ikke $navn" }.readText()
-
     private fun sha256(tekst: String): String =
         Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(tekst.toByteArray()))
 }
