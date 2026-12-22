@@ -133,7 +133,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val uforetidspunkt = pesysData.vilkarsvurdering.uforetidspunkt
         val ungUforResultat = pesysData.vilkarsvurdering.ungUforResultat
         val nedsattInntektsevneResultat = pesysData.vilkarsvurdering.nedsattInntektsevneResultat
-        val virkningstidspunktEtter2016 = pesysData.vilkarsvurdering.virkningstidspunkt.greaterThan(LocalDate.of(2016, 1, 1))//TODO burde denne være større eller lik?
+        val virkningstidspunktEtter2016 = pesysData.vilkarsvurdering.virkningstidspunkt.greaterThanOrEqual(LocalDate.of(2016, 1, 1))
 
         val ivsBegrunnelse = pesysData.yrkesskade.safe { this.inntektVedSkadetidspunktBegrunnelse }
         val skadetidspunkt = pesysData.yrkesskade.safe { this.skadetidspunkt }.ifNull(localDateNow)
