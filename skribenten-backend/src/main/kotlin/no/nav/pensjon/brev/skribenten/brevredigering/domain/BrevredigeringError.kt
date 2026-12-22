@@ -5,7 +5,6 @@ import no.nav.pensjon.brev.api.model.maler.Brevkode
 sealed interface BrevredigeringError
 
 enum class OrganisasjonsmottakerFeil : BrevredigeringError {
-    IkkeAktivert,
     UgyldigOrganisasjonsnummer,
     IkkeFunnet,
     RegisterUtilgjengelig,

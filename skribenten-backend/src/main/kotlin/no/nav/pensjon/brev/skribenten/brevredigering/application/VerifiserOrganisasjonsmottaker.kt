@@ -1,7 +1,5 @@
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
-import no.nav.pensjon.brev.skribenten.FeatureToggleService
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.OrganisasjonsmottakerFeil
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.failure
@@ -15,7 +13,6 @@ import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
 
 class VerifiserOrganisasjonsmottaker(
     private val enhetsregister: EnhetsregisterClient,
-    private val toggles: FeatureToggleService,
 ) {
     suspend operator fun invoke(valg: Mottakervalg?): Outcome<Dto.Mottaker?, OrganisasjonsmottakerFeil> =
         when (valg) {
@@ -25,9 +22,6 @@ class VerifiserOrganisasjonsmottaker(
         }
 
     private suspend fun verifiserOrganisasjon(valg: Mottakervalg.Organisasjon): Outcome<Dto.Mottaker, OrganisasjonsmottakerFeil> {
-        if (!toggles.isEnabled(Features.brukEnhetsregisteret)) {
-            return failure(OrganisasjonsmottakerFeil.IkkeAktivert)
-        }
         val orgnr = OrgNr.validert(valg.organisasjonsnummer.trim())
             ?: return failure(OrganisasjonsmottakerFeil.UgyldigOrganisasjonsnummer)
         return try {

@@ -2,7 +2,6 @@
 
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
-import no.nav.pensjon.brev.skribenten.FeatureToggleService
 import no.nav.pensjon.brev.skribenten.UnleashToggle
 
 import io.ktor.http.*
@@ -164,18 +163,11 @@ abstract class BrevredigeringHandlerTestBase {
     }
     protected val reserverBrevHandler by lazy { ReserverBrevHandler(brevtilgang) }
 
-    protected var brukEnhetsregisteret = false
     protected var enhetsoppslag: (OrgNr, Boolean) -> Registerenhet? = { _, _ -> error("Uventet enhetsoppslag") }
     private val verifiserOrganisasjonsmottaker = VerifiserOrganisasjonsmottaker(
         enhetsregister = object : EnhetsregisterClient {
             override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
             override suspend fun hent(orgnr: OrgNr, oppdater: Boolean): Registerenhet? = enhetsoppslag(orgnr, oppdater)
-        },
-        toggles = object : FeatureToggleService {
-            override suspend fun isEnabled(toggle: UnleashToggle) =
-                toggle == Features.brukEnhetsregisteret && brukEnhetsregisteret
-
-            override fun close() {}
         },
     )
     protected val endreMottaker by lazy { EndreMottakerHandler(brevtilgang, brevdataService, verifiserOrganisasjonsmottaker) }

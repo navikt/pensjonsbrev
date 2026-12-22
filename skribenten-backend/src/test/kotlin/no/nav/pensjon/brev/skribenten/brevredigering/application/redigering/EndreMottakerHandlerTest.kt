@@ -30,15 +30,10 @@ class EndreMottakerHandlerTest : BrevredigeringHandlerTestBase() {
         }
 
     @Test
-    suspend fun `skriver ikke organisasjonsmottaker når bryteren er av eller enheten er fjernet`() {
+    suspend fun `skriver ikke organisasjonsmottaker når enheten er fjernet`() {
         val forrige = Dto.Mottaker.samhandler(TssId("samhandler1"))
         val brev = opprettBrev(mottaker = forrige, reserverForRedigering = true).resultOrFail()
         val valg = Mottakervalg.Organisasjon("974551918")
-        assertThat(endreMottaker(brev.info.id, valg)).isFailure<OrganisasjonsmottakerFeil, _, _> {
-            assertThat(it).isEqualTo(OrganisasjonsmottakerFeil.IkkeAktivert)
-        }
-
-        brukEnhetsregisteret = true
         enhetsoppslag = { _, _ -> null }
         assertThat(endreMottaker(brev.info.id, valg)).isFailure<OrganisasjonsmottakerFeil, _, _> {
             assertThat(it).isEqualTo(OrganisasjonsmottakerFeil.IkkeFunnet)
