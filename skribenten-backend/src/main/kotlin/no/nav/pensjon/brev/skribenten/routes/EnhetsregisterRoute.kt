@@ -2,7 +2,6 @@ package no.nav.pensjon.brev.skribenten.routes
 
 import io.ktor.http.*
 import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -29,7 +28,10 @@ fun Route.enhetsregisterRoute() {
             val orgnr = OrgNr.validert(soeketekst)
             if (orgnr == null && (soeketekst.length !in 2..128 || identifikator.containsMatchIn(soeketekst) ||
                     !soeketekst.any(Char::isLetter) || soeketekst.any(Char::isISOControl))) {
-                return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et organisasjonsnavn eller et gyldig organisasjonsnummer")
+                return@post call.respond(
+                    HttpStatusCode.BadRequest,
+                    EnhetsregisterProblem(HttpStatusCode.BadRequest.value, "Oppgi et organisasjonsnavn eller et gyldig organisasjonsnummer"),
+                )
             }
             try {
                 val resultat = if (orgnr != null) {
@@ -40,24 +42,33 @@ fun Route.enhetsregisterRoute() {
                 }
                 call.respond(resultat)
             } catch (_: EnhetsregisterUtilgjengelig) {
-                call.problem(HttpStatusCode.BadGateway, "Enhetsregisteret er utilgjengelig")
+                call.respond(
+                    HttpStatusCode.BadGateway,
+                    EnhetsregisterProblem(HttpStatusCode.BadGateway.value, "Enhetsregisteret er utilgjengelig"),
+                )
             }
         }
 
         post("/oppslag") {
             val request = call.receive<EnhetsoppslagRequest>()
             val orgnr = OrgNr.validert(request.organisasjonsnummer.trim())
-                ?: return@post call.problem(HttpStatusCode.BadRequest, "Oppgi et gyldig organisasjonsnummer")
+                ?: return@post call.respond(
+                    HttpStatusCode.BadRequest,
+                    EnhetsregisterProblem(HttpStatusCode.BadRequest.value, "Oppgi et gyldig organisasjonsnummer"),
+                )
             try {
                 val enhet = client.hent(orgnr)
-                    ?: return@post call.problem(HttpStatusCode.NotFound, "Fant ikke organisasjonen")
+                    ?: return@post call.respond(
+                        HttpStatusCode.NotFound,
+                        EnhetsregisterProblem(HttpStatusCode.NotFound.value, "Fant ikke organisasjonen"),
+                    )
                 call.respond(enhet)
             } catch (_: EnhetsregisterUtilgjengelig) {
-                call.problem(HttpStatusCode.BadGateway, "Enhetsregisteret er utilgjengelig")
+                call.respond(
+                    HttpStatusCode.BadGateway,
+                    EnhetsregisterProblem(HttpStatusCode.BadGateway.value, "Enhetsregisteret er utilgjengelig"),
+                )
             }
         }
     }
 }
-
-private suspend fun ApplicationCall.problem(status: HttpStatusCode, title: String) =
-    respond(status, EnhetsregisterProblem(status.value, title))
