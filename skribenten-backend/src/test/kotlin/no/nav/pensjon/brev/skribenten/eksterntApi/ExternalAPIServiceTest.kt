@@ -226,9 +226,12 @@ class ExternalAPIServiceTest {
         val mottaker = request.properties.getValue("overstyrtMottaker")
 
         assertThat(request.required).doesNotContain("overstyrtMottaker")
-        assertThat(mottaker.oneOf!!.mapNotNull { it.ref }).containsExactly("#/components/schemas/mottaker")
+        assertThat(mottaker.oneOf!!.mapNotNull { it.ref })
+            .containsExactly("#/components/schemas/mottaker", "#/components/schemas/organisasjonsmottakerInput")
         assertThat(mottaker.oneOf.any { it.type == listOf("null") }).isTrue()
         assertThat(ExternalAPI.OpprettBrevRequest::class.primaryConstructor!!.parameters.single { it.name == "overstyrtMottaker" }.isOptional).isTrue()
+        assertThat(schemas.organisasjonsmottakerInput.required).containsExactly("type", "organisasjonsnummer")
+        assertThat(schemas.organisasjonsmottaker.required).containsExactly("type", "organisasjonsnummer", "navn")
 
         val adressemodeller = listOf(ExternalAPI.OverstyrtMottaker.NorskAdresse::class, ExternalAPI.OverstyrtMottaker.UtenlandskAdresse::class)
         val adresser = schemas.mottaker.oneOf.filter { it.properties.getValue("type").enum!!.single() in adressemodeller.map { modell -> modell.simpleName } }
@@ -302,7 +305,7 @@ class ExternalAPIServiceTest {
         SpraakKode::class -> Pair("string", null)
         RedigerbarBrevkode::class, LetterMetadata.Brevtype::class -> Pair("string", null)
         Instant::class -> Pair("string", "date-time")
-        ExternalAPI.Mottakerrespons::class -> Pair(null, null)
+        ExternalAPI.OverstyrtMottaker::class -> Pair(null, null)
         ExternalAPI.BrevStatus::class -> Pair("string", null)
         else -> throw IllegalArgumentException("testen mangler definisjon av forventet type for: ${(parameter.type.classifier as KClass<*>).qualifiedName}")
     }
@@ -319,7 +322,7 @@ class Yamlstruktur(
     data class Server(val url: String, val description: String)
     data class Path(val description: String, val security: List<Any>, val parameters: List<Map<String, Any>>?, val requestBody: Any?/*TODO*/, val responses: Map<String, Response>) {
         data class Response(val description: String, val content: Map<String, Map<String, Content>>) {
-            data class Content(val type: String?, val items: Map<String, Any>?, val ref: String?)
+            data class Content(val type: String?, val items: Map<String, Any>?, val ref: String?, val oneOf: List<Map<String, Any>>?)
         }
     }
     data class Components(
@@ -330,12 +333,14 @@ class Yamlstruktur(
             val brevinfo: Brevinfo,
             val mottaker: Mottaker,
             val organisasjonsmottaker: Mottaker.OneOfMottaker,
+            val organisasjonsmottakerInput: Mottaker.OneOfMottaker,
+            val organisasjonsmottakerFeil: Mottaker.OneOfMottaker,
             val opprettetBrev: OpprettetBrev,
             val opprettBrevRequest: OpprettBrevRequest,
         ) {
             data class Brevinfo(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class Mottaker(val oneOf: List<OneOfMottaker>) {
-                data class OneOfMottaker(val type: String, val description: String, val required: List<String>, val properties: Map<String, Property>)
+                data class OneOfMottaker(val type: String, val description: String?, val required: List<String>, val properties: Map<String, Property>)
             }
             data class OpprettetBrev(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class OpprettBrevRequest(val type: String, val required: List<String>, val properties: Map<String, Property>)

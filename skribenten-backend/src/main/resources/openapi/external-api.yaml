@@ -59,11 +59,13 @@ paths:
               $ref: "#/components/schemas/opprettBrevRequest"
       responses:
         "400":
-          description: "Bad Request. F.eks. ugyldig request, brevmal krever vedtaksId eller ikke tilgang til enhet."
+          description: "Bad Request. F.eks. ugyldig forespørsel, ugyldig organisasjonsnummer, brevmal krever vedtaksId eller ikke tilgang til enhet."
           content:
             application/json:
               schema:
-                type: "string"
+                oneOf:
+                  - type: string
+                  - $ref: "#/components/schemas/organisasjonsmottakerFeil"
         "201":
           description: "Created"
           content:
@@ -76,6 +78,18 @@ paths:
             application/json:
               schema:
                 type: "string"
+        "422":
+          description: Organisasjonen finnes ikke i Enhetsregisteret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/organisasjonsmottakerFeil"
+        "502":
+          description: Enhetsregisteret er utilgjengelig.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/organisasjonsmottakerFeil"
         "500":
           description: "Internal Server Error. Samlerespons for alle feil som skyldes feil på vår side."
           content:
@@ -191,7 +205,7 @@ components:
 
     organisasjonsmottaker:
       type: object
-      description: Organisasjon valgt i Skribenten. Returneres kun ved henting.
+      description: Organisasjonsmottaker med navn fra Enhetsregisteret.
       required: [ type, organisasjonsnummer, navn ]
       properties:
         type:
@@ -201,6 +215,29 @@ components:
           type: string
           pattern: '^[0-9]{9}$'
         navn:
+          type: string
+
+    organisasjonsmottakerInput:
+      type: object
+      required: [ type, organisasjonsnummer ]
+      properties:
+        type:
+          type: string
+          enum: [ "Organisasjon" ]
+        organisasjonsnummer:
+          type: string
+          pattern: '^[0-9]{9}$'
+
+    organisasjonsmottakerFeil:
+      type: object
+      required: [ type, status, title ]
+      properties:
+        type:
+          type: string
+          enum: [ "about:blank" ]
+        status:
+          type: integer
+        title:
           type: string
 
     mottaker:
@@ -355,6 +392,7 @@ components:
             Utelatt felt eller `null` beholder vanlig mottaker.
           oneOf:
             - $ref: "#/components/schemas/mottaker"
+            - $ref: "#/components/schemas/organisasjonsmottakerInput"
             - type: "null"
       required:
           - saksId
