@@ -4,6 +4,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.tilgang.Brevtil
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.BrevredigeringError
 import no.nav.pensjon.brev.skribenten.common.Outcome
 import no.nav.pensjon.brev.skribenten.common.Outcome.Companion.success
+import no.nav.pensjon.brev.skribenten.db.Hash
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.model.BrevId
@@ -29,7 +30,7 @@ class HentBrevFlettHandler(
             val flettetBrev = brev.flettMedRendretBrev(rendretBrev.markup)
             success(
                 brev.tilDto(rendretBrev.letterDataUsage, kanFletteEndringer = false)
-                    .copy(redigertBrev = flettetBrev)
+                    .copy(redigertBrev = flettetBrev, redigertBrevHash = Hash.read(flettetBrev))
             )
         }
 }
