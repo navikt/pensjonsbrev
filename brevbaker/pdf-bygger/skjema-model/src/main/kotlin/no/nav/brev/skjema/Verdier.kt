@@ -1,6 +1,7 @@
 package no.nav.brev.skjema
 
-data class Foedselsnummer(val verdi: String) {
+@JvmInline
+value class Foedselsnummer(val verdi: String) {
     init {
         require(Regex(MOENSTER).matches(verdi)) { MELDING }
     }
@@ -11,7 +12,8 @@ data class Foedselsnummer(val verdi: String) {
     }
 }
 
-data class Enhetsnummer(val verdi: String) {
+@JvmInline
+value class Enhetsnummer(val verdi: String) {
     init {
         require(Regex(MOENSTER).matches(verdi)) { MELDING }
     }

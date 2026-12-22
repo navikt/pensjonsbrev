@@ -14,20 +14,23 @@ import kotlinx.html.textArea
 import kotlinx.html.title
 import kotlinx.html.unsafe
 import no.nav.brev.brevbaker.markup.Markup
+import no.nav.brev.skjema.Skjematype
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
 internal abstract class Skjemamal<T : Any>(val type: String, klasse: KClass<T>) {
+    constructor(type: Skjematype, klasse: KClass<T>) : this(type.name, klasse)
+
     val modell = Skjemamodell(klasse)
 
     abstract val titler: Map<Markup.Spraak, String>
     abstract val css: String
 
     abstract fun Skjemabygger<T>.innhold()
-
-    protected fun ressurs(navn: String): String =
-        requireNotNull(javaClass.getResource(navn)) { "Fant ikke $navn ved siden av ${javaClass.name}" }.readText()
 }
+
+internal fun Any.ressurs(navn: String): String =
+    requireNotNull(javaClass.getResource(navn)) { "Fant ikke $navn ved siden av ${javaClass.name}" }.readText()
 
 internal enum class Visningsmodus { EDITOR, VISNING }
 

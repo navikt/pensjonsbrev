@@ -10,6 +10,13 @@ internal fun Markup.Spraak.toLanguageCode(): LanguageCode =
         Markup.Spraak.ENGLISH -> LanguageCode.ENGLISH
     }
 
+internal fun LanguageCode.toSpraak(): Markup.Spraak =
+    when (this) {
+        LanguageCode.BOKMAL -> Markup.Spraak.BOKMAL
+        LanguageCode.NYNORSK -> Markup.Spraak.NYNORSK
+        LanguageCode.ENGLISH -> Markup.Spraak.ENGLISH
+    }
+
 private val personidentRegex = Regex("([0-9]{6})([0-9]{5})")
 
 internal fun Markup.Personidentifikator.format(): String =

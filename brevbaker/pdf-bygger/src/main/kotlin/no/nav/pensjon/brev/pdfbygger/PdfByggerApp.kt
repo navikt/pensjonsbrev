@@ -39,7 +39,7 @@ import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstDocumentRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRenderer
 import no.nav.pensjon.brev.pdfbygger.typst.documentrender.TypstLetterRendererV2
-import no.nav.pensjon.brevbaker.api.model.LanguageCode
+import no.nav.pensjon.brev.pdfbygger.typst.documentrender.toSpraak
 import org.slf4j.LoggerFactory
 import java.util.concurrent.RejectedExecutionException
 
@@ -186,12 +186,6 @@ private suspend fun RoutingContext.produserBrev(
             call.respondUgyldigSkjema(resultat.feil)
         }
     }
-}
-
-private fun LanguageCode.toSpraak(): Markup.Spraak = when (this) {
-    LanguageCode.BOKMAL -> Markup.Spraak.BOKMAL
-    LanguageCode.NYNORSK -> Markup.Spraak.NYNORSK
-    LanguageCode.ENGLISH -> Markup.Spraak.ENGLISH
 }
 
 private suspend fun RoutingContext.handleResult(

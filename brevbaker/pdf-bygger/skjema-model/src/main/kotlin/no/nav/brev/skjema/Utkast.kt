@@ -2,7 +2,8 @@ package no.nav.brev.skjema
 
 import kotlin.reflect.KProperty1
 
-data class Utkast<T : Any>(val verdier: Map<String, String> = emptyMap())
+@JvmInline
+value class Utkast<T : Any>(val verdier: Map<String, String> = emptyMap())
 
 fun <T : Any> utkast(innhold: UtkastBygger<T>.() -> Unit): Utkast<T> {
     val verdier = mutableMapOf<String, String>()

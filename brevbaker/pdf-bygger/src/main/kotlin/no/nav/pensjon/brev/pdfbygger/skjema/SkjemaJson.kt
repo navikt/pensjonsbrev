@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.JsonMappingException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer
-import com.fasterxml.jackson.databind.jsontype.TypeDeserializer
 import com.fasterxml.jackson.databind.module.SimpleModule
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
@@ -56,9 +55,6 @@ private class SkjemaDeserializer : StdDeserializer<Skjema>(Skjema::class.java) {
             is Lest.Ugyldig -> throw UgyldigSkjemaException(mal.skjemafeil(lest.feil))
         }
     }
-
-    override fun deserializeWithType(parser: JsonParser, context: DeserializationContext, typeDeserializer: TypeDeserializer): Any =
-        deserialize(parser, context)
 
     override fun getNullValue(context: DeserializationContext): Skjema = ukjentSkjema()
 

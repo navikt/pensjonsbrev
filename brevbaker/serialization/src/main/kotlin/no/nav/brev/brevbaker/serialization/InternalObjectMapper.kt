@@ -20,7 +20,6 @@ fun ObjectMapper.internalJacksonConfig(): ObjectMapper =
     registerModule(KotlinModule.Builder().build())
         .registerModule(JavaTimeModule())
         .registerModule(MarkupJacksonModule)
-        .registerModule(SkjemaJacksonModule)
         .registerModule(LetterMarkupV1JacksonModule)
         .registerModule(TemplateModelSpecificationJacksonModule)
         .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)

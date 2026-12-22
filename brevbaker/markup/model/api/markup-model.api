@@ -559,7 +559,6 @@ public final class no/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes : java/la
 	public static final field BadRequest Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public static final field InternalServerError Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public static final field ServiceUnavailable Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
-	public static final field UnprocessableEntity Lno/nav/brev/brevbaker/pdfbygger/api/HttpStatusCodes;
 	public final fun getCode ()I
 	public final fun getDescription ()Ljava/lang/String;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

@@ -1,3 +1,7 @@
 package no.nav.brev.skjema
 
-sealed interface Skjema
+enum class Skjematype { LEVEATTEST }
+
+sealed interface Skjema {
+    val type: Skjematype
+}
