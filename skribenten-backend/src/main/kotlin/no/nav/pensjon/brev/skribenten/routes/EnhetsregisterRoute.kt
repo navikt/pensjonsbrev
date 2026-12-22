@@ -11,7 +11,10 @@ import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
 import no.nav.pensjon.brev.skribenten.services.EnhetssoekResultat
 
-data class EnhetssoekRequest(val soeketekst: String)
+class EnhetssoekRequest(soeketekst: String) {
+    val soeketekst: String = soeketekst.trim()
+}
+
 data class EnhetsoppslagRequest(val organisasjonsnummer: String)
 
 context(app: Application)
@@ -20,8 +23,7 @@ fun Route.enhetsregisterRoute() {
 
     route("/enhetsregister") {
         post("/soek") {
-            val request = call.receive<EnhetssoekRequest>()
-            val soeketekst = request.soeketekst.trim()
+            val soeketekst = call.receive<EnhetssoekRequest>().soeketekst
             val orgnr = OrgNr.validert(soeketekst)
             if (orgnr == null && (soeketekst.length !in 2..128 || !soeketekst.any(Char::isLetter) || soeketekst.any(Char::isISOControl))) {
                 return@post call.respondText(
