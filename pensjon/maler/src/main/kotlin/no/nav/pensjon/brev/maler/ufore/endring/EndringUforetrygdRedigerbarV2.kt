@@ -90,8 +90,6 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
     ) {
         val visTekstOmRenter = saksbehandlervalg("visTekstOmRenter", "Informasjon om renter på etterbetaling").bool()
 
-        val pe = pesysData.pe
-
         val kravarsak = pesysData.krav.arsak
         val kravGjelder = pesysData.krav.kravGjelder
         val harBtKravlinje = pesysData.krav.harBtKravlinje
@@ -99,7 +97,6 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val brukersSivilstand = pesysData.brukersSivilstand
         val benyttetSivilstand = pesysData.benyttetSivilstand
         val mndVirkningstidspunkt = pesysData.krav.virkFom.month //endrer til krav: dette brukes allerede i økning, ser ingen grunn til at beregningsperiode skal ha noe riktigere dato her
-        val yrkesskadeBegrunnelse = pe.vedtaksdata_vilkarsvedtaklist_vilkarsvedtak_vilkar_yrkesskadebegrunnelse() //TODO: pe. stdbegr_12_17_3_1 brukes bare på beregningsvilkåret INNTEKT_SKADETIDSPKT, ikke yrkesskadevilkåret, så sjekken slår trolig aldri til. Avklar med fag om den skal bruke ivsBegrunnelse
         val virkningstidspunktBegrunnelse = pesysData.vilkarsvurdering.virkningstidspunktBegrunnelse
         val totalBrutto = pesysData.beregning.totalBrutto
         val belopRedusert = pesysData.beregning.belopErRedusert
@@ -134,7 +131,6 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
         val ieuBegrunnelse = pesysData.vilkarsvurdering.ieuBegrunnelse
         val uforegradFraVilkar = pesysData.vilkarsvurdering.uforegrad
         val uforetidspunkt = pesysData.vilkarsvurdering.uforetidspunkt
-        val yrkesskadeResultat = pesysData.vilkarsvurdering.yrkesskadeResultat
         val ungUforResultat = pesysData.vilkarsvurdering.ungUforResultat
         val nedsattInntektsevneResultat = pesysData.vilkarsvurdering.nedsattInntektsevneResultat
         val virkningstidspunktEtter2016 = pesysData.vilkarsvurdering.virkningstidspunkt.greaterThan(LocalDate.of(2016, 1, 1))//TODO burde denne være større eller lik?
@@ -602,9 +598,9 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             showIf((not(endringIBelopUt) and not(borIUtlandet))) {
                 paragraph {
-                    text (
-                        bokmal { + "Uføretrygden blir fortsatt utbetalt senest den 20. hver måned." },
-                        nynorsk { + "Uføretrygda blir framleis utbetalt seinast den 20. i kvar månad." },
+                    text(
+                        bokmal { +"Uføretrygden blir fortsatt utbetalt senest den 20. hver måned." },
+                        nynorsk { +"Uføretrygda blir framleis utbetalt seinast den 20. i kvar månad." },
                     )
                 }
             }
@@ -684,139 +680,75 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
             }
 
-            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and yrkesskadeBest and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
-
-                paragraph {
-                    text(
-                        bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
-                        nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert at heile den nedsette inntektsevna di kjem av den godkjende yrkesskaden eller yrkessjukdommen." },
-                    )
-
-                    showIf(not(brukerKonvertertUp)) {
-                        text(
-                            bokmal { +" Dette betyr at uføretrygden din vil bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
-                            nynorsk { +" Dette betyr at uføretrygda di blir berekna etter særreglar, og gir deg ei høgare uføretrygd." },
-                        )
-                    }
-                }
-                // TODO: uniqueness her må kanskje justeres når det er fikset betingelse i relasjon til showIf under her.
-                paragraph(uniqueness = "yrkesskadegrad_eq_ufoeregrad_best") {
-                    text(
-                        bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + "." },
-                        nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + "." },
-                    )
-                }
-
-                showIf((yrkesskadeResultat.equalTo(VilkarResultat.OPPFYLT) and ivsBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2))) {
-                    paragraph(uniqueness = "yrkesskadegrad_eq_ufoeregrad_best_12_17_3_2") {
-                        text(
-                            bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
-                            nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
-                        )
-                    }
-                }
-            }
-
-            showIf(((yrkesskadegrad).equalTo(uforegradFraBeregning) and not(yrkesskadeBest) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
-                paragraph {
-                    text(
-                        bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
-                        nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert at heile den nedsette inntektsevna di kjem av den godkjende yrkesskaden eller yrkessjukdommen." },
-                    )
-
-                    showIf(not(brukerKonvertertUp)) {
-                        text(
-                            bokmal { +" Dette betyr at uføretrygden din vil bli beregnet etter særbestemmelser, dersom dette er til fordel for deg." },
-                            nynorsk { +" Dette betyr at uføretrygda di blir berekna etter særreglar dersom dette er til fordel for deg." },
-                        )
-                    }
-                }
-                // TODO: uniqueness her må kanskje justeres når det er fikset betingelse i relasjon til showIf under her.
-                paragraph(uniqueness = "yrkesskadegrad_eq_ufoeregrad") {
-                    text(
-                        bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + "." },
-                        nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + "." },
-                    )
-                }
-
-                showIf((yrkesskadeResultat.equalTo(VilkarResultat.OPPFYLT) and ivsBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2))) {
-                    paragraph(uniqueness = "yrkesskadegrad_eq_ufoeregrad_12_17_3_2") {
-                        text(
-                            bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
-                            nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
-                        )
-                    }
-                }
-
-                showIf(not(brukerKonvertertUp)) {
-                    paragraph(uniqueness = "yrkesskadegrad_eq_ufoeregrad") {
-                        text(
-                            bokmal { +"Inntekten din på skadetidspunktet er lavere enn beregningsgrunnlaget ditt, og uføretrygden din vil derfor ikke bli beregnet etter særbestemmelser for yrkesskade eller yrkessykdom." },
-                            nynorsk { +"Inntekta di på skadetidspunktet er lågare enn berekningsgrunnlaget ditt, og uføretrygda di blir derfor ikkje berekna etter særreglar for yrkesskade eller yrkessjukdom." },
-                        )
-                    }
-                }
-            }
-
-            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
-                paragraph {
-                    text(
-                        bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert om yrkesskaden eller yrkessykdommen din er årsak til uførheten din." },
-                        nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert om yrkesskaden eller yrkessjukdommen din er årsaka til uførleiken din." },
-                    )
-                }
-
-                paragraph {
-                    text(
-                        bokmal { +"Vi har kommet fram til at " + yrkesskadegrad.format() + " prosent av uførheten din skyldes godkjent yrkesskade eller yrkessykdom. " + fritekst("konkret begrunnelse") + "" },
-                        nynorsk { +"Vi har kome fram til at " + yrkesskadegrad.format() + " prosent av uførleiken din kjem av godkjend yrkesskade eller yrkessjukdom. " + fritekst("konkret begrunnelse") + "." },
-                    )
-                }
-
-                showIf((yrkesskadeBest and not(brukerKonvertertUp))) {
+            showIf(kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD)) {
+                showIf(yrkesskadegrad.equalTo(uforegradFraBeregning)) {
                     paragraph {
                         text(
-                            bokmal { +"Derfor vil denne delen av uføretrygden din bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
-                            nynorsk { +"Derfor vil denne delen av uføretrygda di bli rekna ut etter særreglar som gjer deg ei høgare uføretrygd." },
+                            bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
+                            nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert at heile den nedsette inntektsevna di kjem av den godkjende yrkesskaden eller yrkessjukdommen." },
                         )
-                    }
-                }
-            }
 
-            showIf(((yrkesskadegrad).lessThan(uforegradFraBeregning) and (yrkesskadegrad).greaterThan(0) and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
-                showIf((not(yrkesskadeBest) and not(brukerKonvertertUp))) {
+                        showIf(not(brukerKonvertertUp)) {
+                            text(
+                                bokmal { +" Dette betyr at uføretrygden din vil bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
+                                nynorsk { +" Dette betyr at uføretrygda di blir berekna etter særreglar, og gir deg ei høgare uføretrygd." },
+                            )
+                        }
+                    }
+                }.orShowIf(yrkesskadegrad.greaterThan(0)) {
                     paragraph {
                         text(
-                            bokmal { +"Denne delen av uføretrygden din vil bli beregnet etter særbestemmelser, dersom dette er til fordel for deg." },
-                            nynorsk { +"Denne delen av uføretrygda di blir rekna ut etter særreglar dersom det er til fordel for deg." },
+                            bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert om yrkesskaden eller yrkessykdommen din er årsak til uførheten din." },
+                            nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert om yrkesskaden eller yrkessjukdommen din er årsaka til uførleiken din." },
                         )
                     }
-                }
 
-                showIf(((yrkesskadeBegrunnelse).equalTo("stdbegr_12_17_3_1"))) {
-                    paragraph(uniqueness = "12_17_3_1") {
+                    paragraph {
                         text(
-                            bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + "." },
-                            nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + "." },
+                            bokmal { +"Vi har kommet fram til at " + yrkesskadegrad.format() + " prosent av uførheten din skyldes godkjent yrkesskade eller yrkessykdom. " + fritekst("konkret begrunnelse") + "" },
+                            nynorsk { +"Vi har kome fram til at " + yrkesskadegrad.format() + " prosent av uførleiken din kjem av godkjend yrkesskade eller yrkessjukdom. " + fritekst("konkret begrunnelse") + "." },
                         )
                     }
-                }
 
-                showIf((yrkesskadeResultat.equalTo(VilkarResultat.OPPFYLT) and ivsBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2))) {
-                    paragraph(uniqueness = "12_17_3_2") {
-                        text(
-                            bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
-                            nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + ". Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
-                        )
+                    showIf(not(brukerKonvertertUp)) {
+                        showIf((yrkesskadeBest)) {
+                            paragraph {
+                                text(
+                                    bokmal { +"Derfor vil denne delen av uføretrygden din bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
+                                    nynorsk { +"Derfor vil denne delen av uføretrygda di bli rekna ut etter særreglar som gjer deg ei høgare uføretrygd." },
+                                )
+                            }
+                        }.orShow {
+                            paragraph {
+                                text(
+                                    bokmal { +"Denne delen av uføretrygden din vil bli beregnet etter særbestemmelser, dersom dette er til fordel for deg." },
+                                    nynorsk { +"Denne delen av uføretrygda di blir rekna ut etter særreglar dersom det er til fordel for deg." },
+                                )
+                            }
+                        }
                     }
                 }
-
-                showIf((not(yrkesskadeBest) and not(brukerKonvertertUp))) {
-                    paragraph(uniqueness = "yrkesskadegrad_lt_ufoeregrad") {
+                showIf(yrkesskadegrad.greaterThan(0)) {
+                    paragraph {
                         text(
-                            bokmal { +"Inntekten din på skadetidspunktet er lavere enn beregningsgrunnlaget ditt, og uføretrygden din vil derfor ikke bli beregnet etter særbestemmelser for yrkesskade eller yrkessykdom." },
-                            nynorsk { +"Inntekta di på skadetidspunktet er lågare enn berekningsgrunnlaget ditt, og uføretrygda di blir derfor ikkje berekna etter særreglar for yrkesskade eller yrkessjukdom." },
+                            bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + ". " },
+                            nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + ". " },
                         )
+                        showIf(ivsBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2)) {
+                            text(
+                                bokmal { +"Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
+                                nynorsk { +"Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
+                            )
+                        }
+                    }
+
+                    showIf(not(yrkesskadeBest) and not(brukerKonvertertUp)) {
+                        paragraph {
+                            text(
+                                bokmal { +"Inntekten din på skadetidspunktet er lavere enn beregningsgrunnlaget ditt, og uføretrygden din vil derfor ikke bli beregnet etter særbestemmelser for yrkesskade eller yrkessykdom." },
+                                nynorsk { +"Inntekta di på skadetidspunktet er lågare enn berekningsgrunnlaget ditt, og uføretrygda di blir derfor ikkje berekna etter særreglar for yrkesskade eller yrkessjukdom." },
+                            )
+                        }
                     }
                 }
             }
@@ -1095,12 +1027,14 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             showIf(instoppholdtype.equalTo(JustertPeriodeCode.REDUKSJON_FO)) {
                 showIf(kravarsak.notEqualTo(Arsak.INSTOPPHOLD)) {
-                    includePhrase(Ufoeretrygd.Straffegjennomfoering(
-                        ektefelletilleggInnvilget = ektefelletilleggInnvilget,
-                        gjenlevendetilleggInnvilget = gjenlevendetilleggInnvilget,
-                        sisteForsorgeransvarErTrue = forsorgeransvarSistePeriode,
-                        forsteForsorgeransvarErTrue = forsorgeransvarInstopphold,
-                    ))
+                    includePhrase(
+                        Ufoeretrygd.Straffegjennomfoering(
+                            ektefelletilleggInnvilget = ektefelletilleggInnvilget,
+                            gjenlevendetilleggInnvilget = gjenlevendetilleggInnvilget,
+                            sisteForsorgeransvarErTrue = forsorgeransvarSistePeriode,
+                            forsteForsorgeransvarErTrue = forsorgeransvarInstopphold,
+                        )
+                    )
                 }
             }
 
@@ -1457,18 +1391,18 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopRedusert and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
-                    text (
-                        bokmal { + "Vi har derfor redusert utbetalingen av uføretrygden din." },
-                        nynorsk { + "Vi har derfor redusert utbetaling av uføretrygda di." },
+                    text(
+                        bokmal { +"Vi har derfor redusert utbetalingen av uføretrygden din." },
+                        nynorsk { +"Vi har derfor redusert utbetaling av uføretrygda di." },
                     )
                 }
             }
 
             showIf((utbetalingsgrad.lessThan(uforegradFraBeregning) and belopOkt and kravarsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                 paragraph {
-                    text (
-                        bokmal { + "Vi har derfor økt utbetalingen av uføretrygden din." },
-                        nynorsk { + "Vi har derfor auka utbetaling av uføretrygda di." },
+                    text(
+                        bokmal { +"Vi har derfor økt utbetalingen av uføretrygden din." },
+                        nynorsk { +"Vi har derfor auka utbetaling av uføretrygda di." },
                     )
                 }
             }
@@ -1972,7 +1906,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             }
 
             showIf((belopOkt and utbetalingsgrad.equalTo(uforegradFraBeregning) and pesysData.vedtaksinfo.virkningsdatoTidligereMnd)) {
-                includePhrase(Ufoeretrygd.EtterbetalingUforetrygd(onsketvirkningsdato, visTekstOmRenter ))
+                includePhrase(Ufoeretrygd.EtterbetalingUforetrygd(onsketvirkningsdato, visTekstOmRenter))
             }
 
             showIf((antallBeregningsperioder.greaterThan(1) and belopRedusert and utbetalingsgrad.equalTo(uforegradFraBeregning) and pesysData.vedtaksinfo.virkningsdatoTidligereMnd)) {
