@@ -84,3 +84,39 @@ describe("LetterEditor blank-space click vs cross-sibling drag", () => {
     });
   });
 });
+
+describe("LetterEditor toolbar focus", () => {
+  test("only cancels mousedown on toolbar buttons when this editor's surface already has focus", () => {
+    const stateRef = { current: {} as LetterEditorState };
+    const { container } = render(
+      <div>
+        <input data-testid="external-input" />
+        <StatefulLetterEditor
+          initialSelection={{
+            start: { blockIndex: 0, contentIndex: 0, cursorPosition: 0 },
+            end: { blockIndex: 0, contentIndex: 0, cursorPosition: 6 },
+          }}
+          stateRef={stateRef}
+        />
+      </div>,
+    );
+
+    const externalInput = container.querySelector<HTMLInputElement>('[data-testid="external-input"]')!;
+    const editorSurface = container.querySelector<HTMLElement>("[data-editor-root]")!;
+    const boldButton = container.querySelector<HTMLButtonElement>('[data-testid="fonttype-bold-button"]')!;
+
+    // jsdom does not make contentEditable elements focusable without a tabIndex.
+    editorSurface.tabIndex = -1;
+    editorSurface.focus();
+    expect(document.activeElement).toBe(editorSurface);
+    const focusedMouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    boldButton.dispatchEvent(focusedMouseDown);
+    expect(focusedMouseDown.defaultPrevented).toBe(true);
+
+    externalInput.focus();
+    expect(document.activeElement).toBe(externalInput);
+    const unfocusedMouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    boldButton.dispatchEvent(unfocusedMouseDown);
+    expect(unfocusedMouseDown.defaultPrevented).toBe(false);
+  });
+});
