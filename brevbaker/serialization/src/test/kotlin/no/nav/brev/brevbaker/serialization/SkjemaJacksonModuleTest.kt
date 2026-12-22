@@ -19,10 +19,10 @@ class SkjemaJacksonModuleTest {
 
     private val eksempler: Map<String, Skjema> = mapOf(
         "LEVEATTEST" to Leveattest(
-            navn = "Kari Nordmann",
+            navn = "Fiktiv Testperson",
             foedselsnummer = Foedselsnummer("12345678901"),
-            adresse = "Calle Mayor 1\n28013 Madrid\nSpania",
-            enhet = Enhetsnummer("4815"),
+            adresse = "Testveien 0\n0000 TESTBY\nTestland",
+            enhet = Enhetsnummer("0000"),
         ),
     )
 

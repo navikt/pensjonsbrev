@@ -1,6 +1,6 @@
 ---
 name: write-schema
-description: Add or change a skjema (blankett) in pdf-bygger — typed data class in skjema-model, one kotlinx.html page that renders as editor, display and PDF, registration, contract JSON, visual tests against approved images.
+description: Add or change a skjema (blankett) in pdf-bygger — typed data class in skjema-model, one kotlinx.html mal that renders as editor, display and PDF, registration, contract JSON, visual tests via reg-suit.
 ---
 
 # Write a skjema
@@ -10,9 +10,9 @@ A skjema is two files:
 | What | Where |
 |---|---|
 | Data class with the fields Nav fills in | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/<Navn>.kt` |
-| A4 page (kotlinx.html) and its CSS | `brevbaker/pdf-bygger/src/main/kotlin/no/nav/pensjon/brev/pdfbygger/skjema/<navn>/` |
+| Mal (kotlinx.html, one or more A4 pages) and its CSS | `brevbaker/pdf-bygger/src/main/kotlin/no/nav/pensjon/brev/pdfbygger/skjema/<navn>/` |
 
-The same page renders as an editor (inputs in the boxes), a display version and the PDF. Reference implementation: `Leveattest.kt`, `leveattest/LeveattestSide.kt` and `leveattest/leveattest.css`.
+The same mal renders as an editor (inputs in the boxes), a display version and the PDF. Reference implementation: `Leveattest.kt`, `leveattest/LeveattestMal.kt` and `leveattest/leveattest.css`.
 
 ## When to use it
 
@@ -20,7 +20,7 @@ Adding a new skjema, or changing the fields, text or layout of an existing one.
 
 ## Prerequisites
 
-Read `Leveattest.kt`, `LeveattestSide.kt`, `Skjemaside.kt` and `skjema.css` first. For a new skjema, get the reference PDF. Do not commit it.
+Read `Leveattest.kt`, `LeveattestMal.kt`, `Skjemamal.kt` and `skjema.css` first. For a new skjema, get the reference PDF. Do not commit it.
 
 ## Steps
 
@@ -44,10 +44,10 @@ data class Verge(val navn: String, val adresse: String)
 - Checks across fields go in `init { require(...) { "melding" } }`. The message must never contain the value.
 - `skjema-model` must stay free of dependencies.
 
-### 2. Page
+### 2. Mal
 
 ```kotlin
-internal object EksempelskjemaSide : Skjemaside<Eksempelskjema>("EKSEMPELSKJEMA", Eksempelskjema::class) {
+internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>("EKSEMPELSKJEMA", Eksempelskjema::class) {
     override val titler = mapOf(
         Markup.Spraak.BOKMAL to "Eksempelskjema",
         Markup.Spraak.NYNORSK to "Eksempelskjema",
@@ -71,15 +71,15 @@ internal object EksempelskjemaSide : Skjemaside<Eksempelskjema>("EKSEMPELSKJEMA"
 - `felt(property, ledetekst, linjer)` writes the label and the field.
 - `verdi(property)` gives the typed value, or `null` when it is missing or invalid. Use it with Kotlin `if` for conditional content, and for barcodes.
 - `strekkode(...)` writes a Code 128 barcode. Pass `null` as data when the values are incomplete.
-- Model fields that are not on the page become hidden inputs in the editor, so they survive editing.
-- Write static text directly on the page. Use `spraak` when the text varies by language.
+- Model fields that are not in the mal become hidden inputs in the editor, so they survive editing.
+- Write static text directly in the mal. Use `spraak` when the text varies by language.
 - Use heights in mm in the CSS. Avoid flexbox around fields: WeasyPrint sizes flex items to their content, so overflow is not detected.
 - Prefix CSS classes with a short code for the skjema (`la-` for Leveattest).
 
 ### 3. Register
 
-1. `skjematyper` in `brevbaker/serialization/.../SkjemaJacksonModule.kt`, with the same type name as the page.
-2. `skjemasider` and `sideFor` in `Skjemasider.kt`.
+1. `skjematyper` in `brevbaker/serialization/.../SkjemaJacksonModule.kt`, with the same type name as the mal.
+2. `skjemamaler` and `malFor` in `Skjemamaler.kt`.
 3. An example in `SkjemaJacksonModuleTest` and the contract file `brevbaker/serialization/src/test/resources/skjema/<TYPE>.json`.
 4. Examples in `Skjemaeksempler.kt`: one normal, and one that fills the fields to their limits. Use fake data only.
 
@@ -125,16 +125,16 @@ Then the PDF, which needs Docker:
 ```bash
 ./gradlew :brevbaker:pdf-bygger:installDist
 docker compose build pdf-bygger
-BRUK_LOKAL_PDF_BYGGER=true OPPDATER_GODKJENTE_SKJEMA=true ./gradlew :brevbaker:pdf-bygger:integrationTest --tests '*SkjemaVisualITest*'
+BRUK_LOKAL_PDF_BYGGER=true ./gradlew :brevbaker:pdf-bygger:integrationTest --tests '*SkjemaVisualITest*'
 ```
 
-This writes approved images to `brevbaker/pdf-bygger/src/test/resources/skjema/godkjent/`. Compare them with the reference PDF before committing, and run again without `OPPDATER_GODKJENTE_SKJEMA`. Add a test that decodes the barcode if the skjema has one.
+This writes the PDFs to `brevbaker/pdf-bygger/build/test_visual/pdf/`. Compare them with the reference PDF. In CI, reg-suit compares them with `main` and reports visual changes on the PR. Add a test that decodes the barcode if the skjema has one.
 
 ## Common mistakes
 
-- Approving new images without looking at them. The test then protects the wrong layout.
+- Approving reg-suit changes without looking at them.
 - Forgetting to rebuild the image after a code or CSS change. The integration test then runs against the old version.
-- Putting width or line limits in the model. They belong on the page.
+- Putting width or line limits in the model. They belong in the mal.
 - Real personal data in examples.
 - Hand-editing `containerFiles/weasyprint/requirements.txt`. It is generated from `requirements.in`; the command is in its header.
 - Upgrading WeasyPrint without running the visual tests. The wrapper uses its private layout API to find overflow.

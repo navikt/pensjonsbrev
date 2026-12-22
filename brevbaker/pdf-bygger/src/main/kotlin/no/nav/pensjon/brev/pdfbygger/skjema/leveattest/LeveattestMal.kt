@@ -17,9 +17,9 @@ import kotlinx.html.style
 import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.skjema.Leveattest
 import no.nav.pensjon.brev.pdfbygger.skjema.Skjemabygger
-import no.nav.pensjon.brev.pdfbygger.skjema.Skjemaside
+import no.nav.pensjon.brev.pdfbygger.skjema.Skjemamal
 
-internal object LeveattestSide : Skjemaside<Leveattest>("LEVEATTEST", Leveattest::class) {
+internal object LeveattestMal : Skjemamal<Leveattest>("LEVEATTEST", Leveattest::class) {
     override val titler = mapOf(
         Markup.Spraak.BOKMAL to "Leveattest",
         Markup.Spraak.NYNORSK to "Leveattest",

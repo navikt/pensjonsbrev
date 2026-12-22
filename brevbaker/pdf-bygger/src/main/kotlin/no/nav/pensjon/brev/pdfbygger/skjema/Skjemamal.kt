@@ -17,7 +17,7 @@ import no.nav.brev.brevbaker.markup.Markup
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
-internal abstract class Skjemaside<T : Any>(val type: String, klasse: KClass<T>) {
+internal abstract class Skjemamal<T : Any>(val type: String, klasse: KClass<T>) {
     val modell = Skjemamodell(klasse)
 
     abstract val titler: Map<Markup.Spraak, String>

@@ -33,17 +33,17 @@ internal fun Route.skjemaRoutes(pdfService: SkjemaPdfService) {
 }
 
 private suspend fun RoutingCall.respondHtml(modus: Visningsmodus) =
-    withSkjema { side, verdier, spraak ->
-        if (spraak in side.titler) {
-            respondText(Skjemarenderer.render(side, verdier, spraak, modus), ContentType.Text.Html)
+    withSkjema { mal, verdier, spraak ->
+        if (spraak in mal.titler) {
+            respondText(Skjemarenderer.render(mal, verdier, spraak, modus), ContentType.Text.Html)
         } else {
-            respondUgyldigSkjema(listOf(side.stoetterIkke(spraak)))
+            respondUgyldigSkjema(listOf(mal.stoetterIkke(spraak)))
         }
     }
 
 private suspend fun RoutingCall.respondPdfResult(pdfService: SkjemaPdfService, respondOk: suspend (ByteArray) -> Unit) =
-    withSkjema { side, verdier, spraak ->
-        when (val resultat = pdfService.lagPdf(side, verdier, spraak)) {
+    withSkjema { mal, verdier, spraak ->
+        when (val resultat = pdfService.lagPdf(mal, verdier, spraak)) {
             is SkjemaPdfService.Resultat.Ok -> respondOk(resultat.pdf)
             is SkjemaPdfService.Resultat.Ugyldig -> respondUgyldigSkjema(resultat.feil)
             is SkjemaPdfService.Resultat.Feilet -> {
@@ -53,14 +53,14 @@ private suspend fun RoutingCall.respondPdfResult(pdfService: SkjemaPdfService, r
         }
     }
 
-private suspend fun RoutingCall.withSkjema(handle: suspend (Skjemaside<*>, Map<String, String>, Markup.Spraak) -> Unit) {
-    val side = skjemasider.find { it.type == pathParameters["type"] }
+private suspend fun RoutingCall.withSkjema(handle: suspend (Skjemamal<*>, Map<String, String>, Markup.Spraak) -> Unit) {
+    val mal = skjemamaler.find { it.type == pathParameters["type"] }
         ?: return respond(HttpStatusCode.NotFound, "Ukjent skjema")
     val spraak = queryParameters["spraak"]?.let { navn ->
         Markup.Spraak.entries.find { it.name == navn } ?: throw BadRequestException("Ugyldig spraak")
     } ?: Markup.Spraak.BOKMAL
     val json = receive<JsonNode>() as? ObjectNode ?: throw BadRequestException("Forventet et JSON-objekt")
-    handle(side, side.verdier(json), spraak)
+    handle(mal, mal.verdier(json), spraak)
 }
 
 internal suspend fun ApplicationCall.respondUgyldigSkjema(feil: List<SkjemaFeil>) =

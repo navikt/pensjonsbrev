@@ -215,6 +215,6 @@ class SkjemaApiTest {
     }
 
     private object LeveattestVerdier {
-        val gyldige: Map<String, String?> = sideFor(leveattest).modell.verdier(leveattest)
+        val gyldige: Map<String, String?> = malFor(leveattest).modell.verdier(leveattest)
     }
 }

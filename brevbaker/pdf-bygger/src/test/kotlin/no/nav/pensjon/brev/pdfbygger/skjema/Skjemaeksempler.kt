@@ -15,20 +15,20 @@ import no.nav.pensjon.brev.pdfbygger.PdfByggerTestData
 
 internal class Skjemaeksempel(
     val navn: String,
-    val side: Skjemaside<*>,
+    val mal: Skjemamal<*>,
     val verdier: Map<String, String>,
     val spraak: Markup.Spraak = Markup.Spraak.BOKMAL,
 ) {
-    constructor(navn: String, skjema: Skjema) : this(navn, sideFor(skjema), sideFor(skjema).modell.verdier(skjema))
+    constructor(navn: String, skjema: Skjema) : this(navn, malFor(skjema), malFor(skjema).modell.verdier(skjema))
 
     override fun toString() = navn
 }
 
 internal val leveattest = Leveattest(
-    navn = "Ola Nordmann",
-    foedselsnummer = Foedselsnummer("01019878910"),
-    adresse = "Calle Mayor 1\n28013 Madrid\nSPANIA",
-    enhet = Enhetsnummer("4815"),
+    navn = "Fiktiv Testperson",
+    foedselsnummer = Foedselsnummer("00000000000"),
+    adresse = "Testveien 0\n0000 TESTBY\nTESTLAND",
+    enhet = Enhetsnummer("0000"),
 )
 
 internal val skjemaeksempler: List<Skjemaeksempel> = listOf(
@@ -36,7 +36,7 @@ internal val skjemaeksempler: List<Skjemaeksempel> = listOf(
     Skjemaeksempel(
         "LEVEATTEST_mye_tekst",
         Leveattest(
-            navn = "Aleksander Bartholomeus Christoffersen-Nordmann\nvon Hohenzollern",
+            navn = "Fiktiv Testperson Testesen-Eksempelsen Langnavn\nvon Testenstein",
             foedselsnummer = leveattest.foedselsnummer,
             adresse = (1..7).joinToString("\n") { "Adresselinje $it" },
             enhet = leveattest.enhet,

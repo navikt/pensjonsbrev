@@ -33,16 +33,10 @@ import java.awt.geom.AffineTransform
 import java.awt.image.AffineTransformOp
 import java.awt.image.BufferedImage
 import java.nio.file.Path
-import javax.imageio.ImageIO
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.math.abs
 
 @Tag(TestTags.INTEGRATION_TEST)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class SkjemaVisualITest {
-    private val godkjente = Path.of("src", "test", "resources", "skjema", "godkjent")
-    private val oppdaterGodkjente = System.getenv("OPPDATER_GODKJENTE_SKJEMA")?.toBoolean() == true
     private val url by lazy { PDFByggerTestContainer.mappedUrl() }
     private val mapper = internalObjectMapper()
     private val client = HttpClient(CIO) { engine { requestTimeout = 120_000 } }
@@ -50,45 +44,26 @@ internal class SkjemaVisualITest {
     fun eksempler() = skjemaeksempler
 
     private fun pdf(eksempel: Skjemaeksempel): Pair<Int, ByteArray> = runBlocking {
-        val response = client.post("$url/skjema/${eksempel.side.type}/pdf?spraak=${eksempel.spraak}") {
+        val response = client.post("$url/skjema/${eksempel.mal.type}/pdf?spraak=${eksempel.spraak}") {
             contentType(ContentType.Application.Json)
             setBody(mapper.writeValueAsString(eksempel.verdier))
         }
         response.status.value to response.bodyAsBytes()
     }
 
-    private fun sider(eksempel: Skjemaeksempel, dpi: Float, type: ImageType): List<BufferedImage> {
-        val (status, pdf) = pdf(eksempel)
-        assertEquals(200, status, pdf.decodeToString())
-        writeTestPDF("skjema_${eksempel.navn}", pdf)
-        return Loader.loadPDF(pdf).use { dokument ->
-            val renderer = PDFRenderer(dokument)
-            List(dokument.numberOfPages) { renderer.renderImageWithDPI(it, dpi, type) }
-        }
-    }
-
     @ParameterizedTest
     @MethodSource("eksempler")
-    fun `pdf er lik godkjent bilde`(eksempel: Skjemaeksempel) {
-        val avvik = sider(eksempel, dpi = 100f, ImageType.GRAY).mapIndexedNotNull { indeks, bilde ->
-            val filnavn = "${eksempel.navn}_side${indeks + 1}.png"
-            val godkjent = godkjente.resolve(filnavn)
-            if (oppdaterGodkjente) {
-                godkjente.createDirectories()
-                ImageIO.write(bilde, "png", godkjent.toFile())
-            }
-            ImageIO.write(bilde, "png", Path.of("build", "test_visual", "skjema").createDirectories().resolve(filnavn).toFile())
-            when {
-                !godkjent.exists() -> "$filnavn mangler godkjent bilde"
-                else -> forskjell(ImageIO.read(godkjent.toFile()), bilde).takeIf { it > 0.0005 }?.let { "$filnavn avviker i $it av pikslene" }
-            }
-        }
-        assertTrue(avvik.isEmpty(), "$avvik. Kjør med OPPDATER_GODKJENTE_SKJEMA=true for å godkjenne nytt utseende.")
+    fun `skjema rendres til pdf`(eksempel: Skjemaeksempel) {
+        val (status, pdf) = pdf(eksempel)
+        assertEquals(200, status, pdf.decodeToString())
+        writeTestPDF("skjema_${eksempel.navn}", pdf, Path.of("build/test_visual/pdf"))
     }
 
     @Test
     fun `strekkodene paa leveattest kan leses`() {
-        val side = sider(skjemaeksempler.first(), dpi = 400f, ImageType.RGB).first()
+        val (status, pdf) = pdf(skjemaeksempler.first())
+        assertEquals(200, status, pdf.decodeToString())
+        val side = Loader.loadPDF(pdf).use { PDFRenderer(it).renderImageWithDPI(0, 400f, ImageType.RGB) }
         val id = leveattest.foedselsnummer.verdi + leveattest.enhet.verdi
 
         assertEquals(id, les(side.utsnitt(xMm = 150, yMm = 7, breddeMm = 60, hoeydeMm = 10)))
@@ -98,7 +73,7 @@ internal class SkjemaVisualITest {
     @Test
     fun `skjema legges paa nytt ark etter brevet`() {
         val pdf = runBlocking { PdfByggerTestService(url).producePDFV2(bestillingV2(leveattest)) }.bytes
-        writeTestPDF("brev_med_LEVEATTEST", pdf)
+        writeTestPDF("brev_med_LEVEATTEST", pdf, Path.of("build/test_visual/pdf"))
 
         Loader.loadPDF(pdf).use { dokument ->
             val sider = (1..dokument.numberOfPages).map { side ->
@@ -114,17 +89,9 @@ internal class SkjemaVisualITest {
 
     @Test
     fun `tekst uten plass gir feil paa feltet`() {
-        val (status, svar) = pdf(Skjemaeksempel("overflyt", skjemaeksempler.first().side, skjemaeksempler.first().verdier + ("navn" to "W".repeat(200))))
+        val (status, svar) = pdf(Skjemaeksempel("overflyt", skjemaeksempler.first().mal, skjemaeksempler.first().verdier + ("navn" to "W".repeat(200))))
         assertEquals(422, status)
         assertEquals("navn", mapper.readTree(svar)["feil"].single()["felt"].textValue())
-    }
-
-    private fun forskjell(forventet: BufferedImage, faktisk: BufferedImage): Double {
-        if (forventet.width != faktisk.width || forventet.height != faktisk.height) return 1.0
-        val ulike = (0 until forventet.height).sumOf { y ->
-            (0 until forventet.width).count { x -> abs(forventet.raster.getSample(x, y, 0) - faktisk.raster.getSample(x, y, 0)) > 64 }
-        }
-        return ulike.toDouble() / (forventet.width * forventet.height)
     }
 
     private fun BufferedImage.utsnitt(xMm: Int, yMm: Int, breddeMm: Int, hoeydeMm: Int): BufferedImage {

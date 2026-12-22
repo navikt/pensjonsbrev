@@ -6,7 +6,7 @@ import no.nav.brev.skjema.Skjema
 import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaFeil
 import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaPdfService
-import no.nav.pensjon.brev.pdfbygger.skjema.sideFor
+import no.nav.pensjon.brev.pdfbygger.skjema.malFor
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
 import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
 
@@ -30,11 +30,11 @@ internal class BrevMedSkjemaService(
             return Resultat.UgyldigeSkjemaer(listOf(SkjemaFeil("alle", null, "Et brev kan ha høyst $MAX_SKJEMAER skjemaer")))
         }
 
-        val sider = skjemaer.map { sideFor(it) }
         val pdfer = mutableListOf<ByteArray>()
         val feil = mutableListOf<SkjemaFeil>()
-        for ((skjema, side) in skjemaer.zip(sider)) {
-            when (val resultat = skjemaPdfService.lagPdf(side, side.modell.verdier(skjema), spraak)) {
+        for (skjema in skjemaer) {
+            val mal = malFor(skjema)
+            when (val resultat = skjemaPdfService.lagPdf(mal, mal.modell.verdier(skjema), spraak)) {
                 is SkjemaPdfService.Resultat.Ok -> pdfer += resultat.pdf
                 is SkjemaPdfService.Resultat.Ugyldig -> feil += resultat.feil
                 is SkjemaPdfService.Resultat.Feilet ->
@@ -43,7 +43,7 @@ internal class BrevMedSkjemaService(
         }
         if (feil.isNotEmpty()) return Resultat.UgyldigeSkjemaer(feil)
 
-        val brev = typstCompileService.createLetter { writer -> render(writer, sider.map { it.titler.getValue(spraak) }) }
+        val brev = typstCompileService.createLetter { writer -> render(writer, skjemaer.map { malFor(it).titler.getValue(spraak) }) }
         return Resultat.Ferdig(if (pdfer.isEmpty()) brev else leggVed(brev, pdfer))
     }
 

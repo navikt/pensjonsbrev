@@ -30,7 +30,7 @@ data class Testskjema(
     val enhet: Enhetsnummer? = null,
 )
 
-internal object TestskjemaSide : Skjemaside<Testskjema>("TEST", Testskjema::class) {
+internal object TestskjemaMal : Skjemamal<Testskjema>("TEST", Testskjema::class) {
     override val titler = mapOf(Markup.Spraak.BOKMAL to "Testskjema")
     override val css = ".test { color: red; }"
 
@@ -57,7 +57,7 @@ internal object TestskjemaSide : Skjemaside<Testskjema>("TEST", Testskjema::clas
 }
 
 class SkjemamodellTest {
-    private val modell = TestskjemaSide.modell
+    private val modell = TestskjemaMal.modell
     private val gyldige = mapOf("navn" to "Ola", "kontakt.navn" to "Kari")
 
     private fun feil(verdier: Map<String, String>) =
@@ -71,7 +71,7 @@ class SkjemamodellTest {
             merknad = "Linje 1\nLinje 2",
             kontakt = Kontakt("Kari", "12345678"),
             ufoeregrad = Broek("1", "2"),
-            enhet = Enhetsnummer("4815"),
+            enhet = Enhetsnummer("0000"),
         )
         assertEquals(Lest.Gyldig(skjema), modell.les(modell.verdier(skjema)))
     }
@@ -111,14 +111,14 @@ class SkjemamodellTest {
 
 class SkjemarendererTest {
     private fun render(verdier: Map<String, String>, modus: Visningsmodus): Document =
-        Jsoup.parse(Skjemarenderer.render(TestskjemaSide, verdier, Markup.Spraak.BOKMAL, modus))
+        Jsoup.parse(Skjemarenderer.render(TestskjemaMal, verdier, Markup.Spraak.BOKMAL, modus))
 
     private fun Document.skjemaverdier() = forms().single().formData().associate { it.key() to it.value() }
 
     @Test
     fun `hvert modellfelt finnes noeyaktig en gang i editoren`() {
         val navn = render(emptyMap(), Visningsmodus.EDITOR).select("[name]:not(meta)").map { it.attr("name") }
-        assertEquals(TestskjemaSide.modell.feltnavn.sorted(), navn.sorted())
+        assertEquals(TestskjemaMal.modell.feltnavn.sorted(), navn.sorted())
     }
 
     @Test
