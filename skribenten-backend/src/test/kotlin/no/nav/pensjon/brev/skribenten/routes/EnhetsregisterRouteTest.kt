@@ -23,7 +23,8 @@ class EnhetsregisterRouteTest {
             setBody("""{"soeketekst":"123456-78901"}""")
         }
         assertThat(avvist.status).isEqualTo(HttpStatusCode.BadRequest)
-        assertThat(avvist.bodyAsText()).doesNotContain("123456")
+        assertThat(avvist.contentType()?.withoutParameters()).isEqualTo(ContentType.Text.Plain)
+        assertThat(avvist.bodyAsText()).isEqualTo("Oppgi et organisasjonsnavn eller et gyldig organisasjonsnummer")
 
         assertThat(client.post("/enhetsregister/oppslag") {
             contentType(ContentType.Application.Json)

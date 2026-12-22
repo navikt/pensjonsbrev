@@ -597,14 +597,6 @@ export interface paths {
                 };
             };
             responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -861,14 +853,6 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -2901,14 +2885,6 @@ export interface paths {
                 };
             };
             responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -4431,14 +4407,6 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -4793,23 +4761,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
-                415: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                        "text/plain": unknown;
                     };
                 };
                 502: {
@@ -4817,7 +4769,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                        "text/plain": unknown;
                     };
                 };
             };
@@ -4863,7 +4815,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                        "text/plain": unknown;
                     };
                 };
                 404: {
@@ -4871,15 +4823,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
-                    };
-                };
-                415: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                        "text/plain": unknown;
                     };
                 };
                 502: {
@@ -4887,7 +4831,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["EnhetsregisterProblem"];
+                        "text/plain": unknown;
                     };
                 };
             };
@@ -5774,12 +5718,6 @@ export interface components {
         BrevExceptionDto: {
             melding: string;
             tittel: string;
-        };
-        /** EnhetsregisterProblem */
-        EnhetsregisterProblem: {
-            status: number;
-            title: string;
-            type: string;
         };
         /** LetterMarkupWithDataUsageProperty */
         LetterMarkupWithDataUsageProperty: {
@@ -7186,7 +7124,6 @@ export type ApiBrevInfo = components['schemas']['ApiBrevInfo'];
 export type SaksbehandlervalgVerdi = components['schemas']['SaksbehandlervalgVerdi'];
 export type ApiOpprettBrevRequest = components['schemas']['ApiOpprettBrevRequest'];
 export type BrevExceptionDto = components['schemas']['BrevExceptionDto'];
-export type EnhetsregisterProblem = components['schemas']['EnhetsregisterProblem'];
 export type LetterMarkupWithDataUsageProperty = components['schemas']['LetterMarkupWithDataUsageProperty'];
 export type Listetype = components['schemas']['Listetype'];
 export type EditParagraphContentTextFontType = components['schemas']['EditParagraphContentTextFontType'];
