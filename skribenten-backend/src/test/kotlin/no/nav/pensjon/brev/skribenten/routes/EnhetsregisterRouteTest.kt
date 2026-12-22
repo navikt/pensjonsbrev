@@ -32,6 +32,20 @@ class EnhetsregisterRouteTest {
     }
 
     @Test
+    fun `navnesøk kan inneholde en tallsekvens`() = medRuter(
+        navnesoek = { navn ->
+            assertThat(navn).isEqualTo("Testbedrift 000000-00000")
+            EnhetssoekResultat(emptyList(), 0)
+        },
+    ) {
+        val response = client.post("/enhetsregister/soek") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"soeketekst":"Testbedrift 000000-00000"}""")
+        }
+        assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+    }
+
+    @Test
     fun `søk etter gyldig organisasjonsnummer bruker direkte oppslag`() = medRuter(
         oppslag = { Registerenhet(it, "FLORØ NAV", Registerenhet.Organisasjonsform("BEDR")) },
     ) {
@@ -45,6 +59,7 @@ class EnhetsregisterRouteTest {
 
     private fun medRuter(
         oppslag: (OrgNr) -> Registerenhet? = { error("Uventet oppslag") },
+        navnesoek: (String) -> EnhetssoekResultat = { error("Uventet navnesøk") },
         block: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
         application {
@@ -52,7 +67,7 @@ class EnhetsregisterRouteTest {
             dependencies {
                 provide<EnhetsregisterClient> {
                     object : EnhetsregisterClient {
-                        override suspend fun soek(navn: String): EnhetssoekResultat = error("Uventet navnesøk")
+                        override suspend fun soek(navn: String): EnhetssoekResultat = navnesoek(navn)
                         override suspend fun hent(orgnr: OrgNr): Registerenhet? = oppslag(orgnr)
                     }
                 }
