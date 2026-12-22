@@ -27,7 +27,7 @@ class HentBrevFlettHandler(
             val pesysdata = brevdataService.hentBrevdata(brev)
             val rendretBrev = brevmalService.renderMarkup(brev, pesysdata)
 
-            val flettetBrev = brev.flettMedRendretBrev(rendretBrev.markup)
+            val flettetBrev = brev.flettUtenAaOppdatereLagretBrev(rendretBrev.markup)
             success(
                 brev.tilDto(rendretBrev.letterDataUsage, kanFletteEndringer = false)
                     .copy(redigertBrev = flettetBrev, redigertBrevHash = Hash.read(flettetBrev))
