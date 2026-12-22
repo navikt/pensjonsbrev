@@ -61,7 +61,7 @@ class SkribentenConfigTest {
         )
         assertThat(serialized.jsonObject.getValue("services").jsonObject.keys).containsExactly(
             "pen", "pdl", "saf", "pensjonPersondata", "pensjonRepresentasjon", "krr", "brevbaker",
-            "brevmetadata", "navansatt", "samhandlerProxy", "norg2", "externalApi", "leader", "skjerming",
+            "brevmetadata", "navansatt", "samhandlerProxy", "enhetsregister", "norg2", "externalApi", "leader", "skjerming",
             "foerstesidegenerator", "pidEncryption",
         )
 

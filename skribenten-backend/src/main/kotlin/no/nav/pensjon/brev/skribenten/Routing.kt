@@ -51,6 +51,7 @@ fun Application.configureRouting() {
             sakRoute()
             brev()
             samhandlerRoute()
+            enhetsregisterRoute()
             meRoute()
             featureToggleRoute()
             krypteringRoute()

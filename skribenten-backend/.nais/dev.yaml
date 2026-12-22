@@ -79,6 +79,7 @@ outboundRules:
     cluster: dev-gcp
 
 externalHosts:
+  - data.brreg.no
   - pdl-api.dev-fss-pub.nais.io
   - pensjon-pen-q2.dev-fss-pub.nais.io
   - saf-q2.dev-fss-pub.nais.io
