@@ -7,8 +7,7 @@ import no.nav.brev.brevbaker.markup.dsl.saksinformasjon
 import no.nav.brev.brevbaker.markup.dsl.signatur
 import no.nav.brev.brevbaker.markup.dsl.title1
 import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
-import no.nav.brev.skjema.Enhetsnummer
-import no.nav.brev.skjema.Foedselsnummer
+import no.nav.brev.skjema.Skjemaverdi
 import no.nav.brev.skjema.Leveattest
 import no.nav.brev.skjema.Skjema
 import no.nav.pensjon.brev.pdfbygger.PdfByggerTestData
@@ -26,9 +25,9 @@ internal class Skjemaeksempel(
 
 internal val leveattest = Leveattest(
     navn = "Fiktiv Testperson",
-    foedselsnummer = Foedselsnummer("00000000000"),
+    foedselsnummer = Skjemaverdi.Foedselsnummer("00000000000"),
     adresse = "Testveien 0\n0000 TESTBY\nTESTLAND",
-    enhet = Enhetsnummer("0000"),
+    enhet = Skjemaverdi.Enhetsnummer("0000"),
 )
 
 internal val skjemaeksempler: List<Skjemaeksempel> = listOf(

@@ -20,7 +20,7 @@ Adding a new skjema, or changing the fields, text or layout of an existing one.
 
 ## Prerequisites
 
-Read `Leveattest.kt`, `LeveattestMal.kt`, `Skjemamal.kt` and `skjema.css` first. For a new skjema, get the reference PDF. Do not commit it.
+Read `Leveattest.kt`, `LeveattestMal.kt`, `Skjemamal.kt`, `Skjemaregler.kt` and `skjema.css` first. For a new skjema, get the reference PDF. Do not commit it.
 
 ## Steps
 
@@ -28,22 +28,23 @@ Read `Leveattest.kt`, `LeveattestMal.kt`, `Skjemamal.kt` and `skjema.css` first.
 
 ```kotlin
 data class Eksempelskjema(
-    val navn: String,
-    val foedselsnummer: Foedselsnummer,
+    val navn: String?,
+    val foedselsnummer: Skjemaverdi.Foedselsnummer?,
     val telefon: String?,
     val verge: Verge?,
 ) : Skjema {
     override val type get() = Skjematype.EKSEMPELSKJEMA
 }
 
-data class Verge(val navn: String, val adresse: String)
+data class Verge(val navn: String?, val adresse: String?)
 ```
 
-- Non-null means required. Nullable means optional.
-- An optional group with only blank fields becomes `null`. If any field is filled, its required fields are required.
+- Every field is nullable and has no default value. The same class is both the draft and the finished skjema: callers must pass every field, but can pass `null`. The mal fails to load if a field is non-null or has a default, which `SkjemamalerTest` catches.
+- Which fields are required is not in the data class. It is declared in the mal's `regler()` (step 2), because pdf-bygger owns all validation.
+- An optional group with only blank fields becomes `null`.
 - Only include fields Nav fills in. Boxes for handwriting (signatures, dates, witnesses) are plain layout.
-- Format checks belong in value types (`@JvmInline value class`) in `Verdier.kt`. A new value type must also be added to the field types in `Skjemamodell.kt`.
-- Checks across fields go in `init { require(...) { "melding" } }`. The message must never contain the value.
+- Typed text with a format belongs in `object Skjemaverdi` (`Skjemaverdi.kt`) as a `@JvmInline value class` without checks, so drafts can hold invalid input. Add a `Felttype` with its pattern and message to `Felttyper` in `Skjemamodell.kt`, and register it in `Felttyper.alle`.
+- No `init { require(...) }` in the data class. Checks across fields are `sjekk(...)` in `regler()`.
 - `skjema-model` must stay free of dependencies, including Jackson annotations. Consumers serialize the model with plain Jackson + `KotlinModule`: value classes become bare values and `Skjema.type` writes the type name. Only pdf-bygger reads skjemaer (`withSkjemaValidation()` in `SkjemaJson.kt`).
 
 ### 2. Mal
@@ -57,6 +58,14 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPE
     )
     override val css = ressurs("eksempelskjema.css")
 
+    override fun Regelbygger<Eksempelskjema>.regler() {
+        paakrevd(Eksempelskjema::navn, Eksempelskjema::foedselsnummer)
+        gruppe(Eksempelskjema::verge) {
+            paakrevd(Verge::navn, Verge::adresse)
+        }
+        sjekk("Navn og telefon kan ikke være like") { it.navn != it.telefon }
+    }
+
     override fun Skjemabygger<Eksempelskjema>.innhold() {
         side {
             felt(Eksempelskjema::navn, "Navn", linjer = 2)
@@ -69,6 +78,10 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPE
 }
 ```
 
+- `regler()` declares the rules. Nothing is required unless it is listed in `paakrevd(...)`.
+  - A required group must always be filled in. An optional group may be left empty, but once any of its fields is filled in, its required fields must be too.
+  - `sjekk(melding) { ... }` runs only when all fields are valid, and reports on the group (or the skjema). The message must never contain the value.
+  - The editor marks fields as `required` from these rules.
 - `side { }` is one A4 sheet.
 - `felt(property, ledetekst, linjer)` writes the label and the field.
 - `verdi(property)` gives the typed value, or `null` when it is missing or invalid. Use it with Kotlin `if` for conditional content, and for barcodes.
@@ -96,11 +109,11 @@ Bump `gradle/published/skjema-model.properties`, then:
 ./gradlew :brevbaker:skjema-model:updateKotlinAbi :brevbaker:skjema-model:publishToMavenLocal
 ```
 
-Changing an existing skjema must be backwards compatible. pdf-bygger ignores unknown fields and logs their names, so remove a field from pdf-bygger first. Add new fields as nullable until every consumer sends them. A change in an existing contract JSON file is a change in the wire format.
+Changing an existing skjema must be backwards compatible. pdf-bygger ignores unknown fields and logs their names, so remove a field from pdf-bygger first. A new field is missing from older consumers' JSON, so make it `paakrevd` only when every consumer sends it. Because fields have no default, a new field is a source change for consumers when they upgrade. A change in an existing contract JSON file is a change in the wire format.
 
 ## Overflow
 
-Text shrinks to a minimum size (`--skjema-min-font-scale` in `skjema.css`). If it still does not fit, `/pdf` and letter orders answer 422 with the field name. In the editor the field is marked invalid.
+Text shrinks to a minimum size (`--skjema-min-font-scale` in `skjema.css`). If it still does not fit, `/valider`, `/pdf` and letter orders answer 422 with the field name. In the editor the field is marked invalid.
 
 ## API
 
@@ -111,7 +124,7 @@ Text shrinks to a minimum size (`--skjema-min-font-scale` in `skjema.css`). If i
 | `POST /skjema/<TYPE>/valider` | `{"feil": []}`, or 422 with the errors |
 | `POST /skjema/<TYPE>/pdf` | PDF, or 422 with the errors |
 
-The body is an `Utkast<T>`: a flat JSON object with raw values and dotted names for groups (`verge.navn`). Language is `?spraak=BOKMAL|NYNORSK|ENGLISH`. Errors are `{felt, melding}` and never contain values.
+The body is the skjema as JSON, or a flat JSON object with raw values and dotted names for groups (`verge.navn`), which is what the editor form produces. Values may be invalid or missing. Language is `?spraak=BOKMAL|NYNORSK|ENGLISH`. Errors are `{felt, melding}` and never contain values.
 
 In a letter order, skjemaer are sent as `skjemaer` on `LetterPDFRequest`.
 
@@ -135,7 +148,6 @@ This writes the PDFs to `brevbaker/pdf-bygger/build/test_visual/pdf/`. Compare t
 
 ## Common mistakes
 
-- Approving reg-suit changes without looking at them.
 - Forgetting to rebuild the image after a code or CSS change. The integration test then runs against the old version.
 - Putting width or line limits in the model. They belong in the mal.
 - Real personal data in examples.
