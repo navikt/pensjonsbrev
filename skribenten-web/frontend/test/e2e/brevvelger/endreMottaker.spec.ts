@@ -135,7 +135,7 @@ test.describe("Endrer på mottaker", () => {
     const søkefelt = modal.getByRole("searchbox", { name: "Navn eller organisasjonsnummer" });
     await søkefelt.fill(" FLORØ ");
     await søkefelt.press("Enter");
-    await expect(modal.getByText("Viser 1 av 21 treff.", { exact: false })).toBeVisible();
+    await expect(modal.getByText("Viser 1 treff. Avgrens søket", { exact: false })).toBeVisible();
     await expect(modal.getByText("Underenhet, Under avvikling")).toBeVisible();
     await modal.getByRole("radio", { name: "FLORØ NAV" }).press("Space");
     await expect(modal.getByText("Adresse i Enhetsregisteret")).toBeVisible();

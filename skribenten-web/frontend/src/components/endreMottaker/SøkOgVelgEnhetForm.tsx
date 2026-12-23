@@ -88,8 +88,8 @@ export default function SøkOgVelgEnhetForm({
             {søk.data.totaltAntall === 0
               ? "Ingen treff. Prøv et annet søk, eller velg «Legg til manuelt»."
               : søk.data.totaltAntall > søk.data.enheter.length
-                ? `Viser ${søk.data.enheter.length} av ${søk.data.totaltAntall} treff. Avgrens søket for å se færre treff.`
-                : `${søk.data.totaltAntall} treff`}
+                ? `Viser ${søk.data.enheter.length} treff. Avgrens søket for å se færre treff.`
+                : `Viser ${søk.data.enheter.length} treff.`}
           </BodyShort>
         )}
       </div>
