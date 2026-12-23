@@ -16,17 +16,18 @@ import no.nav.pensjon.brev.template.dsl.expression.expr
 import no.nav.pensjon.brev.template.dsl.expression.greaterThan
 import no.nav.pensjon.brev.template.dsl.expression.ifElse
 import no.nav.pensjon.brev.template.dsl.expression.ifNull
-import no.nav.pensjon.brev.template.dsl.expression.not
+import no.nav.pensjon.brev.template.dsl.expression.notNull
 import no.nav.pensjon.brev.template.dsl.expression.or
 import no.nav.pensjon.brev.template.dsl.expression.safe
 
 
 fun Expression<Barnetillegg>.btFellesInnvilgetMenIkkeUtbetalt(): Expression<Boolean> = this.btFellesbarn.safe { innvilget and netto.equalTo(0) }.ifNull(false)
 fun Expression<Barnetillegg>.btSerkullInnvilgetMenIkkeUtbetalt(): Expression<Boolean> = this.btSerkullsbarn.safe { innvilget and netto.equalTo(0) }.ifNull(false)
+fun Expression<Barnetillegg>.btFellesInnvilgetOgUtbetalt(): Expression<Boolean> = this.btFellesbarn.safe { innvilget and netto.greaterThan(0) }.ifNull(false)
+fun Expression<Barnetillegg>.btSerkullInnvilgetOgUtbetalt(): Expression<Boolean> = this.btSerkullsbarn.safe { innvilget and netto.greaterThan(0) }.ifNull(false)
 fun Expression<Barnetillegg>.erInnvilget() = this.fellesbarnInnvilget() or this.serkullsbarnInnvilget()
-fun Expression<Barnetillegg>.fellesbarnInnvilget() = this.btFellesbarn.safe { innvilget }.ifNull(false)
-fun Expression<Barnetillegg>.serkullsbarnInnvilget() = this.btSerkullsbarn.safe { innvilget }.ifNull(false)
-fun Expression<Barnetillegg>.kunSerkullsbarnInnvilget() = this.serkullsbarnInnvilget() and not(this.fellesbarnInnvilget())
+fun Expression<Barnetillegg>.fellesbarnInnvilget() = this.btFellesbarn.notNull()
+fun Expression<Barnetillegg>.serkullsbarnInnvilget() = this.btSerkullsbarn.notNull()
 fun Expression<Barnetillegg>.barnetBarnaFellesbarn() = barnetBarna(this.btFellesbarn.safe { antallBarn }.ifNull(0))
 fun Expression<Barnetillegg>.barnetBarnaSerkullsbarn() = barnetBarna(this.btSerkullsbarn.safe { antallBarn }.ifNull(0))
 
