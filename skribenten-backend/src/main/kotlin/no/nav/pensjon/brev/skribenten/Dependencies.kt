@@ -81,6 +81,7 @@ import no.nav.pensjon.brev.skribenten.saksbehandler.HentNyhetsvarslerHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.LeggTilFavorittHandler
 import no.nav.pensjon.brev.skribenten.saksbehandler.MarkerNyhetsvarselHandler
 import no.nav.pensjon.brev.skribenten.services.Dto2ApiService
+import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClientHttp
 import no.nav.pensjon.brev.skribenten.services.KrrService
 import no.nav.pensjon.brev.skribenten.services.NaisLeaderService
 import no.nav.pensjon.brev.skribenten.services.NavansattServiceHttp
@@ -126,6 +127,7 @@ fun Application.configureDependencies() {
         provide(BrevmetadataServiceHttp::class)
         provide(FoerstesidegeneratorClient::class)
         provide(SamhandlerServiceHttp::class)
+        provide(EnhetsregisterClientHttp::class)
         provide(NavansattServiceHttp::class)
         provide(LegacyBrevServiceImpl::class)
         provide(Norg2ServiceHttp::class)

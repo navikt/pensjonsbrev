@@ -44,6 +44,26 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
         penService.utfoerteSendBrevKall.clear()
     }
 
+    @Test
+    suspend fun `lagrer organisasjonsnummer og sender som ORGNR uten registeroppslag`() {
+        val orgnr = OrgNr("974551918")
+        val mottaker = Dto.Mottaker.organisasjon(orgnr)
+        val brev = opprettBrev(mottaker = mottaker).resultOrFail()
+
+        val gjenlest = hentBrev(brev.info.id).resultOrFail()
+        assertThat(gjenlest.info.mottaker).isEqualTo(mottaker)
+        assertThat(gjenlest.redigertBrev.asV1().sakspart.annenMottakerNavn).isEqualTo(orgnr.value)
+        assertThat(hentEllerOpprettPdf(gjenlest)).isSuccess()
+        assertThat(veksleKlarStatus(gjenlest, true)).isSuccess()
+        assertThat(sendBrev(gjenlest)).isSuccess()
+        assertThat(penService.utfoerteSendBrevKall.single().first.mottaker).isEqualTo(
+            Pen.SendRedigerbartBrevRequest.Mottaker(
+                type = Pen.SendRedigerbartBrevRequest.Mottaker.Type.ORGNR,
+                organisasjon = Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(orgnr),
+            )
+        )
+    }
+
     @ParameterizedTest
     @EnumSource(Distribusjon::class)
     suspend fun `sender orgnummer naar samhandler har gyldig organisasjonsnummer`(distribusjon: Distribusjon) {

@@ -6,6 +6,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.BrevdataService
 import no.nav.pensjon.brev.skribenten.fagsystem.BrevmalService
 import no.nav.pensjon.brev.skribenten.services.FakeBrevbakerService
 import no.nav.pensjon.brev.skribenten.services.FakeBrevmetadataService
+import no.nav.pensjon.brev.skribenten.services.FakeEnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.FakeSamhandlerService
 import no.nav.pensjon.brev.skribenten.services.PenClientStub
 import no.nav.pensjon.brevbaker.api.model.TemplateModelSpecification
@@ -20,7 +21,7 @@ internal fun testFerdigRedigertPolicy(): FerdigRedigertPolicy {
     return FerdigRedigertPolicy(
         TekstvalgPolicy(
             BrevmalService(brevbaker, pen, FakeBrevmetadataService()),
-            BrevdataService(pen, FakeSamhandlerService()),
+            BrevdataService(pen, FakeSamhandlerService(), FakeEnhetsregisterClient()),
         ),
     )
 }

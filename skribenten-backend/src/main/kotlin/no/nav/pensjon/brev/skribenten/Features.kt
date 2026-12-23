@@ -58,6 +58,7 @@ object Features {
     val markupV2EksterntApi = UnleashToggle("markupV2EksterntApi")
     val nyhetsvarsling = UnleashToggle("nyhetsvarsling")
     val kunFlettVedUendretMal = UnleashToggle("kunFlettVedUendretMal")
+    val brukEnhetsregisteret = UnleashToggle("brukEnhetsregisteret")
 
     var toggleService: FeatureToggleService? = null
         private set

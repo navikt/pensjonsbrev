@@ -193,6 +193,7 @@ enum class Cacheomraade(val prefix: String) {
     HAR_REDIGERBARE_VEDLEGG("HarRedigerbareVedlegg"),
     SAMHANDLER("SamhandlerEnkel"),
     SAMHANDLER_ADRESSE("SamhandlerAdresse"),
+    ENHETSREGISTER("Enhetsregister"),
     PENSJON_REPRESENTASJON("PensjonRepresentasjon"),
     PENSJON_PERSONDATA("PensjonPersondata"),
 }

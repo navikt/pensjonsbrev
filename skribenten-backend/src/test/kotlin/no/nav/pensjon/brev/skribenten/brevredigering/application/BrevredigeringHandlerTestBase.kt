@@ -2,6 +2,8 @@
 
 package no.nav.pensjon.brev.skribenten.brevredigering.application
 
+import no.nav.pensjon.brev.skribenten.UnleashToggle
+
 import io.ktor.http.*
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -139,7 +141,7 @@ abstract class BrevredigeringHandlerTestBase {
         offentligIder = mapOf(SAMHANDLER_TSS_ID to SAMHANDLER_ORGNR),
     )
     protected val brevmalService = BrevmalService(brevbakerService, penService, FakeBrevmetadataService())
-    protected val brevdataService = BrevdataService(penService, samhandlerService)
+    protected val brevdataService = BrevdataService(penService, samhandlerService, FakeEnhetsregisterClient())
     protected val brevService = BrevService(penService, LegacyBrevServiceStub())
     protected val redigerBrevPolicy = RedigerBrevPolicy()
     protected val brevreservasjonPolicy = BrevreservasjonPolicy()

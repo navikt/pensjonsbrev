@@ -4726,6 +4726,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enhetsregister/soek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EnhetssoekRequest"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnhetssoekResultat"];
+                    };
+                };
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": unknown;
+                    };
+                };
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": unknown;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enhetsregister/oppslag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["EnhetsoppslagRequest"];
+                };
+            };
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Registerenhet"];
+                    };
+                };
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": unknown;
+                    };
+                };
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": unknown;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/userinfo": {
         parameters: {
             query?: never;
@@ -5476,6 +5584,16 @@ export interface components {
              */
             type: "NorskAdresse";
         };
+        /** ApiOverstyrtMottakerOrganisasjon */
+        ApiOverstyrtMottakerOrganisasjon: {
+            navn?: string | null;
+            organisasjonsnummer: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "Organisasjon";
+        };
         /** ApiOverstyrtMottakerSamhandler */
         ApiOverstyrtMottakerSamhandler: {
             navn?: string | null;
@@ -5501,7 +5619,7 @@ export interface components {
             type: "UtenlandskAdresse";
         };
         /** ApiOverstyrtMottaker */
-        ApiOverstyrtMottaker: components["schemas"]["ApiOverstyrtMottakerNorskAdresse"] | components["schemas"]["ApiOverstyrtMottakerSamhandler"] | components["schemas"]["ApiOverstyrtMottakerUtenlandskAdresse"];
+        ApiOverstyrtMottaker: components["schemas"]["ApiOverstyrtMottakerNorskAdresse"] | components["schemas"]["ApiOverstyrtMottakerOrganisasjon"] | components["schemas"]["ApiOverstyrtMottakerSamhandler"] | components["schemas"]["ApiOverstyrtMottakerUtenlandskAdresse"];
         /** ApiNavAnsatt */
         ApiNavAnsatt: {
             id: string;
@@ -6879,6 +6997,42 @@ export interface components {
             adresse?: components["schemas"]["HentSamhandlerAdresseResponseDtoSamhandlerPostadresse"] | null;
             failureType?: components["schemas"]["HentSamhandlerAdresseResponseDtoFailureType"] | null;
         };
+        /** EnhetssoekRequest */
+        EnhetssoekRequest: {
+            soeketekst: string;
+        };
+        /** RegisterenhetAdresse */
+        RegisterenhetAdresse: {
+            adresse: string[];
+            landkode?: string | null;
+            postnummer?: string | null;
+            poststed?: string | null;
+        };
+        /** RegisterenhetOrganisasjonsform */
+        RegisterenhetOrganisasjonsform: {
+            kode: string;
+        };
+        /** Registerenhet */
+        Registerenhet: {
+            beliggenhetsadresse?: components["schemas"]["RegisterenhetAdresse"] | null;
+            forretningsadresse?: components["schemas"]["RegisterenhetAdresse"] | null;
+            konkurs: boolean;
+            navn: string;
+            organisasjonsform: components["schemas"]["RegisterenhetOrganisasjonsform"];
+            organisasjonsnummer: string;
+            overordnetEnhet?: string | null;
+            postadresse?: components["schemas"]["RegisterenhetAdresse"] | null;
+            underAvvikling: boolean;
+        };
+        /** EnhetssoekResultat */
+        EnhetssoekResultat: {
+            enheter: components["schemas"]["Registerenhet"][];
+            totaltAntall: number;
+        };
+        /** EnhetsoppslagRequest */
+        EnhetsoppslagRequest: {
+            organisasjonsnummer: string;
+        };
         /** ApiUserInfo */
         ApiUserInfo: {
             erAttestant: boolean;
@@ -6947,6 +7101,7 @@ export type Distribusjon = components['schemas']['Distribusjon'];
 export type MarkupVersjon = components['schemas']['MarkupVersjon'];
 export type DtoMottakerManueltAdressertTil = components['schemas']['DtoMottakerManueltAdressertTil'];
 export type ApiOverstyrtMottakerNorskAdresse = components['schemas']['ApiOverstyrtMottakerNorskAdresse'];
+export type ApiOverstyrtMottakerOrganisasjon = components['schemas']['ApiOverstyrtMottakerOrganisasjon'];
 export type ApiOverstyrtMottakerSamhandler = components['schemas']['ApiOverstyrtMottakerSamhandler'];
 export type ApiOverstyrtMottakerUtenlandskAdresse = components['schemas']['ApiOverstyrtMottakerUtenlandskAdresse'];
 export type ApiOverstyrtMottaker = components['schemas']['ApiOverstyrtMottaker'];
@@ -7124,6 +7279,12 @@ export type HentSamhandlerAdresseRequestDto = components['schemas']['HentSamhand
 export type HentSamhandlerAdresseResponseDtoSamhandlerPostadresse = components['schemas']['HentSamhandlerAdresseResponseDtoSamhandlerPostadresse'];
 export type HentSamhandlerAdresseResponseDtoFailureType = components['schemas']['HentSamhandlerAdresseResponseDtoFailureType'];
 export type HentSamhandlerAdresseResponseDto = components['schemas']['HentSamhandlerAdresseResponseDto'];
+export type EnhetssoekRequest = components['schemas']['EnhetssoekRequest'];
+export type RegisterenhetAdresse = components['schemas']['RegisterenhetAdresse'];
+export type RegisterenhetOrganisasjonsform = components['schemas']['RegisterenhetOrganisasjonsform'];
+export type Registerenhet = components['schemas']['Registerenhet'];
+export type EnhetssoekResultat = components['schemas']['EnhetssoekResultat'];
+export type EnhetsoppslagRequest = components['schemas']['EnhetsoppslagRequest'];
 export type ApiUserInfo = components['schemas']['ApiUserInfo'];
 export type Unit = components['schemas']['Unit'];
 export type NavAnsattEnhet = components['schemas']['NAVAnsattEnhet'];

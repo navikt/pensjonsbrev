@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.skribenten.model
 
+import io.ktor.server.plugins.BadRequestException
 import no.nav.brev.BrevLandmodell.Landkode
 import no.nav.pensjon.brev.api.model.maler.RedigerbarBrevkode
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Adresselinje
@@ -126,8 +127,15 @@ object Dto {
         val adresselinje3: Adresselinje? = null,
         val landkode: Landkode? = null,
         val manueltAdressertTil: ManueltAdressertTil,
+        val organisasjon: Organisasjonsmottaker? = null,
     ) {
         companion object {
+            internal fun organisasjon(organisasjonsnummer: OrgNr) = Mottaker(
+                type = MottakerType.ORGANISASJON,
+                manueltAdressertTil = ManueltAdressertTil.IKKE_RELEVANT,
+                organisasjon = Organisasjonsmottaker(organisasjonsnummer),
+            )
+
             fun samhandler(tssId: TssId) = Mottaker(
                 type = MottakerType.SAMHANDLER,
                 tssId = tssId,
@@ -179,9 +187,17 @@ object Dto {
     }
 }
 
-fun Api.OverstyrtMottaker.toDto() =
+data class Organisasjonsmottaker(val organisasjonsnummer: OrgNr)
+
+internal fun organisasjonsmottakerFraApi(organisasjonsnummer: String): Dto.Mottaker =
+    Dto.Mottaker.organisasjon(
+        OrgNr.validert(organisasjonsnummer) ?: throw BadRequestException("Oppgi et gyldig organisasjonsnummer")
+    )
+
+fun Api.OverstyrtMottaker.toDto(): Dto.Mottaker =
     when (this) {
         is Api.OverstyrtMottaker.Samhandler -> samhandler(tssId)
+        is Api.OverstyrtMottaker.Organisasjon -> organisasjonsmottakerFraApi(organisasjonsnummer)
         is Api.OverstyrtMottaker.NorskAdresse -> norskAdresse(
             navn = navn,
             postnummer = postnummer,

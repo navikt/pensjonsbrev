@@ -52,6 +52,7 @@ import no.nav.pensjon.brev.skribenten.model.Distribusjon
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.NavIdent
 import no.nav.pensjon.brev.skribenten.model.NorskPostnummer
+import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.model.Pen
 import no.nav.pensjon.brev.skribenten.model.SaksId
 import no.nav.pensjon.brev.skribenten.model.SaksbehandlervalgMap
@@ -232,6 +233,14 @@ class ExternalAPIRouteTest {
 
     private fun mottakerRequests() = listOf(
         Arguments.of(
+            """{"type":"Organisasjon","organisasjonsnummer":"974551919"}""",
+            Dto.Mottaker.organisasjon(OrgNr("974551919")),
+        ),
+        Arguments.of(
+            """{"type":"Organisasjon","organisasjonsnummer":"974551918","navn":"Uverifisert navn"}""",
+            Dto.Mottaker.organisasjon(OrgNr("974551918")),
+        ),
+        Arguments.of(
             """{"type":"Samhandler","tssId":"samhandler1"}""",
             Dto.Mottaker.samhandler(TssId("samhandler1")),
         ),
@@ -268,7 +277,9 @@ class ExternalAPIRouteTest {
             }
 
             assertThat(response.status).isEqualTo(HttpStatusCode.Created)
-            assertThat(mottattRequest?.mottaker?.manueltAdressertTil).isEqualTo(Dto.Mottaker.ManueltAdressertTil.BRUKER)
+            assertThat(mottattRequest?.mottaker).isInstanceOfSatisfying(Dto.Mottaker::class.java) {
+                assertThat(it.manueltAdressertTil).isEqualTo(Dto.Mottaker.ManueltAdressertTil.BRUKER)
+            }
         }
     }
 
@@ -292,9 +303,11 @@ class ExternalAPIRouteTest {
     @ValueSource(strings = [
         """{"tssId":"samhandler1"}""",
         """{"type":"Ukjent","tssId":"samhandler1"}""",
+        """{"type":"Organisasjon"}""",
+        """{"type":"Organisasjon","organisasjonsnummer":"97455191A"}""",
         """{"type":"NorskAdresse","navn":"Test Mottaker","postnummer":"0001","poststed":"Oslo","manueltAdressertTil":"UKJENT"}""",
     ])
-    fun `ugyldig mottakertype eller adresseringsvalg avvises foer opprettelse`(mottakerJson: String) {
+    fun `ugyldig mottaker avvises foer opprettelse`(mottakerJson: String) {
         var handlerKalt = false
         routeTestApplication(externalAPIService = lagExternalAPIService(onOpprettBrev = { handlerKalt = true })) { client ->
             val response = client.post("/external/api/v1/brev") {
