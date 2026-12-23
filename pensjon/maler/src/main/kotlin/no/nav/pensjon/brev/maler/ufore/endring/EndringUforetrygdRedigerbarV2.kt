@@ -122,12 +122,6 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             //TODO fjern paranteser
 
 
-            //TODO kan skrive om yrkesskade
-            val ivsBegrunnelse = yrkesskade.safe { inntektVedSkadetidspunktBegrunnelse }
-            val skadetidspunkt = yrkesskade.safe { skadetidspunkt }.ifNull(localDateNow)
-            val inntektVedSkadetidspunkt = yrkesskade.safe { inntektVedSkadetidspunkt }.ifNull(Kroner(0))
-            val yrkesskadegrad = yrkesskade.safe { yrkesskadegrad }.ifNull(0)
-
             //TODO: kan skrive om barnetillegg felles
             val btfbNetto = barnetillegg.btFellesbarn.safe { netto }.ifNull(Kroner(0))
             val btfbBrutto = barnetillegg.btFellesbarn.safe { brutto }.ifNull(Kroner(0))
@@ -283,21 +277,23 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((yrkesskadegrad.equalTo(vilkarsvurdering.uforegrad) and krav.kravGjelder.equalTo(KravGjelder.SOK_YS))) {
-                    paragraph {
-                        text(
-                            bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + krav.mottattDato.format() + ". Vi har kommet fram til at hele uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + krav.virkFom.format() + "." },
-                            nynorsk { +"Vi har innvilga søknaden din om uføretrygd etter særreglane for yrkesskade eller yrkessjukdom som vi fekk " + krav.mottattDato.format() + ". Vi har kome fram til at heile uførleiken din kjem av ein godkjend yrkesskade eller yrkessjukdom, og uføretrygda di er endra frå " + krav.virkFom.format() + "." },
-                        )
+                ifNotNull(yrkesskade) { yrkesskade ->
+                    showIf((yrkesskade.yrkesskadegrad.equalTo(vilkarsvurdering.uforegrad) and krav.kravGjelder.equalTo(KravGjelder.SOK_YS))) {
+                        paragraph {
+                            text(
+                                bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + krav.mottattDato.format() + ". Vi har kommet fram til at hele uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + krav.virkFom.format() + "." },
+                                nynorsk { +"Vi har innvilga søknaden din om uføretrygd etter særreglane for yrkesskade eller yrkessjukdom som vi fekk " + krav.mottattDato.format() + ". Vi har kome fram til at heile uførleiken din kjem av ein godkjend yrkesskade eller yrkessjukdom, og uføretrygda di er endra frå " + krav.virkFom.format() + "." },
+                            )
+                        }
                     }
-                }
 
-                showIf((yrkesskadegrad.lessThan(beregning.uforegrad) and krav.kravGjelder.equalTo(KravGjelder.SOK_YS))) {
-                    paragraph {
-                        text(
-                            bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + krav.mottattDato.format() + ". Vi har kommet fram til at " + yrkesskadegrad.format() + " prosent av uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + krav.virkFom.format() + "." },
-                            nynorsk { +"Vi har innvilga søknaden din om uføretrygd etter særreglane for yrkesskade eller yrkessjukdom som vi fekk " + krav.mottattDato.format() + ". Vi har kome fram til at " + yrkesskadegrad.format() + " prosent av uførleiken din kjem av ein godkjend yrkesskade eller yrkessjukdom, og uføretrygda di er endra frå " + krav.virkFom.format() + "." },
-                        )
+                    showIf((yrkesskade.yrkesskadegrad.lessThan(beregning.uforegrad) and krav.kravGjelder.equalTo(KravGjelder.SOK_YS))) {
+                        paragraph {
+                            text(
+                                bokmal { +"Vi har innvilget søknaden din om uføretrygd etter særbestemmelsene for yrkesskade eller yrkessykdom som vi mottok " + krav.mottattDato.format() + ". Vi har kommet fram til at " + yrkesskade.yrkesskadegrad.format() + " prosent av uførheten din skyldes en godkjent yrkesskade eller yrkessykdom, og uføretrygden din er endret fra " + krav.virkFom.format() + "." },
+                                nynorsk { +"Vi har innvilga søknaden din om uføretrygd etter særreglane for yrkesskade eller yrkessjukdom som vi fekk " + krav.mottattDato.format() + ". Vi har kome fram til at " + yrkesskade.yrkesskadegrad.format() + " prosent av uførleiken din kjem av ein godkjend yrkesskade eller yrkessjukdom, og uføretrygda di er endra frå " + krav.virkFom.format() + "." },
+                            )
+                        }
                     }
                 }
 
@@ -617,73 +613,77 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
 
                 showIf(krav.arsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD)) {
-                    showIf(yrkesskadegrad.equalTo(beregning.uforegrad)) {
-                        paragraph {
-                            text(
-                                bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
-                                nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert at heile den nedsette inntektsevna di kjem av den godkjende yrkesskaden eller yrkessjukdommen." },
-                            )
-
-                            showIf(not(krav.konvertertFraUforepensjon)) {
+                    ifNotNull(yrkesskade) { yrkesskade ->
+                        showIf(yrkesskade.yrkesskadegrad.equalTo(beregning.uforegrad)) {
+                            paragraph {
                                 text(
-                                    bokmal { +" Dette betyr at uføretrygden din vil bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
-                                    nynorsk { +" Dette betyr at uføretrygda di blir berekna etter særreglar, og gir deg ei høgare uføretrygd." },
+                                    bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert at hele din nedsatte inntektsevne skyldes den godkjente yrkesskaden eller yrkessykdommen." },
+                                    nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert at heile den nedsette inntektsevna di kjem av den godkjende yrkesskaden eller yrkessjukdommen." },
                                 )
-                            }
-                        }
-                    }.orShowIf(yrkesskadegrad.greaterThan(0)) {
-                        paragraph {
-                            text(
-                                bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert om yrkesskaden eller yrkessykdommen din er årsak til uførheten din." },
-                                nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert om yrkesskaden eller yrkessjukdommen din er årsaka til uførleiken din." },
-                            )
-                        }
 
-                        paragraph {
-                            text(
-                                bokmal { +"Vi har kommet fram til at " + yrkesskadegrad.format() + " prosent av uførheten din skyldes godkjent yrkesskade eller yrkessykdom. " + fritekst("konkret begrunnelse") + "" },
-                                nynorsk { +"Vi har kome fram til at " + yrkesskadegrad.format() + " prosent av uførleiken din kjem av godkjend yrkesskade eller yrkessjukdom. " + fritekst("konkret begrunnelse") + "." },
-                            )
-                        }
-
-                        showIf(not(krav.konvertertFraUforepensjon)) {
-                            showIf((beregning.yrkesskadeBest)) {
-                                paragraph {
+                                showIf(not(krav.konvertertFraUforepensjon)) {
                                     text(
-                                        bokmal { +"Derfor vil denne delen av uføretrygden din bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
-                                        nynorsk { +"Derfor vil denne delen av uføretrygda di bli rekna ut etter særreglar som gjer deg ei høgare uføretrygd." },
+                                        bokmal { +" Dette betyr at uføretrygden din vil bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
+                                        nynorsk { +" Dette betyr at uføretrygda di blir berekna etter særreglar, og gir deg ei høgare uføretrygd." },
                                     )
                                 }
-                            }.orShow {
-                                paragraph {
-                                    text(
-                                        bokmal { +"Denne delen av uføretrygden din vil bli beregnet etter særbestemmelser, dersom dette er til fordel for deg." },
-                                        nynorsk { +"Denne delen av uføretrygda di blir rekna ut etter særreglar dersom det er til fordel for deg." },
-                                    )
+                            }
+                        }.orShowIf(yrkesskade.yrkesskadegrad.greaterThan(0)) {
+                            paragraph {
+                                text(
+                                    bokmal { +"Du er innvilget uføretrygd etter regler for yrkesskade eller yrkessykdom. Vi har ut fra sakens opplysninger vurdert om yrkesskaden eller yrkessykdommen din er årsak til uførheten din." },
+                                    nynorsk { +"Du er innvilga uføretrygd etter reglar for yrkesskade eller yrkessjukdom. Vi har ut frå opplysningane i saka vurdert om yrkesskaden eller yrkessjukdommen din er årsaka til uførleiken din." },
+                                )
+                            }
+
+                            paragraph {
+                                text(
+                                    bokmal { +"Vi har kommet fram til at " + yrkesskade.yrkesskadegrad.format() + " prosent av uførheten din skyldes godkjent yrkesskade eller yrkessykdom. " + fritekst("konkret begrunnelse") + "" },
+                                    nynorsk { +"Vi har kome fram til at " + yrkesskade.yrkesskadegrad.format() + " prosent av uførleiken din kjem av godkjend yrkesskade eller yrkessjukdom. " + fritekst("konkret begrunnelse") + "." },
+                                )
+                            }
+
+                            showIf(not(krav.konvertertFraUforepensjon)) {
+                                showIf((beregning.yrkesskadeBest)) {
+                                    paragraph {
+                                        text(
+                                            bokmal { +"Derfor vil denne delen av uføretrygden din bli beregnet etter særbestemmelser som gir deg en høyere uføretrygd." },
+                                            nynorsk { +"Derfor vil denne delen av uføretrygda di bli rekna ut etter særreglar som gjer deg ei høgare uføretrygd." },
+                                        )
+                                    }
+                                }.orShow {
+                                    paragraph {
+                                        text(
+                                            bokmal { +"Denne delen av uføretrygden din vil bli beregnet etter særbestemmelser, dersom dette er til fordel for deg." },
+                                            nynorsk { +"Denne delen av uføretrygda di blir rekna ut etter særreglar dersom det er til fordel for deg." },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                    showIf(yrkesskadegrad.greaterThan(0)) {
-                        paragraph {
-                            text(
-                                bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + inntektVedSkadetidspunkt.format() + ". " },
-                                nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + inntektVedSkadetidspunkt.format() + ". " },
-                            )
-                            showIf(ivsBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2)) {
-                                text(
-                                    bokmal { +"Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
-                                    nynorsk { +"Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
-                                )
-                            }
-                        }
-
-                        showIf(not(beregning.yrkesskadeBest) and not(krav.konvertertFraUforepensjon)) {
+                    ifNotNull(yrkesskade) { yrkesskade ->
+                        showIf(yrkesskade.yrkesskadegrad.greaterThan(0)) {
                             paragraph {
                                 text(
-                                    bokmal { +"Inntekten din på skadetidspunktet er lavere enn beregningsgrunnlaget ditt, og uføretrygden din vil derfor ikke bli beregnet etter særbestemmelser for yrkesskade eller yrkessykdom." },
-                                    nynorsk { +"Inntekta di på skadetidspunktet er lågare enn berekningsgrunnlaget ditt, og uføretrygda di blir derfor ikkje berekna etter særreglar for yrkesskade eller yrkessjukdom." },
+                                    bokmal { +"Skadetidspunktet ditt har vi fastsatt til " + yrkesskade.skadetidspunkt.format() + ". Din årlige inntekt på dette tidspunktet er fastsatt til " + yrkesskade.inntektVedSkadetidspunkt.format() + ". " },
+                                    nynorsk { +"Skadetidspunktet ditt har vi fastsett til " + yrkesskade.skadetidspunkt.format() + ". Den årlege inntekta di på dette tidspunktet er fastsett til " + yrkesskade.inntektVedSkadetidspunkt.format() + ". " },
                                 )
+                                showIf(yrkesskade.inntektVedSkadetidspunktBegrunnelse.equalTo(InntektVedSkadetidspunktBegrunnelse.STDBEGR_12_17_3_2)) {
+                                    text(
+                                        bokmal { +"Vi har justert denne inntekten opp fordi den skal tilsvare inntekten du ville hatt som frisk på skadetidspunktet." },
+                                        nynorsk { +"Vi har justert denne inntekta opp fordi den skal svare til inntekta du ville hatt som frisk på skadetidspunktet." },
+                                    )
+                                }
+                            }
+
+                            showIf(not(beregning.yrkesskadeBest) and not(krav.konvertertFraUforepensjon)) {
+                                paragraph {
+                                    text(
+                                        bokmal { +"Inntekten din på skadetidspunktet er lavere enn beregningsgrunnlaget ditt, og uføretrygden din vil derfor ikke bli beregnet etter særbestemmelser for yrkesskade eller yrkessykdom." },
+                                        nynorsk { +"Inntekta di på skadetidspunktet er lågare enn berekningsgrunnlaget ditt, og uføretrygda di blir derfor ikkje berekna etter særreglar for yrkesskade eller yrkessjukdom." },
+                                    )
+                                }
                             }
                         }
                     }
