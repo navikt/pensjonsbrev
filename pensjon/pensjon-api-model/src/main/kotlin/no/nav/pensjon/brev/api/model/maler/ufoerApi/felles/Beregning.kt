@@ -13,7 +13,7 @@ data class Beregning(
     val totalBrutto: Kroner,
     val belopHarOkt: Boolean,
     val belopErRedusert: Boolean,
-    val beregningsresultatTilRevurderingTotalNetto: Kroner?,
+    val beregningsresultatTilRevurderingTotalNetto: Kroner,
 
     val fribelop: Kroner,
     val bunnfradrag: Kroner,

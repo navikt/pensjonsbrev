@@ -46,7 +46,6 @@ fun createEndringUfoeretrygdV2Dto() =
                 barn_opph_ikke_avt_land = true,
             ),
 
-            oifuVedVirkningstidspunkt = Kroner(10000),
 
             maanedligUfoeretrygdFoerSkatt = null,
             orienteringOmRettigheterUfoere = createOrienteringOmRettigheterUfoereDto(),

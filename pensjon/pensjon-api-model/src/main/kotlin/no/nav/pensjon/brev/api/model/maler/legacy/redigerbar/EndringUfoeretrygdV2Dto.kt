@@ -20,7 +20,6 @@ import no.nav.pensjon.brev.api.model.maler.ufoerApi.felles.Yrkesskade
 import no.nav.pensjon.brev.api.model.vedlegg.DineRettigheterOgPlikterUforeDto
 import no.nav.pensjon.brev.api.model.vedlegg.MaanedligUfoeretrygdFoerSkattDto
 import no.nav.pensjon.brev.api.model.vedlegg.OrienteringOmRettigheterUfoereDto
-import no.nav.pensjon.brevbaker.api.model.BrevbakerType.Kroner
 import java.time.LocalDate
 
 data class EndringUfoeretrygdV2Dto(
@@ -32,7 +31,6 @@ data class EndringUfoeretrygdV2Dto(
         val vedtaksinfo: UforeVedtaksinfo,
         val kravFremsattDato: LocalDate?,
 
-        val oifuVedVirkningstidspunkt: Kroner?,
 
         val opphortEktefelletillegg: Boolean,
         val opphortGjenlevendetillegg: Boolean,

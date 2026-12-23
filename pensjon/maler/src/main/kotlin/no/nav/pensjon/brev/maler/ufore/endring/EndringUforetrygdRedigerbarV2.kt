@@ -25,7 +25,6 @@ import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUf
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.kravFremsattDato
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.maanedligUfoeretrygdFoerSkatt
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.nyeInnvilgedeBarnetillegg
-import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.oifuVedVirkningstidspunkt
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.opphoersbegrunnelseEktefelletillegg
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.opphortEktefelletillegg
 import no.nav.pensjon.brev.api.model.maler.legacy.redigerbar.selectors.endringUfoeretrygdV2Dto.pesysData.opphortGjenlevendetillegg
@@ -128,10 +127,6 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             val skadetidspunkt = yrkesskade.safe { skadetidspunkt }.ifNull(localDateNow)
             val inntektVedSkadetidspunkt = yrkesskade.safe { inntektVedSkadetidspunkt }.ifNull(Kroner(0))
             val yrkesskadegrad = yrkesskade.safe { yrkesskadegrad }.ifNull(0)
-
-            //TODO dto
-            val totalNettoTilRevurdering = beregning.beregningsresultatTilRevurderingTotalNetto.ifNull(Kroner(0))//TODO denne kan vel defaultes?
-            val oifuKroner = oifuVedVirkningstidspunkt.ifNull(Kroner(0))//TODO fjern nullable, denne kan ikke være null
 
             //TODO: kan skrive om barnetillegg felles
             val btfbNetto = barnetillegg.btFellesbarn.safe { netto }.ifNull(Kroner(0))
@@ -507,8 +502,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_FO) and institusjonsopphold.ingenPerioderHarForsorgeransvar and institusjonsopphold.erAnvendt)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men den kommer ikke til utbetaling fordi du er under straffegjennomføring." },
-                            nynorsk { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men ho blir ikkje betalt ut fordi du er under straffegjennomføring." },
+                            bokmal { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men den kommer ikke til utbetaling fordi du er under straffegjennomføring." },
+                            nynorsk { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men ho blir ikkje betalt ut fordi du er under straffegjennomføring." },
                         )
                     }
                 }
@@ -516,8 +511,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS) and institusjonsopphold.erAnvendt)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men utbetalingen er redusert fordi du er innlagt på institusjon. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." },
-                            nynorsk { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men utbetalinga er redusert fordi du er innlagd på institusjon. I denne perioden får du betalt ut " + beregning.totalNetto.format() + "." },
+                            bokmal { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalingen er redusert fordi du er innlagt på institusjon. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." },
+                            nynorsk { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalinga er redusert fordi du er innlagd på institusjon. I denne perioden får du betalt ut " + beregning.totalNetto.format() + "." },
                         )
                     }
                 }
@@ -525,8 +520,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_FO) and institusjonsopphold.allePerioderHarForsorgeransvar and institusjonsopphold.erAnvendt)) {
                     paragraph {
                         text(
-                            bokmal { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men utbetalingen er redusert fordi du er under straffegjennomføring. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." },
-                            nynorsk { +"Du har rett til å få " + totalNettoTilRevurdering.format() + " i uføretrygd, men utbetalinga er redusert fordi du er under straffegjennomføring. I denne perioden får du betalt ut " + beregning.totalNetto.format() + "." },
+                            bokmal { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalingen er redusert fordi du er under straffegjennomføring. I denne perioden vil du få utbetalt " + beregning.totalNetto.format() + "." },
+                            nynorsk { +"Du har rett til å få " + beregning.beregningsresultatTilRevurderingTotalNetto.format() + " i uføretrygd, men utbetalinga er redusert fordi du er under straffegjennomføring. I denne perioden får du betalt ut " + beregning.totalNetto.format() + "." },
                         )
                     }
                 }
@@ -1132,10 +1127,10 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". " + fritekst("begrunnelse for fastsatt IFU") + "." },
                                 nynorsk { +"Inntekta di før du blei ufør er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". " + fritekst("Begrunnelse for fastsatt IFU") + "." },
                             )
-                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
+                            showIf(beregning.oifu.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
-                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
-                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
+                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + beregning.oifu.format() + "." },
+                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + beregning.oifu.format() + "." },
                                 )
                             }
                         }
@@ -1147,10 +1142,10 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Du hadde begrenset yrkesaktivitet og inntekt før du ble ufør. Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg et minstenivå på inntekt før uførhet. Dette minstenivået skal tilsvare 3,3 ganger folketrygdens grunnbeløp." },
                                 nynorsk { +"Du hadde avgrensa yrkesaktivitet og inntekt før du blei ufør. Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg eit minstenivå på inntekt før uførleik. Dette minstenivået skal svare til 3,3 gonger grunnbeløpet." },
                             )
-                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
+                            showIf(beregning.oifu.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
-                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
-                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
+                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + beregning.oifu.format() + "." },
+                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + beregning.oifu.format() + "." },
                                 )
                             }
                         }
@@ -1162,10 +1157,10 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Du hadde begrenset yrkesaktivitet og inntekt før du ble ufør. Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg et minstenivå på inntekt før uførhet. Dette minstenivået skal tilsvare 3,5 ganger folketrygdens grunnbeløp." },
                                 nynorsk { +"Du hadde avgrensa yrkesaktivitet og inntekt før du blei ufør. Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg eit minstenivå på inntekt før uførleik. Dette minstenivået skal svare til 3,5 gonger grunnbeløpet." },
                             )
-                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
+                            showIf(beregning.oifu.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
-                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
-                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
+                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + beregning.oifu.format() + "." },
+                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + beregning.oifu.format() + "." },
                                 )
                             }
                         }
@@ -1177,10 +1172,10 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Vi har innvilget deg rettighet som ung ufør, og inntekten din før du ble ufør skal derfor tilsvare minst 4,5 ganger grunnbeløpet." },
                                 nynorsk { +"Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Vi har innvilga deg rettar som ung ufør, og inntekta di før du blei ufør skal derfor svare til minst 4,5 gonger grunnbeløpet." },
                             )
-                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
+                            showIf(beregning.oifu.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
-                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
-                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
+                                    bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + beregning.oifu.format() + "." },
+                                    nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + beregning.oifu.format() + "." },
                                 )
                             }
                         }
