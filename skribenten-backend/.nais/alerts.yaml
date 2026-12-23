@@ -35,12 +35,12 @@ spec:
         - alert: SkribentenOektAndelKlientfeil
           expr: |
             (
-              sum(rate(ktor_http_server_requests_seconds_count{app="skribenten-backend", status=~"4..", status!~"401|403|404"}[10m]))
+              sum(rate(ktor_http_server_requests_seconds_count{app="skribenten-backend", status=~"4..", status!~"401|403|404|422"}[10m]))
               /
               sum(rate(ktor_http_server_requests_seconds_count{app="skribenten-backend"}[10m]))
             ) > 0.1
             and
-            sum(increase(ktor_http_server_requests_seconds_count{app="skribenten-backend", status=~"4..", status!~"401|403|404"}[10m])) >= 3
+            sum(increase(ktor_http_server_requests_seconds_count{app="skribenten-backend", status=~"4..", status!~"401|403|404|422"}[10m])) >= 3
           for: 15m
           labels:
             severity: warning
