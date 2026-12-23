@@ -58,7 +58,7 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
                 title = mergeTitle(edited.title, rendered.title),
                 sakspart = rendered.sakspart,
                 signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = merged.items,
+                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender),
                 deletedBlocks = merged.deleted,
             )
         }
@@ -139,15 +139,7 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
                 } else if (currentEdited.isEdited()) {
                     // The currentEdited element is not present in the fresh render, but it is edited by the Saksbehandler.
                     // We include it so that no potentially important text is lost.
-                    add(
-                        withDecision(
-                            variableValues.withUpdatedVariables(currentEdited),
-                            Edit.Block.DecisionRequest(
-                                type = Edit.Block.DecisionRequest.Type.MISSING_FROM_RENDERED,
-                                status = Edit.Block.DecisionRequest.Decision.PENDING
-                            )
-                        )
-                    )
+                    add(withDecision(variableValues.withUpdatedVariables(currentEdited), missingFromRenderedPending))
                 } else if (currentEdited.parentId != parent?.id) {
                     // The currentEdited element is moved to another parent, and thus cannot currently be tracked.
                     // But it is moved by intent, so we do not wish to remove it.
@@ -188,8 +180,7 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
 
     // A block missing from the template keeps its decision request until Saksbehandler decides to keep or remove it.
     private fun mergeDecision(edited: Edit.Block, rendered: Edit.Block): Edit.Block.DecisionRequest? =
-        edited.decision.takeIf { it?.type == DecisionRequest.Type.MISSING_FROM_RENDERED && it.status == DecisionRequest.Decision.PENDING }
-            ?: rendered.decision
+        edited.decision.takeIf { it == missingFromRenderedPending || it == removedInRenderedPending } ?: rendered.decision
 
     private fun Edit.Block.textContent(): List<Edit.ParagraphContent.Text> =
         when (this) {
@@ -295,6 +286,21 @@ class UpdateEditedLetter(private val variableValues: VariableValuesUpdater) {
             }
         }
     }
+
+    /**
+     * A block kept with [missingFromRenderedPending] because it is edited but absent from the fresh render, is
+     * instead [removedInRenderedPending] if it was in [previousRender] (or already was marked as removed).
+     */
+    private fun withRemovedInRendered(blocks: List<Edit.Block>, edited: Edit.Letter, rendered: Edit.Letter, previousRender: Edit.Letter?): List<Edit.Block> {
+        val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()
+        val removedIds = previousRender?.blocks.orEmpty().mapNotNull { it.id } + edited.blocks.filter { it.decision == removedInRenderedPending }.mapNotNull { it.id }
+        return blocks.map {
+            if (it.decision == missingFromRenderedPending && it.id !in renderedIds && it.id in removedIds) withDecision(it, removedInRenderedPending) else it
+        }
+    }
+
+    private val missingFromRenderedPending = DecisionRequest(DecisionRequest.Type.MISSING_FROM_RENDERED, DecisionRequest.Decision.PENDING)
+    private val removedInRenderedPending = DecisionRequest(DecisionRequest.Type.REMOVED_IN_RENDERED, DecisionRequest.Decision.PENDING)
 
     @Suppress("UNCHECKED_CAST")
     private fun <E : Edit.Identifiable> withDecision(element: E, decisionRequest: DecisionRequest): E =
