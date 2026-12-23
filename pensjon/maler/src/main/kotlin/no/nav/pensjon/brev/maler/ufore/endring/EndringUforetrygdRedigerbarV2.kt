@@ -146,10 +146,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             val btsbInntektHoyereLavere = hoyereLavere(btsbInntektBruktIAvkortning.greaterThan(btsbFribelop))
             val btsbNettoLikBrutto = btsbNetto.equalTo(btsbBrutto)
 
-            //TODO kan disse skrives om?
-            val sumBruttoForReduksjonBt = reduksjonsgrunnlag.safe { sumBruttoFoerReduksjonBt }.ifNull(Kroner(0))
-            val sumBruttoEtterReduksjonBt = reduksjonsgrunnlag.safe { sumBruttoEtterReduksjonBt }.ifNull(Kroner(0))
-
+            val sumBruttoFoerReduksjonBtEller0 = reduksjonsgrunnlag.safe { sumBruttoFoerReduksjonBt }.ifNull(Kroner(0))
+            val sumBruttoEtterReduksjonBtEller0 = reduksjonsgrunnlag.safe { sumBruttoEtterReduksjonBt }.ifNull(Kroner(0))
 
             title {
                 showIf(krav.arsak.equalTo(Arsak.SOKNAD_BT) and nyeInnvilgedeBarnetillegg.isNotEmpty()) {
@@ -1428,26 +1426,21 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_barnetillegg.fellesbarnInnvilget() = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
-                showIf(
-                    (barnetillegg.erInnvilget() and krav.harBtKravlinje and (barnetillegg.btFellesbarnBelopEndret or barnetillegg.btSerkullsbarnBelopEndret) and krav.arsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
-                        .greaterThan(sumBruttoEtterReduksjonBt) and sumBruttoEtterReduksjonBt.notEqualTo(0))
-                ) {
-                    paragraph {
-                        text(
-                            bokmal { +"Barnetillegget i uføretrygden din er endret fordi " + fritekst("årsak til endring") + "." },
-                            nynorsk { +"Barnetillegget i uføretrygda di er endra fordi " + fritekst("årsak til endring") + "." },
-                        )
+                ifNotNull(reduksjonsgrunnlag) { reduksjonsgrunnlag ->
+                    showIf(
+                        (barnetillegg.erInnvilget() and krav.harBtKravlinje and (barnetillegg.btFellesbarnBelopEndret or barnetillegg.btSerkullsbarnBelopEndret) and krav.arsak.notEqualTo(Arsak.SOKNAD_BT) and reduksjonsgrunnlag.sumBruttoFoerReduksjonBt
+                            .greaterThan(reduksjonsgrunnlag.sumBruttoEtterReduksjonBt) and reduksjonsgrunnlag.sumBruttoEtterReduksjonBt.notEqualTo(0))
+                    ) {
+                        paragraph {
+                            text(
+                                bokmal { +"Barnetillegget i uføretrygden din er endret fordi " + fritekst("årsak til endring") + "." },
+                                nynorsk { +"Barnetillegget i uføretrygda di er endra fordi " + fritekst("årsak til endring") + "." },
+                            )
+                        }
                     }
                 }
 
-                showIf(
-                    not(
-                        (sumBruttoForReduksjonBt.greaterThan(0)
-                                and sumBruttoEtterReduksjonBt.equalTo(0))
-                    )
-                ) {
-
+                showIf(sumBruttoFoerReduksjonBtEller0.equalTo(0) or sumBruttoEtterReduksjonBtEller0.greaterThan(0)) {
                     includePhrase(
                         Barnetillegg.InntektensBetydningForBarnetillegg(
                             harSaerkullstillegg = barnetillegg.serkullsbarnInnvilget(),
@@ -1604,7 +1597,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and (
                                 btfbJusteringsbelopPerAr.notEqualTo(0) or btfbNetto.notEqualTo(0)
                                         or btsbJusteringsbelopPerAr.notEqualTo(0) or btsbNetto.notEqualTo(0)
-                        )
+                                )
                     ) {
                         paragraph {
                             showIf(
