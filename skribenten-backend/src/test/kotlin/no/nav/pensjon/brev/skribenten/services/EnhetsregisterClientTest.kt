@@ -49,6 +49,23 @@ class EnhetsregisterClientTest {
     }
 
     @Test
+    fun `beholder relevansrekkefølgen fra Brreg og fletter hovedenheter og underenheter`(): Unit = runBlocking {
+        fun enhet(orgnr: String, navn: String) = """{"organisasjonsnummer":"$orgnr","navn":"$navn","organisasjonsform":{"kode":"AS"}}"""
+        val engine = MockEngine { request ->
+            assertThat(request.url.parameters.contains("sort")).isFalse()
+            when (request.url.encodedPath.substringAfterLast('/')) {
+                "enheter" -> respondJson("""{"_embedded":{"enheter":[${enhet("111111111", "COMPUTAS AS")},${enhet("222222222", "ACME AS")}]},"page":{"totalElements":2}}""")
+                "underenheter" -> respondJson("""{"_embedded":{"underenheter":[${enhet("333333333", "COMPUTAS AS AVD")}]},"page":{"totalElements":1}}""")
+                else -> error("Uventet rute")
+            }
+        }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            assertThat(client.soek("Computas AS").enheter.map { it.navn })
+                .containsExactly("COMPUTAS AS", "COMPUTAS AS AVD", "ACME AS")
+        }
+    }
+
+    @Test
     fun `oppslag prøver underenheter ved 404 og cacher vellykket svar`(): Unit = runBlocking {
         val engine = MockEngine { request ->
             when (request.url.encodedPath.substringAfter("/api/")) {

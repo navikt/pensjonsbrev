@@ -78,9 +78,7 @@ class EnhetsregisterClientHttp(
         val hoved = hovedenheter.await()
         val under = underenheter.await()
         EnhetssoekResultat(
-            enheter = (hoved.embedded?.enheter.orEmpty() + under.embedded?.underenheter.orEmpty())
-                .sortedBy { it.navn.lowercase() }
-                .take(MAX_TREFF),
+            enheter = flett(hoved.embedded?.enheter.orEmpty(), under.embedded?.underenheter.orEmpty()).take(MAX_TREFF),
             totaltAntall = hoved.page.totalElements + under.page.totalElements,
         )
     }
@@ -111,9 +109,12 @@ class EnhetsregisterClientHttp(
             url {
                 parameters.append("navn", navn)
                 parameters.append("size", MAX_TREFF.toString())
-                parameters.append("sort", "navn,asc")
             }
         })
+
+    // Brreg returnerer treff sortert etter relevans; flett listene for å beholde de beste treffene fra begge.
+    private fun flett(a: List<Registerenhet>, b: List<Registerenhet>): List<Registerenhet> =
+        (0 until maxOf(a.size, b.size)).flatMap { listOfNotNull(a.getOrNull(it), b.getOrNull(it)) }
 
     private suspend fun oppslag(samling: String, orgnr: OrgNr): HttpResponse =
         kall("$samling/{orgnr}", "$samling/${orgnr.value}")
