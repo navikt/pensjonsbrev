@@ -16,3 +16,6 @@ inbound:
   - name: su-se-bakover
     namespace: supstonad
     cluster: dev-gcp
+  - name: su-se-bakover-q1
+    namespace: supstonad
+    cluster: dev-gcp
