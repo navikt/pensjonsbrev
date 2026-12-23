@@ -5,8 +5,7 @@ import { useState } from "react";
 
 import { søkEtterOrganisasjon } from "~/api/skribenten-api-endpoints";
 import AdresseVisning from "~/components/AdresseVisning";
-import { type Registerenhet } from "~/types/skribenten-api";
-import { type EndreMottakerValg } from "~/utils/AdresseUtils";
+import { type EndreMottakerValg, enhetsadresse, enhetsadresselinjer } from "~/utils/AdresseUtils";
 import { trackEvent } from "~/utils/innblikk";
 
 type Organisasjonsvalg = Extract<EndreMottakerValg, { type: "Organisasjon" }>;
@@ -37,7 +36,7 @@ export default function SøkOgVelgEnhetForm({
   const [feltfeil, setFeltfeil] = useState<string>();
   const søk = useMutation({ mutationFn: søkEtterOrganisasjon, gcTime: 0 });
   const valgtEnhet = søk.data?.enheter.find((enhet) => enhet.organisasjonsnummer === valgtOrgnr);
-  const adresse = valgtEnhet && enhetsadresse(valgtEnhet);
+  const adresselinjer = valgtEnhet ? enhetsadresselinjer(valgtEnhet) : [];
 
   return (
     <VStack gap="space-16">
@@ -150,15 +149,12 @@ export default function SøkOgVelgEnhetForm({
           </Box>
         </RadioGroup>
       )}
-      {adresse && valgtEnhet && (
+      {valgtEnhet && adresselinjer.length > 0 && (
         <VStack gap="space-4">
           <BodyShort size="small" weight="semibold">
             Adresse i Enhetsregisteret
           </BodyShort>
-          <AdresseVisning
-            adresselinjer={[...adresse.adresse, [adresse.postnummer, adresse.poststed].filter(Boolean).join(" ")]}
-            navn={valgtEnhet.navn}
-          />
+          <AdresseVisning adresselinjer={adresselinjer} navn={valgtEnhet.navn} />
         </VStack>
       )}
       <HStack justify="space-between">
@@ -186,8 +182,4 @@ export default function SøkOgVelgEnhetForm({
       {!!error && <OrganisasjonsmottakerFeil />}
     </VStack>
   );
-}
-
-function enhetsadresse(enhet: Registerenhet) {
-  return enhet.postadresse ?? enhet.forretningsadresse ?? enhet.beliggenhetsadresse;
 }

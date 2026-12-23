@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { type Adresse } from "~/types/apiTypes";
 import { ManueltAdressertTil } from "~/types/brev";
-import { mapEndreMottakerValueTilMottaker, mottakerTilRequest } from "~/utils/AdresseUtils";
+import { enhetsadresselinjer, mapEndreMottakerValueTilMottaker, mottakerTilRequest } from "~/utils/AdresseUtils";
 
 function adresse(overstyringer: Partial<Adresse> = {}): Adresse {
   return {
@@ -65,5 +65,32 @@ describe("mapEndreMottakerValueTilMottaker", () => {
     expect(() =>
       mapEndreMottakerValueTilMottaker({ type: "ManuellAdresse", adresse: adresse({ land: null }) }),
     ).toThrow("Teknisk feil - manuell adresse mangler land");
+  });
+});
+
+describe("enhetsadresselinjer", () => {
+  const enhet = {
+    organisasjonsnummer: "974551918",
+    navn: "FLORØ NAV",
+    organisasjonsform: { kode: "BEDR" },
+    konkurs: false,
+    underAvvikling: false,
+  };
+  const adresse = (gate: string) => ({ adresse: [gate], postnummer: "6701", poststed: "MÅLØY", landkode: "NO" });
+
+  test("foretrekker postadresse foran forretnings- og beliggenhetsadresse", () => {
+    expect(
+      enhetsadresselinjer({
+        ...enhet,
+        postadresse: adresse("Postboks 294"),
+        forretningsadresse: adresse("Gata 1"),
+        beliggenhetsadresse: adresse("Gata 2"),
+      }),
+    ).toEqual(["Postboks 294", "6701 MÅLØY"]);
+  });
+
+  test("faller tilbake til beliggenhetsadresse og gir tom liste uten adresse", () => {
+    expect(enhetsadresselinjer({ ...enhet, beliggenhetsadresse: adresse("Gata 2") })).toEqual(["Gata 2", "6701 MÅLØY"]);
+    expect(enhetsadresselinjer(enhet)).toEqual([]);
   });
 });

@@ -107,6 +107,19 @@ test.describe("Endrer på mottaker", () => {
         },
       });
     });
+    await page.route("**/bff/skribenten-backend/enhetsregister/oppslag", (route) => {
+      expect(route.request().postDataJSON()).toEqual({ organisasjonsnummer: "974551918" });
+      return route.fulfill({
+        json: {
+          organisasjonsnummer: "974551918",
+          navn: "FLORØ NAV",
+          organisasjonsform: { kode: "BEDR" },
+          postadresse: { adresse: ["Postboks 294"], postnummer: "6701", poststed: "MÅLØY", landkode: "NO" },
+          konkurs: false,
+          underAvvikling: true,
+        },
+      });
+    });
     await page.route("**/bff/skribenten-backend/sak/123456/brev", (route) =>
       route.request().method() === "POST"
         ? route.fulfill({ path: "test/e2e/fixtures/brevResponse.json", contentType: "application/json" })
@@ -130,6 +143,8 @@ test.describe("Endrer på mottaker", () => {
     await modal.getByRole("button", { name: "Lagre og lukk" }).click();
     await expect(modal).not.toBeVisible();
     await expect(page.getByText("Organisasjonsnummer: 974551918")).toBeVisible();
+    await expect(page.getByText("Postboks 294")).toBeVisible();
+    await expect(page.getByText("6701 MÅLØY")).toBeVisible();
 
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
     await page.getByLabel("Mottatt søknad").fill("09.10.2024");

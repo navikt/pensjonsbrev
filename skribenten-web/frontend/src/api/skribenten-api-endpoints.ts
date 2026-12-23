@@ -26,8 +26,10 @@ import {
 import {
   type ApiFeatureToggleResponse,
   type ApiNyhetsvarsler,
+  type EnhetsoppslagRequest,
   type EnhetssoekRequest,
   type EnhetssoekResultat,
+  type Registerenhet,
 } from "~/types/skribenten-api";
 import { type AttestForbiddenReason, parseAttest403 } from "~/utils/parseAttest403";
 
@@ -88,6 +90,21 @@ export const getFeatureToggle = (featureName: string) => ({
 
 export const søkEtterOrganisasjon = async (request: EnhetssoekRequest) =>
   (await axios.post<EnhetssoekResultat>(`${SKRIBENTEN_API_BASE_PATH}/enhetsregister/soek`, request)).data;
+
+export const organisasjonKeys = {
+  all: ["ORGANISASJON"] as const,
+  organisasjonsnummer: (organisasjonsnummer: string) => [...organisasjonKeys.all, organisasjonsnummer] as const,
+};
+
+export const hentOrganisasjon = (organisasjonsnummer: string) => ({
+  queryKey: organisasjonKeys.organisasjonsnummer(organisasjonsnummer),
+  queryFn: async () =>
+    (
+      await axios.post<Registerenhet>(`${SKRIBENTEN_API_BASE_PATH}/enhetsregister/oppslag`, {
+        organisasjonsnummer,
+      } satisfies EnhetsoppslagRequest)
+    ).data,
+});
 
 export const avtalelandKeys = {
   all: ["AVTALE_LAND"] as const,
