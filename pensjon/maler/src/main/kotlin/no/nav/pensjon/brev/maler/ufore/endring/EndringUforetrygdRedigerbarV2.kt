@@ -118,41 +118,29 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
         with(pesysData) {
             val visTekstOmRenter = saksbehandlervalg("visTekstOmRenter", "Informasjon om renter på etterbetaling").bool()
+            val txtOgEllerEktefelle = ifElse(tillegg.ektefelletilleggInnvilget, " og/eller ektefelle", "")
 
-            val nettoAkkPlussNettoRestAr = beregning.nettoUTAkk + beregning.nettoUTRestAr
-            val virkningbegrunnelseStdbegr_22_12_1_5 = vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)
+            //TODO fjern paranteser
 
-            val epsBorMedBokmal = grunnlag.epsBorMedBmEntall()
-            val epsBorMedNynorsk = grunnlag.epsBorMedNnEntall()
 
-            val virkningstidspunktEtter2016 = vilkarsvurdering.virkningstidspunkt.greaterThanOrEqual(LocalDate.of(2016, 1, 1))
+            //TODO kan skrive om yrkesskade
+            val ivsBegrunnelse = yrkesskade.safe { inntektVedSkadetidspunktBegrunnelse }
+            val skadetidspunkt = yrkesskade.safe { skadetidspunkt }.ifNull(localDateNow)
+            val inntektVedSkadetidspunkt = yrkesskade.safe { inntektVedSkadetidspunkt }.ifNull(Kroner(0))
+            val yrkesskadegrad = yrkesskade.safe { yrkesskadegrad }.ifNull(0)
 
-            val ivsBegrunnelse = yrkesskade.safe { this.inntektVedSkadetidspunktBegrunnelse }
-            val skadetidspunkt = yrkesskade.safe { this.skadetidspunkt }.ifNull(localDateNow)
-            val inntektVedSkadetidspunkt = yrkesskade.safe { this.inntektVedSkadetidspunkt }.ifNull(Kroner(0))
-            val yrkesskadegrad = yrkesskade.safe { this.yrkesskadegrad }.ifNull(0)
+            //TODO dto
+            val totalNettoTilRevurdering = beregning.beregningsresultatTilRevurderingTotalNetto.ifNull(Kroner(0))//TODO denne kan vel defaultes?
+            val oifuKroner = oifuVedVirkningstidspunkt.ifNull(Kroner(0))//TODO fjern nullable, denne kan ikke være null
 
-            val totalNettoTilRevurdering = beregning.beregningsresultatTilRevurderingTotalNetto.ifNull(Kroner(0))
-            val bunnfradragUnderInntektstak = beregning.bunnfradrag.lessThan(beregning.inntektstak)
-
-            val oifuKroner = oifuVedVirkningstidspunkt.ifNull(Kroner(0))
-            val oifuMerEnnIfu = oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)
-
-            val btsbInnvilget = barnetillegg.serkullsbarnInnvilget()
-            val btfbInnvilget = barnetillegg.fellesbarnInnvilget()
-            val barnetilleggInnvilget = btsbInnvilget or btfbInnvilget
-            val antallBarnFelles = barnetillegg.btFellesbarn.safe { antallBarn }.ifNull(0)
-            val antallBarnSerkull = barnetillegg.btSerkullsbarn.safe { antallBarn }.ifNull(0)
-            val barnetBarnaFelles = ifElse(antallBarnFelles.equalTo(1), "barnet".expr(), ifElse(antallBarnFelles.greaterThan(1), "barna".expr(), "".expr()))
-            val barnetBarnaSerkull = ifElse(antallBarnSerkull.equalTo(1), "barnet".expr(), ifElse(antallBarnSerkull.greaterThan(1), "barna".expr(), "".expr()))
-
+            //TODO: kan skrive om barnetillegg felles
             val btfbNetto = barnetillegg.btFellesbarn.safe { netto }.ifNull(Kroner(0))
             val btfbNetto0 = btfbNetto.equalTo(0)
             val btfbBrutto = barnetillegg.btFellesbarn.safe { brutto }.ifNull(Kroner(0))
             val btfbFribelop = barnetillegg.btFellesbarn.safe { fribelop }.ifNull(Kroner(0))
             val btfbFradrag = barnetillegg.btFellesbarn.safe { fradrag }.ifNull(Kroner(0))
             val btfbFradrag0 = btfbFradrag.equalTo(0)
-            val btfbInntektstak = barnetillegg.btFellesbarn.safe { this.inntektstak }.ifNull(Kroner(0))
+            val btfbInntektstak = barnetillegg.btFellesbarn.safe { inntektstak }.ifNull(Kroner(0))
             val btfbJusteringsbelopPerAr = barnetillegg.btFellesbarn.safe { justeringsbelopPerAr }.ifNull(Kroner(0))
             val btfbJusteringsbelopPerAr0 = btfbJusteringsbelopPerAr.equalTo(0)
             val btfbBrukersInntektTilAvkortning = barnetillegg.btFellesbarn.safe { brukersInntektTilAvkorting }.ifNull(Kroner(0))
@@ -161,34 +149,28 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
             val btfbInntektBruktIAvkortning = barnetillegg.btFellesbarn.safe { inntektBruktIAvkorting }.ifNull(Kroner(0))
             val btfbInntektHoyereLavere = hoyereLavere(btfbInntektBruktIAvkortning.greaterThan(btfbFribelop))
 
+            //TODO: kan skrive om barnetillegg særkull
             val btsbNetto = barnetillegg.btSerkullsbarn.safe { netto }.ifNull(Kroner(0))
             val btsbNetto0 = btsbNetto.equalTo(0)
             val btsbBrutto = barnetillegg.btSerkullsbarn.safe { brutto }.ifNull(Kroner(0))
             val btsbFribelop = barnetillegg.btSerkullsbarn.safe { fribelop }.ifNull(Kroner(0))
             val btsbFradrag = barnetillegg.btSerkullsbarn.safe { fradrag }.ifNull(Kroner(0))
             val btsbFradrag0 = btsbFradrag.equalTo(0)
-            val btsbInntektstak = barnetillegg.btSerkullsbarn.safe { this.inntektstak }.ifNull(Kroner(0))
+            val btsbInntektstak = barnetillegg.btSerkullsbarn.safe { inntektstak }.ifNull(Kroner(0))
             val btsbJusteringsbelopPerAr = barnetillegg.btSerkullsbarn.safe { justeringsbelopPerAr }.ifNull(Kroner(0))
             val btsbJusteringsbelopPerAr0 = btsbJusteringsbelopPerAr.equalTo(0)
             val btsbInntektBruktIAvkortning = barnetillegg.btSerkullsbarn.safe { inntektBruktIAvkorting }.ifNull(Kroner(0))
             val btsbInntektHoyereLavere = hoyereLavere(btsbInntektBruktIAvkortning.greaterThan(btsbFribelop))
             val btsbNettoLikBrutto = btsbNetto.equalTo(btsbBrutto)
 
-            val btsbInnvilgetIkkeBtfb = btsbInnvilget and not(btfbInnvilget)
-            val btsbInnvilgetOgJustert = btsbInnvilget and btsbJusteringsbelopPerAr.notEqualTo(0)
-            val btsbOgBtfbInnvilget = btsbInnvilget and btfbInnvilget
-            val tbu1286Del1 = btsbOgBtfbInnvilget and ((btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr0) or (btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr0))
-            val tbu1286Del2 = btsbOgBtfbInnvilget and btfbJusteringsbelopPerAr.notEqualTo(0)
-            val tbu1286Del3 = btsbOgBtfbInnvilget and btsbJusteringsbelopPerAr.notEqualTo(0)
+            val tbu1286Del1 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and ((btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr0) or (btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr0))
+            val tbu1286Del2 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and btfbJusteringsbelopPerAr.notEqualTo(0)
+            val tbu1286Del3 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and btsbJusteringsbelopPerAr.notEqualTo(0)
 
+            //TODO kan disse skrives om?
             val sumBruttoForReduksjonBt = reduksjonsgrunnlag.safe { sumBruttoFoerReduksjonBt }.ifNull(Kroner(0))
-            val sumBruttoEtterReduksjonBt = reduksjonsgrunnlag.safe { this.sumBruttoEtterReduksjonBt }.ifNull(Kroner(0))
+            val sumBruttoEtterReduksjonBt = reduksjonsgrunnlag.safe { sumBruttoEtterReduksjonBt }.ifNull(Kroner(0))
 
-            val txtOgEllerEktefelle = ifElse(tillegg.ektefelletilleggInnvilget, " og/eller ektefelle", "")
-
-            val endringIBelopUt = beregning.belopHarOkt or beregning.belopErRedusert
-
-            val storstAvOieuOgForventetInntekt = ifElse(beregning.oieu.greaterThan(beregning.forventetInntekt), beregning.oieu, beregning.forventetInntekt)
 
             title {
                 showIf(krav.arsak.equalTo(Arsak.SOKNAD_BT) and nyeInnvilgedeBarnetillegg.isNotEmpty()) {
@@ -232,14 +214,14 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                         includePhrase(Felles.TextOrList(nyeInnvilgedeBarnetillegg.map(BarnetilleggFormatter), 0))
 
-                        showIf(btfbInnvilget and btfbNetto0 and (not(btsbInnvilget) or btsbNetto0)) {
+                        showIf(barnetillegg.fellesbarnInnvilget() and btfbNetto0 and (not(barnetillegg.serkullsbarnInnvilget()) or btsbNetto0)) {
                             text(
-                                bokmal { +" Tillegget blir ikke utbetalt fordi inntekten til deg og din " + epsBorMedBokmal + " er over grensen for å få utbetalt barnetillegg." },
-                                nynorsk { +" Tillegget blir ikkje utbetalt, fordi inntekta til deg og " + epsBorMedNynorsk + " din er over grensa for å få utbetalt barnetillegg." },
+                                bokmal { +" Tillegget blir ikke utbetalt fordi inntekten til deg og din " + grunnlag.epsBorMedBmEntall() + " er over grensen for å få utbetalt barnetillegg." },
+                                nynorsk { +" Tillegget blir ikkje utbetalt, fordi inntekta til deg og " + grunnlag.epsBorMedNnEntall() + " din er over grensa for å få utbetalt barnetillegg." },
                             )
                         }
 
-                        showIf((btsbInnvilget and btsbNetto0 and not(btfbInnvilget))) {
+                        showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and not(barnetillegg.fellesbarnInnvilget()))) {
                             text(
                                 bokmal { +" Tillegget blir ikke utbetalt fordi inntekten din er over grensen for å få utbetalt barnetillegg." },
                                 nynorsk { +"Tillegget blir ikkje utbetalt fordi inntekta di er over grensa for å få utbetalt barnetillegg." }
@@ -273,7 +255,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((barnetilleggInnvilget and krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.EPS_ENDRET_INNTEKT, Arsak.BEGGE_FOR_END_IN))) {
+                showIf((barnetillegg.erInnvilget() and krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.EPS_ENDRET_INNTEKT, Arsak.BEGGE_FOR_END_IN))) {
                     paragraph {
                         text(
                             bokmal { +"Vi har endret barnetillegget i uføretrygden din fordi du har meldt fra om inntektsendring." },
@@ -381,7 +363,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             nynorsk { +"Vi har fått opplysningar om at du er innlagd på institusjon." },
                         )
 
-                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and btfbInnvilget and btfbNetto0)) {
+                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and barnetillegg.fellesbarnInnvilget() and btfbNetto0)) {
                             text(
                                 bokmal { +" Fra og med måneden etter at du ble innlagt på institusjon vil du bli vurdert med sivilstand som enslig. Det betyr at barnetillegget kun vil bli beregnet ut fra den samlede inntekten din fra samme tidspunkt." },
                                 nynorsk { +" Frå og med månaden etter at du blei innlagd på institusjon vil du bli vurdert med ein sivilstand som einsleg. Det betyr at barnetillegget berre blir berekna ut frå den samla inntekta di frå same tidspunkt." },
@@ -396,7 +378,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             bokmal { +"Vi har mottatt opplysninger om at du er under straffegjennomføring." },
                             nynorsk { +"Vi har fått opplysningar om at du er under straffegjennomføring." },
                         )
-                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_FO) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and barnetilleggInnvilget)) {
+                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_FO) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and barnetillegg.erInnvilget())) {
                             text(
                                 bokmal { +" Fra og med måneden etter at du er under straffegjennomføring vil du bli vurdert med sivilstand som enslig. Det betyr at barnetillegget kun vil bli beregnet ut fra den samlede inntekten din fra samme tidspunkt." },
                                 nynorsk { +" Frå og med månaden etter at du er under straffegjennomføringa vil du bli vurdert med ein sivilstand som einsleg. Det betyr at barnetillegget berre blir berekna ut frå den samla inntekta di frå same tidspunkt." },
@@ -423,7 +405,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((not(tillegg.ektefelletilleggInnvilget) and not(barnetilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
+                showIf((not(tillegg.ektefelletilleggInnvilget) and not(barnetillegg.erInnvilget()) and not(tillegg.gjenlevendetilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd per måned før skatt." },
@@ -432,7 +414,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((barnetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
+                showIf((barnetillegg.erInnvilget() and not(tillegg.ektefelletilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd og barnetillegg per måned før skatt." },
@@ -441,7 +423,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((not(barnetilleggInnvilget) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
+                showIf((not(barnetillegg.erInnvilget()) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd og gjenlevendetillegg per måned før skatt." },
@@ -450,7 +432,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((barnetilleggInnvilget and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
+                showIf((barnetillegg.erInnvilget() and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd, barne- og gjenlevendetillegg per måned før skatt." },
@@ -459,7 +441,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((tillegg.ektefelletilleggInnvilget and not(tillegg.gjenlevendetilleggInnvilget) and not(barnetilleggInnvilget) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt) and tillegg.ektefelletilleggNetto.greaterThan(0))) {
+                showIf((tillegg.ektefelletilleggInnvilget and not(tillegg.gjenlevendetilleggInnvilget) and not(barnetillegg.erInnvilget()) and beregning.utbetalingsgrad.equalTo(beregning.uforegrad) and not(institusjonsopphold.erAnvendt) and tillegg.ektefelletilleggNetto.greaterThan(0))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd og ektefelletillegg per måned før skatt." },
@@ -468,7 +450,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((tillegg.ektefelletilleggInnvilget and tillegg.ektefelletilleggNetto.greaterThan(0) and ((btsbInnvilget and btsbNetto.greaterThan(0)) or (btfbInnvilget and btfbNetto.greaterThan(0))) and not(tillegg.gjenlevendetilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
+                showIf((tillegg.ektefelletilleggInnvilget and tillegg.ektefelletilleggNetto.greaterThan(0) and ((barnetillegg.serkullsbarnInnvilget() and btsbNetto.greaterThan(0)) or (barnetillegg.fellesbarnInnvilget() and btfbNetto.greaterThan(0))) and not(tillegg.gjenlevendetilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du får " + beregning.totalNetto.format() + " i uføretrygd, barne- og ektefelletillegg per måned før skatt." },
@@ -477,7 +459,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and not(barnetilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget) and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
+                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and not(barnetillegg.erInnvilget()) and not(tillegg.gjenlevendetilleggInnvilget) and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du har rett til å få " + beregning.totalBrutto.format() + " i uføretrygd per måned før skatt. Fordi du har inntekt ved siden av uføretrygden, vil utbetalingen din bli redusert til " + beregning.totalNetto.format() + " per måned før skatt." },
@@ -486,7 +468,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (barnetilleggInnvilget) and not(tillegg.gjenlevendetilleggInnvilget) and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
+                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (barnetillegg.erInnvilget()) and not(tillegg.gjenlevendetilleggInnvilget) and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du har rett til å få " + beregning.totalBrutto.format() + " i uføretrygd og barnetillegg per måned før skatt. Fordi du har inntekt ved siden av uføretrygden, vil utbetalingen din bli redusert til " + beregning.totalNetto.format() + " per måned før skatt." },
@@ -495,7 +477,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and not(barnetilleggInnvilget) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
+                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and not(barnetillegg.erInnvilget()) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du har rett til å få " + beregning.totalBrutto.format() + " i uføretrygd og gjenlevendetillegg per måned før skatt. Fordi du har inntekt ved siden av uføretrygden, vil utbetalingen din bli redusert til " + beregning.totalNetto.format() + " per måned før skatt." },
@@ -504,7 +486,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (not(btsbInnvilget) or not(btfbInnvilget)) and not(tillegg.gjenlevendetilleggInnvilget) and tillegg.ektefelletilleggInnvilget and not(institusjonsopphold.erAnvendt))) {
+                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (not(barnetillegg.serkullsbarnInnvilget()) or not(barnetillegg.fellesbarnInnvilget())) and not(tillegg.gjenlevendetilleggInnvilget) and tillegg.ektefelletilleggInnvilget and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du har rett til å få " + beregning.totalBrutto.format() + " i uføretrygd og ektefelletillegg per måned før skatt. Fordi du har inntekt ved siden av uføretrygden, vil utbetalingen din bli redusert til " + beregning.totalNetto.format() + " per måned før skatt." },
@@ -513,7 +495,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (barnetilleggInnvilget) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
+                showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and (barnetillegg.erInnvilget()) and tillegg.gjenlevendetilleggInnvilget and not(tillegg.ektefelletilleggInnvilget) and not(institusjonsopphold.erAnvendt))) {
                     paragraph {
                         text(
                             bokmal { +"Du har rett til å få " + beregning.totalBrutto.format() + " i uføretrygd, barne- og gjenlevendetillegg per måned før skatt. Fordi du har inntekt ved siden av uføretrygden, vil utbetalingen din bli redusert til " + beregning.totalNetto.format() + " per måned før skatt." },
@@ -549,7 +531,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((not(grunnlag.borIUtlandet) and endringIBelopUt)) {
+                showIf((not(grunnlag.borIUtlandet) and beregning.belopErEndret())) {
                     paragraph {
                         text(
                             bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Du får din første utbetaling med nytt beløp i " + fritekst("måned og år") + "." },
@@ -561,13 +543,13 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 showIf(grunnlag.borIUtlandet) {
                     paragraph {
                         text(
-                            bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Mottar du uføretrygden på en utenlandsk bankkonto kan utbetalingen bli forsinket. Du får din første utbetaling " + ifElse(endringIBelopUt, "med nytt beløp ", "") + "i " + fritekst("måned og år") + "." },
-                            nynorsk { +"Uføretrygda blir utbetalt seinast den 20. i kvar månad. Får du uføretrygda på ein utanlandsk bankkonto, kan utbetalinga bli forseinka. Du får den første utbetalinga di " + ifElse(endringIBelopUt, "med nytt beløp ", "") + "i " + fritekst("måned og år") + "." },
+                            bokmal { +"Uføretrygden blir utbetalt senest den 20. hver måned. Mottar du uføretrygden på en utenlandsk bankkonto kan utbetalingen bli forsinket. Du får din første utbetaling " + ifElse(beregning.belopErEndret(), "med nytt beløp ", "") + "i " + fritekst("måned og år") + "." },
+                            nynorsk { +"Uføretrygda blir utbetalt seinast den 20. i kvar månad. Får du uføretrygda på ein utanlandsk bankkonto, kan utbetalinga bli forseinka. Du får den første utbetalinga di " + ifElse(beregning.belopErEndret(), "med nytt beløp ", "") + "i " + fritekst("måned og år") + "." },
                         )
                     }
                 }
 
-                showIf((not(endringIBelopUt) and not(grunnlag.borIUtlandet))) {
+                showIf((not(beregning.belopErEndret()) and not(grunnlag.borIUtlandet))) {
                     paragraph {
                         text(
                             bokmal { +"Uføretrygden blir fortsatt utbetalt senest den 20. hver måned." },
@@ -594,7 +576,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
 
                 showIf(krav.arsak.equalTo(Arsak.SIVILSTANDSENDRING)) {
-                    showIf(not(endringIBelopUt)) {//samme minsteytelse eller egenopptjening
+                    showIf(not(beregning.belopErEndret())) {//samme minsteytelse eller egenopptjening
                         paragraph {
                             text(
                                 bokmal { +"Vi har mottatt opplysninger om at sivilstanden din har blitt endret. Dette får ikke betydning for uføretrygden din, og du vil få utbetalt det samme som før." },
@@ -738,7 +720,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         )
                     }
 
-                    showIf((barnetilleggInnvilget and virkningstidspunktEtter2016)) {
+                    showIf((barnetillegg.erInnvilget() and vilkarsvurdering.virkningstidspunkt.greaterThanOrEqual(LocalDate.of(2016, 1, 1)))) {
                         paragraph {
                             text(
                                 bokmal { +"Fordi inntekten din har økt, blir størrelsen på barnetillegget ditt endret." },
@@ -857,7 +839,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                 showIf(opphorteBarnetilleggNye.isEmpty()) {
                     paragraph {
-                        showIf(barnetilleggInnvilget) {
+                        showIf(barnetillegg.erInnvilget()) {
                             text(
                                 bokmal { +"Barnetillegg kan gis så lenge du forsørger barn. Det gis som et tillegg til uføretrygden din og opphører når barnet fyller 18 år. " },
                                 nynorsk { +"Barnetillegg kan bli gitt så lenge du forsørgjer barn. Det blir gitt som eit tillegg til uføretrygda di og blir stansa når barnet ditt fyller 18 år. " },
@@ -872,7 +854,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((not(btfbInnvilget) and btsbInnvilget and (krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN)))) {
+                showIf((not(barnetillegg.fellesbarnInnvilget()) and barnetillegg.serkullsbarnInnvilget() and (krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN)))) {
                     paragraph {
                         text(
                             bokmal { +"Vi har mottatt opplysninger om at inntekten din er endret. Barnetillegget er derfor beregnet på nytt." },
@@ -881,7 +863,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((btfbInnvilget and krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN, Arsak.EPS_ENDRET_INNTEKT))) {
+                showIf((barnetillegg.fellesbarnInnvilget() and krav.arsak.isOneOf(Arsak.ENDRET_INNTEKT, Arsak.BARN_ENDRET_INNTEKT, Arsak.ANNEN_FOR_END_IN, Arsak.BEGGE_FOR_END_IN, Arsak.EPS_ENDRET_INNTEKT))) {
                     paragraph {
                         text(
                             bokmal { +"Vi har mottatt opplysninger om at inntekten deres er endret. Barnetillegget er derfor beregnet på nytt." },
@@ -1027,7 +1009,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                 paragraph {
                     showIf(krav.arsak.notEqualTo(Arsak.ENDRING_IFU)) {
-                        showIf(bunnfradragUnderInntektstak) {
+                        showIf(beregning.bunnfradrag.lessThan(beregning.inntektstak)) {
                             text(
                                 bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(true)) + "." },
                                 nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(true)) + "." },
@@ -1039,7 +1021,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             )
                         }
                     }.orShow {
-                        showIf(bunnfradragUnderInntektstak) {
+                        showIf(beregning.bunnfradrag.lessThan(beregning.inntektstak)) {
                             text(
                                 bokmal { +"Vedtaket er gjort etter folketrygdloven " + hjemler.format(HjemmelFormatter(false)) + " og forskrift om uføretrygd fra folketrygden § 2-3." },
                                 nynorsk { +"Vedtaket er gjort etter folketrygdlova " + hjemler.format(HjemmelFormatter(false)) + " og forskrift om uføretrygd frå folketrygda § 2-3." },
@@ -1098,7 +1080,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             nynorsk { +"Du har fått innvilga uføretrygd frå " + krav.virkFom.format() + ". Dette kallar vi verknadstidspunktet. For å ha rett til uføretrygd må du ha fylt 18 år. Du får derfor uføretrygd frå månaden etter at du fyljer 18 år." },
                         )
                     }
-                }.orShowIf(virkningbegrunnelseStdbegr_22_12_1_5) {
+                }.orShowIf(vilkarsvurdering.virkningstidspunktBegrunnelse.equalTo(VirkningstidspunktBegrunnelse.STDBEGR_22_12_1_5)) {
                     paragraph {
                         text(
                             bokmal { +"Du har fått innvilget uføretrygd fra " + krav.virkFom.format() + ". Dette kaller vi virkningstidspunktet. Ditt krav ble framsatt " + kravFremsattDato.ifNull(krav.mottattDato).format() + ". Dersom vilkårene for rett til uføretrygd var oppfylt før dette, kan uføretrygden innvilges opptil tre måneder før denne datoen. " + fritekst("Fritekst") },
@@ -1150,7 +1132,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". " + fritekst("begrunnelse for fastsatt IFU") + "." },
                                 nynorsk { +"Inntekta di før du blei ufør er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". " + fritekst("Begrunnelse for fastsatt IFU") + "." },
                             )
-                            showIf(oifuMerEnnIfu) {
+                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
                                     bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
                                     nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
@@ -1165,7 +1147,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Du hadde begrenset yrkesaktivitet og inntekt før du ble ufør. Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg et minstenivå på inntekt før uførhet. Dette minstenivået skal tilsvare 3,3 ganger folketrygdens grunnbeløp." },
                                 nynorsk { +"Du hadde avgrensa yrkesaktivitet og inntekt før du blei ufør. Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg eit minstenivå på inntekt før uførleik. Dette minstenivået skal svare til 3,3 gonger grunnbeløpet." },
                             )
-                            showIf(oifuMerEnnIfu) {
+                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
                                     bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
                                     nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
@@ -1180,7 +1162,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Du hadde begrenset yrkesaktivitet og inntekt før du ble ufør. Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg et minstenivå på inntekt før uførhet. Dette minstenivået skal tilsvare 3,5 ganger folketrygdens grunnbeløp." },
                                 nynorsk { +"Du hadde avgrensa yrkesaktivitet og inntekt før du blei ufør. Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Dette er for å garantere deg eit minstenivå på inntekt før uførleik. Dette minstenivået skal svare til 3,5 gonger grunnbeløpet." },
                             )
-                            showIf(oifuMerEnnIfu) {
+                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
                                     bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
                                     nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
@@ -1195,7 +1177,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 bokmal { +"Inntekten din før du ble ufør er fastsatt til " + vilkarsvurdering.ifuInntekt.format() + ". Vi har innvilget deg rettighet som ung ufør, og inntekten din før du ble ufør skal derfor tilsvare minst 4,5 ganger grunnbeløpet." },
                                 nynorsk { +"Inntekta di før du blei ufør, er fastsett til " + vilkarsvurdering.ifuInntekt.format() + ". Vi har innvilga deg rettar som ung ufør, og inntekta di før du blei ufør skal derfor svare til minst 4,5 gonger grunnbeløpet." },
                             )
-                            showIf(oifuMerEnnIfu) {
+                            showIf(oifuKroner.greaterThan(vilkarsvurdering.ifuInntekt)) {
                                 text(
                                     bokmal { +" Oppjustert til virkningstidspunktet tilsvarer dette en inntekt på " + oifuKroner.format() + "." },
                                     nynorsk { +" Oppjustert til verknadstidspunktet svarer dette til ei inntekt på " + oifuKroner.format() + "." },
@@ -1302,8 +1284,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 showIf((!harVTA and (beregning.uforegrad.lessThan(100) and beregning.uforegrad.greaterThan(0)) or ((vilkarsvurdering.ieuInntekt).greaterThan(0) and beregning.uforegrad.equalTo(100)) and krav.arsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
                     paragraph {
                         text(
-                            bokmal { +"Vi har lagt til grunn at du framover skal ha en inntekt på " + storstAvOieuOgForventetInntekt.format() + " per år. Du kan tjene " + beregning.bunnfradrag.format() + " uten at uføretrygden din blir redusert. Dette er bunnfradraget ditt. " },
-                            nynorsk { +"Vi har lagt til grunn at du framover skal ha ei inntekt på " + storstAvOieuOgForventetInntekt.format() + " per år. Du kan tene " + beregning.bunnfradrag.format() + " utan at uføretrygda di blir redusert. Dette er botnfrådraget ditt. " },
+                            bokmal { +"Vi har lagt til grunn at du framover skal ha en inntekt på " + beregning.storstAvOieuOgForventetInntekt().format() + " per år. Du kan tjene " + beregning.bunnfradrag.format() + " uten at uføretrygden din blir redusert. Dette er bunnfradraget ditt. " },
+                            nynorsk { +"Vi har lagt til grunn at du framover skal ha ei inntekt på " + beregning.storstAvOieuOgForventetInntekt().format() + " per år. Du kan tene " + beregning.bunnfradrag.format() + " utan at uføretrygda di blir redusert. Dette er botnfrådraget ditt. " },
                         )
                     }
                 }
@@ -1321,10 +1303,10 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             nynorsk { +"Reduksjonsprosenten din er " + beregning.reduksjonsprosent.format() + " prosent. Vi justerer uføretrygda di berre ut frå den delen av inntekta som er høgare enn " + beregning.bunnfradrag.format() + ". Det betyr at vi trekkjer frå eit beløp som svarer til " + beregning.reduksjonsprosent.format() + " prosent av inntekta di over " + beregning.bunnfradrag.format() + ". " },
                         )
                         showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad))) {
-                            showIf(nettoAkkPlussNettoRestAr.greaterThan(0)) {
+                            showIf(beregning.nettoUTForHeleAret().greaterThan(0)) {
                                 text(
-                                    bokmal { +"Ut fra den årlige inntekten din vil uføretrygden utgjøre " + nettoAkkPlussNettoRestAr.format() + "." },
-                                    nynorsk { +"På bakgrunn av den innmelde inntekta di utgjer uføretrygda di " + nettoAkkPlussNettoRestAr.format() + "." },
+                                    bokmal { +"Ut fra den årlige inntekten din vil uføretrygden utgjøre " + beregning.nettoUTForHeleAret().format() + "." },
+                                    nynorsk { +"På bakgrunn av den innmelde inntekta di utgjer uføretrygda di " + beregning.nettoUTForHeleAret().format() + "." },
                                 )
 
                                 showIf((not(FUNKSJON_FF_CheckIfFirstDayAndMonthOfYear(vedtak.virkFom)))) {
@@ -1413,7 +1395,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             nynorsk { +"Du kan melde frå om inntektsendringar under menyvalget " + quoted("uføretrygd") + " når du logger deg inn på $NAV_URL. Her kan du leggje inn endringar i den forventa årlege inntekta og sjå kva dette har å seie for utbetalinga av uføretrygda di. For at du skal få ei jamn utbetaling av uføretrygda er det viktig at du melder frå om inntektsendringar så tidleg som mogleg." },
                         )
                     }
-                    showIf(bunnfradragUnderInntektstak) {
+                    showIf(beregning.bunnfradrag.lessThan(beregning.inntektstak)) {
                         paragraph {
                             text(
                                 bokmal { +"Vi gjør oppmerksom på at det ikke utbetales uføretrygd når inntekten din utgjør mer enn 80 prosent av inntekten du hadde før du ble ufør, det vil si " + beregning.inntektstak.format() + " per år. Inntekten er justert opp til dagens verdi." },
@@ -1426,7 +1408,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                 }
 
                 showIf((beregning.utbetalingsgrad.lessThan(beregning.uforegrad) and krav.arsak.isNotAnyOf(Arsak.SOKNAD_BT, Arsak.INSTOPPHOLD))) {
-                    val harBarnetillegg = barnetilleggInnvilget
+                    val harBarnetillegg = barnetillegg.erInnvilget()
 
                     paragraph {
                         text(
@@ -1452,7 +1434,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf((barnetilleggInnvilget and krav.harBtKravlinje)) {
+                showIf((barnetillegg.erInnvilget() and krav.harBtKravlinje)) {
                     title1 {
                         text(
                             bokmal { +"Slik påvirker inntekt barnetillegget ditt " },
@@ -1461,9 +1443,9 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_BTFBinnvilget = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
+                //IF(  (PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggSerkull_BTSBinnvilget = true  OR PE_Vedtaksdata_BeregningsData_Beregning_BeregningYtelseKomp_BarnetilleggFelles_barnetillegg.fellesbarnInnvilget() = true) AND PE_Vedtaksdata_Kravhode_SokerBT = true AND ((PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopGammelBTFB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggFellesYK_BelopNyBTFB) OR (PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopGammelBTSB <> PE_Vedtaksdata_BeregningsData_BeregningUfore_Belopsendring_BarnetilleggSerkullYK_BelopNyBTSB)) AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksdata_Kravhode_KravArsakType <> "soknad_bt" AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoForReduksjonBT > PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT AND PE_Vedtaksbrev_Vedtaksdata_BeregningsData_BeregningUfore_Reduksjonsgrunnlag_SumBruttoEtterReduksjonBT <> 0 ) THEN      INCLUDE ENDIF
                 showIf(
-                    (barnetilleggInnvilget and krav.harBtKravlinje and (barnetillegg.btFellesbarnBelopEndret or barnetillegg.btSerkullsbarnBelopEndret) and krav.arsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
+                    (barnetillegg.erInnvilget() and krav.harBtKravlinje and (barnetillegg.btFellesbarnBelopEndret or barnetillegg.btSerkullsbarnBelopEndret) and krav.arsak.notEqualTo(Arsak.SOKNAD_BT) and sumBruttoForReduksjonBt
                         .greaterThan(sumBruttoEtterReduksjonBt) and sumBruttoEtterReduksjonBt.notEqualTo(0))
                 ) {
                     paragraph {
@@ -1483,28 +1465,28 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                     includePhrase(
                         Barnetillegg.InntektensBetydningForBarnetillegg(
-                            harSaerkullstillegg = btsbInnvilget,
-                            harFellesbarnstillegg = btfbInnvilget,
+                            harSaerkullstillegg = barnetillegg.serkullsbarnInnvilget(),
+                            harFellesbarnstillegg = barnetillegg.fellesbarnInnvilget(),
                             nettoSaerkullstillegg = btsbNetto,
                             nettoFellesbarnstillegg = btfbNetto,
                             visAtEpsInntektIkkePaavirkerTillegget = grunnlag.anvendtSivilstand.notEqualTo(ENSLIG) and grunnlag.anvendtSivilstand.notEqualTo(ENSLIG_SEPARERT),
-                            fellesbarnOmtale = barnetBarnaFelles,
-                            epsBokmal = epsBorMedBokmal,
-                            epsNynorsk = epsBorMedNynorsk,
+                            fellesbarnOmtale = barnetillegg.barnetBarnaFellesbarn(),
+                            epsBokmal = grunnlag.epsBorMedBmEntall(),
+                            epsNynorsk = grunnlag.epsBorMedNnEntall(),
                         )
                     )
 
-                    showIf(barnetilleggInnvilget) {
+                    showIf(barnetillegg.erInnvilget()) {
                         paragraph {
                             text(
                                 bokmal { +"Endringer i inntekten din " },
                                 nynorsk { +"Endringar i inntekta di " },
                             )
 
-                            showIf(btfbInnvilget) {
+                            showIf(barnetillegg.fellesbarnInnvilget()) {
                                 text(
-                                    bokmal { +"og til din " + epsBorMedBokmal + " " },
-                                    nynorsk { +"og til " + epsBorMedNynorsk + " din " },
+                                    bokmal { +"og til din " + grunnlag.epsBorMedBmEntall() + " " },
+                                    nynorsk { +"og til " + grunnlag.epsBorMedNnEntall() + " din " },
                                 )
                             }
 
@@ -1515,19 +1497,19 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf(barnetilleggInnvilget) {
+                    showIf(barnetillegg.erInnvilget()) {
                         paragraph {
                             text(
                                 bokmal { +"Inntekten din består av uføretrygd for de " + fritekst("antall mnd") + " gjenstående månedene av året." },
                                 nynorsk { +"Inntekta di består av uføretrygd for dei " + fritekst("antall mnd") + " gjenstående månedene av året." }
                             )
-                            showIf(btfbInnvilget) {
+                            showIf(barnetillegg.fellesbarnInnvilget()) {
                                 text(
-                                    bokmal { +" Din " + epsBorMedBokmal + "s inntekt består av inntekt de " + fritekst("antall mnd") + " gjenstående månedene av året, fratrukket " + fritekst("antall mnd") + "/12 av folketrygdens grunnbeløp. Folketrygdens grunnbeløp er for tiden " + beregning.grunnbelop.format() + "." },
-                                    nynorsk { +" Din " + epsBorMedNynorsk + "s inntekt består av inntekt de " + fritekst("antall mnd") + " gjenstående månedene av året, fratrukket " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + beregning.grunnbelop.format() + "." }
+                                    bokmal { +" Din " + grunnlag.epsBorMedBmEntall() + "s inntekt består av inntekt de " + fritekst("antall mnd") + " gjenstående månedene av året, fratrukket " + fritekst("antall mnd") + "/12 av folketrygdens grunnbeløp. Folketrygdens grunnbeløp er for tiden " + beregning.grunnbelop.format() + "." },
+                                    nynorsk { +" Din " + grunnlag.epsBorMedNnEntall() + "s inntekt består av inntekt de " + fritekst("antall mnd") + " gjenstående månedene av året, fratrukket " + fritekst("antall mnd") + "/12 av grunnbeløpet i folketrygda. Grunnbeløpet i folketrygda er for tida " + beregning.grunnbelop.format() + "." }
                                 )
                             }
-                            showIf(btfbInnvilget and btsbInnvilget) {
+                            showIf(barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget()) {
                                 text(
                                     bokmal { +" Barnetillegget for barn som ikke bor med begge foreldre er kun beregnet utfra din inntekt." },
                                     nynorsk { +" Barnetillegget for barn som ikkje bur med begge foreldre er kun berekna utfra inntekta di." },
@@ -1536,49 +1518,49 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf(btfbInnvilget) {
+                    showIf(barnetillegg.fellesbarnInnvilget()) {
                         paragraph {
                             text(
-                                bokmal { +"Inntekten din er " + btfbBrukersInntektTilAvkortning.format() + " og inntekten til din " + epsBorMedBokmal + " er " + btfbInntektAnnenForelder.format() + ". " },
-                                nynorsk { +"Inntekta di er " + btfbBrukersInntektTilAvkortning.format() + ", og inntekta til " + epsBorMedNynorsk + " din er " + btfbInntektAnnenForelder.format() + ". " },
+                                bokmal { +"Inntekten din er " + btfbBrukersInntektTilAvkortning.format() + " og inntekten til din " + grunnlag.epsBorMedBmEntall() + " er " + btfbInntektAnnenForelder.format() + ". " },
+                                nynorsk { +"Inntekta di er " + btfbBrukersInntektTilAvkortning.format() + ", og inntekta til " + grunnlag.epsBorMedNnEntall() + " din er " + btfbInntektAnnenForelder.format() + ". " },
                             )
 
                             showIf((btfbBelopFratrukketAnnenForeldersInntekt.greaterThan(0))) {
                                 text(
-                                    bokmal { +"Folketrygdens grunnbeløp på inntil " + beregning.grunnbelop.format() + " er holdt utenfor inntekten til din " + epsBorMedBokmal + ". " },
-                                    nynorsk { +"Grunnbeløpet i folketrygda på inntil " + beregning.grunnbelop.format() + " er halde utanfor inntekta til " + epsBorMedNynorsk + " din. " }
+                                    bokmal { +"Folketrygdens grunnbeløp på inntil " + beregning.grunnbelop.format() + " er holdt utenfor inntekten til din " + grunnlag.epsBorMedBmEntall() + ". " },
+                                    nynorsk { +"Grunnbeløpet i folketrygda på inntil " + beregning.grunnbelop.format() + " er halde utanfor inntekta til " + grunnlag.epsBorMedNnEntall() + " din. " }
                                 )
                             }
 
-                            showIf(((not(btsbInnvilget) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
                                 text(
                                     bokmal { +"Til sammen er inntektene " + btfbInntektHoyereLavere + " enn fribeløpet ditt på " + btfbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                     nynorsk { +"Til saman er inntektene " + btfbInntektHoyereLavere + " enn fribeløpet ditt på " + btfbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                 )
                             }
 
-                            showIf(((not(btsbInnvilget) and btfbJusteringsbelopPerAr0 and not(btfbNetto0) and btfbFradrag0))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0) and btfbFradrag0))) {
                                 text(
                                     bokmal { +"ikke " },
                                     nynorsk { +"ikkje " },
                                 )
                             }
 
-                            showIf(((not(btsbInnvilget) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
                                 text(
                                     bokmal { +"redusert. " },
                                     nynorsk { +"redusert. " },
                                 )
                             }
 
-                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(btsbInnvilget)))) {
+                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(barnetillegg.serkullsbarnInnvilget())))) {
                                 text(
                                     bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget. " },
                                     nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget. " },
                                 )
                             }
 
-                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(btsbInnvilget) and btfbNetto0))) {
+                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(barnetillegg.serkullsbarnInnvilget()) and btfbNetto0))) {
                                 text(
                                     bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
                                     nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
@@ -1587,37 +1569,37 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf((btsbInnvilget and not(btfbInnvilget))) {
+                    showIf((barnetillegg.serkullsbarnInnvilget() and not(barnetillegg.fellesbarnInnvilget()))) {
                         paragraph {
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and btsbInnvilgetIkkeBtfb))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"Inntekten din på " + btsbInntektBruktIAvkortning.format() + " er " + btsbInntektHoyereLavere + " enn fribeløpet ditt på " + btsbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                     nynorsk { +"Inntekta di på " + btsbInntektBruktIAvkortning.format() + " er " + btsbInntektHoyereLavere + " enn fribeløpet ditt på " + btsbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                 )
                             }
 
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and btsbInnvilgetIkkeBtfb and btsbInntektBruktIAvkortning.lessThanOrEqual(btsbFribelop)))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget() and btsbInntektBruktIAvkortning.lessThanOrEqual(btsbFribelop)))) {
                                 text(
                                     bokmal { +"ikke " },
                                     nynorsk { +"ikkje " },
                                 )
                             }
 
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and btsbInnvilgetIkkeBtfb))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"redusert ut fra inntekt. " },
                                     nynorsk { +"redusert ut frå inntekt. " },
                                 )
                             }
 
-                            showIf(((btsbNetto0 and btsbJusteringsbelopPerAr0 and btsbInnvilgetIkkeBtfb))) {
+                            showIf(((btsbNetto0 and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"Inntekten din er " + btsbInntektBruktIAvkortning.format() + ". " },
                                     nynorsk { +"Inntekta di er " + btsbInntektBruktIAvkortning.format() + ". " },
                                 )
                             }
 
-                            showIf(((btsbInnvilgetOgJustert))) {
+                            showIf((((barnetillegg.serkullsbarnInnvilget() and btsbJusteringsbelopPerAr.notEqualTo(0))))) {
                                 text(
                                     bokmal { +"Inntekten din er " + btsbInntektBruktIAvkortning.format() + ". Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget. " },
                                     nynorsk { +"Inntekta di er " + btsbInntektBruktIAvkortning.format() + ". Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget. " },
@@ -1638,8 +1620,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                             showIf((tbu1286Del1 and btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr0)) {
                                 text(
-                                    bokmal { +"Inntekten din er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetBarnaSerkull + " som ikke bor sammen med begge foreldrene. " },
-                                    nynorsk { +"Inntekta di er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetBarnaSerkull + " som ikkje bur saman med begge foreldra. " },
+                                    bokmal { +"Inntekten din er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene. " },
+                                    nynorsk { +"Inntekta di er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra. " },
                                 )
                             }
 
@@ -1666,8 +1648,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                             showIf((tbu1286Del1 and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
                                 text(
-                                    bokmal { +"inntektene til deg og din " + epsBorMedBokmal + " " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetBarnaFelles + " som bor med begge sine foreldre. " },
-                                    nynorsk { +"inntektene til deg og " + epsBorMedNynorsk + " din " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetBarnaFelles + " som bur saman med begge foreldra sine. " },
+                                    bokmal { +"inntektene til deg og din " + grunnlag.epsBorMedBmEntall() + " " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre. " },
+                                    nynorsk { +"inntektene til deg og " + grunnlag.epsBorMedNnEntall() + " din " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine. " },
                                 )
                             }
 
@@ -1724,8 +1706,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                             showIf(((tbu1286Del2))) {
                                 text(
-                                    bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetBarnaFelles + " som bor med begge sine foreldre. " },
-                                    nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetBarnaFelles + " som bur saman med begge foreldra sine. " },
+                                    bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre. " },
+                                    nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine. " },
                                 )
                             }
 
@@ -1738,8 +1720,8 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                             showIf(((tbu1286Del3))) {
                                 text(
-                                    bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetBarnaSerkull + " som ikke bor sammen med begge foreldrene. " },
-                                    nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetBarnaSerkull + " som ikkje bur saman med begge foreldra. " },
+                                    bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene. " },
+                                    nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra. " },
                                 )
                             }
 
@@ -1752,17 +1734,17 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf((btsbInnvilget and btsbNetto0 and btsbJusteringsbelopPerAr0 and (not(btfbNetto0) or not(btfbInnvilget)))) {
+                    showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and btsbJusteringsbelopPerAr0 and (not(btfbNetto0) or not(barnetillegg.fellesbarnInnvilget())))) {
                         paragraph {
                             text(
                                 bokmal { +"Barnetillegget " },
                                 nynorsk { +"Barnetillegget " },
                             )
 
-                            showIf(btfbInnvilget) {
+                            showIf(barnetillegg.fellesbarnInnvilget()) {
                                 text(
-                                    bokmal { +"for " + barnetBarnaSerkull + " som ikke bor sammen med begge foreldrene, " },
-                                    nynorsk { +"for " + barnetBarnaSerkull + " som ikkje bur saman med begge foreldra sine, " },
+                                    bokmal { +"for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene, " },
+                                    nynorsk { +"for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra sine, " },
                                 )
                             }
                             text(
@@ -1770,7 +1752,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 nynorsk { +"blir ikkje utbetalt fordi du " },
                             )
 
-                            showIf(btfbInnvilget) {
+                            showIf(barnetillegg.fellesbarnInnvilget()) {
                                 text(
                                     bokmal { +"alene " },
                                     nynorsk { +"åleine " },
@@ -1783,17 +1765,17 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf((btfbInnvilget and btfbNetto0 and btfbJusteringsbelopPerAr0 and (btsbNetto.notEqualTo(0) or not(btsbInnvilget)))) {
+                    showIf((barnetillegg.fellesbarnInnvilget() and btfbNetto0 and btfbJusteringsbelopPerAr0 and (btsbNetto.notEqualTo(0) or not(barnetillegg.serkullsbarnInnvilget())))) {
                         paragraph {
                             text(
                                 bokmal { +"Barnetillegget" },
                                 nynorsk { +"Barnetillegget " },
                             )
 
-                            showIf(btsbInnvilget) {
+                            showIf(barnetillegg.serkullsbarnInnvilget()) {
                                 text(
-                                    bokmal { +" for " + barnetBarnaFelles + " som bor med begge sine foreldre," },
-                                    nynorsk { +"for " + barnetBarnaFelles + " som bur saman med begge foreldra sine, " },
+                                    bokmal { +" for " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre," },
+                                    nynorsk { +"for " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine, " },
                                 )
                             }
                             text(
@@ -1803,16 +1785,16 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf(((btsbInnvilget and btsbNetto0 and btsbJusteringsbelopPerAr0) and (btfbInnvilget and btfbNetto0 and btfbJusteringsbelopPerAr0))) {
+                    showIf(((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and btsbJusteringsbelopPerAr0) and (barnetillegg.fellesbarnInnvilget() and btfbNetto0 and btfbJusteringsbelopPerAr0))) {
                         paragraph {
                             text(
-                                bokmal { +"Barnetillegget for " + barnetBarnaFelles + " som bor med begge sine foreldre, blir ikke utbetalt fordi de samlede inntektene er høyere enn " + btfbInntektstak.format() + ". Barnetillegget for " + barnetBarnaSerkull + " som ikke bor sammen med begge foreldrene, blir heller ikke utbetalt fordi inntekten din alene er høyere enn " + btsbInntektstak.format() + ". Inntektene er over grensen for å få utbetalt barnetillegg." },
-                                nynorsk { +"Barnetillegget for " + barnetBarnaFelles + " som bur saman med begge foreldra sine, blir ikkje utbetalt fordi dei samla inntektene er høgare enn " + btfbInntektstak.format() + ". Barnetillegget for " + barnetBarnaSerkull + " som ikkje bur saman med begge foreldra, blir heller ikkje utbetalt fordi inntekta di åleine er høgare enn " + btsbInntektstak.format() + ". Inntektene er over grensa for å få utbetalt barnetillegg." },
+                                bokmal { +"Barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre, blir ikke utbetalt fordi de samlede inntektene er høyere enn " + btfbInntektstak.format() + ". Barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene, blir heller ikke utbetalt fordi inntekten din alene er høyere enn " + btsbInntektstak.format() + ". Inntektene er over grensen for å få utbetalt barnetillegg." },
+                                nynorsk { +"Barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine, blir ikkje utbetalt fordi dei samla inntektene er høgare enn " + btfbInntektstak.format() + ". Barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra, blir heller ikkje utbetalt fordi inntekta di åleine er høgare enn " + btsbInntektstak.format() + ". Inntektene er over grensa for å få utbetalt barnetillegg." },
                             )
                         }
                     }
 
-                    showIf(barnetilleggInnvilget) {
+                    showIf(barnetillegg.erInnvilget()) {
                         paragraph {
                             text(
                                 bokmal { +"Du kan lese mer om beregningen av barnetillegg i vedlegget «${OPPLYSNINGER_OM_BEREGNINGEN_BOKMAL}»." },
@@ -1822,7 +1804,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                     }
                 }
 
-                showIf(barnetilleggInnvilget) {
+                showIf(barnetillegg.erInnvilget()) {
 
                     showIf((barnetillegg.antallForekomsterAvBarnetillegg.greaterThan(0))) {
                         includePhrase(Barnetillegg.BarnetilleggPavirkesAvUtlandsopphold)
