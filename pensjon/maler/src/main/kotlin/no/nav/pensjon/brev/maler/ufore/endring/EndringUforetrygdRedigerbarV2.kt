@@ -130,14 +130,11 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //TODO: kan skrive om barnetillegg felles
             val btfbNetto = barnetillegg.btFellesbarn.safe { netto }.ifNull(Kroner(0))
-            val btfbNetto0 = btfbNetto.equalTo(0)
             val btfbBrutto = barnetillegg.btFellesbarn.safe { brutto }.ifNull(Kroner(0))
             val btfbFribelop = barnetillegg.btFellesbarn.safe { fribelop }.ifNull(Kroner(0))
             val btfbFradrag = barnetillegg.btFellesbarn.safe { fradrag }.ifNull(Kroner(0))
-            val btfbFradrag0 = btfbFradrag.equalTo(0)
             val btfbInntektstak = barnetillegg.btFellesbarn.safe { inntektstak }.ifNull(Kroner(0))
             val btfbJusteringsbelopPerAr = barnetillegg.btFellesbarn.safe { justeringsbelopPerAr }.ifNull(Kroner(0))
-            val btfbJusteringsbelopPerAr0 = btfbJusteringsbelopPerAr.equalTo(0)
             val btfbBrukersInntektTilAvkortning = barnetillegg.btFellesbarn.safe { brukersInntektTilAvkorting }.ifNull(Kroner(0))
             val btfbInntektAnnenForelder = barnetillegg.btFellesbarn.safe { inntektAnnenForelder }.ifNull(Kroner(0))
             val btfbBelopFratrukketAnnenForeldersInntekt = barnetillegg.btFellesbarn.safe { belopFratrukketAnnenForeldersInntekt }.ifNull(Kroner(0))
@@ -146,21 +143,14 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
             //TODO: kan skrive om barnetillegg særkull
             val btsbNetto = barnetillegg.btSerkullsbarn.safe { netto }.ifNull(Kroner(0))
-            val btsbNetto0 = btsbNetto.equalTo(0)
             val btsbBrutto = barnetillegg.btSerkullsbarn.safe { brutto }.ifNull(Kroner(0))
             val btsbFribelop = barnetillegg.btSerkullsbarn.safe { fribelop }.ifNull(Kroner(0))
             val btsbFradrag = barnetillegg.btSerkullsbarn.safe { fradrag }.ifNull(Kroner(0))
-            val btsbFradrag0 = btsbFradrag.equalTo(0)
             val btsbInntektstak = barnetillegg.btSerkullsbarn.safe { inntektstak }.ifNull(Kroner(0))
             val btsbJusteringsbelopPerAr = barnetillegg.btSerkullsbarn.safe { justeringsbelopPerAr }.ifNull(Kroner(0))
-            val btsbJusteringsbelopPerAr0 = btsbJusteringsbelopPerAr.equalTo(0)
             val btsbInntektBruktIAvkortning = barnetillegg.btSerkullsbarn.safe { inntektBruktIAvkorting }.ifNull(Kroner(0))
             val btsbInntektHoyereLavere = hoyereLavere(btsbInntektBruktIAvkortning.greaterThan(btsbFribelop))
             val btsbNettoLikBrutto = btsbNetto.equalTo(btsbBrutto)
-
-            val tbu1286Del1 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and ((btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr0) or (btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr0))
-            val tbu1286Del2 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and btfbJusteringsbelopPerAr.notEqualTo(0)
-            val tbu1286Del3 = barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and btsbJusteringsbelopPerAr.notEqualTo(0)
 
             //TODO kan disse skrives om?
             val sumBruttoForReduksjonBt = reduksjonsgrunnlag.safe { sumBruttoFoerReduksjonBt }.ifNull(Kroner(0))
@@ -209,14 +199,14 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                         includePhrase(Felles.TextOrList(nyeInnvilgedeBarnetillegg.map(BarnetilleggFormatter), 0))
 
-                        showIf(barnetillegg.fellesbarnInnvilget() and btfbNetto0 and (not(barnetillegg.serkullsbarnInnvilget()) or btsbNetto0)) {
+                        showIf(barnetillegg.fellesbarnInnvilget() and btfbNetto.equalTo(0) and (not(barnetillegg.serkullsbarnInnvilget()) or btsbNetto.equalTo(0))) {
                             text(
                                 bokmal { +" Tillegget blir ikke utbetalt fordi inntekten til deg og din " + grunnlag.epsBorMedBmEntall() + " er over grensen for å få utbetalt barnetillegg." },
                                 nynorsk { +" Tillegget blir ikkje utbetalt, fordi inntekta til deg og " + grunnlag.epsBorMedNnEntall() + " din er over grensa for å få utbetalt barnetillegg." },
                             )
                         }
 
-                        showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and not(barnetillegg.fellesbarnInnvilget()))) {
+                        showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto.equalTo(0) and not(barnetillegg.fellesbarnInnvilget()))) {
                             text(
                                 bokmal { +" Tillegget blir ikke utbetalt fordi inntekten din er over grensen for å få utbetalt barnetillegg." },
                                 nynorsk { +"Tillegget blir ikkje utbetalt fordi inntekta di er over grensa for å få utbetalt barnetillegg." }
@@ -358,7 +348,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                             nynorsk { +"Vi har fått opplysningar om at du er innlagd på institusjon." },
                         )
 
-                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and barnetillegg.fellesbarnInnvilget() and btfbNetto0)) {
+                        showIf((institusjonsopphold.type.equalTo(JustertPeriodeCode.REDUKSJON_HS) and not(institusjonsopphold.erAnvendt) and institusjonsopphold.allePerioderHarForsorgeransvar and krav.arsak.equalTo(Arsak.INSTOPPHOLD) and barnetillegg.fellesbarnInnvilget() and btfbNetto.equalTo(0))) {
                             text(
                                 bokmal { +" Fra og med måneden etter at du ble innlagt på institusjon vil du bli vurdert med sivilstand som enslig. Det betyr at barnetillegget kun vil bli beregnet ut fra den samlede inntekten din fra samme tidspunkt." },
                                 nynorsk { +" Frå og med månaden etter at du blei innlagd på institusjon vil du bli vurdert med ein sivilstand som einsleg. Det betyr at barnetillegget berre blir berekna ut frå den samla inntekta di frå same tidspunkt." },
@@ -1527,21 +1517,21 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 )
                             }
 
-                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr.equalTo(0) and btfbNetto.notEqualTo(0)))) {
                                 text(
                                     bokmal { +"Til sammen er inntektene " + btfbInntektHoyereLavere + " enn fribeløpet ditt på " + btfbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                     nynorsk { +"Til saman er inntektene " + btfbInntektHoyereLavere + " enn fribeløpet ditt på " + btfbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                 )
                             }
 
-                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0) and btfbFradrag0))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr.equalTo(0) and btfbNetto.notEqualTo(0) and btfbFradrag.equalTo(0)))) {
                                 text(
                                     bokmal { +"ikke " },
                                     nynorsk { +"ikkje " },
                                 )
                             }
 
-                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr0 and not(btfbNetto0)))) {
+                            showIf(((not(barnetillegg.serkullsbarnInnvilget()) and btfbJusteringsbelopPerAr.equalTo(0) and btfbNetto.notEqualTo(0)))) {
                                 text(
                                     bokmal { +"redusert. " },
                                     nynorsk { +"redusert. " },
@@ -1555,7 +1545,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                 )
                             }
 
-                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(barnetillegg.serkullsbarnInnvilget()) and btfbNetto0))) {
+                            showIf(((btfbJusteringsbelopPerAr.notEqualTo(0) and not(barnetillegg.serkullsbarnInnvilget()) and btfbNetto.equalTo(0)))) {
                                 text(
                                     bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
                                     nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
@@ -1566,28 +1556,28 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
 
                     showIf((barnetillegg.serkullsbarnInnvilget() and not(barnetillegg.fellesbarnInnvilget()))) {
                         paragraph {
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr.equalTo(0) and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"Inntekten din på " + btsbInntektBruktIAvkortning.format() + " er " + btsbInntektHoyereLavere + " enn fribeløpet ditt på " + btsbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                     nynorsk { +"Inntekta di på " + btsbInntektBruktIAvkortning.format() + " er " + btsbInntektHoyereLavere + " enn fribeløpet ditt på " + btsbFribelop.format() + ". Barnetillegget ditt er derfor " },
                                 )
                             }
 
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget() and btsbInntektBruktIAvkortning.lessThanOrEqual(btsbFribelop)))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr.equalTo(0) and barnetillegg.kunSerkullsbarnInnvilget() and btsbInntektBruktIAvkortning.lessThanOrEqual(btsbFribelop)))) {
                                 text(
                                     bokmal { +"ikke " },
                                     nynorsk { +"ikkje " },
                                 )
                             }
 
-                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
+                            showIf(((btsbNetto.greaterThan(0) and btsbJusteringsbelopPerAr.equalTo(0) and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"redusert ut fra inntekt. " },
                                     nynorsk { +"redusert ut frå inntekt. " },
                                 )
                             }
 
-                            showIf(((btsbNetto0 and btsbJusteringsbelopPerAr0 and barnetillegg.kunSerkullsbarnInnvilget()))) {
+                            showIf(((btsbNetto.equalTo(0) and btsbJusteringsbelopPerAr.equalTo(0) and barnetillegg.kunSerkullsbarnInnvilget()))) {
                                 text(
                                     bokmal { +"Inntekten din er " + btsbInntektBruktIAvkortning.format() + ". " },
                                     nynorsk { +"Inntekta di er " + btsbInntektBruktIAvkortning.format() + ". " },
@@ -1600,7 +1590,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                                     nynorsk { +"Inntekta di er " + btsbInntektBruktIAvkortning.format() + ". Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget. " },
                                 )
 
-                                showIf((btsbNetto0)) {
+                                showIf((btsbNetto.equalTo(0))) {
                                     text(
                                         bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året." },
                                         nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året." },
@@ -1610,126 +1600,114 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf((tbu1286Del1 or tbu1286Del2 or tbu1286Del3)) {
+                    showIf(
+                        barnetillegg.fellesbarnInnvilget() and barnetillegg.serkullsbarnInnvilget() and (
+                                btfbJusteringsbelopPerAr.notEqualTo(0) or btfbNetto.notEqualTo(0)
+                                        or btsbJusteringsbelopPerAr.notEqualTo(0) or btsbNetto.notEqualTo(0)
+                        )
+                    ) {
                         paragraph {
-
-                            showIf((tbu1286Del1 and btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"Inntekten din er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene. " },
-                                    nynorsk { +"Inntekta di er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra. " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and btsbNetto.notEqualTo(0) and ((btsbFradrag.greaterThan(0) and btfbFradrag0) or (btsbFradrag0 and btfbFradrag.greaterThan(0))) and btsbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"Dette barnetillegget er derfor " + ifElse(btsbNettoLikBrutto, "ikke ", "") + "redusert ut fra inntekt. " },
-                                    nynorsk { +"Dette barnetillegget er derfor " + ifElse(btsbNettoLikBrutto, "ikkje ", "") + "redusert ut frå inntekt. " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"Til sammen er " },
-                                    nynorsk { +"Til saman er " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and not(btfbNetto0) and ((btsbFradrag0 and btfbFradrag0) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"også " },
-                                    nynorsk { +"også " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"inntektene til deg og din " + grunnlag.epsBorMedBmEntall() + " " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre. " },
-                                    nynorsk { +"inntektene til deg og " + grunnlag.epsBorMedNnEntall() + " din " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine. " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and ((btsbFradrag.greaterThan(0) and btfbFradrag0) or (btsbFradrag0 and btfbFradrag.greaterThan(0))) and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"Dette barnetillegget er derfor " },
-                                    nynorsk { +"Dette barnetillegget er derfor " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and btfbNetto.equalTo(btfbBrutto) and ((btsbFradrag.greaterThan(0) and btfbFradrag0) or (btsbFradrag0 and btfbFradrag.greaterThan(0))) and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"ikke " },
-                                    nynorsk { +"ikkje " },
-                                )
-                            }
-
-                            showIf((tbu1286Del1 and ((btsbFradrag.greaterThan(0) and btfbFradrag0) or (btsbFradrag0 and btfbFradrag.greaterThan(0))) and not(btfbNetto0) and btfbJusteringsbelopPerAr0)) {
-                                text(
-                                    bokmal { +"redusert ut fra inntekt. " },
-                                    nynorsk { +"redusert ut frå inntekt. " },
-                                )
-                            }
-
                             showIf(
-                                (tbu1286Del1 and not(btfbNetto0) and btsbNetto.notEqualTo(0) and ((btsbFradrag0 and btfbFradrag0) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) and btsbJusteringsbelopPerAr
-                                    .equalTo(0) and btfbJusteringsbelopPerAr0)
+                                (btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr.equalTo(0))
+                                        or (btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr.equalTo(0))
                             ) {
-                                text(
-                                    bokmal { +"Barnetilleggene er derfor" },
-                                    nynorsk { +"Desse barnetillegga er derfor" },
-                                )
+
+                                showIf((btsbNetto.notEqualTo(0) and btsbJusteringsbelopPerAr.equalTo(0))) {
+                                    text(
+                                        bokmal { +"Inntekten din er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene. " },
+                                        nynorsk { +"Inntekta di er " + btsbInntektHoyereLavere + " enn " + btsbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra. " },
+                                    )
+                                    showIf((btsbFradrag.greaterThan(0) and btfbFradrag.equalTo(0)) or (btsbFradrag.equalTo(0) and btfbFradrag.greaterThan(0))) {
+                                        text(
+                                            bokmal { +"Dette barnetillegget er derfor " + ifElse(btsbNettoLikBrutto, "ikke ", "") + "redusert ut fra inntekt. " },
+                                            nynorsk { +"Dette barnetillegget er derfor " + ifElse(btsbNettoLikBrutto, "ikkje ", "") + "redusert ut frå inntekt. " },
+                                        )
+                                    }
+                                }
+
+                                showIf((btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr.equalTo(0))) {
+                                    text(
+                                        bokmal { +"Til sammen er " },
+                                        nynorsk { +"Til saman er " },
+                                    )
+                                    showIf((btsbFradrag.equalTo(0) and btfbFradrag.equalTo(0)) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) {
+                                        text(
+                                            bokmal { +"også " },
+                                            nynorsk { +"også " },
+                                        )
+                                    }
+                                    text(
+                                        bokmal { +"inntektene til deg og din " + grunnlag.epsBorMedBmEntall() + " " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre. " },
+                                        nynorsk { +"inntektene til deg og " + grunnlag.epsBorMedNnEntall() + " din " + btfbInntektHoyereLavere + " enn " + btfbFribelop.format() + ", som er fribeløpet for barnetillegget til " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine. " },
+                                    )
+                                }
+
+
+                                showIf((((btsbFradrag.greaterThan(0) and btfbFradrag.equalTo(0)) or (btsbFradrag.equalTo(0) and btfbFradrag.greaterThan(0))) and btfbNetto.notEqualTo(0) and btfbJusteringsbelopPerAr.equalTo(0))) {
+                                    text(
+                                        bokmal { +"Dette barnetillegget er derfor " },
+                                        nynorsk { +"Dette barnetillegget er derfor " },
+                                    )
+                                    showIf((btfbNetto.equalTo(btfbBrutto))) {
+                                        text(
+                                            bokmal { +"ikke " },
+                                            nynorsk { +"ikkje " },
+                                        )
+                                    }
+                                    text(
+                                        bokmal { +"redusert ut fra inntekt. " },
+                                        nynorsk { +"redusert ut frå inntekt. " },
+                                    )
+                                }
+
+
+                                showIf((btfbNetto.notEqualTo(0) and btsbNetto.notEqualTo(0) and ((btsbFradrag.equalTo(0) and btfbFradrag.equalTo(0)) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) and btsbJusteringsbelopPerAr.equalTo(0) and btfbJusteringsbelopPerAr.equalTo(0))) {
+                                    text(
+                                        bokmal { +"Barnetilleggene er derfor" },
+                                        nynorsk { +"Desse barnetillegga er derfor" },
+                                    )
+                                    showIf(btfbNetto.equalTo(btfbBrutto) and btsbNetto.equalTo(btsbBrutto)) {
+                                        text(
+                                            bokmal { +" ikke" },
+                                            nynorsk { +" ikkje" },
+                                        )
+                                    }
+                                    text(
+                                        bokmal { +" redusert ut fra inntekt. " },
+                                        nynorsk { +" redusert ut frå inntekt. " },
+                                    )
+                                }
                             }
 
-                            showIf(
-                                (tbu1286Del1 and (btfbNetto.equalTo(btfbBrutto) and btsbNetto.equalTo(btsbBrutto)) and (not(btfbNetto0) and btsbNetto.notEqualTo(0)) and ((btsbFradrag0 and btfbFradrag
-                                    .equalTo(0)) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) and btsbJusteringsbelopPerAr0 and btfbJusteringsbelopPerAr0)
-                            ) {
-                                text(
-                                    bokmal { +" ikke" },
-                                    nynorsk { +" ikkje" },
-                                )
-                            }
-
-                            showIf(
-                                (tbu1286Del1 and not(btfbNetto0) and btsbNetto.notEqualTo(0) and ((btsbFradrag0 and btfbFradrag0) or (btsbFradrag.greaterThan(0) and btfbFradrag.greaterThan(0))) and btsbJusteringsbelopPerAr
-                                    .equalTo(0) and btfbJusteringsbelopPerAr0)
-                            ) {
-                                text(
-                                    bokmal { +" redusert ut fra inntekt. " },
-                                    nynorsk { +" redusert ut frå inntekt. " },
-                                )
-                            }
-
-                            showIf(((tbu1286Del2))) {
+                            showIf(btfbJusteringsbelopPerAr.notEqualTo(0)) {
                                 text(
                                     bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre. " },
                                     nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bur saman med begge foreldra sine. " },
                                 )
+                                showIf(btfbNetto.equalTo(0)) {
+                                    text(
+                                        bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
+                                        nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
+                                    )
+                                }
                             }
 
-                            showIf(((tbu1286Del2 and btfbNetto0))) {
-                                text(
-                                    bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
-                                    nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
-                                )
-                            }
-
-                            showIf(((tbu1286Del3))) {
+                            showIf(btsbJusteringsbelopPerAr.notEqualTo(0)) {
                                 text(
                                     bokmal { +"Det du har fått utbetalt i barnetillegg tidligere i år har også betydning for hva du får i barnetillegg framover. Dette ble tatt hensyn til da vi endret barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene. " },
                                     nynorsk { +"Det du har fått utbetalt i barnetillegg tidlegare i år har også noko å seie for kva du får i barnetillegg framover. Dette har vi teke omsyn til når vi endra barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikkje bur saman med begge foreldra. " },
                                 )
-                            }
-
-                            showIf(((tbu1286Del3 and btsbNetto0))) {
-                                text(
-                                    bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
-                                    nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
-                                )
+                                showIf(btsbNetto.equalTo(0)) {
+                                    text(
+                                        bokmal { +"Du har allerede fått utbetalt det du har rett til i år, og får derfor ikke utbetalt barnetillegg for resten av året. " },
+                                        nynorsk { +"Du har allereie fått utbetalt det du har rett til i år, og får derfor ikkje utbetalt barnetillegg for resten av året. " },
+                                    )
+                                }
                             }
                         }
                     }
 
-                    showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and btsbJusteringsbelopPerAr0 and (not(btfbNetto0) or not(barnetillegg.fellesbarnInnvilget())))) {
+                    showIf((barnetillegg.serkullsbarnInnvilget() and btsbNetto.equalTo(0) and btsbJusteringsbelopPerAr.equalTo(0) and (btfbNetto.notEqualTo(0) or not(barnetillegg.fellesbarnInnvilget())))) {
                         paragraph {
                             text(
                                 bokmal { +"Barnetillegget " },
@@ -1760,7 +1738,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf((barnetillegg.fellesbarnInnvilget() and btfbNetto0 and btfbJusteringsbelopPerAr0 and (btsbNetto.notEqualTo(0) or not(barnetillegg.serkullsbarnInnvilget())))) {
+                    showIf((barnetillegg.fellesbarnInnvilget() and btfbNetto.equalTo(0) and btfbJusteringsbelopPerAr.equalTo(0) and (btsbNetto.notEqualTo(0) or not(barnetillegg.serkullsbarnInnvilget())))) {
                         paragraph {
                             text(
                                 bokmal { +"Barnetillegget" },
@@ -1780,7 +1758,7 @@ object EndringUforetrygdRedigerbarV2 : RedigerbarTemplate<EndringUfoeretrygdV2Dt
                         }
                     }
 
-                    showIf(((barnetillegg.serkullsbarnInnvilget() and btsbNetto0 and btsbJusteringsbelopPerAr0) and (barnetillegg.fellesbarnInnvilget() and btfbNetto0 and btfbJusteringsbelopPerAr0))) {
+                    showIf(((barnetillegg.serkullsbarnInnvilget() and btsbNetto.equalTo(0) and btsbJusteringsbelopPerAr.equalTo(0)) and (barnetillegg.fellesbarnInnvilget() and btfbNetto.equalTo(0) and btfbJusteringsbelopPerAr.equalTo(0)))) {
                         paragraph {
                             text(
                                 bokmal { +"Barnetillegget for " + barnetillegg.barnetBarnaFellesbarn() + " som bor med begge sine foreldre, blir ikke utbetalt fordi de samlede inntektene er høyere enn " + btfbInntektstak.format() + ". Barnetillegget for " + barnetillegg.barnetBarnaSerkullsbarn() + " som ikke bor sammen med begge foreldrene, blir heller ikke utbetalt fordi inntekten din alene er høyere enn " + btsbInntektstak.format() + ". Inntektene er over grensen for å få utbetalt barnetillegg." },
