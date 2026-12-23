@@ -64,7 +64,7 @@ internal class SkjemaVisualITest {
         val (status, pdf) = pdf(skjemaeksempler.first())
         assertEquals(200, status, pdf.decodeToString())
         val side = Loader.loadPDF(pdf).use { PDFRenderer(it).renderImageWithDPI(0, 400f, ImageType.RGB) }
-        val id = leveattest.foedselsnummer.verdi + leveattest.enhet.verdi
+        val id = leveattest.foedselsnummer!!.verdi + leveattest.enhet!!.verdi
 
         assertEquals(id, les(side.utsnitt(xMm = 150, yMm = 7, breddeMm = 60, hoeydeMm = 10)))
         assertEquals("IY_05_410$id", les(side.utsnitt(xMm = 3, yMm = 50, breddeMm = 13, hoeydeMm = 90).rotert()))
@@ -83,7 +83,7 @@ internal class SkjemaVisualITest {
             assertTrue("En fin tittel" in sider[0], sider[0])
             assertTrue("Life certificate" in sider[0], sider[0])
             assertEquals("", sider[1].trim())
-            assertTrue(leveattest.foedselsnummer.verdi in sider[2], sider[2])
+            assertTrue(leveattest.foedselsnummer!!.verdi in sider[2], sider[2])
         }
     }
 

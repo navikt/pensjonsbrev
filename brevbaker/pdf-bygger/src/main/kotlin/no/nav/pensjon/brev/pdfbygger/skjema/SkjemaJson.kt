@@ -50,7 +50,7 @@ private class SkjemaDeserializer : StdDeserializer<Skjema>(Skjema::class.java) {
     override fun deserialize(parser: JsonParser, context: DeserializationContext): Skjema {
         val json = context.readTree(parser) as? ObjectNode ?: ukjentSkjema()
         val mal = skjemamaler.find { it.type == json[TYPE]?.textValue() } ?: ukjentSkjema()
-        return when (val lest = mal.modell.les(mal.verdier(json))) {
+        return when (val lest = mal.les(mal.verdier(json))) {
             is Lest.Gyldig -> lest.skjema
             is Lest.Ugyldig -> throw UgyldigSkjemaException(mal.skjemafeil(lest.feil))
         }

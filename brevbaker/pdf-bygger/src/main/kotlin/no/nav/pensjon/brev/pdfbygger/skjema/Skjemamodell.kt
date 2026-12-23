@@ -1,8 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
-import no.nav.brev.skjema.Enhetsnummer
-import no.nav.brev.skjema.Foedselsnummer
-import java.lang.reflect.InvocationTargetException
+import no.nav.brev.skjema.Skjemaverdi
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
 import kotlin.reflect.full.memberProperties
@@ -22,26 +20,32 @@ internal class Felttype<V : Any>(
     val moenster: String? = null,
     val melding: String? = null,
 ) {
-    fun les(navn: String, tekst: String): Lest<V> =
-        try {
-            Lest.Gyldig(fraTekst(tekst.replace("\r\n", "\n")))
-        } catch (e: IllegalArgumentException) {
-            Lest.Ugyldig(listOf(Feltfeil(navn, e.message ?: "Ugyldig verdi")))
-        }
+    private val regex = moenster?.let(::Regex)
+
+    fun les(navn: String, tekst: String): Lest<V> {
+        val normalisert = tekst.replace("\r\n", "\n")
+        if (regex != null && !regex.matches(normalisert)) return Lest.Ugyldig(listOf(Feltfeil(navn, melding ?: "Ugyldig verdi")))
+        return Lest.Gyldig(fraTekst(normalisert))
+    }
 
     @Suppress("UNCHECKED_CAST")
     fun skriv(verdi: Any): String = tilTekst(verdi as V)
 }
 
-private val felttyper: Map<KClass<*>, Felttype<*>> = mapOf(
-    String::class to Felttype<String>({ it }, { it }),
-    Foedselsnummer::class to Felttype(::Foedselsnummer, Foedselsnummer::verdi, Foedselsnummer.MOENSTER, Foedselsnummer.MELDING),
-    Enhetsnummer::class to Felttype(::Enhetsnummer, Enhetsnummer::verdi, Enhetsnummer.MOENSTER, Enhetsnummer.MELDING),
-)
+internal object Felttyper {
+    val tekst = Felttype<String>({ it }, { it })
+    val foedselsnummer = Felttype(Skjemaverdi::Foedselsnummer, Skjemaverdi.Foedselsnummer::verdi, "[0-9]{11}", "Må være 11 siffer")
+    val enhetsnummer = Felttype(Skjemaverdi::Enhetsnummer, Skjemaverdi.Enhetsnummer::verdi, "[0-9]{4}", "Må være 4 siffer")
+
+    val alle: Map<KClass<*>, Felttype<*>> = mapOf(
+        String::class to tekst,
+        Skjemaverdi.Foedselsnummer::class to foedselsnummer,
+        Skjemaverdi.Enhetsnummer::class to enhetsnummer,
+    )
+}
 
 internal sealed class Skjemafelt(val parameter: KParameter) {
     val navn: String = requireNotNull(parameter.name)
-    val paakrevd: Boolean = !parameter.type.isMarkedNullable && !parameter.isOptional
 
     class Verdi(parameter: KParameter, val type: Felttype<*>) : Skjemafelt(parameter)
     class Gruppe(parameter: KParameter, val modell: Skjemamodell<*>) : Skjemafelt(parameter)
@@ -53,7 +57,10 @@ internal class Skjemamodell<T : Any>(private val klasse: KClass<T>) {
 
     private val felter: Map<String, Skjemafelt> = konstruktoer.parameters.map { parameter ->
         val type = parameter.type.classifier as KClass<*>
-        val felttype = felttyper[type]
+        check(parameter.type.isMarkedNullable && !parameter.isOptional) {
+            "${klasse.simpleName}.${parameter.name} må være nullable og uten standardverdi"
+        }
+        val felttype = Felttyper.alle[type]
         when {
             felttype != null -> Skjemafelt.Verdi(parameter, felttype)
             type.isData -> Skjemafelt.Gruppe(parameter, Skjemamodell(type))
@@ -82,7 +89,7 @@ internal class Skjemamodell<T : Any>(private val klasse: KClass<T>) {
         }
     }
 
-    fun les(verdier: Map<String, String>, prefiks: String = ""): Lest<T> {
+    fun les(verdier: Map<String, String>, regler: Skjemaregler, prefiks: String = ""): Lest<T> {
         val feil = mutableListOf<Feltfeil>()
         val argumenter = mutableMapOf<KParameter, Any?>()
         felter.values.forEach { felt ->
@@ -90,25 +97,28 @@ internal class Skjemamodell<T : Any>(private val klasse: KClass<T>) {
             val lest: Lest<Any>? = when (felt) {
                 is Skjemafelt.Verdi -> verdier[navn]?.takeIf { it.isNotBlank() }?.let { felt.type.les(navn, it) }
                 is Skjemafelt.Gruppe -> felt.modell
-                    .takeIf { felt.paakrevd || it.erUtfylt(verdier, "$navn.") }
-                    ?.les(verdier, "$navn.")
+                    .takeIf { navn in regler.paakrevdeGrupper || it.erUtfylt(verdier, "$navn.") }
+                    ?.les(verdier, regler, "$navn.")
             }
-            when {
-                lest is Lest.Gyldig -> argumenter[felt.parameter] = lest.skjema
-                lest is Lest.Ugyldig -> feil += lest.feil
-                felt.paakrevd -> feil += Feltfeil(navn, "Må fylles ut")
-                !felt.parameter.isOptional -> argumenter[felt.parameter] = null
+            when (lest) {
+                is Lest.Gyldig -> argumenter[felt.parameter] = lest.skjema
+                is Lest.Ugyldig -> feil += lest.feil
+                null -> {
+                    if (navn in regler.paakrevde) feil += Feltfeil(navn, "Må fylles ut")
+                    argumenter[felt.parameter] = null
+                }
             }
         }
         if (feil.isNotEmpty()) return Lest.Ugyldig(feil)
-        return try {
-            Lest.Gyldig(konstruktoer.callBy(argumenter))
-        } catch (e: InvocationTargetException) {
-            val ugyldig = e.cause as? IllegalArgumentException ?: throw e
-            Lest.Ugyldig(listOf(Feltfeil(prefiks.removeSuffix(".").ifEmpty { null }, ugyldig.message ?: "Ugyldig verdi")))
-        }
+
+        val skjema = konstruktoer.callBy(argumenter)
+        val gruppe = prefiks.removeSuffix(".")
+        val brudd = regler.sjekker
+            .filter { it.gruppe == gruppe && !it.erOppfylt(skjema) }
+            .map { Feltfeil(gruppe.ifEmpty { null }, it.melding) }
+        return if (brudd.isEmpty()) Lest.Gyldig(skjema) else Lest.Ugyldig(brudd)
     }
 
-    private fun erUtfylt(verdier: Map<String, String>, prefiks: String): Boolean =
+    fun erUtfylt(verdier: Map<String, String>, prefiks: String): Boolean =
         feltnavn.any { !verdier[prefiks + it].isNullOrBlank() }
 }

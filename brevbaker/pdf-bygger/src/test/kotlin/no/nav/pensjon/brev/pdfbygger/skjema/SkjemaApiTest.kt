@@ -17,11 +17,9 @@ import no.nav.brev.brevbaker.PDFRequest
 import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.brev.skjema.Enhetsnummer
-import no.nav.brev.skjema.Foedselsnummer
+import no.nav.brev.skjema.Skjemaverdi
 import no.nav.brev.skjema.Leveattest
 import no.nav.brev.skjema.Skjema
-import no.nav.brev.skjema.utkast
 import no.nav.pensjon.brev.pdfbygger.PDFCompilationResponse
 import no.nav.pensjon.brev.pdfbygger.setUp
 import no.nav.pensjon.brev.pdfbygger.testPdf
@@ -99,7 +97,7 @@ class SkjemaApiTest {
 
     @Test
     fun `editor viser utkast med ugyldige verdier`() = test {
-        val response = send("/skjema/LEVEATTEST/editor?spraak=ENGLISH", utkast<Leveattest> { sett(Leveattest::foedselsnummer, hemmelig) })
+        val response = send("/skjema/LEVEATTEST/editor?spraak=ENGLISH", Leveattest(navn = null, foedselsnummer = Skjemaverdi.Foedselsnummer(hemmelig), adresse = null, enhet = null))
         assertEquals(HttpStatusCode.OK, response.status)
         assertEquals(ContentType.Text.Html, response.contentType()?.withoutParameters())
         val html = response.bodyAsText()
@@ -121,7 +119,7 @@ class SkjemaApiTest {
             assertUgyldig(
                 send("/skjema/LEVEATTEST/$operasjon", gyldigUtkast + mapOf("navn" to null, "enhet" to hemmelig)),
                 feil("navn", "Må fylles ut"),
-                feil("enhet", Enhetsnummer.MELDING),
+                feil("enhet", Felttyper.enhetsnummer.melding!!),
             )
         }
         assertEquals(0, weasyprint.kall)
@@ -182,7 +180,7 @@ class SkjemaApiTest {
         assertUgyldig(
             response,
             feil("navn", "Må fylles ut"),
-            feil("foedselsnummer", Foedselsnummer.MELDING),
+            feil("foedselsnummer", Felttyper.foedselsnummer.melding!!),
             feil("adresse", "Må fylles ut"),
         )
         assertEquals(null, typst.innhold)

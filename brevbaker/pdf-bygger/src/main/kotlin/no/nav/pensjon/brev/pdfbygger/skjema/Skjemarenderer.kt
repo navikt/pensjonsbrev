@@ -30,7 +30,7 @@ internal object Skjemarenderer {
 
     fun <T : Any> render(mal: Skjemamal<T>, verdier: Map<String, String>, spraak: Markup.Spraak, modus: Visningsmodus): String =
         "<!DOCTYPE html>" + createHTML(prettyPrint = false).html {
-            lang = spraak.htmlLang
+            lang = spraak.tekstspraak.kode
             head {
                 meta(charset = "utf-8")
                 meta(content = contentSecurityPolicy) { httpEquiv = "Content-Security-Policy" }
@@ -54,16 +54,9 @@ internal object Skjemarenderer {
         }
 
     private fun <T : Any> innhold(mal: Skjemamal<T>, utfylling: Utfylling, spraak: Markup.Spraak) {
-        with(mal) { Skjemabygger(spraak, modell, utfylling).innhold() }
+        with(mal) { Skjemabygger(spraak, modell, skjemaregler, utfylling).innhold() }
     }
 
     private fun sha256(tekst: String): String =
         Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(tekst.toByteArray()))
 }
-
-private val Markup.Spraak.htmlLang: String
-    get() = when (this) {
-        Markup.Spraak.BOKMAL -> "nb"
-        Markup.Spraak.NYNORSK -> "nn"
-        Markup.Spraak.ENGLISH -> "en"
-    }

@@ -3,8 +3,7 @@ package no.nav.pensjon.brev.pdfbygger.skjema
 import kotlinx.html.div
 import kotlinx.html.p
 import no.nav.brev.brevbaker.markup.Markup
-import no.nav.brev.skjema.Enhetsnummer
-import no.nav.brev.skjema.Foedselsnummer
+import no.nav.brev.skjema.Skjemaverdi
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,27 +11,35 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
-data class Broek(val teller: String, val nevner: String)
+data class Broek(val teller: String?, val nevner: String?)
 
-data class Kontakt(val navn: String, val telefon: String?) {
-    init {
-        require(navn != telefon) { "Navn og telefon kan ikke være like" }
-    }
-}
+data class Kontakt(val navn: String?, val telefon: String?)
 
 data class Testskjema(
-    val navn: String,
-    val foedselsnummer: Foedselsnummer?,
+    val navn: String?,
+    val foedselsnummer: Skjemaverdi.Foedselsnummer?,
     val merknad: String?,
-    val kontakt: Kontakt,
+    val kontakt: Kontakt?,
     val ufoeregrad: Broek?,
-    val enhet: Enhetsnummer? = null,
+    val enhet: Skjemaverdi.Enhetsnummer?,
 )
 
 internal object TestskjemaMal : Skjemamal<Testskjema>("TEST", Testskjema::class) {
     override val titler = mapOf(Markup.Spraak.BOKMAL to "Testskjema")
     override val css = ".test { color: red; }"
+
+    override fun Regelbygger<Testskjema>.regler() {
+        paakrevd(Testskjema::navn, Testskjema::kontakt)
+        gruppe(Testskjema::kontakt) {
+            paakrevd(Kontakt::navn)
+            sjekk("Navn og telefon kan ikke være like") { it.navn != it.telefon }
+        }
+        gruppe(Testskjema::ufoeregrad) {
+            paakrevd(Broek::teller, Broek::nevner)
+        }
+    }
 
     override fun Skjemabygger<Testskjema>.innhold() {
         side {
@@ -57,37 +64,36 @@ internal object TestskjemaMal : Skjemamal<Testskjema>("TEST", Testskjema::class)
 }
 
 class SkjemamodellTest {
-    private val modell = TestskjemaMal.modell
     private val gyldige = mapOf("navn" to "Ola", "kontakt.navn" to "Kari")
 
     private fun feil(verdier: Map<String, String>) =
-        (modell.les(verdier) as Lest.Ugyldig).feil.associate { it.felt to it.melding }
+        (TestskjemaMal.les(verdier) as Lest.Ugyldig).feil.associate { it.felt to it.melding }
 
     @Test
     fun `utfylt skjema overlever tur-retur`() {
         val skjema = Testskjema(
             navn = "Ola",
-            foedselsnummer = Foedselsnummer("12345678901"),
+            foedselsnummer = Skjemaverdi.Foedselsnummer("12345678901"),
             merknad = "Linje 1\nLinje 2",
             kontakt = Kontakt("Kari", "12345678"),
             ufoeregrad = Broek("1", "2"),
-            enhet = Enhetsnummer("0000"),
+            enhet = Skjemaverdi.Enhetsnummer("0000"),
         )
-        assertEquals(Lest.Gyldig(skjema), modell.les(modell.verdier(skjema)))
+        assertEquals(Lest.Gyldig(skjema), TestskjemaMal.les(TestskjemaMal.modell.verdier(skjema)))
     }
 
     @Test
     fun `valgfrie felter og grupper kan vaere tomme`() {
         assertEquals(
-            Lest.Gyldig(Testskjema("Ola", null, null, Kontakt("Kari", null), null)),
-            modell.les(gyldige + mapOf("merknad" to "  ", "ufoeregrad.teller" to "")),
+            Lest.Gyldig(Testskjema("Ola", null, null, Kontakt("Kari", null), null, null)),
+            TestskjemaMal.les(gyldige + mapOf("merknad" to "  ", "ufoeregrad.teller" to "")),
         )
     }
 
     @Test
     fun `alle feil meldes samlet`() {
         assertEquals(
-            mapOf("navn" to "Må fylles ut", "foedselsnummer" to Foedselsnummer.MELDING, "kontakt.navn" to "Må fylles ut"),
+            mapOf("navn" to "Må fylles ut", "foedselsnummer" to Felttyper.foedselsnummer.melding, "kontakt.navn" to "Må fylles ut"),
             feil(mapOf("foedselsnummer" to "123")),
         )
     }
@@ -103,8 +109,17 @@ class SkjemamodellTest {
     }
 
     @Test
+    fun `alle felter maa vaere nullable uten standardverdi`() {
+        data class IkkeNullable(val navn: String)
+        data class MedStandardverdi(val navn: String? = null)
+
+        assertThrows<IllegalStateException> { Skjemamodell(IkkeNullable::class) }
+        assertThrows<IllegalStateException> { Skjemamodell(MedStandardverdi::class) }
+    }
+
+    @Test
     fun `linjeskift fra nettleseren normaliseres`() {
-        val lest = modell.les(gyldige + ("merknad" to "a\r\nb")) as Lest.Gyldig
+        val lest = TestskjemaMal.les(gyldige + ("merknad" to "a\r\nb")) as Lest.Gyldig
         assertEquals("a\nb", lest.skjema.merknad)
     }
 }
@@ -134,9 +149,10 @@ class SkjemarendererTest {
         val editor = render(emptyMap(), Visningsmodus.EDITOR)
         assertEquals("Navn på kontakt", editor.selectFirst("label[for=kontakt.navn]")!!.text())
         val foedselsnummer = editor.getElementById("foedselsnummer")!!
-        assertEquals(Foedselsnummer.MOENSTER, foedselsnummer.attr("pattern"))
+        assertEquals(Felttyper.foedselsnummer.moenster, foedselsnummer.attr("pattern"))
         assertFalse(foedselsnummer.hasAttr("required"))
         assertTrue(editor.getElementById("navn")!!.hasAttr("required"))
+        assertTrue(editor.getElementById("kontakt.navn")!!.hasAttr("required"))
         assertFalse(editor.getElementById("ufoeregrad.teller")!!.hasAttr("required"))
     }
 

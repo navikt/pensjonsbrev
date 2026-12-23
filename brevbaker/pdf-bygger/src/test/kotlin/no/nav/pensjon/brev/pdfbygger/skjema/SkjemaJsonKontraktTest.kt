@@ -5,15 +5,13 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import no.nav.brev.brevbaker.pdfbygger.api.LetterPDFRequest
 import no.nav.brev.brevbaker.serialization.internalObjectMapper
-import no.nav.brev.skjema.Enhetsnummer
-import no.nav.brev.skjema.Foedselsnummer
+import no.nav.brev.skjema.Skjemaverdi
 import no.nav.brev.skjema.Leveattest
 import no.nav.brev.skjema.Skjema
 import no.nav.brev.skjema.Skjematype
-import no.nav.brev.skjema.Utkast
-import no.nav.brev.skjema.utkast
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class SkjemaJsonKontraktTest {
     private val mapper = internalObjectMapper().withSkjemaValidation()
@@ -22,9 +20,9 @@ class SkjemaJsonKontraktTest {
     private val eksempler: Map<Skjematype, Skjema> = mapOf(
         Skjematype.LEVEATTEST to Leveattest(
             navn = "Fiktiv Testperson",
-            foedselsnummer = Foedselsnummer("12345678901"),
+            foedselsnummer = Skjemaverdi.Foedselsnummer("12345678901"),
             adresse = "Testveien 0\n0000 TESTBY\nTestland",
-            enhet = Enhetsnummer("0000"),
+            enhet = Skjemaverdi.Enhetsnummer("0000"),
         ),
     )
 
@@ -46,8 +44,6 @@ class SkjemaJsonKontraktTest {
             val json = javaClass.getResource("/skjema/$type.json")!!.readText()
             assertEquals(mapper.readTree(json), konsumentMapper.readTree(konsumentMapper.writeValueAsString(listOf(skjema)))[0])
         }
-        val utkast = utkast<Leveattest> { sett(Leveattest::foedselsnummer, "123") }
-        assertEquals("""{"foedselsnummer":"123"}""", konsumentMapper.writeValueAsString(utkast))
     }
 
     @Test
@@ -62,10 +58,15 @@ class SkjemaJsonKontraktTest {
     }
 
     @Test
-    fun `utkast er et flatt objekt`() {
-        val utkast = utkast<Leveattest> { sett(Leveattest::foedselsnummer, "123") }
+    fun `konsumenter kan lese et ufullstendig utkast`() {
+        val utkast = Leveattest(navn = null, foedselsnummer = Skjemaverdi.Foedselsnummer("123"), adresse = null, enhet = null)
 
-        assertEquals("""{"foedselsnummer":"123"}""", mapper.writeValueAsString(utkast))
-        assertEquals(utkast, mapper.readValue<Utkast<Leveattest>>("""{"foedselsnummer":"123"}"""))
+        assertEquals(utkast, konsumentMapper.readValue<Leveattest>("""{"foedselsnummer":"123"}"""))
+    }
+
+    @Test
+    fun `ufullstendig skjema i en bestilling avvises av pdf-bygger`() {
+        val feil = assertThrows<UgyldigSkjemaException> { mapper.readValue<Skjema>("""{"type":"LEVEATTEST","foedselsnummer":"123"}""") }.feil
+        assertEquals(listOf("navn", "foedselsnummer", "adresse", "enhet"), feil.map { it.felt })
     }
 }
