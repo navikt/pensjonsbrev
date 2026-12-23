@@ -268,7 +268,7 @@ class ApplicationTest {
         assertThat(app.dependencies.resolve<PrJobRepository>().latest(ready.id)).isNull()
     }
 
-    private val azure = AzureConfig("https://issuer.invalid", EntraAudience("backend"), "https://issuer.invalid/jwks", listOf(AzureConfig.PreAuthorizedApp("dev-gcp:pensjonsbrev:brevoppskrift-web", EntraClientId("bff"))), EntraGroupId("editors"))
+    private val azure = AzureConfig("https://issuer.invalid", EntraAudience("backend"), "https://issuer.invalid/jwks", "https://issuer.invalid/token", "synthetic-secret", listOf(AzureConfig.PreAuthorizedApp("dev-gcp:pensjonsbrev:brevoppskrift-web", EntraClientId("bff"))), EntraGroupId("editors"))
 
     private fun io.ktor.server.application.Application.brevoppskriftModule(azure: AzureConfig, jwks: JwkProvider) {
         testModule(azure, jwks, postgres.database())
@@ -283,7 +283,36 @@ class ApplicationTest {
         assertThat(unauthenticated.status).isEqualTo(HttpStatusCode.Unauthorized)
         assertThat(unauthenticated.headers[HttpHeaders.WWWAuthenticate]).isEqualTo("Bearer")
         assertThat(unauthenticated.headers[HttpHeaders.ContentType]).startsWith("application/problem+json")
+        assertThat(client.get("/api/v1/statistikk/REDIGERBAR_1").status).isEqualTo(HttpStatusCode.Unauthorized)
         assertThat(client.get("/metrics").bodyAsText()).contains("ktor_http_server_requests")
+    }
+
+    @Test
+    fun `statistics API exchanges only the validated bearer token for Skribenten access`() = testApplication {
+        lateinit var userAssertion: String
+        val engine = MockEngine { request ->
+            if (request.url.host == "issuer.invalid") {
+                val form = (request.body as io.ktor.client.request.forms.FormDataContent).formData
+                assertThat(form["requested_token_use"]).isEqualTo("on_behalf_of")
+                assertThat(form["assertion"]).isEqualTo(userAssertion)
+                respond("""{"access_token":"downstream-token"}""")
+            } else {
+                assertThat(request.url.encodedPath).isEqualTo("/statistikk/REDIGERBAR_1")
+                assertThat(request.headers[HttpHeaders.Authorization]).isEqualTo("Bearer downstream-token")
+                respond("""{"brevkode":"REDIGERBAR_1","antallKladder":3}""")
+            }
+        }
+        try {
+            application {
+                testModule(azure, jwks, postgres.database(), integrationEngine = engine)
+            }
+            userAssertion = token()
+            val response = client.get("/api/v1/statistikk/REDIGERBAR_1") { bearerAuth(userAssertion) }
+            assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(draftObjectMapper.readTree(response.bodyAsText())["antallRegistreringer"].asInt()).isEqualTo(3)
+        } finally {
+            engine.close()
+        }
     }
 
     @Test

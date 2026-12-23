@@ -27,6 +27,7 @@ class OpenApiSpecTest {
     fun `export inferred contract from production routes`() = testApplication {
         val azure = AzureConfig(
             "https://issuer.invalid", EntraAudience("backend"), "https://issuer.invalid/jwks",
+            "https://issuer.invalid/token", "synthetic-secret",
             listOf(AzureConfig.PreAuthorizedApp("synthetic", EntraClientId("bff"))), EntraGroupId("editors"),
         )
         application {
@@ -42,6 +43,7 @@ class OpenApiSpecTest {
         val paths = spec["paths"]
         assertThat(paths.fieldNames().asSequence().toList()).isNotEmpty().allMatch { it.startsWith("/api/v1/") }
         assertThat(paths.has("/api/v1/utkast/{id}/pr")).isTrue()
+        assertThat(paths.has("/api/v1/statistikk/{brevkode}")).isTrue()
         val requests = listOf(
             Triple("/api/v1/generer", "post", "GenerateRequest"),
             Triple("/api/v1/forhandsvisning", "post", "PreviewRequest"),
@@ -61,7 +63,7 @@ class OpenApiSpecTest {
             assertThat(body.at("/content/application~1json/schema/\$ref").asText()).isEqualTo("#/components/schemas/${request.third}")
         }
         val operations = paths.flatMap { it.toList() }
-        assertThat(operations).hasSize(19)
+        assertThat(operations).hasSize(20)
         for (operation in operations) {
             assertThat(operation["security"].toString()).isEqualTo("""[{"entra":[]}]""")
             assertThat(operation.at("/responses/401/content/application~1problem+json/schema/\$ref").asText()).isEqualTo("#/components/schemas/Problem")
@@ -69,6 +71,7 @@ class OpenApiSpecTest {
         }
         assertThat(paths["/api/v1/generer"]["post"].at("/responses/200/content/application~1json/schema/\$ref").asText()).isEqualTo("#/components/schemas/GenerationResult")
         assertThat(paths["/api/v1/forhandsvisning"]["post"].at("/responses/200/content/application~1json/schema/\$ref").asText()).isEqualTo("#/components/schemas/PreviewResult")
+        assertThat(paths["/api/v1/statistikk/{brevkode}"]["get"].at("/responses/200/content/application~1json/schema/\$ref").asText()).isEqualTo("#/components/schemas/SkribentenStatisticsResponse")
         assertThat(paths["/api/v1/utkast"]["post"].at("/responses/201/content/application~1json/schema/\$ref").asText()).isEqualTo("#/components/schemas/DraftRecord")
         val location = paths["/api/v1/utkast"]["post"].at("/responses/201/headers/Location")
         assertThat(location.at("/schema/type").asText()).isEqualTo("string")

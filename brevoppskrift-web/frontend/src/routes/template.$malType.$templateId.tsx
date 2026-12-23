@@ -15,6 +15,7 @@ import { DataClassesPanel } from "~/components/DataClasses";
 import { ExportTemplateButton } from "~/components/ExportTemplateButton";
 import { LanguageToggle } from "~/components/LanguageToggle";
 import { Document, KnownDataClassesProvider } from "~/components/TemplateDocumentationView";
+import { TemplateStatistics } from "~/components/TemplateStatistics";
 import { blockOfFocus, criteriaOf, type ResultRef } from "~/search/searchContext";
 import { blockIndexesOf } from "~/templateSearch/blockIndexes";
 import { SearchHighlightProvider } from "~/templateSearch/SearchHighlightContext";
@@ -150,6 +151,7 @@ function TemplateExplorer() {
             <ExportTemplateButton documentation={documentation} language={language} templateId={templateId} />
           </HStack>
         </HStack>
+        {malType === "redigerbar" ? <TemplateStatistics brevkode={templateId} /> : null}
         <HStack align="center" gap="space-16" justify="center" wrap>
           <SearchHitToolbar
             criteria={criteria}

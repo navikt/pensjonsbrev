@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import no.nav.pensjon.brev.brevoppskrift.lagring.DatabaseConfig
 import no.nav.pensjon.brev.brevoppskrift.lagring.DatabaseSettings
 import no.nav.pensjon.brev.brevoppskrift.auth.AzureSettings
+import java.net.URI
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraAudience
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraClientId
 import no.nav.pensjon.brev.brevoppskrift.auth.EntraGroupId
@@ -20,6 +21,7 @@ data class BrevoppskriftConfig(
     val azure: AzureConfig,
     val database: DatabaseConfig,
     val integrations: IntegrationsConfig = IntegrationsConfig(),
+    val skribentenStatistics: SkribentenStatisticsConfig,
 ) : AzureSettings by azure, DatabaseSettings by database, NotificationSettings by integrations, ExternalIntegrationSettings by integrations
 
 @Serializable
@@ -27,18 +29,43 @@ data class AzureConfig(
     override val issuer: String,
     override val audience: EntraAudience,
     override val jwksUri: String,
+    val tokenEndpoint: String,
+    val clientSecret: String,
     @Serializable(with = PreAuthorizedAppsSerializer::class)
     override val preAuthApps: List<PreAuthorizedApp>,
     override val editorGroupId: EntraGroupId,
 ) : AzureSettings {
     init {
-        require(listOf(issuer, audience.value, jwksUri, editorGroupId.value).all { it.isNotBlank() }) {
+        require(listOf(issuer, audience.value, jwksUri, tokenEndpoint, clientSecret, editorGroupId.value).all { it.isNotBlank() }) {
             "Azure configuration must not be blank"
         }
+        val tokenUri = runCatching { URI(tokenEndpoint) }.getOrNull()
+        require(tokenUri != null && tokenUri.scheme == "https" && !tokenUri.host.isNullOrBlank() &&
+            tokenUri.userInfo == null && tokenUri.query == null && tokenUri.fragment == null
+        ) { "Azure token endpoint must be an HTTPS URL" }
     }
+
+    override fun toString() =
+        "AzureConfig(issuer=$issuer, audience=$audience, jwksUri=$jwksUri, tokenEndpoint=$tokenEndpoint, clientSecretConfigured=${clientSecret.isNotBlank()}, preAuthApps=$preAuthApps, editorGroupId=$editorGroupId)"
 
     @Serializable
     data class PreAuthorizedApp(val name: String, val clientId: EntraClientId)
+}
+
+@Serializable
+data class SkribentenStatisticsConfig(
+    val baseUrl: String,
+    val scope: String,
+) {
+    init {
+        val uri = runCatching { URI(baseUrl) }.getOrNull()
+        require(uri != null && uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()) {
+            "Skribenten statistics baseUrl must be an HTTP(S) URL"
+        }
+        require(scope.startsWith("api://") && scope.endsWith("/.default")) {
+            "Skribenten statistics scope must be of the form api://<app>/.default"
+        }
+    }
 }
 
 // HOCON exposes the Nais environment variable as a JSON string, not a list, to Ktor getAs.

@@ -45,7 +45,7 @@ class IntegrationLifecycleTest {
                         application {
                             app = this
                             testModule(
-                                AzureConfig("https://issuer.invalid", EntraAudience("backend"), "https://issuer.invalid/jwks", emptyList(), EntraGroupId("editors")),
+                                AzureConfig("https://issuer.invalid", EntraAudience("backend"), "https://issuer.invalid/jwks", "https://issuer.invalid/token", "synthetic-secret", emptyList(), EntraGroupId("editors")),
                                 JwkProvider { error("No authentication in lifecycle test") },
                                 DatabaseConfig(postgres.jdbcUrl, postgres.username, postgres.password),
                                 integrations = config,
