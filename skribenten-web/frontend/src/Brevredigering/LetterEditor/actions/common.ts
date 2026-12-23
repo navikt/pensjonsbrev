@@ -1290,11 +1290,12 @@ export function findFirstUneditedFritekstFocus(letter: EditedDocument): Focus | 
   );
 }
 
-export const isMissingInRendered = (block: AnyBlock): boolean =>
-  block.decision?.type === "MISSING_FROM_RENDERED" && block.decision.status === "PENDING";
+export const isMissingOrRemovedInRendered = (block: AnyBlock): boolean =>
+  (block.decision?.type === "MISSING_FROM_RENDERED" || block.decision?.type === "REMOVED_IN_RENDERED") &&
+  block.decision.status === "PENDING";
 
 export const countMissingInRenderedBlocks = (letter: EditedDocument): number => {
-  return letter.blocks.filter(isMissingInRendered).length;
+  return letter.blocks.filter(isMissingOrRemovedInRendered).length;
 };
 
 export function getBlockClassName(
@@ -1306,7 +1307,7 @@ export function getBlockClassName(
   if (isFlashHighlighted) {
     classNames.push("inserted-flash-block");
   }
-  if (isMissingInRendered(block) && showMissingInRendered) {
+  if (isMissingOrRemovedInRendered(block) && showMissingInRendered) {
     classNames.push("missing-in-rendered-block");
   }
   return classNames.join(" ");

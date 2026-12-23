@@ -40,6 +40,20 @@ internal object ListAlignmentV2 {
         }
     }
 
+    /**
+     * Returns the indices in [edited] of occurrences beyond the number of occurrences of that id in [rendered], e.g. the second
+     * `X` in edited `[X, A, X]` against rendered `[X, A]`. Occurrences are matched in order, so these can never be matched with
+     * a rendered element. Elements without id are never included.
+     */
+    fun surplusEditedIndices(edited: List<EditV2.Identifiable>, rendered: List<EditV2.Identifiable>): Set<Int> {
+        val renderedCounts = rendered.mapNotNull { it.id }.groupingBy { it }.eachCount()
+        val editedCounts = mutableMapOf<Int, Int>()
+        return edited.indices.filterTo(mutableSetOf()) { index ->
+            val id = edited[index].id ?: return@filterTo false
+            editedCounts.merge(id, 1, Int::plus)!! > (renderedCounts[id] ?: 0)
+        }
+    }
+
     fun matchedRenderedIndices(edited: List<EditV2.Identifiable>, rendered: List<EditV2.Identifiable>): Set<Int> {
         val editedIds = edited.mapNotNull { it.id }
         val renderedWithIds = rendered.mapIndexedNotNull { index, element -> element.id?.let { index to it } }
