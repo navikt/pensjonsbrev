@@ -7,9 +7,7 @@ import { brevResponse, editedLetter } from "~test/support/brevFixtures";
 import { literal as _literal, cell, item, itemList, paragraph, row, table } from "~test/support/letterEditorTestUtils";
 
 /**
- * Input that the browser applies itself instead of through a cancelable beforeinput: dead keys and IME composition,
- * and spellcheck/autocorrect replacements. Every test ends by typing through the model, which re-renders the literal
- * from the model, so a DOM edit that never reached the model shows up as wrong text.
+ * Native typing, dead keys/IME and spellcheck replacements must reach the model without changing history semantics.
  */
 
 const bold = (text: string): LiteralValue => ({ ..._literal(text), fontType: FontType.BOLD });
@@ -116,7 +114,289 @@ const blockTexts = (page: Page) =>
     ),
   );
 
+async function observeInput(page: Page) {
+  return page.getByRole("textbox", { name: "Brevinnhold" }).evaluateHandle((root) => {
+    const events: { type: string; inputType: string; prevented: boolean; cancelable: boolean }[] = [];
+    for (const type of ["beforeinput", "input"]) {
+      root.addEventListener(type, (event) => {
+        const input = event as InputEvent;
+        events.push({
+          type,
+          inputType: input.inputType,
+          prevented: input.defaultPrevented,
+          cancelable: input.cancelable,
+        });
+      });
+    }
+    return events;
+  });
+}
+
 test.describe("native input reaches the letter model", () => {
+  test("native typing in titles, styled text, lists and tables is saved without replacing text nodes", async ({
+    page,
+  }) => {
+    const errors = await openEditor(page);
+    await page.route("**/bff/skribenten-backend/brev/1/redigertBrev**", (route) =>
+      route.fulfill({ json: brevResponse({ info: editorInfo(), redigertBrev: route.request().postDataJSON() }) }),
+    );
+    const events = await observeInput(page);
+    for (const text of ["Vedtak om kafe", "Vi drar til kaf i morgen.", "soknaden", "Punkt med kaf", "Sted", "Kaf"]) {
+      const element = page.locator(literalSelector).filter({ hasText: new RegExp(`^${text.replaceAll(".", "\\.")}$`) });
+      const node = await element.evaluateHandle((element) => element.firstChild);
+      await select(page, [text, 2]);
+      await page.keyboard.type("X");
+      await expect(element).toHaveCount(0);
+      expect(await node.evaluate((node) => node?.isConnected)).toBe(true);
+      expect(await node.evaluate((node) => node?.textContent)).toBe(`${text.slice(0, 2)}X${text.slice(2)}`);
+      await node.dispose();
+    }
+    const saved = await page.waitForRequest(
+      (request) => request.url().includes("/redigertBrev") && request.method() === "PUT",
+    );
+    const document = saved.postDataJSON() as EditedLetter;
+    expect(document.title.text[0]).toMatchObject({ editedText: "VeXdtak om kafe" });
+    expect(document.blocks[0].content[0]).toMatchObject({ editedText: "ViX drar til kaf i morgen." });
+    expect(document.blocks[1].content[1]).toMatchObject({ editedText: "soXknaden", fontType: FontType.BOLD });
+    expect(document.blocks[3].content[0]).toMatchObject({
+      items: [{ content: [{ editedText: "PuXnkt med kaf" }] }],
+    });
+    expect(document.blocks[4].content[0]).toMatchObject({
+      header: { colSpec: [{ headerContent: { text: [{ editedText: "StXed" }] } }, {}] },
+      rows: [{ cells: [{ text: [{ editedText: "KaXf" }] }, {}] }],
+    });
+    expect(await events.jsonValue()).toEqual(
+      Array.from({ length: 6 }, () => [
+        { type: "beforeinput", inputType: "insertText", prevented: false, cancelable: true },
+        { type: "input", inputType: "insertText", prevented: false, cancelable: false },
+      ]).flat(),
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test("placeholder and range replacement fall back to the model before resuming native typing", async ({ page }) => {
+    const errors = await openEditor(page);
+    const events = await observeInput(page);
+    const empty = page.locator(".editor-surface > .PARAGRAPH").nth(2);
+    await empty.locator("[data-literal]").click();
+    await page.keyboard.type("AB");
+    await expect(empty).toHaveText("AB");
+    await select(page, ["AB", 0], ["AB", 2]);
+    await page.keyboard.type("XY");
+    await expect(empty).toHaveText("XY");
+    expect(
+      (await events.jsonValue()).filter((event) => event.type === "beforeinput").map((event) => event.prevented),
+    ).toEqual([true, false, true, false]);
+
+    for (const [missingMethod, character] of [
+      [false, "Z"],
+      [true, "W"],
+    ] as const) {
+      await page.getByRole("textbox", { name: "Brevinnhold" }).evaluate((element, missingMethod) => {
+        element.addEventListener(
+          "beforeinput",
+          (event) => {
+            Object.defineProperty(event, "getTargetRanges", { value: missingMethod ? undefined : () => [] });
+          },
+          { capture: true, once: true },
+        );
+      }, missingMethod);
+      await page.keyboard.type(character);
+      expect((await events.jsonValue()).at(-1)).toMatchObject({ type: "beforeinput", prevented: true });
+    }
+    await expect(empty).toHaveText("XYZW");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(empty).toHaveText("X");
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(empty).toHaveText("XYZW");
+    expect(errors).toEqual([]);
+  });
+
+  test("an admitted insertion normalizes unexpected local text nodes without losing the edit or caret", async ({
+    page,
+  }) => {
+    const errors = await openEditor(page);
+    await select(page, ["Vi drar til kaf i morgen.", 3]);
+    await page.getByRole("textbox", { name: "Brevinnhold" }).evaluate((root) => {
+      root.addEventListener(
+        "input",
+        () => {
+          const node = getSelection()!.focusNode as Text;
+          node.splitText(1);
+        },
+        { capture: true, once: true },
+      );
+    });
+    await page.keyboard.type("XY");
+    const first = page.locator(".editor-surface > .PARAGRAPH").first().locator("[data-literal]");
+    await expect(first).toHaveText("Vi XYdrar til kaf i morgen.");
+    expect(await first.evaluate((element) => element.childNodes.length)).toBe(1);
+    expect(await page.evaluate(() => getSelection()?.focusOffset)).toBe(5);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(first).toHaveText("Vi drar til kaf i morgen.");
+    expect(errors).toEqual([]);
+  });
+
+  test("an earlier autosave response cannot overwrite subsequent native typing", async ({ page }) => {
+    const errors = await openEditor(page);
+    let releaseFirstSave = () => {};
+    const firstSave = new Promise<void>((resolve) => {
+      releaseFirstSave = resolve;
+    });
+    let saves = 0;
+    await page.route("**/bff/skribenten-backend/brev/1/redigertBrev**", async (route) => {
+      const document = route.request().postDataJSON() as EditedLetter;
+      if (++saves === 1) await firstSave;
+      await route.fulfill({ json: brevResponse({ info: editorInfo(), redigertBrev: document }) });
+    });
+    await select(page, ["Vi drar til kaf i morgen.", 3]);
+    const firstRequest = page.waitForRequest(
+      (request) => request.url().includes("/redigertBrev") && request.method() === "PUT",
+    );
+    await page.keyboard.type("A");
+    expect((await firstRequest).postDataJSON().blocks[0].content[0].editedText).toBe("Vi Adrar til kaf i morgen.");
+    await page.keyboard.type("BC");
+    const secondRequest = page.waitForRequest(
+      (request) => request.url().includes("/redigertBrev") && request.method() === "PUT",
+    );
+    releaseFirstSave();
+    expect((await secondRequest).postDataJSON().blocks[0].content[0].editedText).toBe("Vi ABCdrar til kaf i morgen.");
+    await expect(page.locator(".editor-surface > .PARAGRAPH").first()).toHaveText("Vi ABCdrar til kaf i morgen.");
+    expect(await page.evaluate(() => getSelection()?.focusOffset)).toBe(6);
+    expect(errors).toEqual([]);
+  });
+
+  test("browser history commands are blocked while app shortcuts and toolbar retain ownership", async ({ page }) => {
+    const errors = await openEditor(page);
+    const events = await observeInput(page);
+    const host = page.getByRole("textbox", { name: "Brevinnhold" });
+    const cdp = await page.context().newCDPSession(page);
+    await select(page, ["Vi drar til kaf i morgen.", 3]);
+    await page.keyboard.type("ABC");
+    await select(page, ["soknaden", 0], ["soknaden", 8]);
+    await page.keyboard.press("ControlOrMeta+b");
+    const snapshot = async () => ({
+      html: await host.innerHTML(),
+      undo: await page.getByTestId("undo-button").isEnabled(),
+      redo: await page.getByTestId("redo-button").isEnabled(),
+    });
+    const nativeHistoryDoesNothing = async () => {
+      const before = await snapshot();
+      for (const command of ["Undo", "Redo", "Undo"]) {
+        await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", commands: [command] });
+        expect(await snapshot()).toEqual(before);
+      }
+    };
+    await nativeHistoryDoesNothing();
+    await page.getByTestId("undo-button").click();
+    await expect(host.locator("[data-font-type=BOLD]")).toHaveText("soknaden");
+    await nativeHistoryDoesNothing();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(host).not.toContainText("ABC");
+    await nativeHistoryDoesNothing();
+    await page.getByTestId("redo-button").click();
+    await expect(host).toContainText("Vi ABCdrar");
+    await nativeHistoryDoesNothing();
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(host.locator("[data-font-type=BOLD]")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await select(page, ["Vi ABCdrar til kaf i morgen.", 6]);
+    await page.keyboard.type("Z");
+    await expect(page.getByTestId("redo-button")).toBeDisabled();
+    await nativeHistoryDoesNothing();
+    const historyEvents = (await events.jsonValue()).filter((event) => event.inputType.startsWith("history"));
+    expect(historyEvents.length).toBeGreaterThan(0);
+    expect(historyEvents.every((event) => event.type === "beforeinput" && event.cancelable && event.prevented)).toBe(
+      true,
+    );
+    expect(errors).toEqual([]);
+    await cdp.detach();
+  });
+
+  test("native and model typing preserve rolling history groups and mixed-edit boundaries", async ({ context }) => {
+    const results: unknown[][] = [];
+    for (const native of [false, true]) {
+      const page = await context.newPage();
+      let now = 1_800_000_000_000;
+      await page.clock.setFixedTime(now);
+      const errors = await openEditor(page);
+      if (!native) {
+        await page.getByRole("textbox", { name: "Brevinnhold" }).evaluate((root) => {
+          root.addEventListener(
+            "beforeinput",
+            (event) => {
+              if ((event as InputEvent).inputType === "insertText") event.preventDefault();
+            },
+            { capture: true },
+          );
+        });
+      }
+      await select(page, ["Vi drar til kaf i morgen.", 3]);
+      const snapshots: unknown[] = [];
+      const capture = async () =>
+        snapshots.push(
+          await page.getByRole("textbox", { name: "Brevinnhold" }).evaluate((root) => ({
+            html: root.innerHTML,
+            offset: getSelection()?.focusOffset,
+            selection: getSelection()?.toString(),
+          })),
+        );
+      for (const [gap, key] of [
+        [0, "A"],
+        [999, "B"],
+        [1000, "C"],
+        [1001, "D"],
+        [800, "E"],
+        [800, "F"],
+        [100, "Backspace"],
+      ] as const) {
+        now += gap;
+        await page.clock.setFixedTime(now);
+        await page.keyboard.press(key);
+        await capture();
+      }
+      for (const key of [
+        "ControlOrMeta+z",
+        "ControlOrMeta+Shift+z",
+        "ArrowLeft",
+        "X",
+        "Shift+ArrowLeft",
+        "R",
+        "ControlOrMeta+b",
+        "Y",
+        "End",
+        "Enter",
+        "N",
+        "E",
+        "W",
+      ]) {
+        await page.keyboard.press(key);
+        await capture();
+      }
+      for (let i = 0; i < 9; i++) {
+        await page.keyboard.press("ControlOrMeta+z");
+        await capture();
+      }
+      for (let i = 0; i < 9; i++) {
+        await page.keyboard.press("ControlOrMeta+Shift+z");
+        await capture();
+      }
+      await page.keyboard.press("ControlOrMeta+z");
+      await page.keyboard.type("Different");
+      await expect(page.getByTestId("redo-button")).toBeDisabled();
+      await capture();
+      await page.keyboard.type("  end  <br>&nbsp;");
+      await capture();
+      await page.keyboard.insertText("🇳🇴👍🏽");
+      await page.keyboard.press("Backspace");
+      await capture();
+      results.push(snapshots);
+      expect(errors).toEqual([]);
+      await page.close();
+    }
+    expect(results[1]).toEqual(results[0]);
+  });
+
   test("ArrowLeft collapses a range at a paragraph start without moving into the title", async ({ page }) => {
     const errors = await openEditor(page);
     await select(page, ["Vi drar til kaf i morgen.", 0], ["Vi drar til kaf i morgen.", 7]);
