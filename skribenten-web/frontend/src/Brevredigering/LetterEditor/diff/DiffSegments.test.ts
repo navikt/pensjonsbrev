@@ -29,6 +29,43 @@ describe("DiffSegments DOM behavior", () => {
     renderPlainText(element, "Før ny tekst");
     expect(element.textContent).toBe("Før ny tekst");
     expect(element.querySelector("[data-diff-deletion],[data-diff-insertion]")).toBeNull();
+    expect(element.dataset.diffVersion).toBeUndefined();
+    expect(element.childNodes).toHaveLength(1);
+    expect(element.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+  });
+
+  it("updates plain text in place without rewriting unchanged text", () => {
+    const element = document.createElement("span");
+    renderPlainText(element, "Original text");
+    const textNode = element.firstChild!;
+    const observer = new MutationObserver(() => {});
+    observer.observe(element, { childList: true, characterData: true, subtree: true });
+
+    renderPlainText(element, "Edited text");
+
+    expect(element.firstChild).toBe(textNode);
+    expect(textNode.nodeValue).toBe("Edited text");
+    expect(observer.takeRecords().map((record) => record.type)).toEqual(["characterData"]);
+
+    renderPlainText(element, "Edited text");
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
+  });
+
+  it("normalizes split text and diff wrappers even when their text is unchanged", () => {
+    const element = document.createElement("span");
+    element.append(document.createTextNode("Plain "), document.createTextNode("text"));
+
+    renderPlainText(element, "Plain text");
+    expect(element.childNodes).toHaveLength(1);
+    expect(element.firstChild?.nodeValue).toBe("Plain text");
+
+    renderDiffSegments(element, [{ type: "unchanged", text: "Plain text" }], "diff");
+    renderPlainText(element, "Plain text");
+    expect(element.childNodes).toHaveLength(1);
+    expect(element.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+    expect(element.firstChild?.nodeValue).toBe("Plain text");
+    expect(element.dataset.diffVersion).toBeUndefined();
   });
 
   it("calculates the editable caret offset without deleted text", () => {

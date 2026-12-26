@@ -49,7 +49,11 @@ export function renderPlainText(element: HTMLElement, text: string) {
   if (element.dataset.diffVersion !== undefined) {
     delete element.dataset.diffVersion;
   }
-  if (element.textContent !== text || element.querySelector("[data-diff-deletion],[data-diff-insertion]")) {
+  const textNode = element.firstChild;
+  if (element.childNodes.length === 1 && textNode?.nodeType === Node.TEXT_NODE) {
+    // Preserve the text node that owns Chrome's native spelling markers.
+    if (textNode.nodeValue !== text) textNode.nodeValue = text;
+  } else {
     element.textContent = text;
   }
 }
