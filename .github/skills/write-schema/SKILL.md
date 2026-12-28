@@ -141,7 +141,7 @@ includeSkjema(predicate = harLeveattest) { data, felles ->
         navn = felles.bruker.fornavn,
         foedselsnummer = Skjemaverdi.Foedselsnummer(felles.bruker.foedselsnummer.value),
         adresse = data.adresselinjer.joinToString("\n"),
-        enhet = null,
+        enhet = Skjemaverdi.Enhetsnummer(data.enhetsnummer),
     )
 }
 ```

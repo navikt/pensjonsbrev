@@ -34,7 +34,7 @@ object PaaminnelseLeveattestAuto : AutobrevTemplate<PaaminnelseLeveattestAutoDto
                 navn = listOfNotNull(felles.bruker.fornavn, felles.bruker.mellomnavn, felles.bruker.etternavn).joinToString(" "),
                 foedselsnummer = Skjemaverdi.Foedselsnummer(felles.bruker.foedselsnummer.value),
                 adresse = data.adresselinjer.joinToString("\n"),
-                enhet = null,
+                enhet = Skjemaverdi.Enhetsnummer(data.enhetsnummer),
             )
         }
     }

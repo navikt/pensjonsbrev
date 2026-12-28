@@ -58,7 +58,7 @@ class TemplateRootScope<Lang : LanguageSupport, LetterData : Any> internal const
      *         navn = felles.bruker.fornavn + " " + felles.bruker.etternavn,
      *         foedselsnummer = Skjemaverdi.Foedselsnummer(felles.bruker.foedselsnummer.value),
      *         adresse = data.adresselinjer.joinToString("\n"),
-     *         enhet = null,
+     *         enhet = Skjemaverdi.Enhetsnummer(data.enhetsnummer),
      *     )
      * }
      * ```
