@@ -79,7 +79,8 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDF(
     val sti = path.resolve(pdfFileName.replace(" ", "_")).createDirectories()
 
     val markup = Letter2Markup.render(this)
-    val hash = hash(markup, objectMapper)
+    val skjemaer = skjemaer(this)
+    val hash = hash(listOf(markup, skjemaer), objectMapper)
 
     if (sti.resolve("hash.txt").takeIf { it.exists() }?.takeIf { it.readBytes().contentEquals(hash) } != null) {
         return this
@@ -96,7 +97,7 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDF(
                         language.toCode(),
                         template.letterMetadata.brevtype,
                         Letter2Markup.renderPDFTitle(this@renderTestPDF.toScope(), listOf()),
-                        skjemaer(this@renderTestPDF),
+                        skjemaer,
                     ),
                 )
             }
