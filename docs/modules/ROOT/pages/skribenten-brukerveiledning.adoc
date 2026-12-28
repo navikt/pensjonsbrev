@@ -1,10 +1,6 @@
 = Skribenten brukerveiledning
 :page-aliases: skribenten-101.adoc
 :page-role: skribenten-brukerveiledning
-:note-caption: Merk
-:important-caption: Viktig
-:warning-caption: Advarsel
-:tip-caption: Tips
 
 == *Kort om Skribenten*
 === Brevvelger
