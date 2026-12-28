@@ -13,6 +13,10 @@ plugins {
 
 apply(from = "gradle/local-template-models.gradle.kts")
 
+tasks.named("dependencies") {
+    dependsOn(subprojects.map { "${it.path}:dependencies" })
+}
+
 allprojects {
     repositories {
         mavenCentral()
