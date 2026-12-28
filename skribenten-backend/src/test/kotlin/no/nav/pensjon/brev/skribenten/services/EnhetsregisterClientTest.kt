@@ -10,6 +10,7 @@ import no.nav.pensjon.brev.skribenten.model.OrgNr
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.util.concurrent.atomic.AtomicBoolean
 
 class EnhetsregisterClientTest {
     private val config = object : EnhetsregisterSettings {
@@ -22,6 +23,7 @@ class EnhetsregisterClientTest {
         "overordnetEnhet":"974774909",
         "beliggenhetsadresse":{"adresse":["Hans Blomgate 39"],"poststed":"FLORØ","landkode":"NO"}
     }"""
+    private val tomtSoekesvar = """{"page":{"totalElements":0}}"""
 
     @Test
     fun `søker i begge samlinger og tåler respons uten embedded ved null treff`(): Unit = runBlocking {
@@ -32,11 +34,7 @@ class EnhetsregisterClientTest {
             assertThat(request.url.parameters["size"]).isEqualTo("20")
             assertThat(request.headers[HttpHeaders.XRequestId]).isEqualTo(callId)
             assertThat(request.headers["Nav-Call-Id"]).isEqualTo(callId)
-            when (request.url.encodedPath.substringAfterLast('/')) {
-                "enheter" -> respondJson("""{"page":{"totalElements":0}}""")
-                "underenheter" -> respondJson("""{"_embedded":{"underenheter":[$underenhet]},"page":{"totalElements":21}}""")
-                else -> error("Uventet rute")
-            }
+            respondNavnesoek(request.url.encodedPath.substringAfterLast('/'))
         }
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             withCallId(callId) {
@@ -62,6 +60,55 @@ class EnhetsregisterClientTest {
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             assertThat(client.soek("Computas AS").enheter.map { it.navn })
                 .containsExactly("COMPUTAS AS", "COMPUTAS AS AVD", "ACME AS")
+        }
+    }
+
+    @Test
+    fun `gjenbruker navnetreff bare for samme søketekst`(): Unit = runBlocking {
+        val annetNavn = "Testbedrift 000000-00000"
+        val engine = MockEngine { request ->
+            respondNavnesoek(
+                request.url.encodedPath.substringAfterLast('/'),
+                totaltAntall = if (request.url.parameters["navn"] == "NAV") 21 else 1,
+            )
+        }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            val resultat = client.soek("NAV")
+            val annetResultat = client.soek(annetNavn)
+            assertThat(resultat.totaltAntall).isEqualTo(21)
+            assertThat(annetResultat.totaltAntall).isEqualTo(1)
+            assertThat(client.soek("NAV")).isEqualTo(resultat)
+            assertThat(client.soek(annetNavn)).isEqualTo(annetResultat)
+            assertThat(engine.requestHistory.map { it.url.parameters["navn"] })
+                .containsExactlyInAnyOrder("NAV", "NAV", annetNavn, annetNavn)
+        }
+    }
+
+    @Test
+    fun `navnesøk uten treff caches`(): Unit = runBlocking {
+        val engine = MockEngine { respondJson(tomtSoekesvar) }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            repeat(2) { assertThat(client.soek("Ukjent bedrift").enheter).isEmpty() }
+            assertThat(engine.requestHistory).hasSize(2)
+        }
+    }
+
+    @Test
+    fun `feil i én samling caches ikke som navnetreff`(): Unit = runBlocking {
+        val underenheterTilgjengelig = AtomicBoolean(false)
+        val engine = MockEngine { request ->
+            val samling = request.url.encodedPath.substringAfterLast('/')
+            if (samling == "underenheter" && !underenheterTilgjengelig.get()) {
+                respondError(HttpStatusCode.TooManyRequests)
+            } else {
+                respondNavnesoek(samling)
+            }
+        }
+        EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
+            assertThrows<EnhetsregisterUtilgjengelig> { client.soek("NAV") }
+            underenheterTilgjengelig.set(true)
+            assertThat(client.soek("NAV").enheter).hasSize(1)
+            assertThat(engine.requestHistory.count { it.url.encodedPath.endsWith("/underenheter") }).isEqualTo(2)
         }
     }
 
@@ -107,6 +154,12 @@ class EnhetsregisterClientTest {
             assertThrows<EnhetsregisterUtilgjengelig> { client.hent(OrgNr("974551918")) }
             assertThat(engine.requestHistory).hasSize(1)
         }
+    }
+
+    private fun MockRequestHandleScope.respondNavnesoek(samling: String, totaltAntall: Int = 21) = when (samling) {
+        "enheter" -> respondJson(tomtSoekesvar)
+        "underenheter" -> respondJson("""{"_embedded":{"underenheter":[$underenhet]},"page":{"totalElements":$totaltAntall}}""")
+        else -> error("Uventet rute")
     }
 
     private fun MockRequestHandleScope.respondJson(json: String) =

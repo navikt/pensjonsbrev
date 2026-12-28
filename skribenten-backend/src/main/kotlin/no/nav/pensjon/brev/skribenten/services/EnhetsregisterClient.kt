@@ -72,16 +72,19 @@ class EnhetsregisterClientHttp(
         }
     }
 
-    override suspend fun soek(navn: String): EnhetssoekResultat = coroutineScope {
-        val hovedenheter = async { soek("enheter", navn) }
-        val underenheter = async { soek("underenheter", navn) }
-        val hoved = hovedenheter.await()
-        val under = underenheter.await()
-        EnhetssoekResultat(
-            enheter = flett(hoved.embedded?.enheter.orEmpty(), under.embedded?.underenheter.orEmpty()).take(MAX_TREFF),
-            totaltAntall = hoved.page.totalElements + under.page.totalElements,
-        )
-    }
+    override suspend fun soek(navn: String): EnhetssoekResultat =
+        cache.cached(Cacheomraade.ENHETSREGISTER_SOEK, navn) {
+            coroutineScope {
+                val hovedenheter = async { soek("enheter", navn) }
+                val underenheter = async { soek("underenheter", navn) }
+                val hoved = hovedenheter.await()
+                val under = underenheter.await()
+                EnhetssoekResultat(
+                    enheter = flett(hoved.embedded?.enheter.orEmpty(), under.embedded?.underenheter.orEmpty()).take(MAX_TREFF),
+                    totaltAntall = hoved.page.totalElements + under.page.totalElements,
+                )
+            }
+        }
 
     override suspend fun hent(orgnr: OrgNr): Registerenhet? =
         cache.cached(Cacheomraade.ENHETSREGISTER, orgnr.value) {

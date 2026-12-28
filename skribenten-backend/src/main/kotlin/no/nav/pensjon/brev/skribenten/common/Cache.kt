@@ -194,6 +194,7 @@ enum class Cacheomraade(val prefix: String) {
     SAMHANDLER("SamhandlerEnkel"),
     SAMHANDLER_ADRESSE("SamhandlerAdresse"),
     ENHETSREGISTER("Enhetsregister"),
+    ENHETSREGISTER_SOEK("EnhetsregisterSoek"),
     PENSJON_REPRESENTASJON("PensjonRepresentasjon"),
     PENSJON_PERSONDATA("PensjonPersondata"),
 }
