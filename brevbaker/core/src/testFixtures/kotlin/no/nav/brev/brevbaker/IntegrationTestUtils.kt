@@ -95,7 +95,8 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDF(
                         it.attachments,
                         language.toCode(),
                         template.letterMetadata.brevtype,
-                        Letter2Markup.renderPDFTitle(this@renderTestPDF.toScope(), listOf())
+                        Letter2Markup.renderPDFTitle(this@renderTestPDF.toScope(), listOf()),
+                        skjemaer(this@renderTestPDF),
                     ),
                 )
             }
@@ -132,6 +133,7 @@ fun <ParameterType : BrevbakerBrevdata> Letter<ParameterType>.renderTestPDFV2(
                         brevtype = template.letterMetadata.brevtype.toMarkup(),
                         attachments = rendered.attachments,
                         pdfVedlegg = Letter2MarkupV2.renderPDFTitle(this@renderTestPDFV2.toScope(), listOf()),
+                        skjemaer = skjemaer(this@renderTestPDFV2),
                     ),
                 )
             }

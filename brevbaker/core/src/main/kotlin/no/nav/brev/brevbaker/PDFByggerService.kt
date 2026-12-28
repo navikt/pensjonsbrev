@@ -7,6 +7,9 @@ import no.nav.brev.brevbaker.pdfbygger.api.PDFCompilationOutput
 class PDFCompileException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 class PDFTimeoutException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 class PDFInvalidException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
+class SkjemabestillingUgyldigException(msg: String) : Exception(msg)
+
+private const val UNPROCESSABLE_ENTITY = 422
 
 interface PDFByggerService {
     suspend fun producePDF(pdfRequest: PDFRequest): PDFCompilationOutput
@@ -19,6 +22,12 @@ interface PDFByggerService {
                 val body = getBody()
                 logWarning("Rendered content is invalid, couldn't compile pdf: $body")
                 throw PDFInvalidException("Rendered content is invalid, couldn't compile pdf: $body")
+            }
+
+            UNPROCESSABLE_ENTITY -> {
+                val body = getBody()
+                logWarning("Skjema is invalid, couldn't compile pdf: $body")
+                throw SkjemabestillingUgyldigException(body)
             }
 
             InternalServerError.code -> {

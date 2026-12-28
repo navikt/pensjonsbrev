@@ -31,6 +31,7 @@ repositories {
 
 dependencies {
     api(publishedLibs.brevbaker.api)
+    api(publishedLibs.skjema.model)
     implementation(platform(libs.log4j.bom))
     implementation(libs.bundles.logging)
 

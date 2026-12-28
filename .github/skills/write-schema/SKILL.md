@@ -131,6 +131,23 @@ The body is the skjema as JSON, or a flat JSON object with raw values and dotted
 
 In a letter order, skjemaer are sent as `skjemaer` on `LetterPDFRequest`, typed as `Skjemavedlegg` from `markup-model`. Changing a skjema only needs a new `skjema-model` release; `markup-model` stays unchanged.
 
+### Attach a skjema to a letter template
+
+Use `includeSkjema` in the template root scope. The lambda gets the letter data and `felles`, and the skjema is only included when `predicate` is true. Reference: `PaaminnelseLeveattestAuto`.
+
+```kotlin
+includeSkjema(predicate = harLeveattest) { data, felles ->
+    Leveattest(
+        navn = felles.bruker.fornavn,
+        foedselsnummer = Skjemaverdi.Foedselsnummer(felles.bruker.foedselsnummer.value),
+        adresse = data.adresselinjer.joinToString("\n"),
+        enhet = null,
+    )
+}
+```
+
+pdf-bygger checks the skjema against the letter language. An invalid skjema, overflow or an unsupported language gives 422, which brevbaker passes on as 422 (`SkjemabestillingUgyldigException`).
+
 ## Verification
 
 ```bash
