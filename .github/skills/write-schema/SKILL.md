@@ -42,6 +42,7 @@ data class Verge(val navn: String?, val adresse: String?)
 - Every field is nullable and has no default value. The same class is both the draft and the finished skjema: callers must pass every field, but can pass `null`. The mal fails to load if a field is non-null or has a default, which `SkjemamalerTest` catches.
 - Which fields are required is not in the data class. It is declared in the mal's `regler()` (step 2), because pdf-bygger owns all validation.
 - An optional group with only blank fields becomes `null`.
+- Field names are `[a-z][a-zA-Z0-9]*` (no æøå, no backticks). They become the JSON keys and the HTML `name` of the inputs.
 - Only include fields Nav fills in. Boxes for handwriting (signatures, dates, witnesses) are plain layout.
 - Typed text with a format belongs in `object Skjemaverdi` (`Skjemaverdi.kt`) as a `@JvmInline value class` without checks, so drafts can hold invalid input. Add a `Felttype` with its pattern and message to `Felttyper` in `Skjemamodell.kt`, and register it in `Felttyper.alle`.
 - No `init { require(...) }` in the data class. Checks across fields are `sjekk(...)` in `regler()`.
@@ -51,6 +52,7 @@ data class Verge(val navn: String?, val adresse: String?)
 
 ```kotlin
 internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPELSKJEMA, Eksempelskjema::class) {
+    override val stoettedeSpraak = setOf(Markup.Spraak.BOKMAL, Markup.Spraak.NYNORSK, Markup.Spraak.ENGLISH)
     override val titler = mapOf(
         Markup.Spraak.BOKMAL to "Eksempelskjema",
         Markup.Spraak.NYNORSK to "Eksempelskjema",
@@ -78,12 +80,13 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPE
 }
 ```
 
+- `stoettedeSpraak` lists the languages the skjema exists in; other languages answer 422. `titler` must have exactly these keys.
 - `regler()` declares the rules. Nothing is required unless it is listed in `paakrevd(...)`.
   - A required group must always be filled in. An optional group may be left empty, but once any of its fields is filled in, its required fields must be too.
   - `sjekk(melding) { ... }` runs only when all fields are valid, and reports on the group (or the skjema). The message must never contain the value.
   - The editor marks fields as `required` from these rules.
 - `side { }` is one A4 sheet.
-- `felt(property, ledetekst, linjer)` writes the label and the field.
+- `felt(property, ledetekst, linjer)` writes the label and the field. Each field can be written only once; rendering fails otherwise. Use `verdi(...)` to show a value again.
 - `verdi(property)` gives the typed value, or `null` when it is missing or invalid. Use it with Kotlin `if` for conditional content, and for barcodes.
 - `strekkode(...)` writes a Code 128 barcode. Pass `null` as data when the values are incomplete.
 - Model fields that are not in the mal become hidden inputs in the editor, so they survive editing.

@@ -34,7 +34,7 @@ internal object Skjemarenderer {
             head {
                 meta(charset = "utf-8")
                 meta(content = contentSecurityPolicy) { httpEquiv = "Content-Security-Policy" }
-                title(mal.titler.getValue(spraak))
+                title(mal.tittel(spraak))
                 style { unsafe { +"$css\n${mal.css}" } }
             }
             body("skjema") {
@@ -44,7 +44,7 @@ internal object Skjemarenderer {
                         attributes["autocomplete"] = "off"
                         val utfylling = Utfylling(this, verdier, modus)
                         innhold(mal, utfylling, spraak)
-                        (mal.modell.feltnavn - utfylling.redigerbare).forEach { navn ->
+                        (mal.modell.feltnavn - utfylling.skrevne).forEach { navn ->
                             hiddenInput(name = navn) { value = verdier[navn].orEmpty() }
                         }
                     }

@@ -17,6 +17,14 @@ class SkjemamalerTest {
     }
 
     @Test
+    fun `alle skjemaer har tittel paa akkurat spraakene de stoetter`() {
+        skjemamaler.forEach { mal ->
+            assertFalse(mal.stoettedeSpraak.isEmpty(), mal.type)
+            assertEquals(mal.stoettedeSpraak, mal.titler.keys, mal.type)
+        }
+    }
+
+    @Test
     fun `skriver selvstendige html-filer for alle eksempler`() {
         val mappe = Path.of("build", "test_html", "skjema").createDirectories()
         val tomme = skjemamaler.map { Skjemaeksempel("${it.type}_tomt", it, emptyMap()) }

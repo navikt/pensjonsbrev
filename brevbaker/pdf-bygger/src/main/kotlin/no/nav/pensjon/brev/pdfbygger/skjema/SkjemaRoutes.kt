@@ -34,7 +34,7 @@ internal fun Route.skjemaRoutes(pdfService: SkjemaPdfService) {
 
 private suspend fun RoutingCall.respondHtml(modus: Visningsmodus) =
     withSkjema { mal, verdier, spraak ->
-        if (spraak in mal.titler) {
+        if (mal.stoetter(spraak)) {
             respondText(Skjemarenderer.render(mal, verdier, spraak, modus), ContentType.Text.Html)
         } else {
             respondUgyldigSkjema(listOf(mal.stoetterIkke(spraak)))

@@ -43,7 +43,7 @@ internal class BrevMedSkjemaService(
         }
         if (feil.isNotEmpty()) return Resultat.UgyldigeSkjemaer(feil)
 
-        val brev = typstCompileService.createLetter { writer -> render(writer, skjemaer.map { malFor(it).titler.getValue(spraak) }) }
+        val brev = typstCompileService.createLetter { writer -> render(writer, skjemaer.map { malFor(it).tittel(spraak) }) }
         return Resultat.Ferdig(if (pdfer.isEmpty()) brev else leggVed(brev, pdfer))
     }
 

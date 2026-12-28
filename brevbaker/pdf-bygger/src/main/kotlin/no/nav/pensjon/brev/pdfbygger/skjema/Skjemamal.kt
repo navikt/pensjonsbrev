@@ -26,6 +26,7 @@ import kotlin.reflect.KProperty1
  *
  * ```kotlin
  * internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPELSKJEMA, Eksempelskjema::class) {
+ *     override val stoettedeSpraak = setOf(Markup.Spraak.BOKMAL, Markup.Spraak.NYNORSK, Markup.Spraak.ENGLISH)
  *     override val titler = mapOf(
  *         Markup.Spraak.BOKMAL to "Eksempelskjema",
  *         Markup.Spraak.NYNORSK to "Eksempelskjema",
@@ -59,8 +60,22 @@ internal abstract class Skjemamal<T : Any>(val type: String, klasse: KClass<T>) 
 
     val skjemaregler: Skjemaregler by lazy { Skjemaregler.bygg(modell) { regler() } }
 
-    /** The HTML `<title>` per language. Must contain every [Markup.Spraak]. */
+    /**
+     * The languages the skjema can be rendered in. Requests in any other language are rejected with 422,
+     * both on the skjema endpoints and in letter orders.
+     */
+    abstract val stoettedeSpraak: Set<Markup.Spraak>
+
+    /** The title per language, used for the HTML `<title>` and in the letter. Must have exactly the keys in [stoettedeSpraak]. */
     abstract val titler: Map<Markup.Spraak, String>
+
+    fun stoetter(spraak: Markup.Spraak): Boolean = spraak in stoettedeSpraak
+
+    /** @throws IllegalStateException if [spraak] is not supported, or [titler] does not match [stoettedeSpraak]. */
+    fun tittel(spraak: Markup.Spraak): String {
+        check(titler.keys == stoettedeSpraak) { "Skjema $type har titler på ${titler.keys}, men støtter $stoettedeSpraak" }
+        return titler[spraak] ?: error("Skjema $type støtter ikke $spraak")
+    }
 
     /**
      * CSS for this skjema only, added after the shared `skjema.css`.
@@ -111,11 +126,11 @@ internal enum class Visningsmodus {
  *
  * @property rot the element the pages are written into.
  * @property verdier the raw values, keyed by dotted field name (`verge.navn`).
- * @property redigerbare the fields that already have an input. Fields not in this set get a hidden input after
- * rendering, so they survive editing.
+ * @property skrevne the fields already written by [Skjemabygger.felt]. In the editor, fields not in this set get a
+ * hidden input after rendering, so they survive editing.
  */
 internal class Utfylling(val rot: FlowContent, val verdier: Map<String, String>, val modus: Visningsmodus) {
-    val redigerbare = mutableSetOf<String>()
+    val skrevne = mutableSetOf<String>()
 }
 
 /**
@@ -220,7 +235,8 @@ internal class Skjemabygger<T : Any>(
      *
      * In [Visningsmodus.EDITOR] the field is an input (or a textarea when [linjer] is more than 1), with
      * `required` (from [Skjemamal.regler]) and the format pattern from the value type. In [Visningsmodus.VISNING] it is plain text.
-     * If the same field is written twice, only the first is editable; the second shows the value.
+     * Each field can be written only once. To show a value again, use [verdi].
+     * The input's `name` is the dotted field name (`kontakt.navn`), and its `id` is that name prefixed with `skjema-`.
      *
      * The size of the field comes from the CSS of the mal. Text that does not fit shrinks, and if it still
      * does not fit the field is reported as invalid.
@@ -232,18 +248,20 @@ internal class Skjemabygger<T : Any>(
      *
      * @param ledetekst the label shown above the field.
      * @param linjer the number of lines the field has room for.
-     * @throws IllegalStateException if [felt] is a group. Use [gruppe] instead.
+     * @throws IllegalStateException if [felt] is a group (use [gruppe] instead), or if it is already written.
      */
     fun FlowContent.felt(felt: KProperty1<T, *>, ledetekst: String, linjer: Int = 1) {
         val navn = prefiks + felt.name
         val skjemafelt = modell.felt(felt.name) as? Skjemafelt.Verdi ?: error("$navn er en gruppe, bruk gruppe(...)")
+        check(utfylling.skrevne.add(navn)) { "$navn er skrevet mer enn én gang, bruk verdi(...) for å vise verdien igjen" }
         val tekst = utfylling.verdier[navn].orEmpty()
-        val redigerbar = utfylling.modus == Visningsmodus.EDITOR && utfylling.redigerbare.add(navn)
+        val redigerbar = utfylling.modus == Visningsmodus.EDITOR
         val maaFyllesUt = regler.maaAlltidFyllesUt(navn)
+        val elementId = "skjema-$navn"
 
         if (redigerbar) {
             label("skjema-label") {
-                htmlFor = navn
+                htmlFor = elementId
                 +ledetekst
             }
         } else {
@@ -258,7 +276,7 @@ internal class Skjemabygger<T : Any>(
                 }
 
                 linjer > 1 -> textArea(classes = "skjema-input") {
-                    id = navn
+                    id = elementId
                     name = navn
                     rows = linjer.toString()
                     required = maaFyllesUt
@@ -267,7 +285,7 @@ internal class Skjemabygger<T : Any>(
                 }
 
                 else -> input(type = InputType.text, name = navn, classes = "skjema-input") {
-                    id = navn
+                    id = elementId
                     value = tekst
                     required = maaFyllesUt
                     skjemafelt.type.moenster?.let { pattern = it }

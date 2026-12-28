@@ -52,11 +52,18 @@ internal sealed class Skjemafelt(val parameter: KParameter) {
 }
 
 internal class Skjemamodell<T : Any>(private val klasse: KClass<T>) {
+    private companion object {
+        val gyldigFeltnavn = Regex("[a-z][a-zA-Z0-9]*")
+    }
+
     private val konstruktoer = requireNotNull(klasse.primaryConstructor) { "$klasse må ha en primærkonstruktør" }
         .apply { isAccessible = true }
 
     private val felter: Map<String, Skjemafelt> = konstruktoer.parameters.map { parameter ->
         val type = parameter.type.classifier as KClass<*>
+        check(gyldigFeltnavn.matches(parameter.name.orEmpty())) {
+            "${klasse.simpleName}.${parameter.name} må bestå av a-z, A-Z og 0-9, og starte med liten bokstav"
+        }
         check(parameter.type.isMarkedNullable && !parameter.isOptional) {
             "${klasse.simpleName}.${parameter.name} må være nullable og uten standardverdi"
         }

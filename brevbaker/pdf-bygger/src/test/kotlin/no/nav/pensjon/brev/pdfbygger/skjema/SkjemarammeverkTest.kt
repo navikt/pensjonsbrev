@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.html.div
 import kotlinx.html.p
 import no.nav.brev.brevbaker.markup.Markup
@@ -27,6 +28,7 @@ data class Testskjema(
 )
 
 internal object TestskjemaMal : Skjemamal<Testskjema>("TEST", Testskjema::class) {
+    override val stoettedeSpraak = setOf(Markup.Spraak.BOKMAL)
     override val titler = mapOf(Markup.Spraak.BOKMAL to "Testskjema")
     override val css = ".test { color: red; }"
 
@@ -59,6 +61,18 @@ internal object TestskjemaMal : Skjemamal<Testskjema>("TEST", Testskjema::class)
             if (verdi(Testskjema::ufoeregrad) != null) p("har-ufoeregrad") { +"Har uføregrad" }
             strekkode("test-strekkode", data = verdi(Testskjema::foedselsnummer)?.verdi, modulMm = 0.2, hoeydeMm = 7.0)
         }
+    }
+}
+
+internal object DobbeltFeltMal : Skjemamal<Testskjema>("DOBBELT", Testskjema::class) {
+    override val stoettedeSpraak = setOf(Markup.Spraak.BOKMAL)
+    override val titler = mapOf(Markup.Spraak.BOKMAL to "Dobbelt")
+    override val css = ""
+
+    override fun Regelbygger<Testskjema>.regler() {}
+
+    override fun Skjemabygger<Testskjema>.innhold() {
+        side { felt(Testskjema::navn, "Navn") }
         side { felt(Testskjema::navn, "Navn") }
     }
 }
@@ -109,12 +123,22 @@ class SkjemamodellTest {
     }
 
     @Test
-    fun `alle felter maa vaere nullable uten standardverdi`() {
+    fun `alle felter maa vaere nullable uten standardverdi og ha gyldig navn`() {
         data class IkkeNullable(val navn: String)
         data class MedStandardverdi(val navn: String? = null)
+        data class UgyldigNavn(val `fullt navn`: String?)
 
         assertThrows<IllegalStateException> { Skjemamodell(IkkeNullable::class) }
         assertThrows<IllegalStateException> { Skjemamodell(MedStandardverdi::class) }
+        assertThrows<IllegalStateException> { Skjemamodell(UgyldigNavn::class) }
+    }
+
+    @Test
+    fun `spraak som ikke stoettes avvises`() = runBlocking {
+        assertFalse(TestskjemaMal.stoetter(Markup.Spraak.NYNORSK))
+        assertThrows<IllegalStateException> { TestskjemaMal.tittel(Markup.Spraak.NYNORSK) }
+        val resultat = SkjemaPdfService(WeasyPrintService("finnes-ikke")).lagPdf(TestskjemaMal, gyldige, Markup.Spraak.NYNORSK)
+        assertEquals(SkjemaPdfService.Resultat.Ugyldig(listOf(TestskjemaMal.stoetterIkke(Markup.Spraak.NYNORSK))), resultat)
     }
 
     @Test
@@ -137,6 +161,13 @@ class SkjemarendererTest {
     }
 
     @Test
+    fun `et felt kan bare skrives en gang`() {
+        Visningsmodus.entries.forEach { modus ->
+            assertThrows<IllegalStateException> { Skjemarenderer.render(DobbeltFeltMal, emptyMap(), Markup.Spraak.BOKMAL, modus) }
+        }
+    }
+
+    @Test
     fun `ugyldig utkast beholdes, og felt uten plass paa siden blir skjult`() {
         val verdier = mapOf("navn" to "Ola", "foedselsnummer" to "12", "merknad" to "a\nb", "ufoeregrad.teller" to "1", "enhet" to "x")
         val editor = render(verdier, Visningsmodus.EDITOR)
@@ -147,13 +178,13 @@ class SkjemarendererTest {
     @Test
     fun `felter har ledetekst og hint fra modellen`() {
         val editor = render(emptyMap(), Visningsmodus.EDITOR)
-        assertEquals("Navn på kontakt", editor.selectFirst("label[for=kontakt.navn]")!!.text())
-        val foedselsnummer = editor.getElementById("foedselsnummer")!!
+        assertEquals("Navn på kontakt", editor.selectFirst("label[for=skjema-kontakt.navn]")!!.text())
+        val foedselsnummer = editor.getElementById("skjema-foedselsnummer")!!
         assertEquals(Felttyper.foedselsnummer.moenster, foedselsnummer.attr("pattern"))
         assertFalse(foedselsnummer.hasAttr("required"))
-        assertTrue(editor.getElementById("navn")!!.hasAttr("required"))
-        assertTrue(editor.getElementById("kontakt.navn")!!.hasAttr("required"))
-        assertFalse(editor.getElementById("ufoeregrad.teller")!!.hasAttr("required"))
+        assertTrue(editor.getElementById("skjema-navn")!!.hasAttr("required"))
+        assertTrue(editor.getElementById("skjema-kontakt.navn")!!.hasAttr("required"))
+        assertFalse(editor.getElementById("skjema-ufoeregrad.teller")!!.hasAttr("required"))
     }
 
     @Test

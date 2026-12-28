@@ -11,7 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -40,30 +39,28 @@ open class WeasyPrintService(
         }
 
     open suspend fun createPdf(html: String): PdfResult =
-        permits.withPermit {
-            withContext(Dispatchers.IO) { run(html) }
-        }
+        permits.withPermit { run(html) }
 
     private suspend fun run(html: String): PdfResult {
         var process: Process? = null
         val timedOut = AtomicBoolean(false)
         return try {
-            process = processBuilder().start()
+            val started = runInterruptible(Dispatchers.IO) { processBuilder().start().also { process = it } }
             coroutineScope {
                 val watchdog = launch {
                     try {
                         delay(timeout)
                         timedOut.set(true)
                     } finally {
-                        process.destroyForcibly()
+                        started.destroyForcibly()
                     }
                 }
                 try {
-                    runInterruptible { process.outputStream.use { it.write(html.toByteArray(Charsets.UTF_8)) } }
-                    val stdout = async(Dispatchers.IO) { runInterruptible { process.inputStream.readAllBytes() } }
-                    val stderr = runInterruptible { String(process.errorStream.readAllBytes(), Charsets.UTF_8) }
+                    runInterruptible(Dispatchers.IO) { started.outputStream.use { it.write(html.toByteArray(Charsets.UTF_8)) } }
+                    val stdout = async { runInterruptible(Dispatchers.IO) { started.inputStream.readAllBytes() } }
+                    val stderr = runInterruptible(Dispatchers.IO) { String(started.errorStream.readAllBytes(), Charsets.UTF_8) }
                     val output = stdout.await()
-                    val exitCode = runInterruptible { process.waitFor() }
+                    val exitCode = runInterruptible(Dispatchers.IO) { started.waitFor() }
                     if (timedOut.get()) return@coroutineScope timeoutFailure()
 
                     when (exitCode) {

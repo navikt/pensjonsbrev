@@ -24,6 +24,7 @@ import no.nav.pensjon.brev.pdfbygger.skjema.Tekstspraak
 import no.nav.pensjon.brev.pdfbygger.skjema.ressurs
 
 internal object LeveattestMal : Skjemamal<Leveattest>(Skjematype.LEVEATTEST, Leveattest::class) {
+    override val stoettedeSpraak = setOf(Markup.Spraak.BOKMAL, Markup.Spraak.NYNORSK, Markup.Spraak.ENGLISH)
     override val titler = mapOf(
         Markup.Spraak.BOKMAL to "Leveattest",
         Markup.Spraak.NYNORSK to "Leveattest",
@@ -37,7 +38,7 @@ internal object LeveattestMal : Skjemamal<Leveattest>(Skjematype.LEVEATTEST, Lev
 
     override fun Skjemabygger<Leveattest>.innhold() {
         side {
-            hode()
+            tittel()
             strekkoder()
 
             seksjon(
@@ -109,7 +110,7 @@ internal object LeveattestMal : Skjemamal<Leveattest>(Skjematype.LEVEATTEST, Lev
         }
 
         side {
-            hode()
+            tittel()
             div("la-tekst la-innledning") {
                 avsnitt(
                     Tekstspraak.BOKMAL,
@@ -184,7 +185,7 @@ internal object LeveattestMal : Skjemamal<Leveattest>(Skjematype.LEVEATTEST, Lev
         strekkode("la-strekkode-side", data = id?.let { "IY_05_410$it" }, modulMm = 0.2693, hoeydeMm = 8.38, etikett = enhet)
     }
 
-    private fun FlowContent.hode() = header("la-hode") {
+    private fun FlowContent.tittel() = header("la-hode") {
         h1("la-tittel") {
             lang = Tekstspraak.BOKMAL.kode
             +"Leveattest"

@@ -131,14 +131,14 @@ internal fun Application.setUp(
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                produserBrev(brevMedSkjemaService, request.skjemaer, request.language.toSpraak()) { writer, skjematitler ->
+                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer, request.language.toSpraak()) { writer, skjematitler ->
                     TypstLetterRenderer.render(request, writer, skjematitler)
                 }
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                produserBrev(brevMedSkjemaService, request.skjemaer, request.spraak) { writer, skjematitler ->
+                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer, request.spraak) { writer, skjematitler ->
                     TypstLetterRendererV2.render(request, writer, skjematitler)
                 }
             }
@@ -174,11 +174,15 @@ private fun Routing.authenticateIfConfigured(name: String?, build: Route.() -> U
 }
 
 private suspend fun RoutingContext.produserBrev(
+    typstCompileService: TypstCompileService,
     service: BrevMedSkjemaService,
     skjemaer: List<Skjema>,
     spraak: Markup.Spraak,
     render: (TypstFileWriter, skjematitler: List<String>) -> Unit,
 ) {
+    if (skjemaer.isEmpty()) {
+        return handleResult(typstCompileService.createLetter { render(it, emptyList()) }, call.application.environment.log)
+    }
     when (val resultat = service.produser(skjemaer, spraak, render)) {
         is BrevMedSkjemaService.Resultat.Ferdig -> handleResult(resultat.respons, call.application.environment.log)
         is BrevMedSkjemaService.Resultat.UgyldigeSkjemaer -> {

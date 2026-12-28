@@ -10,7 +10,7 @@ internal class SkjemaPdfService(private val weasyPrintService: WeasyPrintService
     }
 
     suspend fun lagPdf(mal: Skjemamal<*>, verdier: Map<String, String>, spraak: Markup.Spraak): Resultat {
-        if (spraak !in mal.titler) return Resultat.Ugyldig(listOf(mal.stoetterIkke(spraak)))
+        if (!mal.stoetter(spraak)) return Resultat.Ugyldig(listOf(mal.stoetterIkke(spraak)))
         val lest = mal.les(verdier)
         if (lest is Lest.Ugyldig) return Resultat.Ugyldig(mal.skjemafeil(lest.feil))
 
