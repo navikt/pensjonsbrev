@@ -54,3 +54,29 @@
   padding: 0.1em 0.05em;
   font-weight: 500;
 }
+
+@media screen and (prefers-color-scheme: dark) {
+  .search-result-dataset {
+    background: #30363e;
+    border-color: #687483;
+    color: #f0f2f4;
+  }
+
+  .search-result-document-title,
+  .search-result-document-hit {
+    color: #e2e5e9;
+  }
+
+  .search-result-document-title {
+    border-color: #687483;
+  }
+
+  .search-result-highlight {
+    color: #b8d7ff;
+    background: #344c68;
+  }
+
+  .search-result-document-hit > a:hover {
+    background: #454d58;
+  }
+}
