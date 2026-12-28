@@ -10,7 +10,10 @@ import no.nav.pensjon.brev.template.dsl.TextContentCreator.createTextContent
 import no.nav.pensjon.brev.template.dsl.expression.*
 import no.nav.pensjon.brev.template.validation.BrevTemplateValidator
 import no.nav.pensjon.brev.template.validation.EmptyValidator
+import no.nav.brev.skjema.Skjema
+import no.nav.pensjon.brevbaker.api.model.BrevbakerFelles
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
+import kotlin.reflect.KClass
 
 @LetterTemplateMarker
 class TemplateRootScope<Lang : LanguageSupport, LetterData : Any> internal constructor(
@@ -19,6 +22,7 @@ class TemplateRootScope<Lang : LanguageSupport, LetterData : Any> internal const
     internal val title: List<TextElement<Lang>> field: MutableList<TextElement<Lang>> = mutableListOf()
     internal val outline: List<OutlineElement<Lang>> field: MutableList<OutlineElement<Lang>> = mutableListOf()
     internal val attachments: List<IncludeAttachment<Lang, *>> field: MutableList<IncludeAttachment<Lang, *>> = mutableListOf()
+    internal val skjemaer: List<IncludeSkjema<*>> field: MutableList<IncludeSkjema<*>> = mutableListOf()
     internal val saksbehandlervalg: Map<String, SaksbehandlervalgVerdi<*>> field: MutableMap<String, SaksbehandlervalgVerdi<*>> = mutableMapOf()
 
     internal fun lagreSaksbehandlervalg(key: String, verdi: SaksbehandlervalgVerdi<*>) {
@@ -40,6 +44,42 @@ class TemplateRootScope<Lang : LanguageSupport, LetterData : Any> internal const
         predicate: Expression<Boolean> = true.expr(),
     ) {
         attachments.add(IncludeAttachment(attachmentData, template, predicate))
+    }
+
+    /**
+     * Legger ved et skjema, ferdig utfylt med det Nav vet, bakerst i brevet.
+     *
+     * [prefill] lager skjemaet av brevdata og fellesdata. Skjemaet tas bare med når [predicate] er `true`.
+     * pdf-bygger validerer skjemaet og svarer 422 om det er ugyldig, ikke får plass, eller ikke støtter brevets språk.
+     *
+     * ```
+     * includeSkjema(predicate = harLeveattest) { data, felles ->
+     *     Leveattest(
+     *         navn = felles.bruker.fornavn + " " + felles.bruker.etternavn,
+     *         foedselsnummer = Skjemaverdi.Foedselsnummer(felles.bruker.foedselsnummer.value),
+     *         adresse = data.adresselinjer.joinToString("\n"),
+     *         enhet = Skjemaverdi.Enhetsnummer(data.enhetsnummer),
+     *     )
+     * }
+     * ```
+     */
+    inline fun <reified M : Skjema> includeSkjema(
+        predicate: Expression<Boolean> = true.expr(),
+        noinline prefill: (data: LetterData, felles: BrevbakerFelles) -> M,
+    ) {
+        includeSkjema(M::class, predicate, prefill)
+    }
+
+    @PublishedApi
+    internal fun <M : Skjema> includeSkjema(
+        skjemaklasse: KClass<M>,
+        predicate: Expression<Boolean>,
+        prefill: (data: LetterData, felles: BrevbakerFelles) -> M,
+    ) {
+        skjemaer.add(IncludeSkjema(skjemaklasse, predicate) { scope ->
+            @Suppress("UNCHECKED_CAST")
+            prefill(scope.argument as LetterData, scope.felles)
+        })
     }
 
     fun includeAttachment(

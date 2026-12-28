@@ -8,6 +8,7 @@ import no.nav.brev.brevbaker.template.render.toMarkup
 import no.nav.brev.brevbaker.template.toScope
 import no.nav.pensjon.brev.api.model.LetterResponse
 import no.nav.pensjon.brev.api.model.maler.BrevbakerBrevdata
+import no.nav.brev.skjema.Skjema
 import no.nav.pensjon.brev.template.Letter
 import no.nav.pensjon.brev.template.toCode
 import no.nav.pensjon.brevbaker.api.model.BrevbakerType.VedleggId
@@ -33,7 +34,8 @@ internal class BrevbakerPDF(
                     attachments = markup.attachments,
                     language = letter.language.toCode(),
                     brevtype = letter.template.letterMetadata.brevtype,
-                    pdfVedlegg = Letter2Markup.renderPDFTitle(letter.toScope(), pdfVedleggTitler)
+                    pdfVedlegg = Letter2Markup.renderPDFTitle(letter.toScope(), pdfVedleggTitler),
+                    skjemaer = skjemaer(letter),
                 ),
             )
         }.let { pdf ->
@@ -69,6 +71,7 @@ internal class BrevbakerPDF(
                     pdfVedlegg = Letter2MarkupV2.renderPDFTitle(letter.toScope(), pdfVedlegg),
                     spraak = letter.language.toCode().toMarkup(),
                     brevtype = letter.template.letterMetadata.brevtype.toMarkup(),
+                    skjemaer = skjemaer(letter),
                 ),
             )
         }.let { pdf ->
@@ -90,3 +93,10 @@ internal class BrevbakerPDF(
         )
     }
 }
+
+internal fun skjemaer(letter: Letter<*>): List<Skjema> =
+    letter.toScope().let { scope ->
+        letter.template.skjemaer
+            .filter { it.predicate.eval(scope) }
+            .map { it.prefill(scope) }
+    }
