@@ -2,7 +2,7 @@ import { BodyShort, Box, Button, Heading, HGrid, HStack, VStack } from "@navikt/
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { getBaseUrls } from "~/api/bff-endpoints";
+import { getBaseUrls, krypterPid } from "~/api/bff-endpoints";
 import { VerticalDivider } from "~/components/Divider";
 import KvitterteBrev from "~/components/kvitterteBrev/KvitterteBrev";
 import { toKvittertBrev } from "~/components/kvitterteBrev/KvitterteBrevUtils";
@@ -89,7 +89,7 @@ const Kvittering = () => {
   );
 };
 
-const NavButtons = ({
+export const NavButtons = ({
   pid,
   penny,
   saksId,
@@ -100,20 +100,35 @@ const NavButtons = ({
   saksId: string;
   enhetsId?: string;
 }) => {
+  const {
+    data: kryptertPid,
+    isError: krypteringError,
+    isPending: kryptererPid,
+  } = useQuery({
+    queryKey: ["KRYPTERT_PID", pid],
+    queryFn: () => krypterPid(pid),
+  });
+
   const brukeroversiktParams = new URLSearchParams();
   if (enhetsId) brukeroversiktParams.set("saksbehandlerValgtEnhet", enhetsId);
   brukeroversiktParams.set("vmctx", "BRU1");
 
   const urls = {
-    bruker: `${penny}/brukeroversikt/${encodeURIComponent(pid)}?${brukeroversiktParams}`,
     dokument: `${penny}/sak/${saksId}`,
   };
+  const brukeroversiktUrl = kryptertPid
+    ? `${penny}/brukeroversikt/${encodeURIComponent(kryptertPid)}?${brukeroversiktParams}`
+    : undefined;
 
   return (
     <VStack align="start" gap="space-12">
-      <ButtonLink as="a" href={urls.bruker}>
-        Gå til brukeroversikt
-      </ButtonLink>
+      {brukeroversiktUrl && (
+        <ButtonLink as="a" href={brukeroversiktUrl}>
+          Gå til brukeroversikt
+        </ButtonLink>
+      )}
+      {kryptererPid && <BodyShort role="status">Klargjør lenke til brukeroversikten …</BodyShort>}
+      {krypteringError && <BodyShort role="alert">Kunne ikke klargjøre lenken til brukeroversikten.</BodyShort>}
       <ButtonLink as="a" href={urls.dokument}>
         Gå til dokumentoversikt
       </ButtonLink>

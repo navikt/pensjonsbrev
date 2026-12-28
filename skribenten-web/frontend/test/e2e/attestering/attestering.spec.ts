@@ -136,6 +136,12 @@ test.describe("attestering", () => {
         json: { penny: "https://penny.example.invalid" },
       });
     });
+    await page.route("**/bff/skribenten-backend/krypter", (route) => {
+      if (route.request().method() === "POST") {
+        return route.fulfill({ json: "encrypted-pid" });
+      }
+      return route.fallback();
+    });
 
     await page.route("**/bff/skribenten-backend/sak/123456/brev/1/attestering?reserver=true", (route) => {
       if (route.request().method() === "GET") {
@@ -278,7 +284,7 @@ test.describe("attestering", () => {
     );
     await expect(page.getByRole("button", { name: "Gå til brukeroversikt" })).toHaveAttribute(
       "href",
-      /^https:\/\/penny\.example\.invalid\/brukeroversikt\/\d{11}\?saksbehandlerValgtEnhet=0001&vmctx=BRU1$/,
+      "https://penny.example.invalid/brukeroversikt/encrypted-pid?saksbehandlerValgtEnhet=0001&vmctx=BRU1",
     );
   });
 
