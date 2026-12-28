@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+import json
+import os
+import resource
+import sys
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+LIB_DIR = os.path.join(BASE_DIR, 'lib')
+if os.path.isdir(LIB_DIR) and os.environ.get('LD_LIBRARY_PATH') != LIB_DIR:
+    os.execve(sys.executable, [sys.executable, '-I', os.path.realpath(__file__), *sys.argv[1:]], {
+        'LD_LIBRARY_PATH': LIB_DIR,
+        'FONTCONFIG_FILE': os.path.join(BASE_DIR, 'etc', 'fonts', 'fonts.conf'),
+        'LANG': 'C.UTF-8',
+    })
+
+MEMORY_LIMIT = 2 * 1024 * 1024 * 1024
+CPU_SECONDS = 60
+OPEN_FILES = 256
+resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
+resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 5))
+resource.setrlimit(resource.RLIMIT_NOFILE, (OPEN_FILES, OPEN_FILES))
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
+
+from weasyprint import CSS, HTML
+from weasyprint.urls import URLFetcher
+from weasyprint.formatting_structure import boxes
+from weasyprint.pdf import VARIANTS
+from weasyprint.pdf.metadata import NS, DocumentMetadata
+from weasyprint.pdf.pdfa import pdfa
+
+RDF = NS['rdf']
+EXTENSION = 'http://www.aiim.org/pdfa/ns/extension/'
+SCHEMA = 'http://www.aiim.org/pdfa/ns/schema#'
+PROPERTY = 'http://www.aiim.org/pdfa/ns/property#'
+register_namespace('pdfaExtension', EXTENSION)
+register_namespace('pdfaSchema', SCHEMA)
+register_namespace('pdfaProperty', PROPERTY)
+
+original_generate_rdf_metadata = DocumentMetadata.generate_rdf_metadata
+
+
+def text_element(parent, tag, text):
+    SubElement(parent, tag).text = text
+
+
+def generate_rdf_metadata_with_pdfua(self, variant, version, conformance):
+    rdf = fromstring(original_generate_rdf_metadata(self, variant, version, conformance))
+    rdf.find(f'{{{RDF}}}Description').attrib[f'{{{NS["pdfuaid"]}}}part'] = '1'
+
+    description = SubElement(rdf, f'{{{RDF}}}Description', {f'{{{RDF}}}about': ''})
+    schemas = SubElement(SubElement(description, f'{{{EXTENSION}}}schemas'), f'{{{RDF}}}Bag')
+    schema = SubElement(schemas, f'{{{RDF}}}li', {f'{{{RDF}}}parseType': 'Resource'})
+    text_element(schema, f'{{{SCHEMA}}}schema', 'PDF/UA Universal Accessibility Schema')
+    text_element(schema, f'{{{SCHEMA}}}namespaceURI', NS['pdfuaid'])
+    text_element(schema, f'{{{SCHEMA}}}prefix', 'pdfuaid')
+    properties = SubElement(SubElement(schema, f'{{{SCHEMA}}}property'), f'{{{RDF}}}Seq')
+    part = SubElement(properties, f'{{{RDF}}}li', {f'{{{RDF}}}parseType': 'Resource'})
+    text_element(part, f'{{{PROPERTY}}}name', 'part')
+    text_element(part, f'{{{PROPERTY}}}valueType', 'Integer')
+    text_element(part, f'{{{PROPERTY}}}category', 'internal')
+    text_element(part, f'{{{PROPERTY}}}description', 'Indicates which part of ISO 14289 standard is followed')
+    return tostring(rdf)
+
+
+def pdfa3a_ua1(pdf, document, page_streams, attachments, compress):
+    DocumentMetadata.generate_rdf_metadata = generate_rdf_metadata_with_pdfua
+    pdfa(pdf, document, page_streams, attachments, compress, version=3, variant='A')
+
+
+VARIANTS['pdf/a-3a-ua-1'] = (pdfa3a_ua1, VARIANTS['pdf/a-3a'][1])
+
+PDF_VARIANT = 'pdf/a-3a-ua-1'
+OVERFLOW_EXIT_CODE = 3
+REJECTED_EXIT_CODE = 4
+DEFAULT_MIN_FONT_SCALE = 0.75
+MAX_PASSES = 3
+TOLERANCE = 0.01
+SAFETY = 0.995
+class DenyAllFetcher(URLFetcher):
+    def __init__(self):
+        super().__init__(allowed_protocols=set(), allow_redirects=False, fail_on_errors=True)
+        self.rejected = 0
+
+    def fetch(self, url, headers=None):
+        self.rejected += 1
+        raise ValueError('Skjema skal være selvstendig, ingen ressurser kan hentes')
+
+    def open(self, url, data=None, timeout=None):
+        return self.fetch(url)
+
+
+URL_FETCHER = DenyAllFetcher()
+
+
+def has_class(box, name):
+    return box.element is not None and name in (box.element.get('class') or '').split()
+
+
+def text_boxes(box):
+    if isinstance(box, boxes.TextBox) and box.text.strip():
+        yield box
+    if isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from text_boxes(child)
+
+
+def line_boxes(box):
+    if isinstance(box, boxes.LineBox):
+        yield box
+    elif isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from line_boxes(child)
+
+
+def field_values(box, path=None):
+    if box.element is not None and box.element.get('data-path'):
+        path = box.element.get('data-path')
+    if path and has_class(box, 'skjema-value'):
+        yield path, box
+    elif isinstance(box, boxes.ParentBox):
+        for child in box.children:
+            yield from field_values(child, path)
+
+
+def min_font_scale(box):
+    tokens = box.style['__skjema_min_font_scale']
+    try:
+        return float(next(token for token in tokens if token.type == 'number').value)
+    except (StopIteration, TypeError, AttributeError):
+        return DEFAULT_MIN_FONT_SCALE
+
+
+def measure(value):
+    texts = list(text_boxes(value))
+    if not texts:
+        return None
+    left = value.content_box_x()
+    available = value.width
+    needed = max(text.content_box_x() + text.width for text in texts) - left
+    bottom = value.content_box_y() + value.height
+    too_high = any(line.position_y + line.height / 2 > bottom for line in line_boxes(value))
+    return available, needed, too_high
+
+
+def overflowing_fields(document):
+    found = {}
+    for page in document.pages:
+        for path, value in field_values(page._page_box):
+            measured = measure(value)
+            if measured is None:
+                continue
+            available, needed, too_high = measured
+            if too_high or needed - available > TOLERANCE:
+                ratio = 0 if too_high else available / needed
+                font_size = value.style['font_size']
+                previous = found.get(path)
+                if previous is None or ratio < previous['ratio']:
+                    found[path] = {'ratio': ratio, 'font_size': font_size, 'min_scale': min_font_scale(value)}
+    return found
+
+
+def css_for(sizes):
+    return CSS(url_fetcher=URL_FETCHER, string='\n'.join(f'[data-path="{path}"] > .skjema-value {{ font-size: {size:.3f}px; }}' for path, size in sizes.items()))
+
+
+def fit(html):
+    base_sizes = {}
+    sizes = {}
+    overflow = {}
+    for _ in range(MAX_PASSES):
+        document = html.render(stylesheets=[css_for(sizes)], pdf_variant=PDF_VARIANT)
+        overflow = overflowing_fields(document)
+        failed = []
+        for path, field in overflow.items():
+            base = base_sizes.setdefault(path, field['font_size'])
+            minimum = base * field['min_scale']
+            current = sizes.get(path, base)
+            if field['ratio'] == 0 or current <= minimum + TOLERANCE:
+                failed.append(path)
+            else:
+                sizes[path] = max(minimum, current * field['ratio'] * SAFETY)
+        if len(failed) == len(overflow):
+            return (None, sorted(failed)) if failed else (document, [])
+    return None, sorted(overflow)
+
+
+def main():
+    html = HTML(file_obj=sys.stdin.buffer, base_url='.', url_fetcher=URL_FETCHER)
+    document, overflow = fit(html)
+    fail_if_rejected()
+    if overflow:
+        json.dump(overflow, sys.stdout)
+        sys.exit(OVERFLOW_EXIT_CODE)
+    pdf = document.write_pdf(pdf_variant=PDF_VARIANT)
+    fail_if_rejected()
+    sys.stdout.buffer.write(pdf)
+
+
+def fail_if_rejected():
+    if URL_FETCHER.rejected:
+        print(f'{URL_FETCHER.rejected} ressurs(er) ble avvist', file=sys.stderr)
+        sys.exit(REJECTED_EXIT_CODE)
+
+
+if __name__ == '__main__':
+    main()

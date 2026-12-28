@@ -1,0 +1,7 @@
+{
+  "type": "LEVEATTEST",
+  "navn": "Fiktiv Testperson",
+  "foedselsnummer": "12345678901",
+  "adresse": "Testveien 0\n0000 TESTBY\nTestland",
+  "enhet": "0000"
+}

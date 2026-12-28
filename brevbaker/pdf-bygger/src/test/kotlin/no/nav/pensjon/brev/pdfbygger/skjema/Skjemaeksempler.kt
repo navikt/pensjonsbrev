@@ -1,0 +1,62 @@
+package no.nav.pensjon.brev.pdfbygger.skjema
+
+import no.nav.brev.brevbaker.markup.Markup
+import no.nav.brev.brevbaker.markup.dsl.letterMarkup
+import no.nav.brev.brevbaker.markup.dsl.paragraph
+import no.nav.brev.brevbaker.markup.dsl.saksinformasjon
+import no.nav.brev.brevbaker.markup.dsl.signatur
+import no.nav.brev.brevbaker.markup.dsl.title1
+import no.nav.brev.brevbaker.pdfbygger.api.letterPDFRequest
+import no.nav.brev.skjema.Skjemaverdi
+import no.nav.brev.skjema.Leveattest
+import no.nav.brev.skjema.Skjema
+import no.nav.pensjon.brev.pdfbygger.PdfByggerTestData
+
+internal class Skjemaeksempel(
+    val navn: String,
+    val mal: Skjemamal<*>,
+    val verdier: Map<String, String>,
+    val spraak: Markup.Spraak = Markup.Spraak.BOKMAL,
+) {
+    constructor(navn: String, skjema: Skjema) : this(navn, malFor(skjema), malFor(skjema).modell.verdier(skjema))
+
+    override fun toString() = navn
+}
+
+internal val leveattest = Leveattest(
+    navn = "Fiktiv Testperson",
+    foedselsnummer = Skjemaverdi.Foedselsnummer("00000000000"),
+    adresse = "Testveien 0\n0000 TESTBY\nTESTLAND",
+    enhet = Skjemaverdi.Enhetsnummer("0000"),
+)
+
+internal val skjemaeksempler: List<Skjemaeksempel> = listOf(
+    Skjemaeksempel("LEVEATTEST", leveattest),
+    Skjemaeksempel(
+        "LEVEATTEST_mye_tekst",
+        Leveattest(
+            navn = "Fiktiv Testperson Testesen-Eksempelsen Langnavn\nvon Testenstein",
+            foedselsnummer = leveattest.foedselsnummer,
+            adresse = (1..7).joinToString("\n") { "Adresselinje $it" },
+            enhet = leveattest.enhet,
+        ),
+    ),
+)
+
+internal fun bestillingV2(vararg skjemaer: Skjema) = letterPDFRequest(
+    spraak = Markup.Spraak.ENGLISH,
+    brevtype = Markup.Brevtype.VEDTAKSBREV,
+    letterMarkup = letterMarkup(
+        saksinformasjon = saksinformasjon(
+            gjelderNavn = PdfByggerTestData.gjelderNavn,
+            gjelderPersonidentifikator = PdfByggerTestData.gjelderPersonidentifikator,
+            saksnummer = PdfByggerTestData.saksnummer,
+            dokumentDato = PdfByggerTestData.dokumentDato,
+        ),
+        signatur = signatur(navAvsenderEnhet = PdfByggerTestData.navAvsenderEnhet),
+    ) {
+        title1("En fin tittel")
+        outline { paragraph("Hei") }
+    },
+    skjemaer = skjemaer.toList(),
+)

@@ -93,6 +93,7 @@ jobs:
         run: |
           ./gradlew :brevbaker:brevdata:publishToMavenLocal
           ./gradlew :brevbaker:markup-model:publishToMavenLocal
+          ./gradlew :brevbaker:skjema-model:publishToMavenLocal
           ./gradlew :brevbaker:markup-dsl:publishToMavenLocal
           ./gradlew :brevbaker:brevbaker-api:publishToMavenLocal
       - name: "prepare extra dependencies"
