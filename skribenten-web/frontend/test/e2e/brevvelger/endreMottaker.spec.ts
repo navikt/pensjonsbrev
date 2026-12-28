@@ -671,12 +671,6 @@ test.describe("Endrer på mottaker", () => {
     await expect(page.getByTestId("endre-mottaker-modal")).not.toBeVisible();
 
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
-    await page.getByLabel("Mottatt søknad").click();
-    await page.locator(":focus").pressSequentially("09.10.2024");
-    await page.getByLabel("Ytelse").click();
-    await page.locator(":focus").pressSequentially("Alderspensjon");
-    await page.getByLabel("Svartid uker").click();
-    await page.locator(":focus").pressSequentially("4");
     await page.getByRole("button", { name: "Fortsett" }).click();
 
     await expect(page).toHaveURL(/\/saksnummer\/123456\/brev\/1/);

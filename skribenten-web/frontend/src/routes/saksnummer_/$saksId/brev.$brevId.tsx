@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Heading, HStack, Label, VStack } from "@navikt/ds-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type AxiosError } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,9 @@ import { WarnModal } from "~/Brevredigering/LetterEditor/components/warnModal";
 import { useTekstvalgInsertHighlight } from "~/Brevredigering/LetterEditor/hooks/useTekstvalgInsertHighlight";
 import { InsertedTekstValgHighlightProvider } from "~/Brevredigering/LetterEditor/InsertedTekstValgHighlight";
 import { RedigeringsflateProvider } from "~/Brevredigering/LetterEditor/RedigeringsflateContext";
+import { useEditableModelSpecification } from "~/Brevredigering/ModelEditor/ModelEditor";
+import { missingEnumMessage } from "~/Brevredigering/ModelEditor/validateTekstvalg";
+import { hasOnlyMissingEnums, missingEnum } from "~/Brevredigering/ModelEditor/validation";
 import { ApiError } from "~/components/ApiError";
 import ArkivertBrev from "~/components/ArkivertBrev";
 import BrevmalAlternativer from "~/components/brevmalAlternativer/BrevmalAlternativer";
@@ -42,6 +45,7 @@ import { BrevfeilHandlinger } from "~/routes/saksnummer_/$saksId/-components/Bre
 import { Route as BrevvelgerRoute } from "~/routes/saksnummer_/$saksId/brevvelger/route";
 import { baseSearchSchema } from "~/routes/saksnummer_/$saksId/route";
 import { type BrevResponse, type ReservasjonResponse } from "~/types/brev";
+import { type PropertyUsage } from "~/types/brevbakerTypes";
 import { genericErrorMessage, getErrorMessage } from "~/utils/errorUtils";
 import { captureInnblikkVisit, trackEvent } from "~/utils/innblikk";
 import { queryFold } from "~/utils/tanstackUtils";
@@ -408,7 +412,14 @@ function RedigerBrev({
   const finalizingRef = useRef(false);
   const restoreFocusFromOutside = useRef(false);
 
-  const { form, onValgChange, flushPendingChange, cancelPendingChange } = useSaksbehandlerValgForm({
+  const { fields: saksbehandlerValgFields } = useEditableModelSpecification(
+    brev.info.brevkode,
+    brev.propertyUsage ?? undefined,
+  );
+  const { form, onValgChange, flushPendingChange } = useSaksbehandlerValgForm({
+    numberFields: saksbehandlerValgFields
+      .filter(([, field]) => field.type === "scalar" && field.kind === "NUMBER")
+      .map(([name]) => name),
     isLocked: () => finalizingRef.current,
     onBeforeChange: (valg) => {
       beforeTekstvalgChange(valg, redigertBrev);
@@ -416,7 +427,8 @@ function RedigerBrev({
     },
   });
 
-  const { getWarning: getWarningForDocument } = useBrevEditorWarnings({
+  const queryClient = useQueryClient();
+  const { getWarning: getWarningForDocument, findMissingSaksbehandlerValg } = useBrevEditorWarnings({
     getMissingInRenderedVedleggCount: documentCoordinator.getMissingInRenderedCount,
     brevkode: brev.info.brevkode,
     form,
@@ -433,6 +445,8 @@ function RedigerBrev({
   const warningDocumentRef = useRef(editorState.redigertBrev);
   // The save response resets the form before unset fields re-register, so check the submitted choices instead.
   const warningValgRef = useRef<SaksbehandlerValgFormData["saksbehandlerValg"] | undefined>(undefined);
+  // The pending save can make more tekstvalg relevant before the new propertyUsage has re-rendered.
+  const warningPropertyUsageRef = useRef<PropertyUsage[] | undefined>(undefined);
 
   const prepareForWarning = async (values: SaksbehandlerValgFormData) => {
     if (finalizingRef.current || !flushPendingChange(values.saksbehandlerValg)) return false;
@@ -443,6 +457,8 @@ function RedigerBrev({
       const state = await savePendingChangesAndGetState();
       warningDocumentRef.current = state.redigertBrev;
       warningValgRef.current = values.saksbehandlerValg;
+      warningPropertyUsageRef.current =
+        queryClient.getQueryData<BrevResponse>(getBrev.queryKey(brev.info.id))?.propertyUsage ?? undefined;
       return true;
     } catch (error) {
       stopFinalizing();
@@ -450,9 +466,24 @@ function RedigerBrev({
     }
   };
 
-  const getWarning = async () => {
+  const getWarning = async (missingEnumErrors: boolean) => {
     try {
-      const warning = await getWarningForDocument(warningDocumentRef.current, warningValgRef.current);
+      const missingValg = findMissingSaksbehandlerValg(warningValgRef.current, warningPropertyUsageRef.current);
+      for (const key of missingValg) {
+        form.setError(`saksbehandlerValg.${key}`, { type: missingEnum, message: missingEnumMessage });
+      }
+      let warning = await getWarningForDocument(
+        warningDocumentRef.current,
+        warningValgRef.current,
+        warningPropertyUsageRef.current,
+      );
+      if (missingEnumErrors && warningPropertyUsageRef.current === undefined) {
+        if (warning?.kind === "fritekst") {
+          warning = { kind: "fritekstOgTekstValg", count: warning.count };
+        } else if (!warning || warning.kind === "avsnittIkkeIMal") {
+          warning = { kind: "tekstValg" };
+        }
+      }
       if (warning) {
         stopFinalizing();
       } else {
@@ -470,7 +501,6 @@ function RedigerBrev({
     preparedSubmitRef.current = false;
     if (finalizingRef.current && !alreadyPrepared) return;
     const submitVisit = captureInnblikkVisit();
-    cancelPendingChange();
     if (!alreadyPrepared) {
       finalizingRef.current = true;
       setFinalizing(true);
@@ -522,6 +552,7 @@ function RedigerBrev({
     form,
     getWarning,
     beforeGetWarning: prepareForWarning,
+    canSubmitWithErrors: hasOnlyMissingEnums,
     onConfirmedSubmit: (values) => onSubmit(values, navigateToBrevbehandler),
     // Validation errors are rendered in the brevmal panel, which is hidden while the sidepanel shows
     // the vedlegg tab. Switch back to the letter so the user can see why the submit was rejected.

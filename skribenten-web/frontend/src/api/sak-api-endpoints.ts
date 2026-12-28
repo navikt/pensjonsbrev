@@ -16,13 +16,11 @@ import {
   type OppdaterMottakerRequest,
   type ValgteVedleggRequest,
 } from "~/types/brev";
+import { type ApiPdfResponse, type ApiTekstvalgKontrollResponse } from "~/types/skribenten-api";
 
 import { SKRIBENTEN_API_BASE_PATH } from "./skribenten-api-endpoints";
 
-export type PdfResponse = {
-  pdf: string;
-  rendretBrevErEndret: boolean;
-};
+export type PdfResponse = Omit<ApiPdfResponse, "pdf"> & { pdf: string };
 
 export const hentAlleBrevInfoForSak = {
   queryKey: (sakId: string) => ["hentAlleBrevInfoForSak", sakId],
@@ -63,6 +61,7 @@ const pdfQuery = (keyPrefix: string, path: (saksId: string, brevId: string | num
     return {
       pdf: base64ToPdfBlob(response.data.pdf),
       rendretBrevErEndret: response.data.rendretBrevErEndret,
+      dokumentrevisjon: response.data.dokumentrevisjon,
     };
   },
 });
@@ -96,8 +95,31 @@ export const fjernOverstyrtMottaker = async ({ saksId, brevId }: { saksId: strin
 export const slettBrev = async (saksId: string, brevId: string | number) =>
   (await axios.delete<void>(`${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}`)).data;
 
-export const sendBrev = async (saksId: string, brevId: string | number): Promise<BestillBrevResponse> =>
-  (await axios.post<BestillBrevResponse>(`${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/pdf/send`)).data;
+export const kontrollerTekstvalg = async (saksId: string, brevId: number) =>
+  (
+    await axios.get<ApiTekstvalgKontrollResponse>(
+      `${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/tekstvalgkontroll`,
+    )
+  ).data;
+
+/**
+ * `dokumentrevisjon` identifies the inputs used to generate the previewed PDF.
+ * When provided, the backend returns 409 if the stored PDF was generated from different inputs.
+ */
+export const sendBrev = async (
+  saksId: string,
+  brevId: string | number,
+  dokumentrevisjon?: string,
+): Promise<BestillBrevResponse> =>
+  (
+    await axios.post<BestillBrevResponse>(
+      `${SKRIBENTEN_API_BASE_PATH}/sak/${saksId}/brev/${brevId}/pdf/send`,
+      undefined,
+      {
+        params: { dokumentrevisjon },
+      },
+    )
+  ).data;
 
 export const hentPdfForJournalpost = {
   queryKey: (sakId: string, journalpostId: string) => ["pdfForJournalpost", sakId, journalpostId],

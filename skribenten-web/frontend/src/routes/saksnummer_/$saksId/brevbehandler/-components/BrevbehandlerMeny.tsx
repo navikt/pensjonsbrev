@@ -190,7 +190,7 @@ const ActiveBrev = (props: { saksId: string; brev: BrevInfo; cardEl: HTMLElement
   } = useEndreMottaker(props.saksId, props.brev.id);
 
   const laasForRedigeringMutation = useMutation<BrevInfo, Error, boolean, unknown>({
-    mutationFn: (klar) => veksleKlarStatus(props.saksId, props.brev.id, { klar: klar }),
+    mutationFn: (klar) => veksleKlarStatus(props.saksId, props.brev.id, { klar }),
     onSuccess: (response, isKlar) => {
       const brevtype = erVedtaksbrev(response) ? "vedtaksbrev" : "informasjonsbrev";
       const klarStatus = isKlar
