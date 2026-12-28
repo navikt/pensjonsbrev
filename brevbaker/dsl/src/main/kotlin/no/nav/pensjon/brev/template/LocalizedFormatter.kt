@@ -11,6 +11,7 @@ import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
+import java.util.Locale
 import kotlin.apply
 
 const val NON_BREAKING_SPACE = '\u00A0'
@@ -26,6 +27,18 @@ abstract class LocalizedFormatter<in T>(doc: Documentation? = null) : BinaryOper
         override fun stableHashCode(): Int = "DateFormat".hashCode()
         override fun apply(first: LocalDate, second: Language): String =
             first.format(dateFormatter(second, FormatStyle.LONG)).replace(' ', NON_BREAKING_SPACE) //space to non braking space
+    }
+
+    class DateFormatWithLocale(private val locale: Locale, private val formatStyle: FormatStyle) : LocalizedFormatter<LocalDate>() {
+        override fun stableHashCode(): Int = "DateFormatWithLocale(${locale.toLanguageTag()},$formatStyle)".hashCode()
+        override fun apply(first: LocalDate, second: Language): String =
+            first.format(DateTimeFormatter.ofLocalizedDate(formatStyle).withLocale(locale)).replace(' ', NON_BREAKING_SPACE)
+
+        override fun equals(other: Any?): Boolean =
+            other is DateFormatWithLocale && locale == other.locale && formatStyle == other.formatStyle
+
+        override fun hashCode(): Int = stableHashCode()
+        override fun toString(): String = "DateFormatWithLocale(locale=$locale, formatStyle=$formatStyle)"
     }
 
     object MonthYearFormatter : LocalizedFormatter<LocalDate>() {

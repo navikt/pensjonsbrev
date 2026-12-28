@@ -1,6 +1,5 @@
 package no.nav.pensjon.brev.maler.fraser
 
-import no.nav.pensjon.brev.model.formatIso
 import no.nav.pensjon.brev.template.Element.OutlineContent.ParagraphContent.Text.FontType
 import no.nav.pensjon.brev.template.Expression
 import no.nav.pensjon.brev.template.LangBokmal
@@ -11,6 +10,7 @@ import no.nav.pensjon.brev.template.PlainTextOnlyPhrase
 import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.text
 import java.time.LocalDate
+import java.util.Locale
 
 object PaaminnelseLeveattestTittel : PlainTextOnlyPhrase<LangBokmal>() {
     override fun PlainTextOnlyScope<LangBokmal, Unit>.template() {
@@ -20,8 +20,6 @@ object PaaminnelseLeveattestTittel : PlainTextOnlyPhrase<LangBokmal>() {
 
 data class PaaminnelseLeveattestTekst(val frist: Expression<LocalDate>) : OutlinePhrase<LangBokmal>() {
     override fun OutlineOnlyScope<LangBokmal, Unit>.template() {
-        val iso = frist.formatIso()
-
         paragraph {
             text(bokmal { +"Reminder - Life certificate" }, FontType.BOLD)
             newline()
@@ -53,7 +51,7 @@ data class PaaminnelseLeveattestTekst(val frist: Expression<LocalDate>) : Outlin
         }
         paragraph {
             text(bokmal { +"You will find a new life certificate enclosed. Please read the guidelines on the reverse side before filling out the certificate. " })
-            text(bokmal { +"The certificate must be returned within " + iso + "." }, FontType.BOLD)
+            text(bokmal { +"The certificate must be returned within " + frist.format(Locale.UK) + "." }, FontType.BOLD)
         }
         paragraph {
             text(bokmal { +"If we have not received your certificate within this date, your pension payments will cease and you will receive an administrative decision stopping your pension payments." })
@@ -68,7 +66,7 @@ data class PaaminnelseLeveattestTekst(val frist: Expression<LocalDate>) : Outlin
         }
         paragraph {
             text(bokmal { +"Beigelegt finden Sie ein neues Lebensbescheinigungsformular. Bitte beachten Sie die Hinweise auf der Rückseite, bevor Sie die Bescheinigung ausfüllen. " })
-            text(bokmal { +"Die Bescheinigung muß bis spätestens " + iso + " zurückgeschickt werden." }, FontType.BOLD)
+            text(bokmal { +"Die Bescheinigung muß bis spätestens " + frist.format(Locale.GERMAN) + " zurückgeschickt werden." }, FontType.BOLD)
         }
         paragraph {
             text(bokmal { +"Sollten wir die Bescheinigung nicht innerhalb des besagten Datums erhalten, wird die Auszahlung Ihrer Rente eingestellt. In diesem Fall werden Sie einen Bescheid über den Beschluß der eingestellten Rentenzahlung erhalten." })
@@ -85,7 +83,7 @@ data class PaaminnelseLeveattestTekst(val frist: Expression<LocalDate>) : Outlin
             text(bokmal { +"Nous vous joignons un nouveau formulaire. Veuillez lire les instructions portées au verso avant de remplir ce formulaire." })
         }
         paragraph {
-            text(bokmal { +"Le certificat de vie devra être adressé avant " + iso + "." }, FontType.BOLD)
+            text(bokmal { +"Le certificat de vie devra être adressé avant " + frist.format(Locale.FRENCH) + "." }, FontType.BOLD)
         }
         paragraph {
             text(bokmal { +"Si nous ne recevons pas votre certificat avant cette date, nous cesserons les versements de votre pension. Dans ce cas vous recevrez une décision de cessation de versement de pension." })
@@ -102,7 +100,7 @@ data class PaaminnelseLeveattestTekst(val frist: Expression<LocalDate>) : Outlin
             text(bokmal { +"Le mandamos adjunto un nuevo certificado de fe de vida. Le rogamos que lea atentamente las instrucciones al dorso del certificado antes de rellenarlo." })
         }
         paragraph {
-            text(bokmal { +"Debe remitir el certificado antes del " + iso + "." }, FontType.BOLD)
+            text(bokmal { +"Debe remitir el certificado antes del " + frist.format(Locale.forLanguageTag("es")) + "." }, FontType.BOLD)
         }
         paragraph {
             text(bokmal { +"Si no recibimos el certificado dentro del mencionado plazo, se suspenderá el pago de la pensión. En este caso, recibirá una resolución de suspensión de pago de la pensión." })

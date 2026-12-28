@@ -4,13 +4,23 @@ import no.nav.pensjon.brev.template.*
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
+import java.time.format.FormatStyle
 import java.time.temporal.TemporalAmount
+import java.util.Locale
 
 @JvmName("formatLocalDate")
 fun Expression<LocalDate>.format(short: Boolean = false): Expression<String> = format(dateFormatter(short))
 
 @JvmName("formatLocalDateNullable")
 fun Expression<LocalDate?>.format(short: Boolean = false): Expression<String?> = format(dateFormatter(short))
+
+@JvmName("formatLocalDateWithLocale")
+fun Expression<LocalDate>.format(locale: Locale, short: Boolean = false): Expression<String> =
+    format(LocalizedFormatter.DateFormatWithLocale(locale, if (short) FormatStyle.SHORT else FormatStyle.LONG))
+
+@JvmName("formatLocalDateNullableWithLocale")
+fun Expression<LocalDate?>.format(locale: Locale, short: Boolean = false): Expression<String?> =
+    format(LocalizedFormatter.DateFormatWithLocale(locale, if (short) FormatStyle.SHORT else FormatStyle.LONG))
 
 private fun dateFormatter(short: Boolean): LocalizedFormatter<LocalDate> =
     if (short) LocalizedFormatter.ShortDateFormat else LocalizedFormatter.DateFormat

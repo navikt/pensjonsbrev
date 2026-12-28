@@ -774,6 +774,16 @@ public final class no/nav/pensjon/brev/template/LocalizedFormatter$DateFormat : 
 	public fun stableHashCode ()I
 }
 
+public final class no/nav/pensjon/brev/template/LocalizedFormatter$DateFormatWithLocale : no/nav/pensjon/brev/template/LocalizedFormatter {
+	public fun <init> (Ljava/util/Locale;Ljava/time/format/FormatStyle;)V
+	public synthetic fun apply (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+	public fun apply (Ljava/time/LocalDate;Lno/nav/pensjon/brev/template/Language;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun stableHashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class no/nav/pensjon/brev/template/LocalizedFormatter$DoubleFormat : no/nav/pensjon/brev/template/LocalizedFormatter {
 	public fun <init> (I)V
 	public fun apply (DLno/nav/pensjon/brev/template/Language;)Ljava/lang/String;
@@ -1492,6 +1502,10 @@ public final class no/nav/pensjon/brev/template/dsl/expression/DateKt {
 	public static synthetic fun formatLocalDate$default (Lno/nav/pensjon/brev/template/Expression;ZILjava/lang/Object;)Lno/nav/pensjon/brev/template/Expression;
 	public static final fun formatLocalDateNullable (Lno/nav/pensjon/brev/template/Expression;Z)Lno/nav/pensjon/brev/template/Expression;
 	public static synthetic fun formatLocalDateNullable$default (Lno/nav/pensjon/brev/template/Expression;ZILjava/lang/Object;)Lno/nav/pensjon/brev/template/Expression;
+	public static final fun formatLocalDateNullableWithLocale (Lno/nav/pensjon/brev/template/Expression;Ljava/util/Locale;Z)Lno/nav/pensjon/brev/template/Expression;
+	public static synthetic fun formatLocalDateNullableWithLocale$default (Lno/nav/pensjon/brev/template/Expression;Ljava/util/Locale;ZILjava/lang/Object;)Lno/nav/pensjon/brev/template/Expression;
+	public static final fun formatLocalDateWithLocale (Lno/nav/pensjon/brev/template/Expression;Ljava/util/Locale;Z)Lno/nav/pensjon/brev/template/Expression;
+	public static synthetic fun formatLocalDateWithLocale$default (Lno/nav/pensjon/brev/template/Expression;Ljava/util/Locale;ZILjava/lang/Object;)Lno/nav/pensjon/brev/template/Expression;
 	public static final fun formatMonthYear (Lno/nav/pensjon/brev/template/Expression;)Lno/nav/pensjon/brev/template/Expression;
 	public static final fun getDay (Lno/nav/pensjon/brev/template/Expression;)Lno/nav/pensjon/brev/template/Expression;
 	public static final fun getFirstDayOfYear (Lno/nav/pensjon/brev/template/Expression;)Lno/nav/pensjon/brev/template/Expression;

@@ -10,7 +10,6 @@ import no.nav.pensjon.brev.template.Language.*
 import no.nav.pensjon.brev.template.LocalizedFormatter
 import no.nav.pensjon.brev.template.dsl.expression.format
 import no.nav.pensjon.brev.template.dsl.expression.safe
-import java.time.LocalDate
 
 @JvmName("formatBormedSivilstandTabell")
 fun Expression<BorMedSivilstand>.tableFormat() = format(formatter = FormatBorMedSivilstandTabell)
@@ -179,10 +178,3 @@ object SakstypeNavn : BinaryOperation<Sakstype, Language, String?>() {
             Sakstype.OMSORG -> null
         }
 }
-
-object IsoDatoFormatter : LocalizedFormatter<LocalDate>() {
-    override fun stableHashCode(): Int = "IsoDatoFormatter".hashCode()
-    override fun apply(first: LocalDate, second: Language): String = first.toString()
-}
-
-fun Expression<LocalDate>.formatIso(): Expression<String> = format(IsoDatoFormatter)
