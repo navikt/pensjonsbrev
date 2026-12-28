@@ -27,6 +27,7 @@ updates:
       - "/brevbaker/serialization"
       - "/brevbaker"
       - "/brevbaker/dsl"
+      - "/brevoppskrift-backend"
       - "/etterlattemaler"
       - "/brevbaker/pdf-bygger"
       - "/pensjon/brevbaker"
@@ -152,6 +153,7 @@ updates:
     directories:
       - "/pensjon/brevbaker"
       - "/brevbaker/pdf-bygger"
+      - "/brevoppskrift-backend"
       - "/skribenten-backend"
     schedule:
       interval: "monthly"
@@ -159,6 +161,6 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      docker-frontend:
+      docker-backend:
         patterns:
           - "*"
