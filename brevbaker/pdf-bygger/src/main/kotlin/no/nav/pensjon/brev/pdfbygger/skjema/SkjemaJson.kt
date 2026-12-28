@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer
 import com.fasterxml.jackson.databind.module.SimpleModule
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemavedlegg
 import no.nav.brev.skjema.Skjema
 import org.slf4j.LoggerFactory
 
@@ -26,7 +27,14 @@ internal fun Skjemamal<*>.skjemafeil(feil: List<Feltfeil>): List<SkjemaFeil> = f
 internal class UgyldigSkjemaException(val feil: List<SkjemaFeil>) : JsonMappingException(null, "Ugyldig skjema: $feil")
 
 internal fun ObjectMapper.withSkjemaValidation(): ObjectMapper =
-    registerModule(SimpleModule("SkjemaValidation").addDeserializer(Skjema::class.java, SkjemaDeserializer()))
+    registerModule(
+        SimpleModule("SkjemaValidation")
+            .addDeserializer(Skjema::class.java, SkjemaDeserializer())
+            .addDeserializer(Skjemavedlegg::class.java, SkjemaDeserializer()),
+    )
+
+internal fun List<Skjemavedlegg>.somSkjemaer(): List<Skjema> =
+    map { it as? Skjema ?: error("Skjemavedlegg must be read with withSkjemaValidation(), got ${it::class.simpleName}") }
 
 internal fun Skjemamal<*>.verdier(json: ObjectNode): Map<String, String> {
     val verdier = buildMap { flatten(json, "", this) } - TYPE

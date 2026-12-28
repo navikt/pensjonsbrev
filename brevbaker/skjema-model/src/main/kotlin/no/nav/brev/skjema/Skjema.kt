@@ -1,5 +1,7 @@
 package no.nav.brev.skjema
 
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemavedlegg
+
 /**
  * The JSON type name of each skjema. pdf-bygger finds the mal by this name.
  *
@@ -9,6 +11,8 @@ enum class Skjematype { LEVEATTEST }
 
 /**
  * A skjema prefill model, sent to pdf-bygger and rendered as its own pages.
+ *
+ * Attach it to a letter through `skjemaer` on `LetterPDFRequest`, which accepts any [Skjemavedlegg].
  *
  * The same data class is used for drafts and for the finished skjema. Every field is nullable and has
  * no default value: the compiler makes you pass every field, but a field can be left empty with `null`.
@@ -22,7 +26,7 @@ enum class Skjematype { LEVEATTEST }
  *     val foedselsnummer: Skjemaverdi.Foedselsnummer?,
  *     val verge: Verge?,
  * ) : Skjema {
- *     override val type get() = Skjematype.EKSEMPELSKJEMA
+ *     override val type get() = Skjematype.EKSEMPELSKJEMA.name
  * }
  *
  * data class Verge(val navn: String?, val adresse: String?)
@@ -30,7 +34,7 @@ enum class Skjematype { LEVEATTEST }
  * val utkast = Eksempelskjema(navn = dto.navn, foedselsnummer = dto.foedselsnummer, verge = null)
  * ```
  */
-sealed interface Skjema {
-    /** Written to JSON as the type name. Must be a getter, so it is not a constructor field. */
-    val type: Skjematype
+sealed interface Skjema : Skjemavedlegg {
+    /** Written to JSON as the type name: the name of a [Skjematype] entry. Must be a getter, so it is not a constructor field. */
+    override val type: String
 }

@@ -4,7 +4,6 @@ import no.nav.brev.brevbaker.markup.Attachment
 import no.nav.brev.brevbaker.markup.LetterMarkup
 import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.brevbaker.markup.PDFTittel
-import no.nav.brev.skjema.Skjema
 
 /**
  * En ferdig bestilling som pdf-bygger kan rendre til PDF: hovedbrevet, eventuelle brevvedlegg,
@@ -17,7 +16,7 @@ data class LetterPDFRequest internal constructor(
     val pdfVedlegg: List<PDFTittel>,
     val spraak: Markup.Spraak,
     val brevtype: Markup.Brevtype,
-    val skjemaer: List<Skjema> = emptyList(),
+    val skjemaer: List<Skjemavedlegg> = emptyList(),
 )
 
 /**
@@ -33,7 +32,7 @@ fun letterPDFRequest(
     brevtype: Markup.Brevtype,
     attachments: List<Attachment> = emptyList(),
     pdfVedlegg: List<PDFTittel> = emptyList(),
-    skjemaer: List<Skjema> = emptyList(),
+    skjemaer: List<Skjemavedlegg> = emptyList(),
 ): LetterPDFRequest = LetterPDFRequest(
     letterMarkup = letterMarkup,
     attachments = attachments,

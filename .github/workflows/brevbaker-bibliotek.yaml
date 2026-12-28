@@ -7,7 +7,7 @@ on:
     paths:
       - "brevbaker/markup/**"
       - "brevbaker/brevdata/**"
-      - "brevbaker/pdf-bygger/skjema-model/**"
+      - "brevbaker/skjema-model/**"
       - "brevbaker/brevbaker-api/**"
       - "pensjon/pensjon-api-model/**"
       - "alder/alder-api-model/**"
@@ -25,7 +25,7 @@ on:
     paths:
       - "brevbaker/markup/**"
       - "brevbaker/brevdata/**"
-      - "brevbaker/pdf-bygger/skjema-model/**"
+      - "brevbaker/skjema-model/**"
       - "brevbaker/brevbaker-api/**"
       - "pensjon/pensjon-api-model/**"
       - "alder/alder-api-model/**"
@@ -78,8 +78,8 @@ jobs:
               - 'brevbaker/markup/dsl/api/markup-dsl.api'
               - 'gradle/published/markup.properties'
             skjemaModel:
-              - 'brevbaker/pdf-bygger/skjema-model/src/main/**'
-              - 'brevbaker/pdf-bygger/skjema-model/api/skjema-model.api'
+              - 'brevbaker/skjema-model/src/main/**'
+              - 'brevbaker/skjema-model/api/skjema-model.api'
               - 'gradle/published/skjema-model.properties'
 
             brevbakerApi:
@@ -109,26 +109,27 @@ jobs:
     name: "markup"
     uses: ./.github/workflows/.release.yaml
     secrets: inherit
-    needs: [ abi, release-skjema-model ]
+    needs: [ abi ]
     permissions:
       contents: read
       packages: write
     with:
       gradleTarget: 'brevbaker:markup-model brevbaker:markup-dsl'
       changes: ${{ needs.abi.outputs.markup }}
-      localDependenciesToPublish: ':brevbaker:skjema-model:publishToMavenLocal :brevbaker:markup-model:publishToMavenLocal'
+      localDependenciesToPublish: ':brevbaker:markup-model:publishToMavenLocal'
 
   release-skjema-model:
     name: "skjema-model"
     uses: ./.github/workflows/.release.yaml
     secrets: inherit
-    needs: [ abi ]
+    needs: [ abi, release-markup ]
     permissions:
       contents: read
       packages: write
     with:
       gradleTarget: 'brevbaker:skjema-model'
       changes: ${{ needs.abi.outputs.skjemaModel }}
+      localDependenciesToPublish: ':brevbaker:markup-model:publishToMavenLocal'
 
   release-pensjon:
     name: "pensjon-brevbaker-api-model"
@@ -182,7 +183,6 @@ jobs:
       changes: ${{ needs.abi.outputs.brevbakerApi == 'true' || needs.abi.outputs.brevdata == 'true' || needs.abi.outputs.markup == 'true' }}
       localDependenciesToPublish: >-
         :brevbaker:brevdata:publishToMavenLocal
-        :brevbaker:skjema-model:publishToMavenLocal
         :brevbaker:markup-model:publishToMavenLocal
 
   klarTilMerge:

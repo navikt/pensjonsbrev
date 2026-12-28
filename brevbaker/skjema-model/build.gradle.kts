@@ -9,6 +9,7 @@ plugins {
 
 dependencyLocking {
     lockAllConfigurations()
+    ignoredDependencies.add("no.nav.brev.brevbaker:markup-model")
 }
 
 group = "no.nav.brev.brevbaker"
@@ -28,6 +29,9 @@ repositories {
 }
 
 dependencies {
+    api(publishedLibs.markup.model) {
+        because("Skjema implementerer Skjemavedlegg, som LetterPDFRequest tar imot.")
+    }
     testImplementation(libs.bundles.junit)
 }
 

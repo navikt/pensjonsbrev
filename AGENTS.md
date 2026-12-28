@@ -80,7 +80,7 @@ If the agent finds itself about to write to one of these, stop and change the up
 - `brevbaker/brevbaker-api` - Shared API models, bestiller-DTOs (published)
 - `brevbaker/markup/model` + `brevbaker/markup/dsl` - Markup model (incl. the pdf-bygger wire
   contract) and its DSL (published, **model is dependency-free**)
-- `brevbaker/pdf-bygger/skjema-model` - Typed skjema data classes (published, **dependency-free**); the pages live in `brevbaker/pdf-bygger`
+- `brevbaker/skjema-model` - Typed skjema data classes (published, depends only on `markup-model` for the `Skjemavedlegg` interface that `LetterPDFRequest.skjemaer` takes); the mals live in `brevbaker/pdf-bygger`
 - `brevbaker/serialization` (`internalObjectMapper()`) and `brevbaker/pdf-bygger/client` - never published
 
 Published versions live in `gradle/libs.versions.toml` (`brevdataVersion`, `markupVersion` covers both

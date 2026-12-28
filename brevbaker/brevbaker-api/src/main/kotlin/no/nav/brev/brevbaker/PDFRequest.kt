@@ -1,6 +1,6 @@
 package no.nav.brev.brevbaker
 
-import no.nav.brev.skjema.Skjema
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemavedlegg
 import no.nav.pensjon.brevbaker.api.model.LanguageCode
 import no.nav.pensjon.brevbaker.api.model.LetterMarkup
 import no.nav.pensjon.brevbaker.api.model.LetterMetadata
@@ -14,7 +14,7 @@ class PDFRequest(
     val language: LanguageCode,
     val brevtype: LetterMetadata.Brevtype,
     val pdfVedlegg: List<PDFTittel> = emptyList(),
-    val skjemaer: List<Skjema> = emptyList(),
+    val skjemaer: List<Skjemavedlegg> = emptyList(),
 ) {
     override fun equals(other: Any?): Boolean {
         if (other !is PDFRequest) return false

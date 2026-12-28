@@ -9,7 +9,7 @@ A skjema is two files:
 
 | What | Where |
 |---|---|
-| Data class with the fields Nav fills in | `brevbaker/pdf-bygger/skjema-model/src/main/kotlin/no/nav/brev/skjema/<Navn>.kt` |
+| Data class with the fields Nav fills in | `brevbaker/skjema-model/src/main/kotlin/no/nav/brev/skjema/<Navn>.kt` |
 | Mal (kotlinx.html, one or more A4 pages) and its CSS | `brevbaker/pdf-bygger/src/main/kotlin/no/nav/pensjon/brev/pdfbygger/skjema/<navn>/` |
 
 The same mal renders as an editor (inputs in the boxes), a display version and the PDF. Reference implementation: `Leveattest.kt`, `leveattest/LeveattestMal.kt` and `leveattest/leveattest.css`.
@@ -33,7 +33,7 @@ data class Eksempelskjema(
     val telefon: String?,
     val verge: Verge?,
 ) : Skjema {
-    override val type get() = Skjematype.EKSEMPELSKJEMA
+    override val type get() = Skjematype.EKSEMPELSKJEMA.name
 }
 
 data class Verge(val navn: String?, val adresse: String?)
@@ -46,7 +46,7 @@ data class Verge(val navn: String?, val adresse: String?)
 - Only include fields Nav fills in. Boxes for handwriting (signatures, dates, witnesses) are plain layout.
 - Typed text with a format belongs in `object Skjemaverdi` (`Skjemaverdi.kt`) as a `@JvmInline value class` without checks, so drafts can hold invalid input. Add a `Felttype` with its pattern and message to `Felttyper` in `Skjemamodell.kt`, and register it in `Felttyper.alle`.
 - No `init { require(...) }` in the data class. Checks across fields are `sjekk(...)` in `regler()`.
-- `skjema-model` must stay free of dependencies, including Jackson annotations. Consumers serialize the model with plain Jackson + `KotlinModule`: value classes become bare values and `Skjema.type` writes the type name. Only pdf-bygger reads skjemaer (`withSkjemaValidation()` in `SkjemaJson.kt`).
+- `skjema-model` depends only on `markup-model`, for the `Skjemavedlegg` interface that `Skjema` implements. Add no other dependencies, including Jackson annotations. Consumers serialize the model with plain Jackson + `KotlinModule`: value classes become bare values and `Skjema.type` writes the type name. Only pdf-bygger reads skjemaer (`withSkjemaValidation()` in `SkjemaJson.kt`).
 
 ### 2. Mal
 
@@ -96,7 +96,7 @@ internal object EksempelskjemaMal : Skjemamal<Eksempelskjema>(Skjematype.EKSEMPE
 
 ### 3. Register
 
-The JSON type name is `Skjema.type`, a `Skjematype` entry in `Skjema.kt`. Every skjema overrides it (`override val type get() = Skjematype.LEVEATTEST`). pdf-bygger finds the mal by this name when reading. Renaming the entry changes the contract; renaming the class does not.
+The JSON type name is `Skjema.type`, a `Skjematype` entry in `Skjema.kt`. Every skjema overrides it (`override val type get() = Skjematype.LEVEATTEST.name`). pdf-bygger finds the mal by this name when reading. Renaming the entry changes the contract; renaming the class does not.
 
 1. A `Skjematype` entry, and `skjemamaler` and `malFor` in `Skjemamaler.kt` with the same `type` in the mal.
 2. An example in `SkjemaJsonKontraktTest` and the contract file `brevbaker/pdf-bygger/src/test/resources/skjema/<TYPE>.json`.
@@ -109,7 +109,7 @@ The compiler or a unit test fails if any of these is missing.
 Bump `gradle/published/skjema-model.properties`, then:
 
 ```bash
-./gradlew :brevbaker:skjema-model:updateKotlinAbi :brevbaker:skjema-model:publishToMavenLocal
+./gradlew :brevbaker:markup-model:publishToMavenLocal :brevbaker:skjema-model:updateKotlinAbi :brevbaker:skjema-model:publishToMavenLocal
 ```
 
 Changing an existing skjema must be backwards compatible. pdf-bygger ignores unknown fields and logs their names, so remove a field from pdf-bygger first. A new field is missing from older consumers' JSON, so make it `paakrevd` only when every consumer sends it. Because fields have no default, a new field is a source change for consumers when they upgrade. A change in an existing contract JSON file is a change in the wire format.
@@ -129,7 +129,7 @@ Text shrinks to a minimum size (`--skjema-min-font-scale` in `skjema.css`). If i
 
 The body is the skjema as JSON, or a flat JSON object with raw values and dotted names for groups (`verge.navn`), which is what the editor form produces. Values may be invalid or missing. Language is `?spraak=BOKMAL|NYNORSK|ENGLISH`. Errors are `{felt, melding}` and never contain values.
 
-In a letter order, skjemaer are sent as `skjemaer` on `LetterPDFRequest`.
+In a letter order, skjemaer are sent as `skjemaer` on `LetterPDFRequest`, typed as `Skjemavedlegg` from `markup-model`. Changing a skjema only needs a new `skjema-model` release; `markup-model` stays unchanged.
 
 ## Verification
 

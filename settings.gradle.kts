@@ -46,7 +46,6 @@ project(":brevbaker:markup-dsl").projectDir = file("brevbaker/markup/dsl")
 include("brevbaker:dsl")
 include("brevbaker:pdf-bygger")
 include("brevbaker:skjema-model")
-project(":brevbaker:skjema-model").projectDir = file("brevbaker/pdf-bygger/skjema-model")
 include("brevbaker:template-model-generator")
 
 include("skribenten-backend")

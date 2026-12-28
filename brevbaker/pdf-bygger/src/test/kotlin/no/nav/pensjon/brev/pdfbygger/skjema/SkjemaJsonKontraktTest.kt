@@ -30,7 +30,7 @@ class SkjemaJsonKontraktTest {
     fun `json-kontrakten for hvert skjema er uendret`() {
         assertEquals(Skjematype.entries.toSet(), eksempler.keys)
         eksempler.forEach { (type, skjema) ->
-            assertEquals(type, skjema.type)
+            assertEquals(type.name, skjema.type)
             assertEquals(type.name, malFor(skjema).type)
             val json = javaClass.getResource("/skjema/$type.json")!!.readText()
             assertEquals(mapper.readTree(json), mapper.readTree(mapper.writeValueAsString(skjema)))

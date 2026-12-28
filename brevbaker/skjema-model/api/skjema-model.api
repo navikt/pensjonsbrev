@@ -11,13 +11,13 @@ public final class no/nav/brev/skjema/Leveattest : no/nav/brev/skjema/Skjema {
 	public final fun getEnhet-MoK42f8 ()Ljava/lang/String;
 	public final fun getFoedselsnummer-yYqmo7A ()Ljava/lang/String;
 	public final fun getNavn ()Ljava/lang/String;
-	public fun getType ()Lno/nav/brev/skjema/Skjematype;
+	public fun getType ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public abstract interface class no/nav/brev/skjema/Skjema {
-	public abstract fun getType ()Lno/nav/brev/skjema/Skjematype;
+public abstract interface class no/nav/brev/skjema/Skjema : no/nav/brev/brevbaker/pdfbygger/api/Skjemavedlegg {
+	public abstract fun getType ()Ljava/lang/String;
 }
 
 public final class no/nav/brev/skjema/Skjematype : java/lang/Enum {

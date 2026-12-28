@@ -33,6 +33,7 @@ import no.nav.pensjon.brev.pdfbygger.skjema.UgyldigSkjemaException
 import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
 import no.nav.pensjon.brev.pdfbygger.skjema.respondUgyldigSkjema
 import no.nav.pensjon.brev.pdfbygger.skjema.skjemaRoutes
+import no.nav.pensjon.brev.pdfbygger.skjema.somSkjemaer
 import no.nav.pensjon.brev.pdfbygger.skjema.withSkjemaValidation
 import no.nav.pensjon.brev.pdfbygger.typst.TypstCompileService
 import no.nav.pensjon.brev.pdfbygger.typst.TypstFileWriter
@@ -131,14 +132,14 @@ internal fun Application.setUp(
         authenticateIfConfigured(jwtConfig?.name) {
             post("/produserBrev") {
                 val request = call.receive<PDFRequest>()
-                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer, request.language.toSpraak()) { writer, skjematitler ->
+                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer.somSkjemaer(), request.language.toSpraak()) { writer, skjematitler ->
                     TypstLetterRenderer.render(request, writer, skjematitler)
                 }
             }
 
             post("/v2/produserBrev") {
                 val request = call.receive<LetterPDFRequest>()
-                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer, request.spraak) { writer, skjematitler ->
+                produserBrev(typstCompileService, brevMedSkjemaService, request.skjemaer.somSkjemaer(), request.spraak) { writer, skjematitler ->
                     TypstLetterRendererV2.render(request, writer, skjematitler)
                 }
             }

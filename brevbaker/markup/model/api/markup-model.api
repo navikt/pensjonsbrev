@@ -597,3 +597,7 @@ public final class no/nav/brev/brevbaker/pdfbygger/api/PDFCompilationOutput {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class no/nav/brev/brevbaker/pdfbygger/api/Skjemavedlegg {
+	public abstract fun getType ()Ljava/lang/String;
+}
+
