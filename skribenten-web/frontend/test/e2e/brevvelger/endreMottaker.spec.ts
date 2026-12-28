@@ -147,9 +147,6 @@ test.describe("Endrer på mottaker", () => {
     await expect(page.getByText("6701 MÅLØY")).toBeVisible();
 
     await page.locator("select[name=enhetsId]").selectOption({ label: "Nav Arbeid og ytelser Innlandet" });
-    await page.getByLabel("Mottatt søknad").fill("09.10.2024");
-    await page.getByLabel("Ytelse").fill("Alderspensjon");
-    await page.getByLabel("Svartid uker").fill("4");
     const opprettBrev = page.waitForRequest(
       (request) => request.url().endsWith("/sak/123456/brev") && request.method() === "POST",
     );

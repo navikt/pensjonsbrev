@@ -764,27 +764,13 @@ test.describe("Switch font type across differently formatted text", () => {
   const boldButton = (page: Page) => page.getByTestId("fonttype-bold-button");
   const italicButton = (page: Page) => page.getByTestId("fonttype-italic-button");
 
-  async function selectSentence(page: Page) {
-    await page.evaluate((parts) => {
-      const literals = [...document.querySelectorAll<HTMLElement>(".editor-surface > .PARAGRAPH [data-literal]")];
-      const first = literals.find((literal) => literal.textContent === parts[0])!;
-      const last = literals.find((literal) => literal.textContent === parts.at(-1))!;
-      first.closest<HTMLElement>('[contenteditable="true"]')!.focus();
-      const range = document.createRange();
-      range.setStart(first.firstChild!, 0);
-      range.setEnd(last.firstChild!, last.textContent!.length);
-      getSelection()!.removeAllRanges();
-      getSelection()!.addRange(range);
-    }, parts);
-    await expect.poll(() => selectedText(page)).toBe(sentence);
-  }
-
   test("Bold and Italic apply to all of it and remove from all of it, from the toolbar and shortcuts", async ({
     page,
   }) => {
     const bold = process.platform === "darwin" ? "Meta+b" : "Control+b";
     const italic = process.platform === "darwin" ? "Meta+i" : "Control+i";
-    await selectSentence(page);
+    await selectEditorRange(page, [parts[0], 0], [parts[3], parts[3].length]);
+    await expect.poll(() => selectedText(page)).toBe(sentence);
     await expect(boldButton(page)).toHaveAttribute("aria-pressed", "mixed");
     await expect(italicButton(page)).toHaveAttribute("aria-pressed", "mixed");
 
