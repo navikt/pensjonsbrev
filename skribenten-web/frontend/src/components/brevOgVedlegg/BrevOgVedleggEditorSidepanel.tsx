@@ -77,7 +77,7 @@ export const BrevOgVedleggEditorSidepanel = (props: { saksId: string; brevId: nu
       >
         {showTabs && (
           <Tabs.List>
-            <Tabs.Tab aria-controls={brevmalPanelId} id={brevmalTabId} label="Brevmal" value={BREVMAL_TAB} />
+            <Tabs.Tab aria-controls={brevmalPanelId} id={brevmalTabId} label="Brev" value={BREVMAL_TAB} />
             <Tabs.Tab label="Vedlegg" value={VEDLEGG_TAB} />
           </Tabs.List>
         )}
@@ -93,7 +93,7 @@ export const BrevOgVedleggEditorSidepanel = (props: { saksId: string; brevId: nu
           role={showTabs ? "tabpanel" : undefined}
           tabIndex={showTabs ? 0 : undefined}
         >
-          {showBrevmal ? props.brevmalPanel : null}
+          {props.brevmalPanel}
         </div>
         {showTabs && (
           <Tabs.Panel value={VEDLEGG_TAB}>

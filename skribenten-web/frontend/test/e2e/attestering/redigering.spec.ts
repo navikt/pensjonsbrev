@@ -163,8 +163,8 @@ test.describe("attestant redigering", () => {
         slippVedleggsliste.resolve();
       }
 
-      const brevmalTab = page.getByRole("tab", { name: "Brevmal" });
-      const brevmalPanel = page.getByRole("tabpanel", { name: "Brevmal" });
+      const brevmalTab = page.getByRole("tab", { name: "Brev" });
+      const brevmalPanel = page.getByRole("tabpanel", { name: "Brev" });
       await expect(brevmalTab).toBeVisible();
       await expect(brevmalPanel).toBeVisible();
       await expect(brevmalTab).toHaveAttribute("aria-controls", (await brevmalPanel.getAttribute("id")) ?? "");
@@ -210,7 +210,7 @@ test.describe("attestant redigering", () => {
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await page.getByRole("button", { name: "Fortsett" }).click();
 
-    await expect(page.getByRole("tab", { name: "Brevmal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Brev" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("Underskrift må oppgis")).toBeVisible();
   });
 
@@ -241,7 +241,7 @@ test.describe("attestant redigering", () => {
     await page.getByRole("tab", { name: "Vedlegg" }).click();
     await expect(page.getByText(VEDLEGG_TEKST)).toBeVisible();
 
-    await page.getByRole("tab", { name: "Brevmal" }).click();
+    await page.getByRole("tab", { name: "Brev" }).click();
     serverVedlegg = {
       ...vedlegg,
       blocks: [{ ...vedlegg.blocks[0], content: [{ ...vedlegg.blocks[0].content[0], text: freshText }] }],
