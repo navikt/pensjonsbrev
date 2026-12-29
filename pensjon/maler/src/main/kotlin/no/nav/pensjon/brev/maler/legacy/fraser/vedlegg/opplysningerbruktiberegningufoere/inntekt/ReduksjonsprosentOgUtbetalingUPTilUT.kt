@@ -22,7 +22,6 @@ import no.nav.pensjon.brev.maler.legacy.ut_nettoakk_pluss_nettorestar
 import no.nav.pensjon.brev.maler.legacy.vedlegg.skalViseReduksjonsprosentavsnitt
 import no.nav.pensjon.brev.maler.legacy.vedlegg.skalViseRettTilBarnetillegg
 import no.nav.pensjon.brev.maler.legacy.ut_tbu605
-import no.nav.pensjon.brev.maler.legacy.ut_tbu605v_eller_til_din
 import no.nav.pensjon.brev.maler.legacy.ut_tbu606v_tbu608v
 import no.nav.pensjon.brev.maler.legacy.ut_tbu608_far_ikke
 import no.nav.pensjon.brev.maler.legacy.ut_tbu609v_tbu611v
@@ -118,10 +117,11 @@ data class ReduksjonsprosentOgUtbetalingUPTilUT (
     val visForklaringOmRettTilBarnetillegg: Expression<Boolean>,
     val visBarnetilleggsberegning: Expression<Boolean>,
     val utelatVedDoedsfall: Expression<Boolean>,
+    val erInntektsendring: Expression<Boolean>,
 ): OutlinePhrase<LangBokmalNynorsk>() {
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
         val skalViseBarnetilleggsberegning = pe.skalViseBarnetilleggsberegning(visBarnetilleggsberegning, utelatVedDoedsfall)
-        val skalViseBarnetilleggsstoerrelse = pe.skalViseBarnetilleggsstoerrelse(visBarnetilleggsberegning, utelatVedDoedsfall)
+        val skalViseBarnetilleggsstoerrelse = pe.skalViseBarnetilleggsstoerrelse(visBarnetilleggsberegning, utelatVedDoedsfall, erInntektsendring)
         val kravarsaktype = pe.vedtaksdata_kravhode_kravarsaktype()
         val uforegrad = pe.vedtaksdata_beregningsdata_beregningufore_uforetrygdberegning_uforegrad()
         val anvendtTrygdetid = pe.vedtaksdata_beregningsdata_beregningufore_uforetrygdberegning_anvendttrygdetid()
@@ -202,7 +202,7 @@ data class ReduksjonsprosentOgUtbetalingUPTilUT (
             }
         }
 
-        showIf(pe.skalViseReduksjonsprosentavsnitt(erBeregningsendring)) {
+        showIf(pe.skalViseReduksjonsprosentavsnitt(erBeregningsendring, erInntektsendring)) {
             title1 {
                 text (
                     bokmal { + "Slik har vi fastsatt reduksjonsprosenten din" },
@@ -440,7 +440,7 @@ data class ReduksjonsprosentOgUtbetalingUPTilUT (
             }
         }
 
-        showIf(pe.erInntektsendringMedEndretBarnetillegg()) {
+        showIf(pe.erInntektsendringMedEndretBarnetillegg(erInntektsendring)) {
             title1 {
                 text(
                     bokmal { +"Slik reduserer vi barnetillegget ut fra inntekt" },
@@ -820,21 +820,21 @@ data class ReduksjonsprosentOgUtbetalingUPTilUT (
 
         showIf((pe.ut_tbu605())){
             paragraph {
-                showIf(((pe.ut_tbu605v_eller_til_din()))){
+                showIf(((not(erInntektsendring)))){
                     text (
                         bokmal { + "Har det vært en endring i inntekten din" },
                         nynorsk { + "Har det vore ei endring i inntekta di" },
                     )
                 }
 
-                showIf(((pe.ut_tbu605v_eller_til_din() and harBarnetilleggFelles and (sivilstand.equalTo("bormed ektefelle") or sivilstand.equalTo("bormed registrert partner") or sivilstand.equalTo("bormed 1-5") or sivilstand.equalTo("bormed 1_5") or sivilstand.equalTo("bormed 3-2"))))){
+                showIf(((not(erInntektsendring) and harBarnetilleggFelles and (sivilstand.equalTo("bormed ektefelle") or sivilstand.equalTo("bormed registrert partner") or sivilstand.equalTo("bormed 1-5") or sivilstand.equalTo("bormed 1_5") or sivilstand.equalTo("bormed 3-2"))))){
                     text (
                         bokmal { + " eller til din " },
                         nynorsk { + " eller til di " },
                     )
                 }
 
-                showIf(((pe.ut_tbu605v_eller_til_din() and harBarnetilleggFelles))){
+                showIf(((not(erInntektsendring) and harBarnetilleggFelles))){
                     text (
                         bokmal { + pe.sivilstand_ektefelle_partner_samboer_bormed_ut() + "," },
                         nynorsk { + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + "," },
@@ -955,21 +955,21 @@ data class ReduksjonsprosentOgUtbetalingUPTilUT (
         showIf((pe.ut_tbu613v() and pe.ut_tbu613v_1_3())){
             paragraph {
 
-                showIf(((pe.ut_tbu605v_eller_til_din()))){
+                showIf(((not(erInntektsendring)))){
                     text (
                         bokmal { + "Har det vært en endring i inntekten din" },
                         nynorsk { + "Har det vore ei endring i inntekta di" }
                     )
                 }
 
-                showIf(((pe.ut_tbu605v_eller_til_din() and harBarnetilleggFelles and (sivilstand.equalTo("bormed ektefelle") or sivilstand.equalTo("bormed registrert partner") or sivilstand.equalTo("bormed 1-5") or sivilstand.equalTo("bormed 1_5") or sivilstand.equalTo("bormed 3-2"))))){
+                showIf(((not(erInntektsendring) and harBarnetilleggFelles and (sivilstand.equalTo("bormed ektefelle") or sivilstand.equalTo("bormed registrert partner") or sivilstand.equalTo("bormed 1-5") or sivilstand.equalTo("bormed 1_5") or sivilstand.equalTo("bormed 3-2"))))){
                     text (
                         bokmal { + " eller til din" },
                         nynorsk { + " eller til di" }
                     )
                 }
 
-                showIf(((pe.ut_tbu605v_eller_til_din()))){
+                showIf(((not(erInntektsendring)))){
                     text (
                         bokmal { + " " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut() + "," },
                         nynorsk { + " " + pe.sivilstand_ektefelle_partner_samboer_bormed_ut_nn_entall() + "," }

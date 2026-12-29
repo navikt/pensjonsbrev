@@ -17,9 +17,10 @@ data class StoerrelsePaaBarnetillegg_Fellesbarn(
     val pe: Expression<PEgruppe10>,
     val visForklaringForBrevtype: Expression<Boolean>,
     val utelatVedDoedsfall: Expression<Boolean>,
+    val erInntektsendring: Expression<Boolean>,
 ) : OutlinePhrase<LangBokmalNynorsk>() {
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
-        val skalViseBarnetilleggsstoerrelse = pe.skalViseBarnetilleggsstoerrelse(visForklaringForBrevtype, utelatVedDoedsfall)
+        val skalViseBarnetilleggsstoerrelse = pe.skalViseBarnetilleggsstoerrelse(visForklaringForBrevtype, utelatVedDoedsfall, erInntektsendring)
         showIf((skalViseBarnetilleggsstoerrelse and pe.ut_tbu606v_tbu608v())) {
             paragraph {
                 table(header = {

@@ -10,12 +10,13 @@ data class SlikBeregnerViStoerrelsenPaaBarnetilleggetDitt(
     val pe: Expression<PEgruppe10>,
     val visForklaringForBrevtype: Expression<Boolean>,
     val utelatVedDoedsfall: Expression<Boolean>,
+    val erInntektsendring: Expression<Boolean>,
 ) : OutlinePhrase<LangBokmalNynorsk>() {
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
         includePhrase(StoerrelsePaaBarnetillegg_Innledning(pe, visForklaringForBrevtype, utelatVedDoedsfall))
-        includePhrase(StoerrelsePaaBarnetillegg_EttBarnekull(pe, visForklaringForBrevtype, utelatVedDoedsfall))
-        includePhrase(StoerrelsePaaBarnetillegg_EndringIInntekt(pe))
-        includePhrase(StoerrelsePaaBarnetillegg_Fellesbarn(pe, visForklaringForBrevtype, utelatVedDoedsfall))
-        includePhrase(StoerrelsePaaBarnetillegg_Serkull(pe, visForklaringForBrevtype, utelatVedDoedsfall))
+        includePhrase(StoerrelsePaaBarnetillegg_EttBarnekull(pe, visForklaringForBrevtype, utelatVedDoedsfall, erInntektsendring))
+        includePhrase(StoerrelsePaaBarnetillegg_EndringIInntekt(pe, erInntektsendring))
+        includePhrase(StoerrelsePaaBarnetillegg_Fellesbarn(pe, visForklaringForBrevtype, utelatVedDoedsfall, erInntektsendring))
+        includePhrase(StoerrelsePaaBarnetillegg_Serkull(pe, visForklaringForBrevtype, utelatVedDoedsfall, erInntektsendring))
     }
 }

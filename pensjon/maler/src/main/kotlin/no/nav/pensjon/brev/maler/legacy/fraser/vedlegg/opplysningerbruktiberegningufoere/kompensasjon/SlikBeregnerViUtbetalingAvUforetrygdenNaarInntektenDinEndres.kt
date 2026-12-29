@@ -18,11 +18,12 @@ import no.nav.pensjon.brev.template.dsl.text
 data class SlikBeregnerViUtbetalingAvUforetrygdenNaarInntektenDinEndres(
     val pe: Expression<PEgruppe10>,
     val utelatVedDoedsfall: Expression<Boolean>,
+    val erInntektsendring: Expression<Boolean>,
 ) : OutlinePhrase<LangBokmalNynorsk>(){
     override fun OutlineOnlyScope<LangBokmalNynorsk, Unit>.template() {
         val visForKravarsak = pe.oppfyllerDoedsfallsvilkaar(utelatVedDoedsfall)
 
-        showIf(pe.skalViseUtbetalingVedInntektsendringTittel() and visForKravarsak){
+        showIf(pe.skalViseUtbetalingVedInntektsendringTittel(erInntektsendring) and visForKravarsak){
 
             title1 {
                 text (
@@ -39,7 +40,7 @@ data class SlikBeregnerViUtbetalingAvUforetrygdenNaarInntektenDinEndres(
             }
         }
 
-        showIf(pe.skalViseUtbetalingVedInntektsendringDetaljer() and visForKravarsak){
+        showIf(pe.skalViseUtbetalingVedInntektsendringDetaljer(erInntektsendring) and visForKravarsak){
             paragraph {
                 text (
                     bokmal { + "Uføretrygden reduseres med " + pe.vedtaksdata_beregningsdata_beregningufore_beregningytelseskomp_uforetrygdordiner_avkortningsinformasjon_kompensasjonsgrad()
