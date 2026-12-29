@@ -667,6 +667,16 @@ public final class no/nav/pensjon/brev/template/IncludeAttachmentKt {
 	public static final fun createAttachment (Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function1;)Lno/nav/pensjon/brev/template/AttachmentTemplate;
 }
 
+public final class no/nav/pensjon/brev/template/IncludeSkjema : no/nav/pensjon/brev/template/StableHash {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPredicate ()Lno/nav/pensjon/brev/template/Expression;
+	public final fun getSkjema ()Lno/nav/brev/skjema/SkjemaType;
+	public fun hashCode ()I
+	public final fun prefill (Lno/nav/pensjon/brev/template/ExpressionScope;)Lno/nav/brev/skjema/SkjemaModell;
+	public fun stableHashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract class no/nav/pensjon/brev/template/Language : no/nav/pensjon/brev/template/StableHash {
 	public final fun getName ()Ljava/lang/String;
 	public final fun locale ()Ljava/util/Locale;
@@ -719,6 +729,7 @@ public final class no/nav/pensjon/brev/template/LetterTemplate : no/nav/pensjon/
 	public final fun getLetterMetadata ()Lno/nav/pensjon/brevbaker/api/model/LetterMetadata;
 	public final fun getOutline ()Ljava/util/List;
 	public final fun getSaksbehandlervalg ()Ljava/util/Map;
+	public final fun getSkjemaer ()Ljava/util/List;
 	public final fun getTitle ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun medEkstraVedlegg (Ljava/util/List;)Lno/nav/pensjon/brev/template/LetterTemplate;
@@ -1364,6 +1375,8 @@ public final class no/nav/pensjon/brev/template/dsl/TemplateRootScope : no/nav/p
 	public final fun includeAttachmentRedigerbar-sE91ttY (Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;)V
 	public static synthetic fun includeAttachmentRedigerbar-sE91ttY$default (Lno/nav/pensjon/brev/template/dsl/TemplateRootScope;Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;ILjava/lang/Object;)V
 	public final fun includeAttachmentRedigerbarIfNotNull-sE91ttY (Ljava/lang/String;Lno/nav/pensjon/brev/template/AttachmentTemplate;Lno/nav/pensjon/brev/template/Expression;)V
+	public final fun includeSkjema (Lno/nav/brev/skjema/SkjemaType;Lno/nav/pensjon/brev/template/Expression;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun includeSkjema$default (Lno/nav/pensjon/brev/template/dsl/TemplateRootScope;Lno/nav/brev/skjema/SkjemaType;Lno/nav/pensjon/brev/template/Expression;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public fun nynorsk (Lkotlin/jvm/functions/Function1;)Lkotlin/Pair;
 	public final fun outline (Lkotlin/jvm/functions/Function1;)V
 	public fun redigerbarData-ah6Wbbg (Lno/nav/pensjon/brev/template/Expression;)Lno/nav/pensjon/brev/template/Expression;

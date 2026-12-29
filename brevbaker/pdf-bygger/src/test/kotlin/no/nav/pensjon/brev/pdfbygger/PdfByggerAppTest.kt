@@ -1,5 +1,6 @@
 package no.nav.pensjon.brev.pdfbygger
 
+import no.nav.pensjon.brev.pdfbygger.utvikling.TestSkjemaType
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
@@ -28,6 +29,11 @@ import no.nav.pensjon.brevbaker.api.model.LetterMetadata
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import no.nav.brev.brevbaker.pdfbygger.api.Skjemabestilling
+import no.nav.pensjon.brev.pdfbygger.skjema.PdfResult
+import no.nav.pensjon.brev.pdfbygger.skjema.SkjemaRegistry
+import no.nav.pensjon.brev.pdfbygger.skjema.WeasyPrintService
+import org.apache.pdfbox.Loader
 import java.io.ByteArrayOutputStream
 import java.io.OutputStreamWriter
 
@@ -240,6 +246,77 @@ class PdfByggerAppTest {
 
             val output = mapper.readValue(response.bodyAsText(), PDFCompilationOutput::class.java)
             assertTrue(expectedPdfBytes.contentEquals(output.bytes), "PDF-bytes skal returneres uendret til klienten")
+        }
+    }
+
+    private fun v2Request(skjema: Skjemabestilling) = letterPDFRequest(
+        spraak = Markup.Spraak.BOKMAL,
+        brevtype = Markup.Brevtype.INFORMASJONSBREV,
+        letterMarkup = letterMarkup(
+            saksinformasjon = saksinformasjon(
+                gjelderNavn = PdfByggerTestData.gjelderNavn,
+                gjelderPersonidentifikator = PdfByggerTestData.gjelderPersonidentifikator,
+                saksnummer = PdfByggerTestData.saksnummer,
+                dokumentDato = PdfByggerTestData.dokumentDato,
+            ),
+            signatur = signatur(navAvsenderEnhet = PdfByggerTestData.navAvsenderEnhet),
+        ) {
+            title1("En fin tittel")
+            outline { paragraph("Hei, dette er et brev.") }
+        },
+        skjemaer = listOf(skjema),
+    )
+
+    private fun skjemabestilling(navn: String) = Skjemabestilling("TEST", mapOf("navn" to navn))
+
+    private class TypstSpion : TypstCompileService() {
+        val innhold = mutableListOf<String>()
+        override suspend fun createLetter(writeLetter: (TypstFileWriter) -> Unit): PDFCompilationResponse {
+            val captured = ByteArrayOutputStream()
+            OutputStreamWriter(captured, Charsets.UTF_8).use { writeLetter(TypstFileWriter(it)) }
+            innhold += captured.toString(Charsets.UTF_8)
+            return PDFCompilationResponse.Success(PDFCompilationOutput(testPdf(1)))
+        }
+    }
+
+    private val fakeWeasyPrint = object : WeasyPrintService("finnes-ikke") {
+        override suspend fun createPdf(html: String) = PdfResult.Ok(testPdf(2))
+    }
+
+    @Test
+    fun `v2 produserBrev med ugyldig skjemabestilling gir 422 uten aa kompilere brevet`() {
+        val typst = TypstSpion()
+        testApplication {
+            environment { config = MapApplicationConfig() }
+            application { setUp(typst, fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
+
+            val response = client.post("/v2/produserBrev") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(v2Request(skjemabestilling("altforlangtnavn"))))
+            }
+
+            assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
+            assertTrue(response.bodyAsText().contains("Maks 10 tegn"), response.bodyAsText())
+            assertTrue(typst.innhold.isEmpty())
+        }
+    }
+
+    @Test
+    fun `v2 produserBrev med skjemabestilling legger til skjema og lister skjemaet som vedlegg`() {
+        val typst = TypstSpion()
+        testApplication {
+            environment { config = MapApplicationConfig() }
+            application { setUp(typst, fakeWeasyPrint, SkjemaRegistry(listOf(TestSkjemaType))) }
+
+            val response = client.post("/v2/produserBrev") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(v2Request(skjemabestilling("Ola"))))
+            }
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertTrue(typst.innhold.single().contains("Testskjema"))
+            val output = mapper.readValue(response.bodyAsText(), PDFCompilationOutput::class.java)
+            assertEquals(4, Loader.loadPDF(output.bytes).use { it.numberOfPages })
         }
     }
 }

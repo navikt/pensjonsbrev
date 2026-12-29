@@ -1,0 +1,255 @@
+public final class no/nav/brev/skjema/LeveattestSkjema : no/nav/brev/skjema/SkjemaModell {
+	public fun <init> ()V
+	public fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;)V
+	public synthetic fun <init> (Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEnhet ()Ljava/lang/String;
+	public final fun getPensjonist ()Lno/nav/brev/skjema/LeveattestSkjema$Pensjonist;
+}
+
+public final class no/nav/brev/skjema/LeveattestSkjema$Pensjonist : no/nav/brev/skjema/SkjemaFields {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAdresse ()Ljava/lang/String;
+	public final fun getFoedselsnummer ()Ljava/lang/String;
+	public final fun getNavn ()Ljava/lang/String;
+}
+
+public abstract interface class no/nav/brev/skjema/SkjemaDisplayName {
+	public abstract fun getDisplayName ()Ljava/lang/String;
+}
+
+public abstract interface class no/nav/brev/skjema/SkjemaField {
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Group : no/nav/brev/skjema/SkjemaField {
+	public fun <init> (Ljava/lang/String;Lno/nav/brev/skjema/SkjemaFields;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lno/nav/brev/skjema/SkjemaFields;
+	public final fun copy (Ljava/lang/String;Lno/nav/brev/skjema/SkjemaFields;)Lno/nav/brev/skjema/SkjemaField$Group;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Group;Ljava/lang/String;Lno/nav/brev/skjema/SkjemaFields;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Group;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Lno/nav/brev/skjema/SkjemaFields;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class no/nav/brev/skjema/SkjemaField$Kind {
+	public abstract fun errors (Ljava/lang/Object;)Ljava/util/List;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Bool : no/nav/brev/skjema/SkjemaField$Kind {
+	public static final field INSTANCE Lno/nav/brev/skjema/SkjemaField$Kind$Bool;
+	public fun equals (Ljava/lang/Object;)Z
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public fun errors (Z)Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Choice : no/nav/brev/skjema/SkjemaField$Kind {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lno/nav/brev/skjema/SkjemaField$Kind$Choice;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Kind$Choice;Ljava/util/List;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Kind$Choice;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun errors (Ljava/lang/Enum;)Ljava/util/List;
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public final fun getOptions ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun option (Ljava/lang/Enum;)Lno/nav/brev/skjema/SkjemaField$Kind$Choice$Option;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Choice$Option {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaField$Kind$Choice$Option;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Kind$Choice$Option;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Kind$Choice$Option;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Date : no/nav/brev/skjema/SkjemaField$Kind {
+	public static final field INSTANCE Lno/nav/brev/skjema/SkjemaField$Kind$Date;
+	public fun equals (Ljava/lang/Object;)Z
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public fun errors (Ljava/time/LocalDate;)Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Multiline : no/nav/brev/skjema/SkjemaField$Kind {
+	public fun <init> (IILno/nav/brev/skjema/SkjemaField$Pattern;)V
+	public synthetic fun <init> (IILno/nav/brev/skjema/SkjemaField$Pattern;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public final fun copy (IILno/nav/brev/skjema/SkjemaField$Pattern;)Lno/nav/brev/skjema/SkjemaField$Kind$Multiline;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Kind$Multiline;IILno/nav/brev/skjema/SkjemaField$Pattern;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Kind$Multiline;
+	public fun equals (Ljava/lang/Object;)Z
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public fun errors (Ljava/lang/String;)Ljava/util/List;
+	public final fun getLineLength ()I
+	public final fun getLines ()I
+	public final fun getMaxLength ()I
+	public final fun getPattern ()Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Number : no/nav/brev/skjema/SkjemaField$Kind {
+	public static final field INSTANCE Lno/nav/brev/skjema/SkjemaField$Kind$Number;
+	public final fun accepts (Ljava/math/BigDecimal;)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public fun errors (Ljava/math/BigDecimal;)Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Kind$Text : no/nav/brev/skjema/SkjemaField$Kind {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public final fun copy (Ljava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;)Lno/nav/brev/skjema/SkjemaField$Kind$Text;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Kind$Text;Ljava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Kind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public synthetic fun errors (Ljava/lang/Object;)Ljava/util/List;
+	public fun errors (Ljava/lang/String;)Ljava/util/List;
+	public final fun getMaxLength ()Ljava/lang/Integer;
+	public final fun getPattern ()Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Pattern {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Pattern;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Pattern;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRegex ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun matches (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Repeated : no/nav/brev/skjema/SkjemaField {
+	public fun <init> (Ljava/lang/String;ILjava/util/List;Lno/nav/brev/skjema/SkjemaFields;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lno/nav/brev/skjema/SkjemaFields;
+	public final fun copy (Ljava/lang/String;ILjava/util/List;Lno/nav/brev/skjema/SkjemaFields;)Lno/nav/brev/skjema/SkjemaField$Repeated;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Repeated;Ljava/lang/String;ILjava/util/List;Lno/nav/brev/skjema/SkjemaFields;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Repeated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapacity ()I
+	public final fun getEmptyRow ()Lno/nav/brev/skjema/SkjemaFields;
+	public fun getName ()Ljava/lang/String;
+	public final fun getRows ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Scalar : no/nav/brev/skjema/SkjemaField {
+	public static final field Companion Lno/nav/brev/skjema/SkjemaField$Scalar$Companion;
+	public static final field REQUIRED_MESSAGE Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;ZLno/nav/brev/skjema/SkjemaField$Kind;Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Lno/nav/brev/skjema/SkjemaField$Kind;
+	public final fun component4 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/String;ZLno/nav/brev/skjema/SkjemaField$Kind;Ljava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Scalar;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaField$Scalar;Ljava/lang/String;ZLno/nav/brev/skjema/SkjemaField$Kind;Ljava/lang/Object;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaField$Scalar;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun errors ()Ljava/util/List;
+	public final fun getKind ()Lno/nav/brev/skjema/SkjemaField$Kind;
+	public fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaField$Scalar$Companion {
+}
+
+public abstract class no/nav/brev/skjema/SkjemaFields {
+	public fun <init> ()V
+	protected final fun bool (ZZ)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun bool$default (Lno/nav/brev/skjema/SkjemaFields;ZZILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun date (Ljava/time/LocalDate;Z)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun date$default (Lno/nav/brev/skjema/SkjemaFields;Ljava/time/LocalDate;ZILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun fields ()Ljava/util/List;
+	protected final fun group (Lno/nav/brev/skjema/SkjemaFields;)Lkotlin/properties/PropertyDelegateProvider;
+	public fun hashCode ()I
+	protected final fun list (Ljava/util/List;ILkotlin/jvm/functions/Function0;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun multiline (Ljava/lang/String;ZIILno/nav/brev/skjema/SkjemaField$Pattern;)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun multiline$default (Lno/nav/brev/skjema/SkjemaFields;Ljava/lang/String;ZIILno/nav/brev/skjema/SkjemaField$Pattern;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun number (Ljava/math/BigDecimal;Z)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun number$default (Lno/nav/brev/skjema/SkjemaFields;Ljava/math/BigDecimal;ZILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	public final fun options ([Ljava/lang/Enum;)Ljava/util/List;
+	public final fun register (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun text (Ljava/lang/String;ZLjava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun text$default (Lno/nav/brev/skjema/SkjemaFields;Ljava/lang/String;ZLjava/lang/Integer;Lno/nav/brev/skjema/SkjemaField$Pattern;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	public fun toString ()Ljava/lang/String;
+	public final fun validate ()Ljava/util/List;
+}
+
+public abstract class no/nav/brev/skjema/SkjemaModell : no/nav/brev/skjema/SkjemaFields {
+	public fun <init> ()V
+}
+
+public final class no/nav/brev/skjema/SkjemaSpraak : java/lang/Enum {
+	public static final field BOKMAL Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field ENGELSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static final field NYNORSK Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaSpraak;
+	public static fun values ()[Lno/nav/brev/skjema/SkjemaSpraak;
+}
+
+public final class no/nav/brev/skjema/SkjemaType {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function0;)V
+	public final fun getEmpty ()Lkotlin/jvm/functions/Function0;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getModelClass ()Ljava/lang/Class;
+	public final fun getSpraak ()Ljava/util/Set;
+	public final fun getTittel ()Ljava/util/Map;
+	public final fun tittel (Lno/nav/brev/skjema/SkjemaSpraak;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/SkjemaValidationError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaValidationError;
+	public static synthetic fun copy$default (Lno/nav/brev/skjema/SkjemaValidationError;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lno/nav/brev/skjema/SkjemaValidationError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class no/nav/brev/skjema/Skjemakatalog {
+	public static final field INSTANCE Lno/nav/brev/skjema/Skjemakatalog;
+	public final fun get (Ljava/lang/String;)Lno/nav/brev/skjema/SkjemaType;
+	public final fun getAlle ()Ljava/util/List;
+	public final fun getLEVEATTEST ()Lno/nav/brev/skjema/SkjemaType;
+}
+

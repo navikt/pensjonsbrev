@@ -14,7 +14,7 @@ class BestillBrevRequest<T : Brevkode<T>>(
     val letterData: BrevbakerBrevdata,
     val felles: BrevbakerFelles,
     val language: LanguageCode,
-    val pdfVedlegg: List<PDFVedleggTittel> = listOf()
+    val pdfVedlegg: List<PDFVedleggTittel> = listOf(),
 ) : BrevRequest<T> {
     override fun equals(other: Any?): Boolean {
         if (other !is BestillBrevRequest<*>) return false
