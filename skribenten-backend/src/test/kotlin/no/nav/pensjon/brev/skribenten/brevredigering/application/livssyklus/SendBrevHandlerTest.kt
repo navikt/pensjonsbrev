@@ -45,7 +45,7 @@ class SendBrevHandlerTest : BrevredigeringHandlerTestBase() {
     }
 
     @Test
-    suspend fun `lagrer organisasjonsnummer og sender som ORGNR uten registeroppslag`() {
+    suspend fun `lagrer organisasjonsnummer og sender som ORGNR selv uten treff i Enhetsregisteret`() {
         val orgnr = OrgNr("974551918")
         val mottaker = Dto.Mottaker.organisasjon(orgnr)
         val brev = opprettBrev(mottaker = mottaker).resultOrFail()
