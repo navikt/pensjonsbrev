@@ -20,7 +20,7 @@ import {
   splitBlock,
 } from "../draftOps";
 import { type Block, type BlockType, type Inline } from "../types";
-import { useEditor } from "./EditorContext";
+import { type OnChange, useEditor, useEditorAccess, useEditorLanguage } from "./EditorContext";
 import { InlineSequenceEditor } from "./InlineEditor";
 import { FieldSelect, PredicateEditor } from "./PredicateEditor";
 import { RowActions } from "./RowActions";
@@ -45,11 +45,12 @@ export function BlockList({
   label,
 }: {
   blocks: Block[];
-  onChange: (next: Block[]) => void;
+  onChange: OnChange<Block[]>;
   scope: string[];
   label: string;
 }) {
-  const { canEditStructure: canEdit, languages } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { languages } = useEditorLanguage();
   return (
     <VStack aria-label={label} gap="space-12" role="group">
       {blocks.map((block, index) => (
@@ -59,7 +60,7 @@ export function BlockList({
           index={index}
           key={block.id}
           mergeable={canMergeWithNext(blocks, index)}
-          onChange={(next) => onChange(replaceAt(blocks, index, next))}
+          onChange={(next, group) => onChange(replaceAt(blocks, index, next), group)}
           onDelete={() => onChange(removeBlockAt(blocks, index))}
           onDuplicate={() => onChange(duplicateBlockAt(blocks, index))}
           onMerge={() => onChange(mergeWithNext(blocks, index) ?? blocks)}
@@ -104,22 +105,16 @@ function BlockCard({
   count: number;
   scope: string[];
   mergeable: boolean;
-  onChange: (next: Block) => void;
+  onChange: OnChange<Block>;
   onDelete: () => void;
   onDuplicate: () => void;
   onMerge: () => void;
   onMove: (delta: -1 | 1) => void;
   onSplit: (parts: [Block, Block]) => void;
 }) {
-  const {
-    blockChanges,
-    issues,
-    commentCounts,
-    onComment,
-    canEditStructure: canEdit,
-    languages,
-    fieldIndex,
-  } = useEditor();
+  const { blockChanges, issues, commentCounts, onComment, fieldIndex } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { languages } = useEditorLanguage();
   const change = blockChanges.get(block.id);
   const blockIssues = issues.filter((i) => i.blockId === block.id && i.language === undefined);
   const comments = commentCounts.get(block.id) ?? 0;
@@ -243,7 +238,7 @@ function BlockCard({
             <InlineSequenceEditor
               inlines={block.text}
               label="Overskriftstekst"
-              onChange={(text) => onChange({ ...block, text })}
+              onChange={(text, group) => onChange({ ...block, text }, group)}
               onSplitAfter={canEdit ? (i) => split(i + 1) : undefined}
               plain
               scope={scope}
@@ -254,7 +249,7 @@ function BlockCard({
           <InlineSequenceEditor
             inlines={block.text}
             label="Avsnittstekst"
-            onChange={(text) => onChange({ ...block, text })}
+            onChange={(text, group) => onChange({ ...block, text }, group)}
             onSplitAfter={canEdit ? (i) => split(i + 1) : undefined}
             scope={scope}
           />
@@ -301,7 +296,9 @@ function BlockCard({
                   <InlineSequenceEditor
                     inlines={item}
                     label={`Listepunkt ${itemIndex + 1}`}
-                    onChange={(next) => onChange({ ...block, items: replaceAt(block.items, itemIndex, next) })}
+                    onChange={(next, group) =>
+                      onChange({ ...block, items: replaceAt(block.items, itemIndex, next) }, group)
+                    }
                     scope={scope}
                   />
                 </VStack>
@@ -334,7 +331,7 @@ function BlockCard({
                 <BlockList
                   blocks={block.ifTrue}
                   label="Blokker hvis sant"
-                  onChange={(ifTrue) => onChange({ ...block, ifTrue })}
+                  onChange={(ifTrue, group) => onChange({ ...block, ifTrue }, group)}
                   scope={scope}
                 />
               </VStack>
@@ -345,7 +342,7 @@ function BlockCard({
                 <BlockList
                   blocks={block.ifFalse}
                   label="Blokker ellers"
-                  onChange={(ifFalse) => onChange({ ...block, ifFalse })}
+                  onChange={(ifFalse, group) => onChange({ ...block, ifFalse }, group)}
                   scope={scope}
                 />
               </VStack>
@@ -365,7 +362,7 @@ function BlockCard({
               <BlockList
                 blocks={block.body}
                 label="Innhold i gjentakelsen"
-                onChange={(body) => onChange({ ...block, body })}
+                onChange={(body, group) => onChange({ ...block, body }, group)}
                 scope={enterRepeatScope(fieldIndex, scope, block.fieldId)}
               />
             </Box>
@@ -408,10 +405,11 @@ function TableEditor({
   scope,
 }: {
   block: Extract<Block, { type: "TABLE" }>;
-  onChange: (next: Block) => void;
+  onChange: OnChange<Block>;
   scope: string[];
 }) {
-  const { canEditStructure: canEdit, languages } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { languages } = useEditorLanguage();
   return (
     <VStack gap="space-8">
       <strong>Kolonner</strong>
@@ -427,7 +425,7 @@ function TableEditor({
             <VStack gap="space-4">
               <TranslationsField
                 label={`Kolonne ${column + 1}`}
-                onChange={(next) => onChange({ ...block, header: replaceAt(block.header, column, next) })}
+                onChange={(next, group) => onChange({ ...block, header: replaceAt(block.header, column, next) }, group)}
                 value={header}
               />
               {canEdit && block.header.length > 1 ? (
@@ -470,11 +468,14 @@ function TableEditor({
                 inlines={cell}
                 key={`${block.id}:r${rowIndex}c${column}`}
                 label={`Rad ${rowIndex + 1}, kolonne ${column + 1}`}
-                onChange={(next) =>
-                  onChange({
-                    ...block,
-                    rows: replaceAt(block.rows, rowIndex, replaceAt(row, column, next)),
-                  })
+                onChange={(next, group) =>
+                  onChange(
+                    {
+                      ...block,
+                      rows: replaceAt(block.rows, rowIndex, replaceAt(row, column, next)),
+                    },
+                    group,
+                  )
                 }
                 scope={scope}
               />

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { addComment, addReply, isOrphaned, isResolved, setResolved } from "../comments";
 import { type DraftDiff, type WordPart } from "../diff";
 import { type CommentAnchor, type Draft, type DraftComment } from "../types";
-import { useEditor } from "./EditorContext";
+import { useEditorAccess, useEditorLanguage } from "./EditorContext";
 
 const CHANGE_LABEL = { added: "Ny", removed: "Fjernet", changed: "Endret", moved: "Flyttet" } as const;
 
@@ -61,7 +61,8 @@ export function ReviewPanel({
   onApprove: () => void;
   approving: boolean;
 }) {
-  const { canEdit, language } = useEditor();
+  const { canEdit } = useEditorAccess();
+  const { language } = useEditorLanguage();
   const [text, setText] = useState("");
   const [role, setRole] = useState("");
   const [filter, setFilter] = useState<"open" | "resolved" | "all">("open");

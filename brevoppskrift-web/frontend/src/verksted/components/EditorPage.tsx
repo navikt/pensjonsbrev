@@ -30,7 +30,7 @@ import { AttachmentsPanel } from "./AttachmentsPanel";
 import { BlockList } from "./BlockEditor";
 import { CodePanel } from "./CodePanel";
 import { DeliveryPanel } from "./DeliveryPanel";
-import { EditorProvider } from "./EditorContext";
+import { EditorProvider, type OnChange } from "./EditorContext";
 import { ChoicesPanel, FieldsPanel } from "./FieldsPanel";
 import { MetadataPanel } from "./MetadataPanel";
 import { PreviewPane } from "./PreviewPane";
@@ -92,18 +92,7 @@ export function EditorPage({
   }, [context]);
   const serverRequest = useRef(0);
 
-  const pendingKey = useRef<string | undefined>(undefined);
-  const update = useCallback(
-    (next: Draft) => {
-      const key = pendingKey.current;
-      pendingKey.current = undefined;
-      edit(() => next, key);
-    },
-    [edit],
-  );
-  const typing = useCallback((key: string) => {
-    pendingKey.current = key;
-  }, []);
+  const update = useCallback<OnChange<Draft>>((next, group) => edit(() => next, group), [edit]);
 
   const blocker = useBlocker({ shouldBlockFn: () => dirty, enableBeforeUnload: () => dirty, withResolver: true });
 
@@ -183,7 +172,6 @@ export function EditorPage({
         blockChanges: markers?.blocks ?? new Map(),
         onComment,
         commentCounts,
-        typing,
         moveTargets: (blockId) => blockMoveTargets(draft.outline, blockId),
         onRelocate: (blockId, option) => {
           const next = relocateBlock(draft.outline, blockId, {
@@ -411,13 +399,13 @@ export function EditorPage({
                   <VStack gap="space-16">
                     <TranslationsField
                       label="Tittel"
-                      onChange={(title) => update({ ...draft, title })}
+                      onChange={(title, group) => update({ ...draft, title }, group)}
                       value={draft.title}
                     />
                     <BlockList
                       blocks={draft.outline}
                       label="Brevets innhold"
-                      onChange={(outline) => update({ ...draft, outline })}
+                      onChange={(outline, group) => update({ ...draft, outline }, group)}
                       scope={[]}
                     />
                   </VStack>

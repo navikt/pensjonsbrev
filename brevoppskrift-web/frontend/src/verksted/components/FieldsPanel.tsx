@@ -10,7 +10,7 @@ import {
   replaceAt,
 } from "../draftOps";
 import { type Choice, type Draft, FIELD_KINDS, type Field, type FieldKind } from "../types";
-import { useEditor } from "./EditorContext";
+import { type OnChange, useEditor, useEditorAccess, useEditorLanguage } from "./EditorContext";
 import { TranslationsField } from "./TranslationsField";
 
 const KIND_LABELS: Record<FieldKind, string> = {
@@ -36,11 +36,12 @@ function FieldNode({
 }: {
   field: Field;
   draft: Draft;
-  onChange: (next: Field) => void;
+  onChange: OnChange<Field>;
   onDelete: () => void;
   depth: number;
 }) {
-  const { canEditStructure: canEdit, typing, issues } = useEditor();
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { issues } = useEditor();
   const fieldIssues = issues.filter((issue) => issue.fieldId === field.id);
   const references = allFields([field]).reduce((total, nested) => total + countFieldReferences(draft, nested.id), 0);
   const hasChildren = field.kind === "OBJECT" || field.kind === "LIST";
@@ -51,8 +52,7 @@ function FieldNode({
           <TextField
             label="Feltnavn"
             onChange={(event) => {
-              typing(`field-name:${field.id}`);
-              onChange({ ...field, name: event.target.value });
+              onChange({ ...field, name: event.target.value }, `field-name:${field.id}`);
             }}
             readOnly={!canEdit}
             size="small"
@@ -132,7 +132,9 @@ function FieldNode({
                 draft={draft}
                 field={child}
                 key={child.id}
-                onChange={(next) => onChange({ ...field, children: replaceAt(field.children, index, next) })}
+                onChange={(next, group) =>
+                  onChange({ ...field, children: replaceAt(field.children, index, next) }, group)
+                }
                 onDelete={() => onChange({ ...field, children: removeAt(field.children, index) })}
               />
             ))}
@@ -154,8 +156,8 @@ function FieldNode({
   );
 }
 
-export function FieldsPanel({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
-  const { canEditStructure: canEdit } = useEditor();
+export function FieldsPanel({ draft, onChange }: { draft: Draft; onChange: OnChange<Draft> }) {
+  const { canEditStructure: canEdit } = useEditorAccess();
   return (
     <VStack gap="space-8">
       {draft.fields.length === 0 ? <span>Ingen datafelt ennå.</span> : null}
@@ -165,7 +167,7 @@ export function FieldsPanel({ draft, onChange }: { draft: Draft; onChange: (next
           draft={draft}
           field={field}
           key={field.id}
-          onChange={(next) => onChange({ ...draft, fields: replaceAt(draft.fields, index, next) })}
+          onChange={(next, group) => onChange({ ...draft, fields: replaceAt(draft.fields, index, next) }, group)}
           onDelete={() => onChange({ ...draft, fields: removeAt(draft.fields, index) })}
         />
       ))}
@@ -184,10 +186,11 @@ export function FieldsPanel({ draft, onChange }: { draft: Draft; onChange: (next
   );
 }
 
-export function ChoicesPanel({ draft, onChange }: { draft: Draft; onChange: (next: Draft) => void }) {
-  const { canEditStructure: canEdit, languages, typing } = useEditor();
-  const update = (index: number, choice: Choice) =>
-    onChange({ ...draft, choices: replaceAt(draft.choices, index, choice) });
+export function ChoicesPanel({ draft, onChange }: { draft: Draft; onChange: OnChange<Draft> }) {
+  const { canEditStructure: canEdit } = useEditorAccess();
+  const { languages } = useEditorLanguage();
+  const update = (index: number, choice: Choice, group?: string) =>
+    onChange({ ...draft, choices: replaceAt(draft.choices, index, choice) }, group);
   return (
     <VStack gap="space-8">
       {draft.choices.length === 0 ? <span>Ingen saksbehandlervalg ennå.</span> : null}
@@ -199,8 +202,7 @@ export function ChoicesPanel({ draft, onChange }: { draft: Draft; onChange: (nex
               <TextField
                 label="Valgnavn"
                 onChange={(event) => {
-                  typing(`choice-name:${choice.id}`);
-                  update(index, { ...choice, name: event.target.value });
+                  update(index, { ...choice, name: event.target.value }, `choice-name:${choice.id}`);
                 }}
                 readOnly={!canEdit}
                 size="small"
@@ -208,7 +210,7 @@ export function ChoicesPanel({ draft, onChange }: { draft: Draft; onChange: (nex
               />
               <TranslationsField
                 label="Spørsmål til saksbehandler"
-                onChange={(prompt) => update(index, { ...choice, prompt })}
+                onChange={(prompt, group) => update(index, { ...choice, prompt }, group)}
                 readOnly={!canEdit}
                 value={choice.prompt}
               />

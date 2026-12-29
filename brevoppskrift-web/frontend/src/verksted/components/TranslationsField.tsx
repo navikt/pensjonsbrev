@@ -3,7 +3,7 @@ import { useId } from "react";
 
 import { withTranslation } from "../draftOps";
 import { LANGUAGE_LABELS, type Language, type Translations } from "../types";
-import { useEditor } from "./EditorContext";
+import { type OnChange, useEditorAccess, useEditorLanguage } from "./EditorContext";
 
 export function TranslationsField({
   label,
@@ -16,13 +16,14 @@ export function TranslationsField({
 }: {
   label: string;
   value: Translations;
-  onChange: (next: Translations) => void;
+  onChange: OnChange<Translations>;
   multiline?: boolean;
   hideLabel?: boolean;
   description?: string;
   readOnly?: boolean;
 }) {
-  const { languages, language, showAllLanguages, canEdit, typing } = useEditor();
+  const { languages, language, showAllLanguages } = useEditorLanguage();
+  const { canEdit } = useEditorAccess();
   const key = useId();
   const shown: Language[] = showAllLanguages ? languages : [language];
   const missing = languages.filter((l) => (value[l] ?? "").trim() === "");
@@ -41,8 +42,7 @@ export function TranslationsField({
             label={fieldLabel}
             lang={lang.toLowerCase()}
             onChange={(event) => {
-              typing(`${key}:${lang}`);
-              onChange(withTranslation(value, lang, event.target.value));
+              onChange(withTranslation(value, lang, event.target.value), `${key}:${lang}`);
             }}
             readOnly={!canEdit || readOnly}
             size="small"
