@@ -96,10 +96,6 @@ class EnhetsregisterClientHttp(
                 HttpStatusCode.Gone -> null
                 else -> lesSvar<Registerenhet>(hovedenhet)
             }
-            if (enhet != null && enhet.organisasjonsnummer != orgnr) {
-                logger.warn("Enhetsregisteret svarte med et annet organisasjonsnummer enn forespurt")
-                throw EnhetsregisterUtilgjengelig()
-            }
             enhet
         }
 
