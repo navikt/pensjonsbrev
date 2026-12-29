@@ -36,7 +36,9 @@ object OversendelsesbrevTilKlageinstansTekst {
 
     object ViHarVurdertKlagen : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-            paragraph { text(bokmal { +"Vi har vurdert klagen, men ikke funnet grunnlag for å gjøre om det påklagede vedtaket." }) }
+            paragraph {
+                text(bokmal { +"Vi har vurdert klagen, men ikke funnet grunnlag for å gjøre om det påklagede vedtaket." })
+            }
         }
     }
 
@@ -50,6 +52,16 @@ object OversendelsesbrevTilKlageinstansTekst {
     object KlippInnFraVedtak : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
             paragraph { text(bokmal { +fritekst("Klipp inn fra vedtak eller vilkårsvurdering og svar ut anførslene konkret") }) }
+        }
+    }
+
+    object HovedregelForMedlemskap : RedigerbarOutlinePhrase<LangBokmal>() {
+        override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
+            paragraph { text(bokmal { +"For å ha rett til uføretrygd, må man ha vært medlem av folketrygden i de siste fem årene fram til uføretidspunktet." }) }
+            paragraph {
+                text(bokmal { +"Vi kan gjøre unntak fra hovedregelen dersom:" })
+                list { item { text(bokmal { +"Uførheten skyldes godkjent yrkesskade eller yrkessykdom" }) } }
+            }
         }
     }
 
@@ -69,7 +81,6 @@ object OversendelsesbrevTilKlageinstansTekst {
 
     object NedsattInntektsevneVurderingAvKlagen : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Uføregraden fastsettes ved å sammenligne inntektsevne før og etter uførhet. "
@@ -97,15 +108,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-2 – forutgående medlemskap." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph { text(bokmal { +"For å ha rett til uføretrygd, må man ha vært medlem av folketrygden i de siste fem årene fram til uføretidspunktet." }) }
-            paragraph {
-                text(bokmal { +"Vi kan gjøre unntak fra hovedregelen dersom:" })
-                list { item { text(bokmal { +"Uførheten skyldes godkjent yrkesskade eller yrkessykdom" }) } }
-            }
             paragraph {
                 text(bokmal { +"Vi kan også gjøre unntak dersom man har vært medlem av folketrygden i minst ett år umiddelbart før man setter fram krav om uføretrygd, og" })
                 list {
@@ -133,7 +135,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 text(bokmal { +fritekst("Begrunn fastsatt tidspunkt for medlemskap.") })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -141,6 +142,7 @@ object OversendelsesbrevTilKlageinstansTekst {
     data class HensiktsmessigBehandlingOgArbeidsrettedeTiltak(
         val hensiktsmessigBehandlingOgArbeidsrettedeTiltak: Expression<HensiktsmessigBehandlingOgArbeidsrettedeTiltakValg?>,
     ) : RedigerbarOutlinePhrase<LangBokmal>() {
+
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
             ifNotNull(hensiktsmessigBehandlingOgArbeidsrettedeTiltak) {
@@ -164,11 +166,7 @@ object OversendelsesbrevTilKlageinstansTekst {
 
                 paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-5." }) }
 
-                includePhrase(ViHarVurdertKlagen)
-                includePhrase(KlagersAnfoersler)
-
                 showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(HENSIKTSMESSIG_BEHANDLING_OG_TILTAK)) {
-                    title1 { text(bokmal { +"Vurdering av klagen" }) }
                     paragraph {
                         text(bokmal {
                             +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessig utredning og behandling som kan bedre inntektsmulighetene. "
@@ -192,7 +190,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                         })
                     }
                 }.orShow {
-                    title1 { text(bokmal { +"Vurdering av klagen" }) }
                     paragraph {
                         text(bokmal {
                             +"For å ha rett til uføretrygd må personen ha gjennomført hensiktsmessige arbeidsrettede tiltak som kan bedre inntektsmulighetene. "
@@ -203,8 +200,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                         })
                     }
                 }
-
-                includePhrase(KlippInnFraVedtak)
 
                 showIf(hensiktsmessigBehandlingOgArbeidsrettedeTiltak.isOneOf(KUN_ARBEIDSRETTEDE_TILTAK)) {
                     paragraph {
@@ -240,10 +235,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-6 - sykdom og årsakssammenheng." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Det er et vilkår at den medisinske lidelsen må ha medført en varig funksjonsnedsettelse av en slik art og grad at den utgjør hovedårsaken til nedsettelsen av inntektsevnen. "
@@ -252,7 +243,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
 
             paragraph {
                 text(bokmal {
@@ -267,6 +257,7 @@ object OversendelsesbrevTilKlageinstansTekst {
     data class NedsattInntekstsevne(
         val nedsattInntektsevne: Expression<NedsattInntektsevneValg?>
     ) : RedigerbarOutlinePhrase<LangBokmal>() {
+
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
             includePhrase(NedsattInntektsevneHvaKlagesakenGjelder)
@@ -279,9 +270,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 }.orShow {
                     paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-7, 12-9 og 12-10 – nedsatt inntektsevne." }) }
                 }
-
-                includePhrase(ViHarVurdertKlagen)
-                includePhrase(KlagersAnfoersler)
 
                 includePhrase(NedsattInntektsevneVurderingAvKlagen)
 
@@ -328,7 +316,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 }
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
 
         enum class NedsattInntektsevneValg(override val displayText: String, override val rekkefoelge: Int) :
@@ -353,10 +340,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §12-8 – uføretidspunkt." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Uføretidspunktet skal som hovedregel fastsettes til det tidspunktet da personens inntektsevne ble varig nedsatt med minst halvparten på grunn av sykdom, skade eller lyte. "
@@ -372,7 +355,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -380,11 +362,11 @@ object OversendelsesbrevTilKlageinstansTekst {
     data class FastsettelseIFUIEU(
         val fastsettelseInntekt: Expression<FastsettelseInntektValg?>
     ) : RedigerbarOutlinePhrase<LangBokmal>() {
+
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
             ifNotNull(fastsettelseInntekt) {
 
-                includePhrase(InnvilgetUfoeretrygd)
 
                 paragraph {
                     text(bokmal {
@@ -397,10 +379,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                     }
                 }
 
-                includePhrase(ViHarVurdertKlagen)
-                includePhrase(KlagersAnfoersler)
-
-                title1 { text(bokmal { +"Vurdering av klagen" }) }
                 showIf(fastsettelseInntekt.isOneOf(IFU)) {
                     paragraph {
                         text(bokmal {
@@ -421,7 +399,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                     }
                 }
 
-                includePhrase(KlippInnFraVedtak)
             }
         }
 
@@ -435,14 +412,9 @@ object OversendelsesbrevTilKlageinstansTekst {
     object FastsettelseUfoeregrad : RedigerbarOutlinePhrase<LangBokmal>() {
         override fun OutlineOnlyScope<LangBokmal, RedigerbarPhraseBrevdata>.template() {
 
-            includePhrase(InnvilgetUfoeretrygd)
 
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-10 – fastsettelse av uføregrad." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Uføregraden skal fastsettes ved å sammenligne inntektsevne før og etter uførhet. "
@@ -462,7 +434,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -481,10 +452,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-11 – beregning av uføretrygd." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Uføretrygden beregnes på grunnlag av pensjonsgivende inntekt i de fem siste kalenderårene før uføretidspunktet. "
@@ -494,7 +461,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -513,10 +479,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 12-12 og 12-13 – trygdetid og uføretrygdens størrelse." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Trygdetid regnes fra fylte 16 år, eller fra en ble medlem av folketrygden til og med året en fyller 66 år. "
@@ -539,7 +501,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +fritekst("Forklar unntaksreglene dersom aktuelt") }) }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -559,10 +520,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-13 tredje ledd – ung ufør." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal { +"For å ha rett til å få uføretrygden beregnet etter reglene for unge uføre må:" })
                 list {
@@ -613,7 +570,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                     }
                 }
 
-                includePhrase(KlippInnFraVedtak)
             }
         }
 
@@ -745,10 +701,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                     }
                 }
 
-                includePhrase(ViHarVurdertKlagen)
-                includePhrase(KlagersAnfoersler)
-
-                title1 { text(bokmal { +"Vurdering av klagen" }) }
                 showIf(inntekt.isOneOf(ReduksjonPaaGrunnAvInntektValg.Automatisk)) {
                     includePhrase(AutomatiskInntektsreduksjon)
                 }.orShowIf(inntekt.isOneOf(ReduksjonPaaGrunnAvInntektValg.Etteroppgjoer)) {
@@ -757,7 +709,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                     includePhrase(EtteropgjoerBarnetillegg)
                 }
 
-                includePhrase(KlippInnFraVedtak)
 
                 showIf(inntekt.isOneOf(ReduksjonPaaGrunnAvInntektValg.Etteroppgjoer)) {
                     paragraph {
@@ -800,10 +751,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-15 - barnetillegg i uføretrygd." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Barnetillegg kan gis når den uføretrygdede forsørger barn under 18 år. "
@@ -814,7 +761,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -832,10 +778,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-16 - reduksjon av barnetillegg på grunn av inntekt." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Barnetillegg skal behovsprøves i forhold til inntekt. "
@@ -845,7 +787,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -866,10 +807,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-17 - uføretrygd ved yrkesskade." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
 
             ifNotNull(avslag) {
                 showIf(avslag.isOneOf(Avslag.Avslag)) {
@@ -891,7 +828,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 }
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
 
         // Hvis yrkesskade er valgt:
@@ -915,10 +851,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-19 - reduksjon av uføretrygd på grunn av opphold i institusjon." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Under opphold i institusjon med fri kost og losji under statlig ansvar skal uføretrygden reduseres fra fjerde måned etter innleggelse. "
@@ -932,7 +864,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -950,10 +881,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-20 - reduksjon av uføretrygd på grunn av straffegjennomføring." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"Personer som mottar uføretrygd har under varetekt, straff eller særreaksjon i anstalt under kriminalomsorgen eller tilsvarende anstalt i utlandet ikke rett til å få utbetalt uføretrygd fra og med andre måned etter at soningen tar til. "
@@ -961,7 +888,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -980,10 +906,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven §§ 22-12 og 22-13." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"For å få en ytelse, må den som har krav på ytelsen sette fram krav. "
@@ -995,7 +917,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
         }
     }
 
@@ -1013,10 +934,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 22-15 - tilbakekreving av feilaktig utbetaling." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph {
                 text(bokmal {
                     +"En utbetaling som Nav har foretatt til noen som ikke hadde krav på den, kan kreves tilbake dersom den som har fått utbetalingen forsto eller burde ha forstått at utbetalingen skyldtes en feil. "
@@ -1024,7 +941,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
 
             paragraph {
                 text(bokmal {
@@ -1051,15 +967,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter folketrygdloven § 12-2 - forutgående medlemskap, og EØS-forordning 883/2004 om koordinering av trygd artikkel 57 - trygdetid eller botid under ett år." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-            includePhrase(KlagersAnfoersler)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
-            paragraph { text(bokmal { +"For å ha rett til uføretrygd, må man ha vært medlem av folketrygden i de siste fem årene fram til uføretidspunktet." }) }
-            paragraph {
-                text(bokmal { +"Vi kan gjøre unntak fra hovedregelen dersom:" })
-                list { item { text(bokmal { +"Uførheten skyldes godkjent yrkesskade eller yrkessykdom" }) } }
-            }
             paragraph {
                 text(bokmal { +"Vi kan også gjøre unntak dersom man har vært medlem av folketrygden i minst ett år umiddelbart før man setter fram krav om uføretrygd, og" })
                 list {
@@ -1096,7 +1003,6 @@ object OversendelsesbrevTilKlageinstansTekst {
                 })
             }
 
-            includePhrase(KlippInnFraVedtak)
 
             paragraph { text(bokmal { +"Klager fyller ikke minstekravet til trygdetid i Norge før uføretidspunktet, og kan derfor ikke få vurdert rett til uføretrygd gjennom sammenlegging av trygdetid i Norge og i andre EØS-land." }) }
 
@@ -1142,9 +1048,6 @@ object OversendelsesbrevTilKlageinstansTekst {
             }
             paragraph { text(bokmal { +"Klagen vurderes etter forvaltningsloven § 31 - Oversitting av klagefristen." }) }
 
-            includePhrase(ViHarVurdertKlagen)
-
-            title1 { text(bokmal { +"Vurdering av klagen" }) }
             paragraph { text(bokmal { +"I forvaltningsloven § 31 heter det:" }) }
             paragraph { text(bokmal { +"Selv om klageren har oversittet klagefristen, kan klagen tas under behandling såframt" }, ITALIC) }
             paragraph { text(bokmal { +"a. Parten eller hans fullmektig ikke kan lastes for å ha oversittet fristen eller for å ha drøyd med klage etterpå, eller b. Det av særlige grunner er rimelig at klagen blir prøvd." }, ITALIC) }
