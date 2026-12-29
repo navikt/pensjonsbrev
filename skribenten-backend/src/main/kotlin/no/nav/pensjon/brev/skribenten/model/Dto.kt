@@ -130,7 +130,7 @@ object Dto {
         val organisasjon: Organisasjonsmottaker? = null,
     ) {
         companion object {
-            internal fun organisasjon(organisasjonsnummer: OrgNr) = Mottaker(
+            fun organisasjon(organisasjonsnummer: OrgNr) = Mottaker(
                 type = MottakerType.ORGANISASJON,
                 manueltAdressertTil = ManueltAdressertTil.IKKE_RELEVANT,
                 organisasjon = Organisasjonsmottaker(organisasjonsnummer),
@@ -194,7 +194,7 @@ internal fun organisasjonsmottakerFraApi(organisasjonsnummer: String): Dto.Motta
         OrgNr.validert(organisasjonsnummer) ?: throw BadRequestException("Oppgi et gyldig organisasjonsnummer")
     )
 
-fun Api.OverstyrtMottaker.toDto(): Dto.Mottaker =
+fun Api.OverstyrtMottaker.toDto() =
     when (this) {
         is Api.OverstyrtMottaker.Samhandler -> samhandler(tssId)
         is Api.OverstyrtMottaker.Organisasjon -> organisasjonsmottakerFraApi(organisasjonsnummer)

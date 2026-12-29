@@ -7,7 +7,6 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.utils.unwrapCancellationException
 import io.ktor.http.*
 import io.ktor.serialization.ContentConvertException
 import io.ktor.serialization.jackson.jackson
@@ -61,10 +60,7 @@ class EnhetsregisterClientHttp(
     private val baseUrl = config.enhetsregister.url
     private val client = lagHttpClient(engine) {
         followRedirects = false
-        installRetry(logger, maxRetries = 1) { _, _, cause ->
-            val feil = cause?.unwrapCancellationException()
-            feil != null && feil !is IOException && feil !is UnresolvedAddressException
-        }
+        installRetry(logger, maxRetries = 1)
         install(ContentNegotiation) {
             jackson {
                 disable(FAIL_ON_UNKNOWN_PROPERTIES)

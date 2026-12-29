@@ -1,4 +1,4 @@
-package no.nav.pensjon.brev.skribenten.fagsystem
+    package no.nav.pensjon.brev.skribenten.fagsystem
 
 import no.nav.pensjon.brev.api.model.maler.Brevkode
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.StatiskFagsystemBrevdata
@@ -7,7 +7,6 @@ import no.nav.pensjon.brev.skribenten.brevredigering.domain.MottakerType
 import no.nav.pensjon.brev.skribenten.brevredigering.domain.Navn
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevdataResponse
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenClient
-import no.nav.pensjon.brev.skribenten.Features
 import no.nav.pensjon.brev.skribenten.model.Dto
 import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.model.SaksId
@@ -24,6 +23,7 @@ class BrevdataService(
     private val samhandlerService: SamhandlerService,
     private val enhetsregisterClient: EnhetsregisterClient,
 ) {
+    private val logger = LoggerFactory.getLogger(javaClass)
 
     suspend fun hentBrevdata(
         saksId: SaksId,
@@ -73,7 +73,7 @@ class BrevdataService(
     private suspend fun Dto.Mottaker.annenMottakerNavn(): Navn? =
         when (type) {
             MottakerType.SAMHANDLER -> tssId?.let { samhandlerService.hentSamhandlerNavn(it) }?.let { Navn(it) }
-            MottakerType.ORGANISASJON -> checkNotNull(organisasjon).organisasjonsnummer.let { orgnr ->
+            MottakerType.ORGANISASJON -> organisasjon?.organisasjonsnummer?.let { orgnr ->
                 Navn(hentOrganisasjonsnavn(orgnr) ?: orgnr.value)
             }
             MottakerType.NORSK_ADRESSE, MottakerType.UTENLANDSK_ADRESSE ->
@@ -81,16 +81,11 @@ class BrevdataService(
         }
 
     private suspend fun hentOrganisasjonsnavn(orgnr: OrgNr): String? {
-        if (!Features.brukEnhetsregisteret.isEnabled()) return null
         return try {
             enhetsregisterClient.hent(orgnr)?.navn
         } catch (_: EnhetsregisterUtilgjengelig) {
             logger.warn("Klarte ikke å hente organisasjonsnavn fra Enhetsregisteret. Bruker organisasjonsnummer som mottakernavn.")
             null
         }
-    }
-
-    private companion object {
-        private val logger = LoggerFactory.getLogger(BrevdataService::class.java)
     }
 }
