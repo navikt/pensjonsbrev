@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: gradle/actions/wrapper-validation@v6.5.0
 
   "klarTilMerge":
     name: "Klar til merge"
