@@ -26,7 +26,7 @@ class EnhetsregisterClientTest {
     private val tomtSoekesvar = """{"page":{"totalElements":0}}"""
 
     @Test
-    fun `søker i begge samlinger og tåler respons uten embedded ved null treff`(): Unit = runBlocking {
+    fun `soeker i begge samlinger og taaler respons uten embedded ved null treff`(): Unit = runBlocking {
         val callId = "test-kall-id"
         val engine = MockEngine { request ->
             assertThat(request.method).isEqualTo(HttpMethod.Get)
@@ -47,7 +47,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `beholder relevansrekkefølgen fra Brreg og fletter hovedenheter og underenheter`(): Unit = runBlocking {
+    fun `beholder relevansrekkefoelgen fra Brreg og fletter hovedenheter og underenheter`(): Unit = runBlocking {
         fun enhet(orgnr: String, navn: String) = """{"organisasjonsnummer":"$orgnr","navn":"$navn","organisasjonsform":{"kode":"AS"}}"""
         val engine = MockEngine { request ->
             assertThat(request.url.parameters.contains("sort")).isFalse()
@@ -64,7 +64,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `gjenbruker navnetreff bare for samme søketekst`(): Unit = runBlocking {
+    fun `gjenbruker navnetreff bare for samme soeketekst`(): Unit = runBlocking {
         val annetNavn = "Testbedrift 000000-00000"
         val engine = MockEngine { request ->
             respondNavnesoek(
@@ -85,7 +85,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `navnesøk uten treff caches`(): Unit = runBlocking {
+    fun `navnesoek uten treff caches`(): Unit = runBlocking {
         val engine = MockEngine { respondJson(tomtSoekesvar) }
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             repeat(2) { assertThat(client.soek("Ukjent bedrift").enheter).isEmpty() }
@@ -94,7 +94,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `feil i én samling caches ikke som navnetreff`(): Unit = runBlocking {
+    fun `feil i en samling caches ikke som navnetreff`(): Unit = runBlocking {
         val underenheterTilgjengelig = AtomicBoolean(false)
         val engine = MockEngine { request ->
             val samling = request.url.encodedPath.substringAfterLast('/')
@@ -113,7 +113,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `oppslag prøver underenheter ved 404 og cacher vellykket svar`(): Unit = runBlocking {
+    fun `oppslag proever underenheter ved 404 og cacher vellykket svar`(): Unit = runBlocking {
         val engine = MockEngine { request ->
             when (request.url.encodedPath.substringAfter("/api/")) {
                 "enheter/974551918" -> respondError(HttpStatusCode.NotFound)
@@ -139,7 +139,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `502 forsøkes på nytt én gang`(): Unit = runBlocking {
+    fun `502 forsoekes paa nytt en gang`(): Unit = runBlocking {
         val engine = MockEngine { respondError(HttpStatusCode.BadGateway) }
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             assertThrows<EnhetsregisterUtilgjengelig> { client.hent(OrgNr("974551918")) }
@@ -148,7 +148,7 @@ class EnhetsregisterClientTest {
     }
 
     @Test
-    fun `429 gir feil og forsøkes ikke på nytt`(): Unit = runBlocking {
+    fun `429 gir feil og forsoekes ikke paa nytt`(): Unit = runBlocking {
         val engine = MockEngine { respondError(HttpStatusCode.TooManyRequests) }
         EnhetsregisterClientHttp(config, InMemoryCache(), engine).use { client ->
             assertThrows<EnhetsregisterUtilgjengelig> { client.hent(OrgNr("974551918")) }
