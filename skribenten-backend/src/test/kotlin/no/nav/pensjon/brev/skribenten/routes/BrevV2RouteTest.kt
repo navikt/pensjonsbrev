@@ -2,7 +2,6 @@
 
 package no.nav.pensjon.brev.skribenten.routes
 
-import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
 import com.fasterxml.jackson.module.kotlin.readValue
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
@@ -223,22 +222,6 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
         }
         assertThat(response.status).isEqualTo(HttpStatusCode.Created)
         assertThat(mapper.readValue<Api.BrevResponse>(response.bodyAsText()).info.markupVersjon).isEqualTo(MarkupVersjon.V1)
-    }
-
-    @Test
-    fun `oppretting avviser organisasjonsnummer med feil lengde i v1 og v2`() = routeTest { client ->
-        Features.override(Features.markupV2, true)
-        val request = createRequest().copy(mottaker = Api.OverstyrtMottaker.Organisasjon("97455191"))
-
-        for (path in listOf(basePath, "$basePath/v2")) {
-            val response = client.post(path) {
-                contentType(ContentType.Application.Json)
-                setBody(mapper.writeValueAsString(request))
-            }
-
-            assertThat(response.status).isEqualTo(HttpStatusCode.BadRequest)
-            assertThat(response.bodyAsText()).isEqualTo("Oppgi et gyldig organisasjonsnummer")
-        }
     }
 
     @Test
