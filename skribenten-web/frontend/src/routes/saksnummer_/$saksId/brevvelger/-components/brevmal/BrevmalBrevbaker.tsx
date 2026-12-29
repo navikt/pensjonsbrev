@@ -10,12 +10,11 @@ import { hentAlleBrevInfoForSak } from "~/api/sak-api-endpoints";
 import { ApiError } from "~/components/ApiError";
 import { Divider } from "~/components/Divider";
 import { EndreMottakerModal } from "~/components/endreMottaker/EndreMottakerModal";
-import { OrganisasjonsmottakerFeil } from "~/components/endreMottaker/SøkOgVelgEnhetForm";
 import OppsummeringAvMottaker from "~/components/OppsummeringAvMottaker";
 import { type LetterMetadata, type SpraakKode } from "~/types/apiTypes";
 import { type BrevInfo, type BrevResponse, type Mottaker, type SaksbehandlerValg } from "~/types/brev";
 import { type Nullable } from "~/types/Nullable";
-import { mapEndreMottakerValueTilMottaker, mottakerTilRequest } from "~/utils/AdresseUtils";
+import { mapEndreMottakerValueTilMottaker } from "~/utils/AdresseUtils";
 import { trackEvent } from "~/utils/innblikk";
 import { trackMottakerClick } from "~/utils/mottakerTracking";
 
@@ -117,7 +116,7 @@ const BrevmalBrevbaker = (props: {
         spraak: values.spraak,
         avsenderEnhetsId: values.enhetsId,
         saksbehandlerValg: values.saksbehandlerValg,
-        mottaker: values.mottaker && mottakerTilRequest(values.mottaker),
+        mottaker: values.mottaker,
         vedtaksId: vedtaksId ? Number.parseInt(vedtaksId, 10) : null,
       }),
 
@@ -241,7 +240,7 @@ const BrevmalBrevbaker = (props: {
                     setModalÅpen(false);
                   }}
                   onClose={() => setModalÅpen(false)}
-                  resetOnBekreftState={opprettBrevMutation.reset}
+                  resetOnBekreftState={() => form.setValue("mottaker", null)}
                   åpen={modalÅpen}
                 />
               )}
@@ -252,12 +251,7 @@ const BrevmalBrevbaker = (props: {
         </BrevmalFormWrapper>
 
         <Spacer />
-        {opprettBrevMutation.isError &&
-          (opprettBrevMutation.variables.mottaker?.type === "Organisasjon" ? (
-            <OrganisasjonsmottakerFeil />
-          ) : (
-            <ApiError error={opprettBrevMutation.error} title="Bestilling feilet" />
-          ))}
+        {opprettBrevMutation.isError && <ApiError error={opprettBrevMutation.error} title="Bestilling feilet" />}
       </FormProvider>
     </VStack>
   );

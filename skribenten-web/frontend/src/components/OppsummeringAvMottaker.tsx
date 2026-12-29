@@ -1,11 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { hentOrganisasjon } from "~/api/skribenten-api-endpoints";
 import AdresseVisning, { type AdresseVisningTag } from "~/components/AdresseVisning";
 import HentOgVisAdresse from "~/components/HentOgVisAdresse";
 import { useLandData } from "~/hooks/useLandData";
 import { type Mottaker } from "~/types/brev";
-import { enhetsadresselinjer, MOTTAKER_TAG_BRUKER, MOTTAKER_TAG_VERGE } from "~/utils/AdresseUtils";
+import { MOTTAKER_TAG_BRUKER, MOTTAKER_TAG_VERGE } from "~/utils/AdresseUtils";
 import { getCountryNameByKode } from "~/utils/countryUtils";
 
 function mapMottakerTags(mottaker: Mottaker): AdresseVisningTag[] {
@@ -33,16 +30,6 @@ const OppsummeringAvMottaker = (props: { saksId: string; mottaker: Mottaker | nu
     );
   }
 
-  if (props.mottaker.type === "Organisasjon") {
-    return (
-      <Organisasjonsmottaker
-        navn={props.mottaker.navn}
-        organisasjonsnummer={props.mottaker.organisasjonsnummer}
-        withTitle={props.withTitle}
-      />
-    );
-  }
-
   const adresselinjer: string[] = [];
   if (props.mottaker.adresselinje1) adresselinjer.push(props.mottaker.adresselinje1);
   if (props.mottaker.adresselinje2) adresselinjer.push(props.mottaker.adresselinje2);
@@ -63,21 +50,6 @@ const OppsummeringAvMottaker = (props: { saksId: string; mottaker: Mottaker | nu
       adresselinjer={adresselinjer}
       navn={props.mottaker.navn}
       tags={mapMottakerTags(props.mottaker)}
-      withTitle={props.withTitle}
-    />
-  );
-};
-
-const Organisasjonsmottaker = (props: { organisasjonsnummer: string; navn?: string | null; withTitle: boolean }) => {
-  const enhet = useQuery(hentOrganisasjon(props.organisasjonsnummer));
-
-  return (
-    <AdresseVisning
-      adresselinjer={[
-        ...(enhet.data ? enhetsadresselinjer(enhet.data) : []),
-        `Organisasjonsnummer: ${props.organisasjonsnummer}`,
-      ]}
-      navn={enhet.data?.navn ?? props.navn ?? "Organisasjon"}
       withTitle={props.withTitle}
     />
   );
