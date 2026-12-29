@@ -31,8 +31,8 @@ open class WeasyPrintService(
 
     private val permits = Semaphore(maxParallel)
 
-    internal fun processBuilder(): ProcessBuilder =
-        ProcessBuilder(niceIncrement?.let { listOf("nice", "-n", it.toString(), command) } ?: listOf(command)).apply {
+    internal fun processBuilder(vararg arguments: String): ProcessBuilder =
+        ProcessBuilder(niceIncrement?.let { listOf("nice", "-n", it.toString()) }.orEmpty() + command + arguments).apply {
             environment().clear()
             environment()["PATH"] = "/usr/bin:/bin"
             environment()["LANG"] = "C.UTF-8"
@@ -41,11 +41,21 @@ open class WeasyPrintService(
     open suspend fun createPdf(html: String): PdfResult =
         permits.withPermit { run(html) }
 
-    private suspend fun run(html: String): PdfResult {
+    open suspend fun createFallbackFonts(html: String): String =
+        when (val result = permits.withPermit { run(html, "--fallback-fonts") }) {
+            is PdfResult.Ok -> result.pdf.decodeToString()
+            is PdfResult.Overflow -> ""
+            is PdfResult.Failure -> {
+                logger.error("Failed to create fallback fonts: ${result.reason} ${result.details.orEmpty()}")
+                ""
+            }
+        }
+
+    private suspend fun run(html: String, vararg arguments: String): PdfResult {
         var process: Process? = null
         val timedOut = AtomicBoolean(false)
         return try {
-            val started = runInterruptible(Dispatchers.IO) { processBuilder().start().also { process = it } }
+            val started = runInterruptible(Dispatchers.IO) { processBuilder(*arguments).start().also { process = it } }
             coroutineScope {
                 val watchdog = launch {
                     try {

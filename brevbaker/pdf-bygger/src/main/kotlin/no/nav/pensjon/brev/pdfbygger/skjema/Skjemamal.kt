@@ -109,8 +109,10 @@ internal abstract class Skjemamal<T : Any>(val type: String, klasse: KClass<T>) 
  *
  * @throws IllegalArgumentException if the resource does not exist.
  */
-internal fun Any.ressurs(navn: String): String =
-    requireNotNull(javaClass.getResource(navn)) { "Fant ikke $navn ved siden av ${javaClass.name}" }.readText()
+internal fun Any.ressurs(navn: String): String = binaerressurs(navn).decodeToString()
+
+internal fun Any.binaerressurs(navn: String): ByteArray =
+    requireNotNull(javaClass.getResource(navn)) { "Fant ikke $navn ved siden av ${javaClass.name}" }.readBytes()
 
 /** How a skjema is rendered. */
 internal enum class Visningsmodus {

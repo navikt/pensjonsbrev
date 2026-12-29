@@ -59,6 +59,45 @@ internal class SkjemaVisualITest {
         writeTestPDF("skjema_${eksempel.navn}", pdf, Path.of("build/test_visual/pdf"))
     }
 
+    @ParameterizedTest
+    @MethodSource("eksempler")
+    fun `kun Source Sans 3 er innebygd i pdf`(eksempel: Skjemaeksempel) {
+        val (status, pdf) = pdf(eksempel)
+        assertEquals(200, status, pdf.decodeToString())
+        val fonter = fonter(pdf)
+        assertTrue(fonter.isNotEmpty())
+        assertTrue(fonter.all { it.substringAfter('+').replace("-", "").startsWith("SourceSans3") }, "$fonter")
+    }
+
+    @Test
+    fun `tegn som mangler i Source Sans 3 hentes fra Noto`() {
+        val eksempel = skjemaeksempler.first()
+        val navn = "Test עברית ไทย"
+        val (status, pdf) = pdf(Skjemaeksempel("noto", eksempel.mal, eksempel.verdier + ("navn" to navn)))
+        assertEquals(200, status, pdf.decodeToString())
+        val fonter = fonter(pdf)
+        assertTrue(fonter.any { "Noto-Sans-Hebrew" in it }, "$fonter")
+        assertTrue(fonter.any { "Noto-Sans-Thai" in it }, "$fonter")
+    }
+
+    @Test
+    fun `visning har innebygde Noto-tegn som mangler i Source Sans 3`() {
+        val html = runBlocking {
+            client.post("$url/skjema/LEVEATTEST/visning?spraak=ENGLISH") {
+                contentType(ContentType.Application.Json)
+                setBody(mapper.writeValueAsString(skjemaeksempler.first().verdier + ("navn" to "Test עברית ไทย عربي")))
+            }.bodyAsBytes().decodeToString()
+        }
+        Path.of("build/test_visual/html").toFile().apply { mkdirs() }.resolve("skjema_noto.html").writeText(html)
+        assertEquals(2, Regex("data:font/woff2;").findAll(html).count())
+        assertEquals(3, Regex("data:font/woff;").findAll(html).count())
+        assertTrue("U+5E2" in html)
+    }
+
+    private fun fonter(pdf: ByteArray): Set<String> = Loader.loadPDF(pdf).use { dokument ->
+        dokument.pages.flatMap { side -> side.resources.fontNames.map { side.resources.getFont(it).name } }.toSet()
+    }
+
     @Test
     fun `strekkodene paa leveattest kan leses`() {
         val (status, pdf) = pdf(skjemaeksempler.first())

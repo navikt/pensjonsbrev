@@ -161,6 +161,14 @@ class SkjemarendererTest {
     }
 
     @Test
+    fun `html til nettleser har innebygde fonter, html til pdf har ikke`() {
+        val nettleser = Skjemarenderer.render(TestskjemaMal, emptyMap(), Markup.Spraak.BOKMAL, Visningsmodus.VISNING)
+        val pdf = Skjemarenderer.render(TestskjemaMal, emptyMap(), Markup.Spraak.BOKMAL, Visningsmodus.VISNING, fonter = "")
+        assertEquals(2, Regex("data:font/woff2;base64,d09GMg").findAll(nettleser).count())
+        assertFalse("@font-face" in pdf)
+    }
+
+    @Test
     fun `et felt kan bare skrives en gang`() {
         Visningsmodus.entries.forEach { modus ->
             assertThrows<IllegalStateException> { Skjemarenderer.render(DobbeltFeltMal, emptyMap(), Markup.Spraak.BOKMAL, modus) }

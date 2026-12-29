@@ -43,7 +43,9 @@ class SkjemaApiTest {
 
     private class Weasyprint(var resultat: PdfResult = PdfResult.Ok(testPdf(2))) : WeasyPrintService("finnes-ikke") {
         var kall = 0
+        var reservefontkall = 0
         override suspend fun createPdf(html: String): PdfResult = resultat.also { kall++ }
+        override suspend fun createFallbackFonts(html: String): String = "@font-face { /* noto */ }".also { reservefontkall++ }
     }
 
     private class Typst : TypstCompileService() {
@@ -104,6 +106,20 @@ class SkjemaApiTest {
         assertTrue(html.contains(hemmelig))
         assertTrue(html.contains("<title>Life certificate</title>"))
         assertEquals(0, weasyprint.kall)
+    }
+
+    @Test
+    fun `visning henter reservefonter bare for tegn som kan mangle i Source Sans 3`() = test {
+        val vanlig = send("/skjema/LEVEATTEST/visning", """{"navn": "Åse Žižek – «test»"}""").bodyAsText()
+        assertEquals(0, weasyprint.reservefontkall)
+        assertFalse("noto" in vanlig)
+
+        val hebraisk = send("/skjema/LEVEATTEST/visning", """{"navn": "עברית"}""").bodyAsText()
+        assertEquals(1, weasyprint.reservefontkall)
+        assertTrue("noto" in hebraisk)
+
+        send("/skjema/LEVEATTEST/editor", """{"navn": "עברית"}""")
+        assertEquals(1, weasyprint.reservefontkall)
     }
 
     @Test

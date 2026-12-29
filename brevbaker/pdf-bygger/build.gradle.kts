@@ -32,7 +32,7 @@ tasks {
     }
     processResources {
         from("src/main/kotlin") {
-            include("**/*.css", "**/*.js")
+            include("**/*.css", "**/*.js", "**/*.woff2")
         }
     }
     build {

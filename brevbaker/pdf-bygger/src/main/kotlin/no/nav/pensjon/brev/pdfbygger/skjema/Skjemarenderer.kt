@@ -20,21 +20,33 @@ import java.util.Base64
 internal object Skjemarenderer {
     private val css = ressurs("skjema.css")
     private val script = ressurs("skjema.js")
+    val sourceSans3 = listOf("Regular" to 400, "Bold" to 700).joinToString("\n") { (navn, vekt) ->
+        val data = Base64.getEncoder().encodeToString(binaerressurs("SourceSans3-$navn.woff2"))
+        """@font-face { font-family: "Source Sans 3"; font-weight: $vekt; src: url("data:font/woff2;base64,$data") format("woff2"); }"""
+    }
     private val contentSecurityPolicy = listOf(
         "default-src 'none'",
         "style-src 'unsafe-inline'",
+        "font-src data:",
         "script-src 'sha256-${sha256(script)}'",
         "base-uri 'none'",
         "form-action 'none'",
     ).joinToString("; ")
 
-    fun <T : Any> render(mal: Skjemamal<T>, verdier: Map<String, String>, spraak: Markup.Spraak, modus: Visningsmodus): String =
+    fun <T : Any> render(
+        mal: Skjemamal<T>,
+        verdier: Map<String, String>,
+        spraak: Markup.Spraak,
+        modus: Visningsmodus,
+        fonter: String = sourceSans3,
+    ): String =
         "<!DOCTYPE html>" + createHTML(prettyPrint = false).html {
             lang = spraak.tekstspraak.kode
             head {
                 meta(charset = "utf-8")
                 meta(content = contentSecurityPolicy) { httpEquiv = "Content-Security-Policy" }
                 title(mal.tittel(spraak))
+                if (fonter.isNotEmpty()) style { unsafe { +fonter } }
                 style { unsafe { +"$css\n${mal.css}" } }
             }
             body("skjema") {

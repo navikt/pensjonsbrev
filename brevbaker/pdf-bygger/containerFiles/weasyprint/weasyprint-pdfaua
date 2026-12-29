@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Reads HTML from stdin and writes a PDF/A-3a + PDF/UA-1 to stdout.
+# With --fallback-fonts it instead writes @font-face CSS with the Noto characters the HTML needs.
+import base64
+import io
 import json
 import os
 import resource
@@ -6,6 +10,7 @@ import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 LIB_DIR = os.path.join(BASE_DIR, 'lib')
+# The linker only reads LD_LIBRARY_PATH at startup, so restart once with the bundled libraries and a clean environment.
 if os.path.isdir(LIB_DIR) and os.environ.get('LD_LIBRARY_PATH') != LIB_DIR:
     os.execve(sys.executable, [sys.executable, '-I', os.path.realpath(__file__), *sys.argv[1:]], {
         'LD_LIBRARY_PATH': LIB_DIR,
@@ -13,6 +18,7 @@ if os.path.isdir(LIB_DIR) and os.environ.get('LD_LIBRARY_PATH') != LIB_DIR:
         'LANG': 'C.UTF-8',
     })
 
+# Limits how much a single skjema can use of the pod's resources.
 MEMORY_LIMIT = 2 * 1024 * 1024 * 1024
 CPU_SECONDS = 60
 OPEN_FILES = 256
@@ -23,10 +29,13 @@ resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 from xml.etree.ElementTree import SubElement, fromstring, register_namespace, tostring
 
+from fontTools import subset
+from fontTools.ttLib import TTFont
 from weasyprint import CSS, HTML
 from weasyprint.urls import URLFetcher
 from weasyprint.formatting_structure import boxes
 from weasyprint.pdf import VARIANTS
+from weasyprint.pdf.fonts import Font
 from weasyprint.pdf.metadata import NS, DocumentMetadata
 from weasyprint.pdf.pdfa import pdfa
 
@@ -64,6 +73,7 @@ def generate_rdf_metadata_with_pdfua(self, variant, version, conformance):
     return tostring(rdf)
 
 
+# WeasyPrint supports PDF/A and PDF/UA separately. This variant combines them.
 def pdfa3a_ua1(pdf, document, page_streams, attachments, compress):
     DocumentMetadata.generate_rdf_metadata = generate_rdf_metadata_with_pdfua
     pdfa(pdf, document, page_streams, attachments, compress, version=3, variant='A')
@@ -78,6 +88,10 @@ DEFAULT_MIN_FONT_SCALE = 0.75
 MAX_PASSES = 3
 TOLERANCE = 0.01
 SAFETY = 0.995
+MAIN_FONT = 'Source Sans 3'
+
+
+# A skjema must be self-contained: nothing is fetched from the network or disk.
 class DenyAllFetcher(URLFetcher):
     def __init__(self):
         super().__init__(allowed_protocols=set(), allow_redirects=False, fail_on_errors=True)
@@ -165,6 +179,7 @@ def css_for(sizes):
     return CSS(url_fetcher=URL_FETCHER, string='\n'.join(f'[data-path="{path}"] > .skjema-value {{ font-size: {size:.3f}px; }}' for path, size in sizes.items()))
 
 
+# Shrinks text that overflows its field, down to the minimum size, and returns the fields that still do not fit.
 def fit(html):
     base_sizes = {}
     sizes = {}
@@ -186,8 +201,56 @@ def fit(html):
     return None, sorted(overflow)
 
 
+def font_face(content, index, weight, codepoints):
+    options = subset.Options(layout_features=['*'], notdef_outline=True)
+    font = TTFont(io.BytesIO(content), fontNumber=index)
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=codepoints)
+    subsetter.subset(font)
+    font.flavor = 'woff'
+    output = io.BytesIO()
+    font.save(output)
+    data = base64.b64encode(output.getvalue()).decode()
+    unicode_range = ', '.join(f'U+{codepoint:X}' for codepoint in sorted(codepoints))
+    return (f'@font-face {{ font-family: "{MAIN_FONT}"; font-weight: {weight}; unicode-range: {unicode_range}; '
+            f'src: url("data:font/woff;base64,{data}") format("woff"); }}')
+
+
+# The faces share the main font's family name, so the browser picks them per character through unicode-range.
+def fallback_fonts(html):
+    used = []
+    original_clean = Font.clean
+
+    def capture_and_clean(self, to_unicode, hinting):
+        used.append((self.family, self.weight, self.index, self.file_content, set(''.join(to_unicode.values()))))
+        original_clean(self, to_unicode, hinting)
+
+    Font.clean = capture_and_clean
+    html.write_pdf()
+
+    covered = set()
+    for family, _, index, content, _ in used:
+        if family.startswith(MAIN_FONT):
+            covered |= set(TTFont(io.BytesIO(content), fontNumber=index).getBestCmap())
+
+    faces = []
+    for family, weight, index, content, characters in used:
+        if family.startswith(MAIN_FONT):
+            continue
+        available = set(TTFont(io.BytesIO(content), fontNumber=index).getBestCmap())
+        codepoints = ({ord(character) for character in characters} & available) - covered
+        if codepoints:
+            faces.append(font_face(content, index, weight, codepoints))
+    return '\n'.join(faces)
+
+
 def main():
     html = HTML(file_obj=sys.stdin.buffer, base_url='.', url_fetcher=URL_FETCHER)
+    if sys.argv[1:] == ['--fallback-fonts']:
+        css = fallback_fonts(html)
+        fail_if_rejected()
+        sys.stdout.write(css)
+        return
     document, overflow = fit(html)
     fail_if_rejected()
     if overflow:

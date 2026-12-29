@@ -122,8 +122,8 @@ Text shrinks to a minimum size (`--skjema-min-font-scale` in `skjema.css`). If i
 
 | Endpoint | Result |
 |---|---|
-| `POST /skjema/<TYPE>/editor` | HTML with inputs |
-| `POST /skjema/<TYPE>/visning` | HTML without inputs |
+| `POST /skjema/<TYPE>/editor` | HTML with inputs, with Source Sans 3 embedded |
+| `POST /skjema/<TYPE>/visning` | HTML without inputs, with Source Sans 3 and the Noto characters it needs embedded |
 | `POST /skjema/<TYPE>/valider` | `{"feil": []}`, or 422 with the errors |
 | `POST /skjema/<TYPE>/pdf` | PDF, or 422 with the errors |
 

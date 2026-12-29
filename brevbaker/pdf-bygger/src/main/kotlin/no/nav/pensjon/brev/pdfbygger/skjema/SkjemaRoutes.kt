@@ -25,17 +25,17 @@ internal fun Route.skjemaRoutes(pdfService: SkjemaPdfService) {
     route("/skjema/{type}") {
         install(RequestBodyLimit) { bodyLimit { MAX_BODY_BYTES } }
 
-        post("/editor") { call.respondHtml(Visningsmodus.EDITOR) }
-        post("/visning") { call.respondHtml(Visningsmodus.VISNING) }
+        post("/editor") { call.respondHtml { mal, verdier, spraak -> Skjemarenderer.render(mal, verdier, spraak, Visningsmodus.EDITOR) } }
+        post("/visning") { call.respondHtml(pdfService::lagVisning) }
         post("/valider") { call.respondPdfResult(pdfService) { call.respond(SkjemaFeilrespons(emptyList())) } }
         post("/pdf") { call.respondPdfResult(pdfService) { call.respondBytes(it, ContentType.Application.Pdf) } }
     }
 }
 
-private suspend fun RoutingCall.respondHtml(modus: Visningsmodus) =
+private suspend fun RoutingCall.respondHtml(lagHtml: suspend (Skjemamal<*>, Map<String, String>, Markup.Spraak) -> String) =
     withSkjema { mal, verdier, spraak ->
         if (mal.stoetter(spraak)) {
-            respondText(Skjemarenderer.render(mal, verdier, spraak, modus), ContentType.Text.Html)
+            respondText(lagHtml(mal, verdier, spraak), ContentType.Text.Html)
         } else {
             respondUgyldigSkjema(listOf(mal.stoetterIkke(spraak)))
         }
