@@ -1,4 +1,4 @@
-    package no.nav.pensjon.brev.skribenten.fagsystem
+package no.nav.pensjon.brev.skribenten.fagsystem
 
 import no.nav.pensjon.brev.api.model.maler.Brevkode
 import no.nav.pensjon.brev.skribenten.brevredigering.application.livssyklus.StatiskFagsystemBrevdata
