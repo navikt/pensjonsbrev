@@ -189,11 +189,7 @@ export function EditableText({ literalIndex, content }: { literalIndex: LiteralI
       return;
     }
 
-    if (diffHash !== undefined || element.dataset.diffVersion !== undefined) {
-      renderPlainText(element, text);
-    } else if (element.textContent !== text) {
-      element.textContent = text;
-    }
+    renderPlainText(element, text);
   }, [text, hasDiffDecoration, diffSegments, diffVersion, diffHash]);
 
   return (
