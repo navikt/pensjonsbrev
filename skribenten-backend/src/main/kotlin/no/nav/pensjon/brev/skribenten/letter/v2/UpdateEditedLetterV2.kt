@@ -37,7 +37,7 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
                 title = mergeTitle(edited.title, rendered.title),
                 saksinformasjon = rendered.saksinformasjon,
                 signatur = mergeSignatur(edited.signatur, rendered.signatur),
-                blocks = merged.items,
+                blocks = withRemovedInRendered(merged.items, edited, rendered, previousRender),
                 deletedBlocks = merged.deleted,
             )
         }
@@ -134,8 +134,25 @@ internal class UpdateEditedLetterV2(private val variableValues: VariableValuesUp
 
     // A block missing from the template keeps its decision request until Saksbehandler decides to keep or remove it.
     private fun mergeDecision(edited: Block, rendered: Block): Block.DecisionRequest? =
-        edited.decision.takeIf { it?.type == Block.DecisionRequest.Type.MISSING_FROM_RENDERED && it.status == Block.DecisionRequest.Decision.PENDING }
+        edited.decision.takeIf { it == Block.DecisionRequest.missingFromRenderedPending || it == Block.DecisionRequest.removedInRenderedPending }
             ?: rendered.decision
+
+    /**
+     * A block kept with [Block.DecisionRequest.missingFromRenderedPending] because it is edited but absent from the fresh render, is
+     * instead [Block.DecisionRequest.removedInRenderedPending] if it was in [previousRender] (or already was marked as removed).
+     */
+    private fun withRemovedInRendered(blocks: List<Block>, edited: EditV2.Letter, rendered: EditV2.Letter, previousRender: EditV2.Letter?): List<Block> {
+        val renderedIds = rendered.blocks.mapNotNull { it.id }.toSet()
+        val removedIds = previousRender?.blocks.orEmpty().mapNotNull { it.id } +
+            edited.blocks.filter { it.decision == Block.DecisionRequest.removedInRenderedPending }.mapNotNull { it.id }
+        return blocks.map {
+            if (it.decision == Block.DecisionRequest.missingFromRenderedPending && it.id !in renderedIds && it.id in removedIds) {
+                it.withDecision(Block.DecisionRequest.removedInRenderedPending)
+            } else {
+                it
+            }
+        }
+    }
 
     /**
      * Marks blocks in the fresh render that were not present in [previousRender] with a pending
