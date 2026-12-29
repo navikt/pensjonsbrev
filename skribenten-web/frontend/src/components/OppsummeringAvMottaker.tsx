@@ -31,9 +31,11 @@ const OppsummeringAvMottaker = (props: { saksId: string; mottaker: Mottaker | nu
   }
 
   const adresselinjer: string[] = [];
-  if (props.mottaker.adresselinje1) adresselinjer.push(props.mottaker.adresselinje1);
-  if (props.mottaker.adresselinje2) adresselinjer.push(props.mottaker.adresselinje2);
-  if (props.mottaker.adresselinje3) adresselinjer.push(props.mottaker.adresselinje3);
+  if (props.mottaker.type !== "Organisasjon") {
+    if (props.mottaker.adresselinje1) adresselinjer.push(props.mottaker.adresselinje1);
+    if (props.mottaker.adresselinje2) adresselinjer.push(props.mottaker.adresselinje2);
+    if (props.mottaker.adresselinje3) adresselinjer.push(props.mottaker.adresselinje3);
+  }
 
   if (props.mottaker.type === "NorskAdresse") {
     const postLinje = [props.mottaker.postnummer, props.mottaker.poststed].filter(Boolean).join(" ");
@@ -48,7 +50,7 @@ const OppsummeringAvMottaker = (props: { saksId: string; mottaker: Mottaker | nu
   return (
     <AdresseVisning
       adresselinjer={adresselinjer}
-      navn={props.mottaker.navn}
+      navn={props.mottaker.navn ?? ""}
       tags={mapMottakerTags(props.mottaker)}
       withTitle={props.withTitle}
     />
