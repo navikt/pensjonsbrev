@@ -118,21 +118,10 @@ class EnhetsregisterClientHttp(
         rute: String,
         sti: String = rute,
         konfigurer: HttpRequestBuilder.() -> Unit = {},
-    ): HttpResponse = try {
-        client.get("$baseUrl/$sti") {
-            metricsRoute("enhetsregisteret/api/$rute")
-            accept(ContentType.Application.Json)
-            konfigurer()
-        }
-    } catch (e: IOException) {
-        nettverksfeil(e)
-    } catch (e: UnresolvedAddressException) {
-        nettverksfeil(e)
-    }
-
-    private fun nettverksfeil(cause: Throwable): Nothing {
-        logger.warn("Nettverksfeil mot Enhetsregisteret ({})", cause.javaClass.simpleName)
-        throw EnhetsregisterUtilgjengelig()
+    ): HttpResponse = client.get("$baseUrl/$sti") {
+        metricsRoute("enhetsregisteret/api/$rute")
+        accept(ContentType.Application.Json)
+        konfigurer()
     }
 
     private suspend inline fun <reified T> lesSvar(response: HttpResponse): T {
