@@ -8,12 +8,10 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.*
-import io.ktor.serialization.ContentConvertException
 import io.ktor.serialization.jackson.jackson
 import io.ktor.utils.io.core.Closeable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.io.IOException
 import no.nav.pensjon.brev.skribenten.NoAuthClientConfig
 import no.nav.pensjon.brev.skribenten.common.Cache
 import no.nav.pensjon.brev.skribenten.common.Cacheomraade
@@ -21,7 +19,6 @@ import no.nav.pensjon.brev.skribenten.common.cached
 import no.nav.pensjon.brev.skribenten.model.OrgNr
 import no.nav.pensjon.brev.skribenten.services.HttpClientFactory.lagHttpClient
 import org.slf4j.LoggerFactory
-import java.nio.channels.UnresolvedAddressException
 
 interface EnhetsregisterClient {
     suspend fun soek(navn: String): EnhetssoekResultat
@@ -129,15 +126,7 @@ class EnhetsregisterClientHttp(
             logger.warn("Uventet status fra Enhetsregisteret: {}", response.status.value)
             throw EnhetsregisterUtilgjengelig()
         }
-        return try {
-            response.body<T>()
-        } catch (_: ContentConvertException) {
-            logger.warn("Ugyldig JSON-svar fra Enhetsregisteret")
-            throw EnhetsregisterUtilgjengelig()
-        } catch (_: NoTransformationFoundException) {
-            logger.warn("Uventet innholdstype fra Enhetsregisteret")
-            throw EnhetsregisterUtilgjengelig()
-        }
+        return response.body<T>()
     }
 
     override fun close() = client.close()
