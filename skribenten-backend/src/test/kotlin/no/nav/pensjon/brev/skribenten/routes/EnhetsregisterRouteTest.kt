@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 
 class EnhetsregisterRouteTest {
     @Test
-    fun `avviser fødselsnummer og organisasjonsnummer med feil lengde uten oppslag`() = medRuter {
+    fun `avviser foedselsnummer og organisasjonsnummer med feil lengde uten oppslag`() = medRuter {
         val avvist = client.post("/enhetsregister/soek") {
             contentType(ContentType.Application.Json)
             setBody("""{"soeketekst":"123456-78901"}""")
@@ -45,7 +45,7 @@ class EnhetsregisterRouteTest {
     }
 
     @Test
-    fun `navnesøk kan inneholde en tallsekvens`() = medRuter(
+    fun `navnesoek kan inneholde en tallsekvens`() = medRuter(
         navnesoek = { navn ->
             assertThat(navn).isEqualTo("Testbedrift 000000-00000")
             EnhetssoekResultat(emptyList(), 0)
@@ -59,7 +59,7 @@ class EnhetsregisterRouteTest {
     }
 
     @Test
-    fun `søk etter gyldig organisasjonsnummer bruker direkte oppslag`() = medRuter(
+    fun `soek etter gyldig organisasjonsnummer bruker direkte oppslag`() = medRuter(
         oppslag = { Registerenhet(it, "FLORØ NAV", Registerenhet.Organisasjonsform("BEDR")) },
     ) {
         val response = client.post("/enhetsregister/soek") {
