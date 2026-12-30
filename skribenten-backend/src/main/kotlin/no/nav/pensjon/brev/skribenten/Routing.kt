@@ -54,7 +54,7 @@ fun Application.configureRouting() {
             meRoute()
             featureToggleRoute()
             krypteringRoute()
-
+            postnummerRoute()
         }
 
         externalAPI()
