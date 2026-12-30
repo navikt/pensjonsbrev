@@ -383,9 +383,9 @@ Begge metrikkene er satt sammen til et dashbord for å vurdere TTL-valgene per c
 | Saksbehandlere blir blokkert i arbeidet sitt.
 
 | `SkribentenOektAndelKlientfeil`
-| Andel 4xx utenom `401`/`403`/`404` over 10 % *og* minst 3 feil, i 15 min
+| Andel 4xx utenom `401`/`403`/`404`/`422` over 10 % *og* minst 3 feil, i 15 min
 | `warning`
-| Tyder på brutt API-kontrakt mot skribenten-web, typisk etter en deploy av én av dem. `401`/`403` er normal drift fra Wonderwall, og `404` er for støyende til å si noe, jf. <<ikke-alarmer, Bevisste ikke-alarmer>>.
+| Tyder på brutt API-kontrakt mot skribenten-web, typisk etter en deploy av én av dem. `401`/`403` er normal drift fra Wonderwall, og `404` er for støyende til å si noe, jf. <<ikke-alarmer, Bevisste ikke-alarmer>>. `422` brukes for forventede forretningsfeil (for eksempel at et krav ikke er vilkårsprøvd, eller at adresse mangler), ikke for brutt kontrakt. Én saksbehandler som gjentar en lagring som avvises, kan ellers utløse alarmen når trafikken er lav.
 
 | `SkribentenNedstroemsHoeyFeilrate`
 | Andel kall per `downstream_host` som ender i `server_error`/`timeout`/`connection_error`/`exception` over 5 % *og* minst 3 feil, i 10 min
@@ -543,7 +543,7 @@ Sanitiseringen kan først fjernes når den feilen er rettet og vi har oppgradert
 Den underliggende feilen gir uansett en 500-respons, og fanges dermed allerede av feilrate-alarmen for skribenten-backend. En egen alarm ville kun vært duplikat.
 
 Forventede 4xx-responser::
-`401`/`403` fra Wonderwall og manglende tilgang er normal drift, ikke feil. Kun brå *endringer* i 4xx-nivået er interessante, jf. <<prinsipper, prinsipp 6>>.
+`401`/`403` fra Wonderwall og manglende tilgang er normal drift, ikke feil. `422` er forventede forretningsfeil fra skribenten-backend. Kun brå *endringer* i 4xx-nivået er interessante, jf. <<prinsipper, prinsipp 6>>.
 
 Enkeltstående retries mot pdf-bygger::
 Retry-logikken finnes nettopp for å absorbere forbigående feil. Vi alarmerer på *oppbrukte* retries og på resulterende feilrate, ikke på at en retry skjedde.
