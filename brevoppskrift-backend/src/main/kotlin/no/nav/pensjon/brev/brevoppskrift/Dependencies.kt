@@ -60,6 +60,15 @@ internal fun Application.configureDependencies(
             val settings = resolve<ExternalIntegrationSettings>()
             if (settings.vertex.projectId != null) VertexAi(integrationEngine ?: resolve<HttpClientEngine>(), resolve<MeterRegistry>(), settings.vertex) else null
         }
+        provide<SkribentenStatistics> {
+            SkribentenStatistics(
+                integrationEngine ?: resolve<HttpClientEngine>(),
+                resolve<MeterRegistry>(),
+                config.azure,
+                config.skribentenStatistics,
+            )
+        }
+        cleanup<SkribentenStatistics> { it.close() }
         provide<NotificationService?> {
             resolve<ExternalIntegrationSettings>().slackWebhookUrl?.let { SlackNotifications(integrationEngine ?: resolve<HttpClientEngine>(), resolve<MeterRegistry>(), it) }
         }

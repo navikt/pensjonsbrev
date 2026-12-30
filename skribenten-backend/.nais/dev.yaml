@@ -56,6 +56,9 @@ inboundRules:
   - application: pensjonskalkulator-backend
     namespace: pensjonskalkulator
     cluster: dev-gcp
+  - application: brevoppskrift-backend
+    namespace: pensjonsbrev
+    cluster: dev-gcp
 
   - application: azure-token-generator
     namespace: nais

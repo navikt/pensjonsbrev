@@ -6,7 +6,12 @@ import io.ktor.client.plugins.HttpTimeout
 import io.micrometer.core.instrument.MeterRegistry
 import kotlin.time.Duration.Companion.seconds
 
-enum class ExternalService(val timeout: kotlin.time.Duration) { VERTEX(20.seconds), SLACK(3.seconds), GITHUB(10.seconds) }
+enum class ExternalService(val timeout: kotlin.time.Duration) {
+    VERTEX(20.seconds),
+    SLACK(3.seconds),
+    GITHUB(10.seconds),
+    SKRIBENTEN(5.seconds),
+}
 
 object HttpClientFactory {
     fun lagHttpClient(engine: HttpClientEngine, metrics: MeterRegistry, service: ExternalService): HttpClient =

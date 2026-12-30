@@ -70,7 +70,7 @@ class ConfigTest {
         assertThat(config.port).isEqualTo(config.database.port)
         assertThat(config.webUrl).isEqualTo(config.integrations.webUrl)
         val serialized = Json.encodeToJsonElement(BrevoppskriftConfig.serializer(), config)
-        assertThat(serialized.jsonObject.keys).containsExactly("azure", "database", "integrations")
+        assertThat(serialized.jsonObject.keys).containsExactly("azure", "database", "integrations", "skribentenStatistics")
         val restored = Json.decodeFromJsonElement(BrevoppskriftConfig.serializer(), serialized)
         assertThat(restored).isEqualTo(config)
         assertThat(restored.issuer).isEqualTo(config.issuer)
@@ -127,6 +127,11 @@ class ConfigTest {
         }
         assertThatThrownBy { loadConfig(environment - "DB_JDBC_URL") }.hasStackTraceContaining("Database requires")
         assertThatThrownBy { loadConfig(environment + ("EDITOR_GROUP_ID" to "")) }.hasStackTraceContaining("Azure configuration must not be blank")
+        assertThat(loadConfig().azure.toString()).doesNotContain("synthetic-secret")
+        for (endpoint in listOf("http://issuer.invalid/token", "https:///token", "https://user@issuer.invalid/token")) {
+            assertThatThrownBy { loadConfig(environment + ("AZURE_OPENID_CONFIG_TOKEN_ENDPOINT" to endpoint)) }
+                .hasStackTraceContaining("Azure token endpoint must be an HTTPS URL")
+        }
     }
 
     @Test
@@ -147,8 +152,12 @@ class ConfigTest {
         "AZURE_OPENID_CONFIG_ISSUER" to "https://issuer.invalid",
         "AZURE_APP_CLIENT_ID" to "backend",
         "AZURE_OPENID_CONFIG_JWKS_URI" to "https://issuer.invalid/jwks",
+        "AZURE_OPENID_CONFIG_TOKEN_ENDPOINT" to "https://issuer.invalid/token",
+        "AZURE_APP_CLIENT_SECRET" to "synthetic-secret",
         "AZURE_APP_PRE_AUTHORIZED_APPS" to """[{"name":"dev-gcp:pensjonsbrev:brevoppskrift-web","clientId":"bff"}]""",
         "EDITOR_GROUP_ID" to "editors",
+        "SKRIBENTEN_URL" to "http://skribenten-backend",
+        "SKRIBENTEN_SCOPE" to "api://dev-gcp.pensjonsbrev.skribenten-backend/.default",
         "DB_JDBC_URL" to "jdbc:postgresql://localhost/example",
         "DB_USERNAME" to "synthetic",
         "DB_PASSWORD" to "synthetic",

@@ -60,7 +60,12 @@ spec:
           cluster: "{{rule.cluster}}"
         {{/each}}
     outbound:
-      rules: []
+      rules:
+        {{#each outboundRules as |rule|}}
+        - application: "{{rule.application}}"
+          namespace: "{{rule.namespace}}"
+          cluster: "{{rule.cluster}}"
+        {{/each}}
       external:
         {{#each externalHosts as |host|}}
         - host: "{{host}}"

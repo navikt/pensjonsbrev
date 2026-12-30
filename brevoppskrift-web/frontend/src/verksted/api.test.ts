@@ -68,6 +68,11 @@ describe("workshop API", () => {
     expect(JSON.parse(calls[4].data)).toEqual({ revision: 3 });
   });
 
+  it("encodes the template code when requesting its Skribenten statistics", async () => {
+    await workshopApi.statistics("BREV/1");
+    expect(calls[0].url).toBe("/statistikk/BREV%2F1");
+  });
+
   it.each([
     [401, "UNAUTHORIZED"],
     [403, "CSRF_REJECTED"],

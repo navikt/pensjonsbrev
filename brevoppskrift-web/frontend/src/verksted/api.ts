@@ -134,6 +134,7 @@ export const workshopKeys = {
   all: ["VERKSTED"] as const,
   me: ["VERKSTED", "ME"] as const,
   integrations: ["VERKSTED", "INTEGRASJONER"] as const,
+  statistics: (brevkode: string) => ["VERKSTED", "STATISTIKK", brevkode] as const,
   catalog: ["VERKSTED", "KATALOG"] as const,
   drafts: ["VERKSTED", "UTKAST"] as const,
   draft: (id: string) => ["VERKSTED", "UTKAST", id] as const,
@@ -145,6 +146,8 @@ const http = workshopHttp;
 export const workshopApi = {
   me: () => call(http.get<Me>("/meg")),
   integrations: () => call(http.get<Integrations>("/integrasjoner")),
+  statistics: (brevkode: string) =>
+    call(http.get<Schemas["SkribentenStatisticsResponse"]>(`/statistikk/${encodeURIComponent(brevkode)}`)),
   catalog: () => call(http.get<TemplateSource[]>("/katalog")),
   catalogDraft: async (id: string): Promise<Draft> =>
     normalizeDraft(await call(http.get<Schemas["Draft"]>(`/katalog/${encodeURIComponent(id)}`))),
