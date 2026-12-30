@@ -130,6 +130,7 @@ fun Application.configureDependencies() {
         provide(LegacyBrevServiceImpl::class)
         provide(Norg2ServiceHttp::class)
         provide(PidEncryptionClient::class)
+        provide(PostnummerService::class)
 
         provide(BrevService::class)
         provide(BrevdataService::class)
