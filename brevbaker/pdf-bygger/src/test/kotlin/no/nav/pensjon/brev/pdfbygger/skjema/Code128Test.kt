@@ -58,6 +58,14 @@ class Code128Test {
     }
 
     @Test
+    fun `strekkode med alle sifre er uendret`() {
+        assertEquals(
+            "211214123122123221223211221132221231213212223112312131311222321122241112" + stopp,
+            Code128.widths("0123456789").joinToString(""),
+        )
+    }
+
+    @Test
     fun `svg tegner bare strekene i riktig bredde`() {
         val svg = Code128.svg("A", moduleMm = 0.5, heightMm = 6.7)
         val bredder = Code128.widths("A")

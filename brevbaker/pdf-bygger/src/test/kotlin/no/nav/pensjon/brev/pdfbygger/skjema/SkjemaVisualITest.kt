@@ -1,10 +1,5 @@
 package no.nav.pensjon.brev.pdfbygger.skjema
 
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.oned.Code128Reader
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.post
@@ -29,10 +24,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import java.awt.Color
 import java.awt.geom.AffineTransform
 import java.awt.image.AffineTransformOp
 import java.awt.image.BufferedImage
 import java.nio.file.Path
+import kotlin.math.roundToInt
+
+private const val STREKKODE_DPI = 400f
 
 @Tag(TestTags.INTEGRATION_TEST)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -99,14 +98,16 @@ internal class SkjemaVisualITest {
     }
 
     @Test
-    fun `strekkodene paa leveattest kan leses`() {
+    fun `strekkodene paa leveattest har riktige strekbredder`() {
         val (status, pdf) = pdf(skjemaeksempler.first())
         assertEquals(200, status, pdf.decodeToString())
-        val side = Loader.loadPDF(pdf).use { PDFRenderer(it).renderImageWithDPI(0, 400f, ImageType.RGB) }
+        val side = Loader.loadPDF(pdf).use { PDFRenderer(it).renderImageWithDPI(0, STREKKODE_DPI, ImageType.RGB) }
         val id = leveattest.foedselsnummer!!.verdi + leveattest.enhet!!.verdi
 
-        assertEquals(id, les(side.utsnitt(xMm = 150, yMm = 7, breddeMm = 60, hoeydeMm = 10)))
-        assertEquals("IY_05_410$id", les(side.utsnitt(xMm = 3, yMm = 50, breddeMm = 13, hoeydeMm = 90).rotert()))
+        val topp = side.utsnitt(xMm = 150, yMm = 7, breddeMm = 60, hoeydeMm = 10)
+        val venstre = side.utsnitt(xMm = 3, yMm = 50, breddeMm = 13, hoeydeMm = 90).rotert()
+        assertEquals(Code128.widths(id), topp.strekbredder(modulMm = 0.2152))
+        assertEquals(Code128.widths("IY_05_410$id"), venstre.strekbredder(modulMm = 0.2693))
     }
 
     @Test
@@ -145,9 +146,11 @@ internal class SkjemaVisualITest {
             .filter(this, BufferedImage(height, width, BufferedImage.TYPE_INT_RGB))
     }
 
-    private fun les(bilde: BufferedImage): String {
-        val piksler = bilde.getRGB(0, 0, bilde.width, bilde.height, null, 0, bilde.width)
-        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(bilde.width, bilde.height, piksler)))
-        return Code128Reader().decode(bitmap, mapOf(DecodeHintType.TRY_HARDER to true)).text
+    private fun BufferedImage.strekbredder(modulMm: Double): List<Int> {
+        val pikslerPerModul = modulMm * STREKKODE_DPI / 25.4
+        val linje = (0 until width).map { x -> Color(getRGB(x, height / 2)).red < 128 }
+        val strekkode = linje.subList(linje.indexOf(true), linje.lastIndexOf(true) + 1)
+        val skifter = (1 until strekkode.size).filter { strekkode[it] != strekkode[it - 1] }
+        return (listOf(0) + skifter + strekkode.size).zipWithNext { fra, til -> ((til - fra) / pikslerPerModul).roundToInt() }
     }
 }

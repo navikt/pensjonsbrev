@@ -32,11 +32,6 @@ dependencies {
     api(publishedLibs.markup.model) {
         because("Skjema implementerer Skjemavedlegg, som LetterPDFRequest tar imot.")
     }
-    testImplementation(libs.bundles.junit)
-}
-
-tasks.test {
-    useJUnitPlatform()
 }
 
 publishing {

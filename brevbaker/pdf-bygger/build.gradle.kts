@@ -88,7 +88,6 @@ dependencies {
     testImplementation(ktorLibs.client.contentNegotiation)
     testImplementation(publishedLibs.markup.dsl)
     testImplementation(libs.jsoup)
-    testImplementation(libs.zxing.core)
     testImplementation(libs.testcontainers.core)
 }
 
