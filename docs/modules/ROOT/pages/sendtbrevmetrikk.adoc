@@ -19,7 +19,7 @@ Et brev som får journalpost, men feiler under distribusjon, telles ikke — tal
 | Label | Verdier | Merknad
 
 | `mottaker`
-| `BRUKER`, `SAMHANDLER`, `NORSK_ADRESSE`, `UTENLANDSK_ADRESSE`
+| `BRUKER`, `SAMHANDLER`, `ORGANISASJON`, `NORSK_ADRESSE`, `UTENLANDSK_ADRESSE`
 | `BRUKER` når saksbehandler ikke har overstyrt mottaker. Skiller også innland fra utland.
 
 | `samhandler_type`

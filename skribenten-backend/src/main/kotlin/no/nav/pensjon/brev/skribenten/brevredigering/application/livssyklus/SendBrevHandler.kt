@@ -81,6 +81,11 @@ class SendBrevHandler(
 
     private suspend fun Dto.Mottaker.toPen(): Pen.SendRedigerbartBrevRequest.Mottaker {
         return when (type) {
+            MottakerType.ORGANISASJON -> Pen.SendRedigerbartBrevRequest.Mottaker(
+                type = Pen.SendRedigerbartBrevRequest.Mottaker.Type.ORGNR,
+                organisasjon = Pen.SendRedigerbartBrevRequest.Mottaker.Organisasjon(checkNotNull(organisasjon).organisasjonsnummer),
+            )
+
             MottakerType.SAMHANDLER -> {
                 val tssId = tssId!!
                 hentSamhandlerOrgMottaker(tssId) ?: Pen.SendRedigerbartBrevRequest.Mottaker(

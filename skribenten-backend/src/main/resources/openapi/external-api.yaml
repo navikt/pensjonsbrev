@@ -59,11 +59,11 @@ paths:
               $ref: "#/components/schemas/opprettBrevRequest"
       responses:
         "400":
-          description: "Bad Request. F.eks. ugyldig request, brevmal krever vedtaksId eller ikke tilgang til enhet."
+          description: "Bad Request. F.eks. ugyldig forespørsel, ugyldig organisasjonsnummer, brevmal krever vedtaksId eller ikke tilgang til enhet."
           content:
             application/json:
               schema:
-                type: "string"
+                type: string
         "201":
           description: "Created"
           content:
@@ -173,6 +173,7 @@ components:
           description: Brevet skal distribueres til annen adresse eller mottaker. `null` om brevet sendes til bruker.
           oneOf:
             - $ref: "#/components/schemas/mottaker"
+            - $ref: "#/components/schemas/organisasjonsmottaker"
             - type: "null"
         status:
           type: string
@@ -187,6 +188,18 @@ components:
             * `ATTESTERING` - Attestant må lese gjennom og sende brevet
             * `KLAR` - Brevet er market som klar til å sendes, men er ikke arkivert enda
             * `ARKIVERT` - Brevet er journalført og journalposten er ferdigstilt, men distribusjon må forsøkes på nytt  
+
+    organisasjonsmottaker:
+      type: object
+      description: Organisasjonsmottaker identifisert med organisasjonsnummer. Kontroller at nummeret tilhører riktig virksomhet før oppretting.
+      required: [ type, organisasjonsnummer ]
+      properties:
+        type:
+          type: string
+          enum: [ "Organisasjon" ]
+        organisasjonsnummer:
+          type: string
+          pattern: '^[0-9]{9}$'
 
     mottaker:
       oneOf:
@@ -340,6 +353,7 @@ components:
             Utelatt felt eller `null` beholder vanlig mottaker.
           oneOf:
             - $ref: "#/components/schemas/mottaker"
+            - $ref: "#/components/schemas/organisasjonsmottaker"
             - type: "null"
       required:
           - saksId

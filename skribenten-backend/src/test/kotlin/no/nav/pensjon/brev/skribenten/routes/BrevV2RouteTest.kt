@@ -2,7 +2,6 @@
 
 package no.nav.pensjon.brev.skribenten.routes
 
-import no.nav.pensjon.brev.skribenten.brevredigering.application.BrevredigeringHandlerTestBase.RedigerbareVedlegg
 import com.fasterxml.jackson.module.kotlin.readValue
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
@@ -13,6 +12,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
@@ -103,6 +103,7 @@ class BrevV2RouteTest : BrevredigeringHandlerTestBase() {
             skribentenContenNegotiation()
             install(StatusPages) {
                 exception<FeilMarkupVersjonException> { call, cause -> call.respond(HttpStatusCode.Conflict, cause.message ?: "") }
+                exception<BadRequestException> { call, cause -> call.respond(HttpStatusCode.BadRequest, cause.message.orEmpty()) }
             }
             install(Authentication) {
                 basic("test") {

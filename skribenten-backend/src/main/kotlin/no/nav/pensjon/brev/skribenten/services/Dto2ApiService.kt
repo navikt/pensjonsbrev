@@ -110,6 +110,9 @@ class Dto2ApiService(
 
 
     private suspend fun Dto.Mottaker.toApi(): Api.OverstyrtMottaker = when (type) {
+        MottakerType.ORGANISASJON -> with(checkNotNull(organisasjon)) {
+            Api.OverstyrtMottaker.Organisasjon(organisasjonsnummer.value)
+        }
         MottakerType.SAMHANDLER -> Api.OverstyrtMottaker.Samhandler(
             tssId = tssId!!,
             navn = samhandlerService.hentSamhandlerNavn(tssId)?.let { Navn(it) }

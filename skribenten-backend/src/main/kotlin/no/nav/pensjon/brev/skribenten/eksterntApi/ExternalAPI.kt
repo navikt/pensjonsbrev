@@ -65,9 +65,11 @@ object ExternalAPI {
         JsonSubTypes.Type(OverstyrtMottaker.Samhandler::class, name = "Samhandler"),
         JsonSubTypes.Type(OverstyrtMottaker.NorskAdresse::class, name = "NorskAdresse"),
         JsonSubTypes.Type(OverstyrtMottaker.UtenlandskAdresse::class, name = "UtenlandskAdresse"),
+        JsonSubTypes.Type(OverstyrtMottaker.Organisasjon::class, name = "Organisasjon"),
     )
     sealed class OverstyrtMottaker {
         data class Samhandler(val tssId: TssId) : OverstyrtMottaker()
+        data class Organisasjon(val organisasjonsnummer: String) : OverstyrtMottaker()
         data class NorskAdresse(
             val navn: Navn,
             val postnummer: NorskPostnummer,

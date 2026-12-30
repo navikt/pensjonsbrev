@@ -116,6 +116,8 @@ spec:
       - name: AD_GROUP_{{g.name}}
         value: {{g.id}}
     {{/each}}
+      - name: ENHETSREGISTER_URL
+        value: "https://data.brreg.no/enhetsregisteret/api"
       # ActiveProcessorCount: vi setter ikke limits.cpu, og fra JDK 19 brukes ikke cpu.shares
       # (requests.cpu) til CPU-telling. Uten kvote dimensjonerer JVM-en antall GC-tråder,
       # kompilatortråder og Netty-event-loops etter NODEN og ikke poden, og hver tråd koster

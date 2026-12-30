@@ -67,6 +67,7 @@ outboundRules:
     cluster: prod-gcp
 
 externalHosts:
+  - data.brreg.no
   - pdl-api.prod-fss-pub.nais.io
   - pensjon-pen.prod-fss-pub.nais.io
   - saf.prod-fss-pub.nais.io

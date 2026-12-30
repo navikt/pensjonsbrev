@@ -106,6 +106,19 @@ class ExternalAPIServiceTest {
     }
 
     @Test
+    fun `ekstern brevinfo returnerer organisasjon med egen type`(): Unit = runBlocking {
+        val service = lagExternalAPIService(
+            brevInfo = brevDto.copy(mottaker = Dto.Mottaker.organisasjon(OrgNr("974551918"))),
+        ) { error("Henting skal ikke opprette brev") }
+        val mapper = ObjectMapper().skribentenServerJackson()
+        val brev = service.hentAlleBrevForSaker(setOf(saksId)).single()
+        val json = mapper.readTree(mapper.writeValueAsString(brev)).get("overstyrtMottaker")
+        assertThat(json).isEqualTo(
+            mapper.readTree("""{"type":"Organisasjon","organisasjonsnummer":"974551918"}""")
+        )
+    }
+
+    @Test
     fun `modellen som blir returnert matcher med modellen i openapi-deklarasjonen`() {
         val yamlfil = Files.readAllLines(Paths.get("src/main/resources/openapi/external-api.yaml")).joinToString(System.lineSeparator()).replace($$"$ref", "ref")
         val yaml = ObjectMapper(YAMLFactory())
@@ -212,9 +225,12 @@ class ExternalAPIServiceTest {
         val mottaker = request.properties.getValue("overstyrtMottaker")
 
         assertThat(request.required).doesNotContain("overstyrtMottaker")
-        assertThat(mottaker.oneOf!!.mapNotNull { it.ref }).containsExactly("#/components/schemas/mottaker")
+        assertThat(mottaker.oneOf!!.mapNotNull { it.ref })
+            .containsExactly("#/components/schemas/mottaker", "#/components/schemas/organisasjonsmottaker")
         assertThat(mottaker.oneOf.any { it.type == listOf("null") }).isTrue()
         assertThat(ExternalAPI.OpprettBrevRequest::class.primaryConstructor!!.parameters.single { it.name == "overstyrtMottaker" }.isOptional).isTrue()
+        assertThat(schemas.organisasjonsmottaker.required).containsExactly("type", "organisasjonsnummer")
+        assertThat(schemas.organisasjonsmottaker.properties).doesNotContainKey("navn")
 
         val adressemodeller = listOf(ExternalAPI.OverstyrtMottaker.NorskAdresse::class, ExternalAPI.OverstyrtMottaker.UtenlandskAdresse::class)
         val adresser = schemas.mottaker.oneOf.filter { it.properties.getValue("type").enum!!.single() in adressemodeller.map { modell -> modell.simpleName } }
@@ -312,7 +328,13 @@ class Yamlstruktur(
         val schemas: Schemas,
         val securitySchemes: Map<String, SecurityScheme>,
     ) {
-        data class Schemas(val brevinfo: Brevinfo, val mottaker: Mottaker, val opprettetBrev: OpprettetBrev, val opprettBrevRequest: OpprettBrevRequest) {
+        data class Schemas(
+            val brevinfo: Brevinfo,
+            val mottaker: Mottaker,
+            val organisasjonsmottaker: Mottaker.OneOfMottaker,
+            val opprettetBrev: OpprettetBrev,
+            val opprettBrevRequest: OpprettBrevRequest,
+        ) {
             data class Brevinfo(val type: String, val required: List<String>, val properties: Map<String, Property>)
             data class Mottaker(val oneOf: List<OneOfMottaker>) {
                 data class OneOfMottaker(val type: String, val description: String, val required: List<String>, val properties: Map<String, Property>)
@@ -331,6 +353,7 @@ class Yamlstruktur(
                 val minLength: Int?,
                 val maxLength: Int?,
                 val default: Any?,
+                val pattern: String?,
             )
         }
 
