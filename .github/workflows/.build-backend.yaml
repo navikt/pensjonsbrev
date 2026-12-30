@@ -74,7 +74,7 @@ jobs:
         with:
           ref: ${{ inputs.branch || github.ref }}
           persist-credentials: false
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-encryption-key: ${{ secrets.GRADLEKEY }}
       - uses: actions/setup-java@v6.3.0
@@ -106,7 +106,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
       - name: "Build and publish container image to GAR"
-        uses: nais/docker-build-push@dd7421d5068057a020ca46ead966c26190c516b1 # v0
+        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # v0
         id: docker-push
         if: ${{ inputs.buildImage && ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sandbox')) || (github.event_name == 'workflow_dispatch') || (github.event_name == 'schedule' && github.ref == 'refs/heads/main')) }}
         with:

@@ -68,7 +68,7 @@ jobs:
         run: npm prune --omit=dev
 
       - name: Build and push Docker container
-        uses: nais/docker-build-push@dd7421d5068057a020ca46ead966c26190c516b1 # v0
+        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # v0
         id: docker-build-push
         with:
           team: pensjonsbrev
