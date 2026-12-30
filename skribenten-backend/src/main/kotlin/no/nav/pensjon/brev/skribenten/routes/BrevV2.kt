@@ -18,6 +18,7 @@ import no.nav.pensjon.brev.skribenten.brevredigering.application.oppslag.HentBre
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.DiffBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.OppdaterBrevHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.TilbakestillBrevHandler
+import no.nav.pensjon.brev.skribenten.brevredigering.application.redigering.fletting.HentBrevFlettHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreRedigertVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.EndreValgteVedleggHandler
 import no.nav.pensjon.brev.skribenten.brevredigering.application.vedlegg.HentRedigertVedleggHandler
@@ -75,6 +76,18 @@ fun Route.sakBrevV2() =
                         brevId = call.parameters.brevId(),
                         saksId = sak.saksId,
                         reserverForRedigering = call.request.queryParameters["reserver"].toBoolean(),
+                    )
+                )
+                apiRespondV2(dto2ApiService, brev)
+            }
+
+            val hentBrevFlett: HentBrevFlettHandler by app.dependencies
+            get("/flett") {
+                val sak: Fagsak = call.attributes[SakKey]
+                val brev = hentBrevFlett(
+                    HentBrevFlettHandler.Request(
+                        brevId = call.parameters.brevId(),
+                        saksId = sak.saksId,
                     )
                 )
                 apiRespondV2(dto2ApiService, brev)

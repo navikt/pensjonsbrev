@@ -27,7 +27,7 @@ import {
   countMissingInRenderedBlocks,
   getBlockClassName,
   isLetterDocument,
-  isMissingInRendered,
+  isMissingOrRemovedInRendered,
 } from "./actions/common";
 import { BlockHeading } from "./components/BlockHeading";
 import { ContentGroup } from "./components/ContentGroup";
@@ -251,7 +251,7 @@ export const LetterEditor = ({
                       showMissingInRendered,
                     )}
                   >
-                    {isMissingInRendered(block) && showMissingInRendered && (
+                    {isMissingOrRemovedInRendered(block) && showMissingInRendered && (
                       <HStack
                         className="missing-in-rendered-actions"
                         contentEditable={false}

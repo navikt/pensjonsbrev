@@ -106,7 +106,7 @@ object Edit {
 
         data class DecisionRequest(val type: Type, val status: Decision) {
             enum class Type {
-                MISSING_FROM_RENDERED, NEW_IN_RENDERED
+                MISSING_FROM_RENDERED, NEW_IN_RENDERED, REMOVED_IN_RENDERED
             }
 
             enum class Decision {
@@ -340,9 +340,12 @@ fun Edit.Letter.toMarkup(): LetterMarkup =
     LetterMarkupImpl(
         title = title.text.toMarkup(),
         sakspart = sakspart,
-        blocks = blocks.map { it.toMarkup() },
+        blocks = blocks.filterNot { it.erFjernetFraMalUtenAvgjoerelse() }.map { it.toMarkup() },
         signatur = signatur,
     )
+
+private fun Edit.Block.erFjernetFraMalUtenAvgjoerelse(): Boolean =
+    decision?.type == Edit.Block.DecisionRequest.Type.REMOVED_IN_RENDERED && decision?.status == Edit.Block.DecisionRequest.Decision.PENDING
 
 fun Edit.Attachment.toMarkup(): LetterMarkup.Attachment =
     LetterMarkupImpl.AttachmentImpl(
