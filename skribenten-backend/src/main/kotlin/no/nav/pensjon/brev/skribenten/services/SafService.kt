@@ -74,7 +74,7 @@ class SafServiceHttp(config: SafSettings, authService: AuthService, engine: Http
     }
 
     data class HentJournalStatusResponse(val data: HentJournalpostData?, val errors: JsonNode?)
-    data class HentJournalpostData(val journalpost: JournalPost)
+    data class HentJournalpostData(val journalpost: JournalPost?)
 
     data class JournalPost(val journalpostId: JournalpostId, val journalstatus: Journalstatus)
     @Suppress("unused")
@@ -95,8 +95,9 @@ class SafServiceHttp(config: SafSettings, authService: AuthService, engine: Http
         }
         return if (response.status.isSuccess()) {
             response.body<HentJournalStatusResponse>().let {
-                if (it.data != null) {
-                    return if (it.data.journalpost.journalstatus == Journalstatus.UNDER_ARBEID) {
+                val journalpost = it.data?.journalpost
+                if (journalpost != null) {
+                    return if (journalpost.journalstatus == Journalstatus.UNDER_ARBEID) {
                         JournalpostLoadingResult.READY
                     } else {
                         JournalpostLoadingResult.NOT_READY
