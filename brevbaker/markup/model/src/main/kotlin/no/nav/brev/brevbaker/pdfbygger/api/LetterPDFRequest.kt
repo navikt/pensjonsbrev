@@ -6,8 +6,8 @@ import no.nav.brev.brevbaker.markup.Markup
 import no.nav.brev.brevbaker.markup.PDFTittel
 
 /**
- * En ferdig bestilling som pdf-bygger kan rendre til PDF: hovedbrevet, eventuelle brevvedlegg og
- * frittstående PDF-vedlegg-titler, sammen med språk og brevtype.
+ * En ferdig bestilling som pdf-bygger kan rendre til PDF: hovedbrevet, eventuelle brevvedlegg,
+ * frittstående PDF-vedlegg-titler og skjemaer som legges ved, sammen med språk og brevtype.
  */
 @ConsistentCopyVisibility
 data class LetterPDFRequest internal constructor(
@@ -16,6 +16,7 @@ data class LetterPDFRequest internal constructor(
     val pdfVedlegg: List<PDFTittel>,
     val spraak: Markup.Spraak,
     val brevtype: Markup.Brevtype,
+    val skjemaer: List<Skjemavedlegg> = emptyList(),
 )
 
 /**
@@ -31,10 +32,12 @@ fun letterPDFRequest(
     brevtype: Markup.Brevtype,
     attachments: List<Attachment> = emptyList(),
     pdfVedlegg: List<PDFTittel> = emptyList(),
+    skjemaer: List<Skjemavedlegg> = emptyList(),
 ): LetterPDFRequest = LetterPDFRequest(
     letterMarkup = letterMarkup,
     attachments = attachments,
     pdfVedlegg = pdfVedlegg,
     spraak = spraak,
     brevtype = brevtype,
+    skjemaer = skjemaer,
 )

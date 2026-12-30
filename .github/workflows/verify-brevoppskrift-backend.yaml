@@ -52,7 +52,12 @@ jobs:
           ./gradlew :brevoppskrift-backend:generateApiTypes
           git diff --exit-code -- brevoppskrift-web/frontend/src/verksted/api-types.ts
       - name: Prepare published dependencies
-        run: ./gradlew :brevbaker:brevdata:publishToMavenLocal :brevbaker:markup-model:publishToMavenLocal :brevbaker:markup-dsl:publishToMavenLocal :brevbaker:brevbaker-api:publishToMavenLocal
+        run: |
+          ./gradlew :brevbaker:brevdata:publishToMavenLocal
+          ./gradlew :brevbaker:markup-model:publishToMavenLocal
+          ./gradlew :brevbaker:skjema-model:publishToMavenLocal
+          ./gradlew :brevbaker:markup-dsl:publishToMavenLocal
+          ./gradlew :brevbaker:brevbaker-api:publishToMavenLocal
       - name: Prepare target API models
         run: ./gradlew :pensjon:pensjon-api-model:publishToMavenLocal :alder:alder-api-model:publishToMavenLocal :ufoere:ufoere-api-model:publishToMavenLocal
       - name: Compile and render generated templates in target profiles

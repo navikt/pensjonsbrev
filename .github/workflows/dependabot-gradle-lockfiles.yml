@@ -42,6 +42,7 @@ jobs:
         run: |
           ./gradlew --write-locks :brevbaker:brevdata:dependencies :brevbaker:brevdata:publishToMavenLocal
           ./gradlew --write-locks :brevbaker:markup-model:dependencies :brevbaker:markup-model:publishToMavenLocal
+          ./gradlew --write-locks :brevbaker:skjema-model:dependencies :brevbaker:skjema-model:publishToMavenLocal
           ./gradlew --write-locks :brevbaker:markup-dsl:dependencies :brevbaker:markup-dsl:publishToMavenLocal
           ./gradlew --write-locks :brevbaker:brevbaker-api:dependencies :brevbaker:brevbaker-api:publishToMavenLocal
           ./gradlew --write-locks :brevbaker:dsl:dependencies :brevbaker:core:dependencies

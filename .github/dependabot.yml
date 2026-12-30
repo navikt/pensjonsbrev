@@ -159,6 +159,21 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      docker-frontend:
+      docker-backend:
+        patterns:
+          - "*"
+
+  # ==============
+  # Python (WeasyPrint i pdf-bygger)
+  # ==============
+  - package-ecosystem: "pip"
+    directory: "/brevbaker/pdf-bygger/containerFiles/weasyprint"
+    schedule:
+      interval: "monthly"
+      day: "sunday"
+    cooldown:
+      default-days: 7
+    groups:
+      weasyprint:
         patterns:
           - "*"
