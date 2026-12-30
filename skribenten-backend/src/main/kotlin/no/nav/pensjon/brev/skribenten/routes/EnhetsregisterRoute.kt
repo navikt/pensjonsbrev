@@ -7,9 +7,8 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import no.nav.pensjon.brev.skribenten.model.OrgNr
-import no.nav.pensjon.brev.skribenten.services.EnhetsregisterClient
 import no.nav.pensjon.brev.skribenten.services.EnhetsregisterUtilgjengelig
-import no.nav.pensjon.brev.skribenten.services.EnhetssoekResultat
+import no.nav.pensjon.brev.skribenten.services.EregServicesClient
 
 class EnhetssoekRequest(soeketekst: String) {
     val soeketekst: String = soeketekst.trim()
@@ -19,7 +18,7 @@ data class EnhetsoppslagRequest(val organisasjonsnummer: OrgNr)
 
 context(app: Application)
 fun Route.enhetsregisterRoute() {
-    val client: EnhetsregisterClient by app.dependencies
+    val eregClient: EregServicesClient by app.dependencies
 
     route("/enhetsregister") {
         post("/soek") {
@@ -33,10 +32,9 @@ fun Route.enhetsregisterRoute() {
             }
             try {
                 val resultat = if (orgnr != null) {
-                    val enheter = listOfNotNull(client.hent(orgnr))
-                    EnhetssoekResultat(enheter, enheter.size)
+                    eregClient.hent(orgnr)
                 } else {
-                    client.soek(soeketekst)
+                    eregClient.soek(soeketekst)
                 }
                 call.respond(resultat)
             } catch (_: EnhetsregisterUtilgjengelig) {
@@ -47,9 +45,7 @@ fun Route.enhetsregisterRoute() {
         post("/oppslag") {
             val orgnr = call.receive<EnhetsoppslagRequest>().organisasjonsnummer
             try {
-                val enhet = client.hent(orgnr)
-                    ?: return@post call.respondText("Fant ikke organisasjonen", status = HttpStatusCode.NotFound)
-                call.respond(enhet)
+                call.respond(eregClient.hent(orgnr))
             } catch (_: EnhetsregisterUtilgjengelig) {
                 call.respondText("Enhetsregisteret er utilgjengelig", status = HttpStatusCode.BadGateway)
             }

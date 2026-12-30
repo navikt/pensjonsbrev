@@ -20,6 +20,7 @@ import no.nav.pensjon.brev.skribenten.fagsystem.pesys.BrevmetadataSettings
 import no.nav.pensjon.brev.skribenten.fagsystem.pesys.PenSettings
 import no.nav.pensjon.brev.skribenten.foerstesidegenerator.FoerstesidegeneratorSettings
 import no.nav.pensjon.brev.skribenten.kryptering.PidEncryptionSettings
+import no.nav.pensjon.brev.skribenten.services.EregServicesSettings
 import no.nav.pensjon.brev.skribenten.services.KrrSettings
 import no.nav.pensjon.brev.skribenten.services.LeaderSettings
 import no.nav.pensjon.brev.skribenten.services.NaisLeaderService
@@ -125,6 +126,7 @@ class DependenciesTest {
                 registry.resolve<BrevmetadataSettings>(),
                 registry.resolve<NavansattSettings>(),
                 registry.resolve<SamhandlerSettings>(),
+                registry.resolve<EregServicesSettings>(),
                 registry.resolve<Norg2Settings>(),
                 registry.resolve<ExternalApiSettings>(),
                 registry.resolve<LeaderSettings>(),

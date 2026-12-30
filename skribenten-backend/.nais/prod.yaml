@@ -152,3 +152,8 @@ env:
     value: "http://pensjon-pid-encryption.pensjon-person"
   - name: PID_ENCRYPTION_SCOPE
     value: "api://prod-gcp.pensjon-person.pensjon-pid-encryption/.default"
+
+  - name: EREG_URL
+    value: "https://ereg-services.intern.nav.no/api"
+  - name: EREG_SCOPE
+    value: "api://prod-gcp.arbeidsforhold.ereg-services/.default"
