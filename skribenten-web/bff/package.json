@@ -31,7 +31,7 @@
     "@types/express": "5.0.6",
     "@types/lusca": "^1.7.5",
     "@types/morgan": "^1.9.10",
-    "lint-staged": "17.6.2",
+    "lint-staged": "17.7.1",
     "typescript": "7.0.2"
   }
 }
